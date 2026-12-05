@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1201.1344"
+  description: "Lean 4 formalization of \"An Invariant of Algebraic Curves from the Pascal Theorem\" (arXiv:1201.1344)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "An Invariant of Algebraic Curves from the Pascal Theorem"
+    authors:
+      - "Zhongxuan Luo"
+    id: "https://arxiv.org/abs/1201.1344"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1201.1344"
+    source_category: "arxiv"
+    arxiv: "1201.1344"
+    arxiv_version: "v1"
+    updated_date: "2026-06-03"
+    venue: "arXiv math.AG"
+    note: "source_tarball_sha256=4263e5d2122c7e4f77f52d2c89ec6e446a6b9fe13f2e6bedb1581b89210328c2"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

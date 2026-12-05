@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Papers/arxiv-1204.2218"
+  description: "Lean 4 formalization of \"Decoder for Nonbinary CWS Quantum Codes\" (arXiv:1204.2218)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Decoder for Nonbinary CWS Quantum Codes"
+    authors:
+      - "Nolmar Melo"
+      - "Douglas F. G. Santiago"
+      - "Renato Portugal"
+    id: "https://arxiv.org/abs/1204.2218"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-PDDC"
+    license_url: "https://creativecommons.org/licenses/publicdomain/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1204.2218"
+    source_category: "arxiv"
+    arxiv: "1204.2218"
+    arxiv_version: "v1"
+    submitted_date: "2012-04-10"
+    language: "en"
+
+classification:
+  arxiv:
+    - "cs.IT"
+    - "math.IT"
+    - "quant-ph"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"

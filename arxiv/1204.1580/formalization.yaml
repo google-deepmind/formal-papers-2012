@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1204.1580"
+  description: "Lean 4 formalization of \"Certifying the restricted isometry property is hard\" (arXiv:1204.1580)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Certifying the restricted isometry property is hard"
+    authors:
+      - "Afonso S. Bandeira"
+      - "Edgar Dobriban"
+      - "Dustin G. Mixon"
+      - "William F. Sawin"
+    id: "https://arxiv.org/abs/1204.1580"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-PDDC"
+    license_url: "https://creativecommons.org/licenses/publicdomain/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1204.1580"
+    source_category: "arxiv"
+    arxiv: "1204.1580"
+    arxiv_version: "v2"
+    submitted_date: "2012-04-06"
+    updated_date: "2012-09-10"
+    doi: "10.1109/TIT.2013.2248414"
+
+classification:
+  arxiv:
+    - "math.FA"
+    - "cs.CC"
+    - "cs.IT"
+    - "math.IT"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "None; all statements formalized faithfully. See README.md Formalization Notes for the Karp-complement reduction convention and boundary guards."
+
+review:
+  status: "agent-reviewed"

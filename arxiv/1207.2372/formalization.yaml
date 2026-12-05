@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1207.2372"
+  description: "Lean 4 formalization of \"Planar Symmetric Concave Central Configurations in Four-body Problem\" (arXiv:1207.2372)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Planar Symmetric Concave Central Configurations in Four-body Problem"
+    authors:
+      - "Chunhua Deng"
+      - "Shiqing Zhang"
+    id: "https://arxiv.org/abs/1207.2372"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1207.2372"
+    source_category: "arxiv"
+    arxiv: "1207.2372"
+    arxiv_version: "v1"
+    submitted_date: "2012-07-10"
+    updated_date: "2012-07-10"
+    venue: "arXiv math-ph (2012)"
+
+classification:
+  arxiv:
+    - "math-ph"
+    - "math.MP"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

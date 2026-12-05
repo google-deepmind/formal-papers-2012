@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Papers/arxiv_1210_4670"
+  description: "Formalization in Lean 4 under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) of Shanwen Hu and Yifeng Xue, *\"Completeness of $n$--tuple of projections in $C^*$--algebras\"* ([arXiv:1210.4670v1](https://arxiv.org/abs/1210.4670))."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Completeness of $n$--tuple of projections in $C^*$--algebras"
+    authors:
+      - "Shanwen Hu"
+      - "Yifeng Xue"
+    id: "https://arxiv.org/abs/1210.4670"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1210.4670"
+    source_category: "arxiv"
+    arxiv: "1210.4670"
+    arxiv_version: "v1"
+    language: "en"
+
+automation:
+  methods:
+    - method: "autonomous"
+  notes: "Autonomous Lean 4 formalization verified by the Lean 4 kernel."
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Verified by the Lean 4 kernel, linter, and standard-axiom checks."

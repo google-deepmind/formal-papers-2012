@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1210.3908"
+  description: "Lean 4 formalization of \"The Mean: Axiomatics, Generalizations, Applications\" (arXiv:1210.3908v2)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "The Mean: Axiomatics, Generalizations, Applications"
+    authors:
+      - "John E. Gray"
+      - "Andrew Vogt"
+    id: "https://arxiv.org/abs/1210.3908"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-PDDC"
+    license_url: "https://creativecommons.org/licenses/publicdomain/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1210.3908"
+    source_category: "arxiv"
+    arxiv: "1210.3908"
+    arxiv_version: "v2"
+    submitted_date: "2012-10-15"
+    updated_date: "2013-03-08"
+    note: "source_tarball_sha256=1d2c7176b9c7b72751b2715f04887161c1516329bd471645485cb75aaaa62d02"
+
+classification:
+  arxiv:
+    - "math.PR"
+    - "math-ph"
+    - "math.MP"
+    - "quant-ph"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

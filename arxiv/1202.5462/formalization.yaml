@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1202.5462"
+  description: "Lean 4 formalization of \"Propagation of Vortex Electron Wave Functions in a Magnetic Field\" (arXiv:1202.5462)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Propagation of Vortex Electron Wave Functions in a Magnetic Field"
+    authors:
+      - "Gregg M. Gallatin"
+      - "Ben McMorran"
+    id: "https://arxiv.org/abs/1202.5462"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-PDDC"
+    license_url: "https://creativecommons.org/licenses/publicdomain/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1202.5462"
+    source_category: "arxiv"
+    arxiv: "1202.5462"
+    arxiv_version: "v1"
+    submitted_date: "2012-02-24"
+    updated_date: "2012-02-24"
+    doi: "10.1103/PhysRevA.86.012701"
+    venue: "arXiv quant-ph (2012)"
+
+classification:
+  arxiv:
+    - "quant-ph"
+    - "math-ph"
+    - "math.MP"
+    - "physics.ins-det"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

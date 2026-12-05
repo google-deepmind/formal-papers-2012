@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1209.0628"
+  description: "Lean 4 formalization of \"Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler polynomials\" (arXiv:1209.0628)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler polynomials"
+    authors:
+      - "Serkan Araci"
+      - "Mehmet Acikgoz"
+      - "Erdoğan Şen"
+    id: "https://arxiv.org/abs/1209.0628"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1209.0628"
+    source_category: "arxiv"
+    arxiv: "1209.0628"
+    arxiv_version: "v1"
+    submitted_date: "2012-09-04"
+    updated_date: "2013-02-07"
+    doi: "10.1155/2014/760613"
+    venue: "International Journal of Mathematics and Mathematical Sciences Volume 2014, Article ID 760613, 7 pages"
+
+classification:
+  arxiv:
+    - "math.NT"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

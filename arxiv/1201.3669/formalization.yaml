@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1201.3669"
+  description: "Lean 4 formalization of \"A note on the values of the weighted q-Bernstein polynomials and modified q-Genocchi numbers with weight alpha and beta via the p-adic q-integral on Zp\" (arXiv:1201.3669v2)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A note on the values of the weighted q-Bernstein polynomials and modified q-Genocchi numbers with weight alpha and beta via the p-adic q-integral on Zp"
+    authors:
+      - "Serkan Araci"
+      - "Mehmet Acikgoz"
+    id: "https://arxiv.org/abs/1201.3669"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1201.3669"
+    source_category: "arxiv"
+    arxiv: "1201.3669"
+    arxiv_version: "v2"
+    submitted_date: "2012-01-17"
+    updated_date: "2012-01-20"
+    doi: "10.1186/s13662-015-0369-y"
+    venue: "Advances in Difference Equations 2015 2015:30"
+
+classification:
+  arxiv:
+    - "math.NT"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

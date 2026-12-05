@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1208.2385"
+  description: "Lean 4 formalization of \"A proof of the main theorem on Bezoutians\" (arXiv:1208.2385)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A proof of the main theorem on Bezoutians"
+    authors:
+      - "Branko Ćurgus"
+      - "Aad Dijksma"
+    id: "https://arxiv.org/abs/1208.2385"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-PDDC"
+    license_url: "https://creativecommons.org/licenses/publicdomain/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1208.2385"
+    source_category: "arxiv"
+    arxiv: "1208.2385"
+    venue: "arXiv math.RA (2012)"
+    note: "No specific arXiv version tag is recorded in local source metadata; cited as unversioned arXiv:1208.2385."
+
+classification:
+  arxiv:
+    - "math.RA"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  scope: "Complete formalization of all definitions, matrix identities Equations (1)-(12), nullity theorems, and Section 5 homogenization and zero-at-infinity remarks in arXiv:1208.2385 over commutative rings, arbitrary fields, algebraically closed fields, and C."
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "Generalizes Sections 1-2 from C to arbitrary commutative rings and Sections 3-5 to arbitrary fields (with explicit IsAlgClosed and C specializations); includes benign non-degeneracy guards (f != 0 \\/ g != 0, f != 0 /\\ g != 0, and n = 0 \\/ f.coeff n != 0) for Lean's totalized natDegree and roots; normalizes the Section 5 typo R_n -> R_{2n} at main.tex:401."
+
+review:
+  status: "agent-reviewed"
+  notes: "Verified all 120 declarations against arXiv:1208.2385 (main.tex) under standard Lean axioms (propext, Classical.choice, Quot.sound)."

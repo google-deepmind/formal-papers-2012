@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1201.3593"
+  description: "Lean 4 formalization of \"Path Following in the Exact Penalty Method of Convex Programming\" (arXiv:1201.3593)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Path Following in the Exact Penalty Method of Convex Programming"
+    authors:
+      - "Hua Zhou"
+      - "Kenneth Lange"
+    id: "https://arxiv.org/abs/1201.3593"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1201.3593"
+    source_category: "arxiv"
+    arxiv: "1201.3593"
+    arxiv_version: "v1"
+    submitted_date: "2012-01-17"
+    updated_date: "2012-01-17"
+    note: "source_tarball_sha256=efc000ce7cf9eb8797909b2645c17490583d6e09997ddc0f6211f8bc2d4b4086"
+
+classification:
+  arxiv:
+    - "math.NA"
+    - "cs.NA"
+    - "math.OC"
+    - "stat.CO"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md (## Formalization Notes)"
+
+review:
+  status: "agent-reviewed"

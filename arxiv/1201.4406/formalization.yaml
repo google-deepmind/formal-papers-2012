@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1201.4406"
+  description: "Lean 4 formalization of \"Fundamental solution of the Laplacian in the hyperboloid model of hyperbolic geometry\" (arXiv:1201.4406)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Fundamental solution of the Laplacian in the hyperboloid model of hyperbolic geometry"
+    authors:
+      - "Howard S. Cohl"
+      - "Ernie G. Kalnins"
+    id: "https://arxiv.org/abs/1201.4406"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-PDDC"
+    license_url: "https://creativecommons.org/licenses/publicdomain/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1201.4406"
+    source_category: "arxiv"
+    arxiv: "1201.4406"
+    arxiv_version: "v1"
+    submitted_date: "2012-01-20"
+    updated_date: "2012-01-20"
+    venue: "arXiv math-ph (2012)"
+
+classification:
+  arxiv:
+    - "math-ph"
+    - "math.MP"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

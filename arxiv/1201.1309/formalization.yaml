@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1201.1309"
+  description: "Lean 4 formalization of \"q-Analogue of p-Adic log Γ type functions associated with Modified q-extension of Genocchi numbers with weight α and β\" (arXiv:1201.1309v2)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "q-Analogue of p-Adic log Γ type functions associated with Modified q-extension of Genocchi numbers with weight α and β"
+    authors:
+      - "Serkan Aracı"
+      - "Mehmet Acikgoz"
+    id: "https://arxiv.org/abs/1201.1309"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2012
+    url: "https://arxiv.org/abs/1201.1309v2"
+    source_category: "arxiv"
+    arxiv: "1201.1309"
+    arxiv_version: "v2"
+    submitted_date: "2012-01-05"
+    updated_date: "2012-01-20"
+    venue: "Turkish Journal of Analysis and Number Theory Issue 1, Volume 1, 2013"
+
+classification:
+  arxiv:
+    - "math.NT"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md (## Formalization Notes): six local index, exponent, and convergence-domain discrepancies in arXiv:1201.1309v2 are formally witnessed on C_3/C_5 and proved in sharp amended form."
+
+review:
+  status: "agent-reviewed"
