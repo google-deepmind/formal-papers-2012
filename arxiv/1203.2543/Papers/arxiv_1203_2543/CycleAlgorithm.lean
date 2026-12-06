@@ -23,18 +23,17 @@ This module derives the headline cycle-power theorems of Sections 5 and 6 of Mac
 Machado, and de Figueiredo (`arXiv:1203.2543`, `main.tex`) from the
 block-structure characterization in `CycleColoring`:
 
-* **Theorem 12** (`thm:kappabpowerofcyclethirdinterval`, `main.tex:860-887`): for `1 ≤ k` and
-  `3 * k + 2 ≤ n`, `κ_B(C_n^k) = 2` iff
+* **Theorem 12** (`main.tex:860-887`): for `1 ≤ k` and `3 * k + 2 ≤ n`, `κ_B(C_n^k) = 2` iff
   `∃ a b, n = a * k + b * (k + 1) ∧ Even (a + b) ∧ 2 ≤ a + b`, and `κ_B(C_n^k) = 3` otherwise.
-* **Theorem 13 & Algorithm 1** (`thm:algoritmopowerofcycle`, `main.tex:902-986`): explicit
-  arithmetic decision procedure `cyclePowerBicliqueChromaticAlg` computing `κ_B(C_n^k)` for
-  `n ≥ 3 * k + 2`, together with the tightness witness `κ_B(C_{11}^3) = 3` (Figure 3).
-* **Section 6 Corollary** (`main.tex:1032-1053`): every non-complete `C_n^k` with `n ≥ 2 * k ^ 2`
-  has `κ_B(C_n^k) = 2`.
-* **Section 6 Star-Chromatic Theorems** (`main.tex:1111-1118`): exact characterization of
-  `κ_S(C_n^k)` across all ranges (agreeing with `κ_B(C_n^k)` for `n ≤ 2 * k + 1` or
-  `n ≥ 3 * k + 2`, and equalling `2` iff `∃ a b, n = a * k + b * (k + 1) ∧ Even (a + b) ∧ 2 ≤ a + b`
-  and `3` otherwise for all `n ≥ 2 * k + 2`), plus the Figure 7 separation witness
+* **Theorem 13 & Algorithm 1** (`main.tex:902-986`): explicit arithmetic decision procedure
+  `cyclePowerBicliqueChromaticAlg` computing `κ_B(C_n^k)` for `n ≥ 3 * k + 2`, together with
+  the tightness witness `κ_B(C_{11}^3) = 3` (Figure 4).
+* **Corollary 14** (Section 6, `main.tex:1032-1053`): every non-complete `C_n^k` with
+  `n ≥ 2 * k ^ 2` has `κ_B(C_n^k) = 2`.
+* **Theorem 17** (Section 6, `main.tex:1111-1118`): exact characterization of `κ_S(C_n^k)`
+  across all ranges (agreeing with `κ_B(C_n^k)` for `n ≤ 2 * k + 1` or `n ≥ 3 * k + 2`, and
+  equalling `2` iff `∃ a b, n = a * k + b * (k + 1) ∧ Even (a + b) ∧ 2 ≤ a + b` and `3`
+  otherwise for all `n ≥ 2 * k + 2`), plus the Figure 10 separation witness
   `κ_B(C_{11}^4) = 2 < 3 = κ_S(C_{11}^4)`.
 -/
 
@@ -44,9 +43,9 @@ namespace Papers.arxiv_1203_2543
 
 section MainCycleTheorems
 
-/-- **Theorem 12 (`thm:kappabpowerofcyclethirdinterval`, `main.tex:860-887`)**: A power of a cycle
-`C_n^k` with `1 ≤ k` and `3 * k + 2 ≤ n` has biclique-chromatic number `2` if and only if there
-exist natural numbers `a` and `b` such that `n = a * k + b * (k + 1)` and `a + b ≥ 2` is even. -/
+/-- **Theorem 12** (`main.tex:860-887`): A power of a cycle `C_n^k` with `1 ≤ k` and
+`3 * k + 2 ≤ n` has biclique-chromatic number `2` if and only if there exist natural numbers `a`
+and `b` such that `n = a * k + b * (k + 1)` and `a + b ≥ 2` is even. -/
 theorem bicliqueChromaticNumber_cyclePower_eq_two_iff (n k : ℕ) (hk : 1 ≤ k)
     (hn : 3 * k + 2 ≤ n) :
     bicliqueChromaticNumber (cyclePower n k) = 2 ↔
@@ -107,8 +106,8 @@ theorem bicliqueChromaticNumber_cyclePower_eq_three_of_not (n k : ℕ) (hk : 1 �
     exact (ENat.add_one_le_iff (by decide)).mpr hgt2
   exact le_antisymm hle3 hge3
 
-/-- **Algorithm 1 (`alg:numerobicliquecromaticopowerofcycle`, `main.tex:958-986`)**: computes
-`κ_B(C_n^k)` for `n ≥ 3 * k + 2` in constant arithmetic operations. -/
+/-- **Algorithm 1** (`main.tex:958-986`): computes `κ_B(C_n^k)` for `n ≥ 3 * k + 2` in constant
+arithmetic operations. -/
 def cyclePowerBicliqueChromaticAlg (n k : ℕ) : ℕ :=
   let c0 := n / k
   let b0 := n - c0 * k
@@ -130,10 +129,10 @@ theorem cyclePowerBicliqueChromaticAlg_eq_ite (n k : ℕ) :
         if c1 % 2 = 0 ∧ b1 ≤ c1 then 2 else 3 := by
   rfl
 
-/-- Core arithmetic equivalence of **Theorem 13 (`thm:algoritmopowerofcycle`, `main.tex:917-940`)**:
-for `1 ≤ k` and `2 * k + 2 ≤ n`, `∃ a b, n = a * k + b * (k + 1) ∧ Even (a + b) ∧ 2 ≤ a + b`
-holds iff either `(c0, b0) = (n / k, n - c0 * k)` or `(c1, b1) = (n / k - 1, n - c1 * k)` has
-even `c` and `b ≤ c`. -/
+/-- Core arithmetic equivalence of **Theorem 13** (`main.tex:917-940`): for `1 ≤ k` and
+`2 * k + 2 ≤ n`, `∃ a b, n = a * k + b * (k + 1) ∧ Even (a + b) ∧ 2 ≤ a + b` holds iff either
+`(c0, b0) = (n / k, n - c0 * k)` or `(c1, b1) = (n / k - 1, n - c1 * k)` has even `c` and
+`b ≤ c`. -/
 theorem exists_block_decomp_iff_alg_cond (n k : ℕ) (hk : 1 ≤ k) (hn : 2 * k + 2 ≤ n) :
     (∃ a b : ℕ, n = a * k + b * (k + 1) ∧ Even (a + b) ∧ 2 ≤ a + b) ↔
       let c0 := n / k
@@ -212,9 +211,8 @@ theorem exists_block_decomp_iff_alg_cond (n k : ℕ) (hk : 1 ≤ k) (hn : 2 * k 
       rw [h1]
       dsimp only [b1]; omega
 
-/-- **Theorem 13 (`thm:algoritmopowerofcycle`, `main.tex:902-941`)**: Algorithm 1
-(`cyclePowerBicliqueChromaticAlg`) computes the exact biclique-chromatic number of `C_n^k`
-for all `1 ≤ k` and `3 * k + 2 ≤ n`. -/
+/-- **Theorem 13** (`main.tex:902-941`): Algorithm 1 (`cyclePowerBicliqueChromaticAlg`) computes
+the exact biclique-chromatic number of `C_n^k` for all `1 ≤ k` and `3 * k + 2 ≤ n`. -/
 theorem cyclePowerBicliqueChromaticAlg_eq (n k : ℕ) (hk : 1 ≤ k) (hn : 3 * k + 2 ≤ n) :
     (cyclePowerBicliqueChromaticAlg n k : ℕ∞) = bicliqueChromaticNumber (cyclePower n k) := by
   dsimp only [cyclePowerBicliqueChromaticAlg]
@@ -231,14 +229,14 @@ theorem cyclePowerBicliqueChromaticAlg_eq (n k : ℕ) (hk : 1 ≤ k) (hn : 3 * k
     · exact h1 h
     · exact h2 h
 
-/-- Concrete tightness witness (Figure 3, `main.tex:651-654, 954`): `κ_B(C_{11}^3) = 3`. -/
+/-- Concrete tightness witness (Figure 4, `main.tex:649-655, 954`): `κ_B(C_{11}^3) = 3`. -/
 theorem bicliqueChromaticNumber_cyclePower_11_3 :
     bicliqueChromaticNumber (cyclePower 11 3) = 3 := by
   rw [← cyclePowerBicliqueChromaticAlg_eq 11 3 (by omega) (by omega)]
   rfl
 
-/-- **Section 6 Corollary (`main.tex:1032-1053`)**: Every non-complete power of a cycle `C_n^k`
-(`1 ≤ k`, `2 * k + 2 ≤ n`) with `2 * k ^ 2 ≤ n` has biclique-chromatic number `2`. -/
+/-- **Corollary 14 (Section 6, `main.tex:1032-1053`)**: Every non-complete power of a cycle
+`C_n^k` (`1 ≤ k`, `2 * k + 2 ≤ n`) with `2 * k ^ 2 ≤ n` has biclique-chromatic number `2`. -/
 theorem bicliqueChromaticNumber_cyclePower_eq_two_of_two_mul_sq_le (n k : ℕ) (hk : 1 ≤ k)
     (hnc : 2 * k + 2 ≤ n) (hsq : 2 * k ^ 2 ≤ n) :
     bicliqueChromaticNumber (cyclePower n k) = 2 := by
@@ -268,9 +266,9 @@ theorem bicliqueChromaticNumber_cyclePower_eq_two_of_two_mul_sq_le (n k : ℕ) (
     rw [h1]
     exact heq
 
-/-- **Section 6 Star-Chromatic Characterization (`main.tex:1111-1118`)**: For every non-complete
-power of a cycle `C_n^k` (`1 ≤ k`, `2 * k + 2 ≤ n`), `κ_S(C_n^k) = 2` if and only if there exist
-natural numbers `a` and `b` with `n = a * k + b * (k + 1)` and `a + b ≥ 2` even. -/
+/-- **Theorem 17 (Section 6 Star-Chromatic Characterization, `main.tex:1111-1118`)**: For every
+non-complete power of a cycle `C_n^k` (`1 ≤ k`, `2 * k + 2 ≤ n`), `κ_S(C_n^k) = 2` if and only if
+there exist natural numbers `a` and `b` with `n = a * k + b * (k + 1)` and `a + b ≥ 2` even. -/
 theorem starChromaticNumber_cyclePower_eq_two_iff (n k : ℕ) (hk : 1 ≤ k)
     (hn : 2 * k + 2 ≤ n) :
     starChromaticNumber (cyclePower n k) = 2 ↔
@@ -318,9 +316,9 @@ theorem starChromaticNumber_cyclePower_eq_two_iff (n k : ℕ) (hk : 1 ≤ k)
       exact two_le_starChromaticNumber_of_exists_isMaximalStar
         ⟨{v0, vk, vk1}, (isMaximalStar_cyclePower_iff_isInducedP3 hn).mpr hp3⟩
 
-/-- Complementary branch of the Section 6 star-chromatic theorem (`main.tex:1114-1117`): for any
-non-complete `C_n^k` (`1 ≤ k`, `2 * k + 2 ≤ n`), if no `(a, b)` satisfies
-`n = a * k + b * (k + 1)` with `a + b ≥ 2` even, then `κ_S(C_n^k) = 3`. -/
+/-- Complementary branch of Theorem 17 (`main.tex:1114-1117`): for any non-complete `C_n^k`
+(`1 ≤ k`, `2 * k + 2 ≤ n`), if no `(a, b)` satisfies `n = a * k + b * (k + 1)` with `a + b ≥ 2`
+even, then `κ_S(C_n^k) = 3`. -/
 theorem starChromaticNumber_cyclePower_eq_three_of_not (n k : ℕ) (hk : 1 ≤ k)
     (hn : 2 * k + 2 ≤ n)
     (hno : ¬∃ a b : ℕ, n = a * k + b * (k + 1) ∧ Even (a + b) ∧ 2 ≤ a + b) :
@@ -346,7 +344,7 @@ theorem starChromaticNumber_cyclePower_eq_three_of_not (n k : ℕ) (hk : 1 ≤ k
     exact (ENat.add_one_le_iff (by decide)).mpr (lt_of_le_of_ne hge2 hne2.symm)
   exact le_antisymm hle3 hge3
 
-/-- **Section 6 Theorem (Part 1, `main.tex:1111-1113`)**: When `n ≤ 2 * k + 1` or `n ≥ 3 * k + 2`
+/-- **Theorem 17 (Part 1, `main.tex:1111-1113`)**: When `n ≤ 2 * k + 1` or `n ≥ 3 * k + 2`
 (with `1 ≤ k`), the star-chromatic number of `C_n^k` equals its biclique-chromatic number. -/
 theorem starChromaticNumber_cyclePower_eq_bicliqueChromaticNumber (n k : ℕ) (hk : 1 ≤ k)
     (h : n ≤ 2 * k + 1 ∨ 3 * k + 2 ≤ n) :
@@ -360,13 +358,13 @@ theorem starChromaticNumber_cyclePower_eq_bicliqueChromaticNumber (n k : ℕ) (h
     · rw [bicliqueChromaticNumber_cyclePower_eq_three_of_not n k hk hge hex,
         starChromaticNumber_cyclePower_eq_three_of_not n k hk (by omega) hex]
 
-/-- Concrete separation witness (Figure 7, `main.tex:1083-1087`): `C_{11}^4` has
+/-- Concrete separation witness (Figure 10, `main.tex:1095-1103`): `C_{11}^4` has
 `κ_B(C_{11}^4) = 2` while `κ_S(C_{11}^4) = 3`. -/
 theorem bicliqueChromaticNumber_cyclePower_11_4 :
     bicliqueChromaticNumber (cyclePower 11 4) = 2 :=
   bicliqueChromaticNumber_cyclePower_mid 11 4 (by omega) (by omega) (by omega)
 
-/-- Concrete separation witness (Figure 7, `main.tex:1083-1087`): `κ_S(C_{11}^4) = 3`. -/
+/-- Concrete separation witness (Figure 10, `main.tex:1095-1103`): `κ_S(C_{11}^4) = 3`. -/
 theorem starChromaticNumber_cyclePower_11_4 :
     starChromaticNumber (cyclePower 11 4) = 3 := by
   refine starChromaticNumber_cyclePower_eq_three_of_not 11 4 (by omega) (by omega) ?_

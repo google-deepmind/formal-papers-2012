@@ -23,10 +23,10 @@ used for obtaining sparse solutions to underdetermined Systems of Linear Equatio
 1. **Support-cardinality failure of norm homogeneity (Section 1)**: `hammingNorm` on
    $\mathbb{R}^n$ ($n \ge 1$) violates positive homogeneity and cannot be the norm of any
    `NormedSpace ℝ (Fin n → ℝ)`.
-2. **Hausdorff distance formula on $\mathbb{R}$ (Section 2)**: attainment of
-   $\min_{\alpha \in A} |\kappa - \alpha|$ and $\max_{\kappa \in K} \min_{\alpha \in A}
-   |\kappa - \alpha|$ for nonempty compact subsets $K, A \subseteq \mathbb{R}$, matching
-   `Metric.hausdorffDist K A`.
+2. **Hausdorff distance formula (`Section 2`, `lines 94–96`)**: attainment of
+   $\min_{\alpha \in A} d(\kappa, \alpha)$ and $\max_{\kappa \in K} \min_{\alpha \in A}
+   d(\kappa, \alpha)$ for nonempty compact subsets $K, A$ of a metric space (and $K, A \subseteq
+   \mathbb{R}$ with $|\kappa - \alpha|$), matching `Metric.hausdorffDist K A`.
 3. **Metric spaces, balls, topologies, and examples (Section 3)**: `IsMetricFun`, canonical
    open-ball topology and induced `MetricSpace` (`metricTopologyOfIsMetricFun`,
    `metricSpaceOfIsMetricFun`), exact bridges to `Metric.ball`, `Metric.closedBall`, `IsOpen`,
@@ -42,7 +42,10 @@ used for obtaining sparse solutions to underdetermined Systems of Linear Equatio
 
 - `Papers.arxiv_1203_4579.hammingNorm_not_homog`,
   `Papers.arxiv_1203_4579.not_exists_normedSpace_hammingNorm`
-- `Papers.arxiv_1203_4579.exists_infDist_eq_abs_sub_real`,
+- `Papers.arxiv_1203_4579.exists_infDist_eq_dist`,
+  `Papers.arxiv_1203_4579.exists_mem_sSup_infDist_eq_dist`,
+  `Papers.arxiv_1203_4579.hausdorffDist_eq_max_sSup_infDist`,
+  `Papers.arxiv_1203_4579.exists_infDist_eq_abs_sub_real`,
   `Papers.arxiv_1203_4579.exists_mem_sSup_infDist_eq_abs_sub`,
   `Papers.arxiv_1203_4579.hausdorffDist_real_eq_max_sSup_infDist`
 - `Papers.arxiv_1203_4579.IsMetricFun`, `Papers.arxiv_1203_4579.isMetricFun_def`,
@@ -75,13 +78,21 @@ used for obtaining sparse solutions to underdetermined Systems of Linear Equatio
 ## Source correspondence
 
 - Section 1 (`lines 55–59`): `hammingNorm_not_homog`, `not_exists_normedSpace_hammingNorm`.
-- Section 2 (`line 95`): `exists_infDist_eq_abs_sub_real`,
+- Section 2 (`lines 94–96`): `exists_infDist_eq_dist`, `exists_mem_sSup_infDist_eq_dist`,
+  `hausdorffDist_eq_max_sSup_infDist`, `exists_infDist_eq_abs_sub_real`,
   `exists_mem_sSup_infDist_eq_abs_sub`, `hausdorffDist_real_eq_max_sSup_infDist`.
-- Section 3 (Definitions 1–6, `lines 108–149`, Equation (1), Figure 5): `IsMetricFun`,
-  `metricTopologyOfIsMetricFun`, `metricSpaceOfIsMetricFun`, `setOf_dist_lt_eq_ball`,
-  `setOf_dist_le_eq_closedBall`, `isOpen_iff_subset_ball`, `isClosed_iff_compl_isOpen`,
-  `isBounded_iff_exists_subset_ball`, `piLp_one_real_dist_eq`, `piLp_two_real_dist_eq`,
-  `DiscreteMetric`, `closedBall_discreteMetric`, `closedBall_discreteMetric_Ioo`.
+- Section 3, Definition 1 (`lines 108–117`, metric): `IsMetricFun`, `isMetricFun_dist`,
+  `metricTopologyOfIsMetricFun`, `metricSpaceOfIsMetricFun`, `dist_metricSpaceOfIsMetricFun`.
+- Section 3, Definition 2 (`lines 119–123`, open ball): `setOf_dist_lt_eq_ball`.
+- Section 3, Definition 3 (`lines 124–128`, closed ball): `setOf_dist_le_eq_closedBall`.
+- Section 3, Definition 4 (`lines 129–132`, open set): `isOpen_iff_subset_ball`,
+  `metricTopologyOfIsMetricFun`.
+- Section 3, Definition 5 (`lines 133–136`, closed set): `isClosed_iff_compl_isOpen`.
+- Section 3, Definition 6 (`lines 137–140`, bounded set): `isBounded_iff_exists_subset_ball`.
+- Section 3 examples (`lines 142–167`, Equation (1), Figure 5): `piLp_one_real_dist_eq`,
+  `piLp_two_real_dist_eq`, `mem_closedBall_zero_piLp_one_fin_two`,
+  `mem_closedBall_zero_piLp_two_fin_two`, `DiscreteMetric`, `dist_discreteMetric`,
+  `closedBall_discreteMetric`, `closedBall_discreteMetric_Ioo`.
 - Section 3.1 (Equation (2), Footnote 4, `lines 171–183`): `piLp_dist_eq_rpow`,
   `piLp_dist_top_eq_sup'`, `dist_piLp_update_eq`, `not_triangle_piLp_of_lt_one`,
   `not_triangle_piLp_real_of_lt_one`, `triangle_piLp_fin_one_of_pos`.
@@ -174,27 +185,28 @@ theorem not_exists_normedSpace_hammingNorm {n : ℕ} (hn : 1 ≤ n) :
 
 end SupportNormObstruction
 
-/-! ### Section 2: Hausdorff distance formula on compact subsets of $\mathbb{R}$ -/
+/-! ### Section 2: Hausdorff distance formula (`lines 94–96`) -/
 
 section HausdorffReal
 
-/-- For any nonempty compact set `A ⊆ ℝ` and `κ : ℝ`, the distance `Metric.infDist κ A` is
-attained at some `α ∈ A` as `|κ - α| = min_{α' ∈ A} |κ - α'|`. -/
-theorem exists_infDist_eq_abs_sub_real {A : Set ℝ} (hA : IsCompact A) (hAne : A.Nonempty)
-    (κ : ℝ) : ∃ α ∈ A, |κ - α| = infDist κ A ∧ ∀ α' ∈ A, |κ - α| ≤ |κ - α'| := by
+/-- For any nonempty compact set `A` in a metric space `X` and `κ : X`, `Metric.infDist κ A` is
+attained at some `α ∈ A` as `dist κ α = min_{α' ∈ A} dist κ α'`. -/
+theorem exists_infDist_eq_dist {X : Type*} [MetricSpace X] {A : Set X} (hA : IsCompact A)
+    (hAne : A.Nonempty) (κ : X) :
+    ∃ α ∈ A, dist κ α = infDist κ A ∧ ∀ α' ∈ A, dist κ α ≤ dist κ α' := by
   obtain ⟨α, hαA, hαeq⟩ := hA.exists_infDist_eq_dist hAne κ
-  have hαabs : |κ - α| = infDist κ A := by simpa [Real.dist_eq] using hαeq.symm
-  refine ⟨α, hαA, hαabs, fun α' hα'A ↦ ?_⟩
-  rw [hαabs]
-  simpa [Real.dist_eq] using infDist_le_dist_of_mem hα'A (x := κ)
+  refine ⟨α, hαA, hαeq.symm, fun α' hα'A ↦ ?_⟩
+  rw [← hαeq]
+  exact infDist_le_dist_of_mem hα'A (x := κ)
 
-/-- For nonempty compact sets `K, A ⊆ ℝ`, `sSup ((fun x ↦ Metric.infDist x A) '' K)` is attained
-at some pair `(κ, α) ∈ K × A` as `|κ - α|`. -/
-theorem exists_mem_sSup_infDist_eq_abs_sub {K A : Set ℝ} (hK : IsCompact K) (hKne : K.Nonempty)
-    (hA : IsCompact A) (hAne : A.Nonempty) :
-    ∃ κ ∈ K, ∃ α ∈ A, |κ - α| = sSup ((fun x ↦ infDist x A) '' K) := by
+/-- For nonempty compact sets `K, A` in a metric space `X`,
+`sSup ((fun x ↦ Metric.infDist x A) '' K)` is attained at some pair `(κ, α) ∈ K × A` as
+`dist κ α`. -/
+theorem exists_mem_sSup_infDist_eq_dist {X : Type*} [MetricSpace X] {K A : Set X}
+    (hK : IsCompact K) (hKne : K.Nonempty) (hA : IsCompact A) (hAne : A.Nonempty) :
+    ∃ κ ∈ K, ∃ α ∈ A, dist κ α = sSup ((fun x ↦ infDist x A) '' K) := by
   obtain ⟨κ, hκK, hmax⟩ := hK.exists_isMaxOn hKne (continuous_infDist_pt A).continuousOn
-  obtain ⟨α, hαA, hαeq, _⟩ := exists_infDist_eq_abs_sub_real hA hAne κ
+  obtain ⟨α, hαA, hαeq, _⟩ := exists_infDist_eq_dist hA hAne κ
   have hsSup : infDist κ A = sSup ((fun x ↦ infDist x A) '' K) := by
     refine le_antisymm ?_ ?_
     · exact le_csSup (hK.image (continuous_infDist_pt A)).bddAbove ⟨κ, hκK, rfl⟩
@@ -203,16 +215,16 @@ theorem exists_mem_sSup_infDist_eq_abs_sub {K A : Set ℝ} (hK : IsCompact K) (h
       exact hmax hxK
   exact ⟨κ, hκK, α, hαA, hαeq.trans hsSup⟩
 
-/-- On nonempty compact sets `K, A ⊆ ℝ`, Mathlib's `Metric.hausdorffDist K A` equals
-`max (sSup ((fun κ ↦ infDist κ A) '' K)) (sSup ((fun α ↦ infDist α K) '' A))`. -/
-theorem hausdorffDist_real_eq_max_sSup_infDist {K A : Set ℝ} (hK : IsCompact K)
-    (hKne : K.Nonempty) (hA : IsCompact A) (hAne : A.Nonempty) :
+/-- On nonempty compact sets `K, A` in a metric space `X`, Mathlib's `Metric.hausdorffDist K A`
+equals `max (sSup ((fun κ ↦ infDist κ A) '' K)) (sSup ((fun α ↦ infDist α K) '' A))`. -/
+theorem hausdorffDist_eq_max_sSup_infDist {X : Type*} [MetricSpace X] {K A : Set X}
+    (hK : IsCompact K) (hKne : K.Nonempty) (hA : IsCompact A) (hAne : A.Nonempty) :
     hausdorffDist K A =
       max (sSup ((fun κ ↦ infDist κ A) '' K)) (sSup ((fun α ↦ infDist α K) '' A)) := by
   have hfin : hausdorffEDist K A ≠ ⊤ :=
     hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hAne hK.isBounded hA.isBounded
   have hfin' : hausdorffEDist A K ≠ ⊤ := by rwa [hausdorffEDist_comm]
-  have hsSup_le : ∀ {C D : Set ℝ}, IsCompact C → C.Nonempty → hausdorffEDist C D ≠ ⊤ →
+  have hsSup_le : ∀ {C D : Set X}, IsCompact C → C.Nonempty → hausdorffEDist C D ≠ ⊤ →
       sSup ((fun x ↦ infDist x D) '' C) ≤ hausdorffDist C D := by
     intro C D _ hCne hCDfin
     refine csSup_le (hCne.image _) ?_
@@ -231,14 +243,36 @@ theorem hausdorffDist_real_eq_max_sSup_infDist {K A : Set ℝ} (hK : IsCompact K
     rw [hausdorffDist_comm]
     exact hsSup_le hA hAne hfin'
 
+/-- For any nonempty compact set `A ⊆ ℝ` and `κ : ℝ`, the distance `Metric.infDist κ A` is
+attained at some `α ∈ A` as `|κ - α| = min_{α' ∈ A} |κ - α'|` (matching literal `|κ - α|` at
+`line 95`). -/
+theorem exists_infDist_eq_abs_sub_real {A : Set ℝ} (hA : IsCompact A) (hAne : A.Nonempty)
+    (κ : ℝ) : ∃ α ∈ A, |κ - α| = infDist κ A ∧ ∀ α' ∈ A, |κ - α| ≤ |κ - α'| := by
+  simpa [Real.dist_eq] using exists_infDist_eq_dist hA hAne κ
+
+/-- For nonempty compact sets `K, A ⊆ ℝ`, `sSup ((fun x ↦ Metric.infDist x A) '' K)` is attained
+at some pair `(κ, α) ∈ K × A` as `|κ - α|` (`line 95`). -/
+theorem exists_mem_sSup_infDist_eq_abs_sub {K A : Set ℝ} (hK : IsCompact K) (hKne : K.Nonempty)
+    (hA : IsCompact A) (hAne : A.Nonempty) :
+    ∃ κ ∈ K, ∃ α ∈ A, |κ - α| = sSup ((fun x ↦ infDist x A) '' K) := by
+  simpa [Real.dist_eq] using exists_mem_sSup_infDist_eq_dist hK hKne hA hAne
+
+/-- On nonempty compact sets `K, A ⊆ ℝ`, Mathlib's `Metric.hausdorffDist K A` equals
+`max (sSup ((fun κ ↦ infDist κ A) '' K)) (sSup ((fun α ↦ infDist α K) '' A))` (`line 95`). -/
+theorem hausdorffDist_real_eq_max_sSup_infDist {K A : Set ℝ} (hK : IsCompact K)
+    (hKne : K.Nonempty) (hA : IsCompact A) (hAne : A.Nonempty) :
+    hausdorffDist K A =
+      max (sSup ((fun κ ↦ infDist κ A) '' K)) (sSup ((fun α ↦ infDist α K) '' A)) :=
+  hausdorffDist_eq_max_sSup_infDist hK hKne hA hAne
+
 end HausdorffReal
 
 /-! ### Section 3: Metric spaces, balls, open/closed/bounded sets, and examples -/
 
 section MetricDefs
 
-/-- Predicate stating that `ρ : X → X → ℝ` satisfies the metric axioms of Definition 1:
-nonnegativity, separation (`ρ x y = 0 ↔ x = y`), symmetry, and the triangle inequality. -/
+/-- Definition 1 (`lines 108–117`): predicate stating that `ρ : X → X → ℝ` satisfies the metric
+axioms: nonnegativity, separation (`ρ x y = 0 ↔ x = y`), symmetry, and triangle inequality. -/
 @[expose]
 def IsMetricFun {X : Type*} (ρ : X → X → ℝ) : Prop :=
   (∀ x y : X, 0 ≤ ρ x y) ∧ (∀ x y : X, ρ x y = 0 ↔ x = y) ∧
@@ -319,23 +353,23 @@ section BallAndSetBridges
 
 variable {X : Type*} [MetricSpace X]
 
-/-- Definition 2: open ball `S_d(x₀, r) = {x : X | dist x x₀ < r}`. -/
+/-- Definition 2 (`lines 119–123`): open ball `S_d(x₀, r) = {x : X | dist x x₀ < r}`. -/
 theorem setOf_dist_lt_eq_ball (x₀ : X) (r : ℝ) : {x : X | dist x x₀ < r} = ball x₀ r := rfl
 
-/-- Definition 3: closed ball `S̃_d(x₀, r) = {x : X | dist x x₀ ≤ r}`. -/
+/-- Definition 3 (`lines 124–128`): closed ball `S̃_d(x₀, r) = {x : X | dist x x₀ ≤ r}`. -/
 theorem setOf_dist_le_eq_closedBall (x₀ : X) (r : ℝ) :
     {x : X | dist x x₀ ≤ r} = closedBall x₀ r := rfl
 
-/-- Definition 4: open-set characterization via open balls. -/
+/-- Definition 4 (`lines 129–132`): open-set characterization via open balls. -/
 theorem isOpen_iff_subset_ball {A : Set X} :
     IsOpen A ↔ ∀ α ∈ A, ∃ r > 0, ball α r ⊆ A :=
   Metric.isOpen_iff
 
-/-- Definition 5: a set is closed iff its complement is open. -/
+/-- Definition 5 (`lines 133–136`): a set is closed iff its complement is open. -/
 theorem isClosed_iff_compl_isOpen {B : Set X} : IsClosed B ↔ IsOpen Bᶜ :=
   isOpen_compl_iff.symm
 
-/-- Definition 6: boundedness in a nonempty metric space via open balls. -/
+/-- Definition 6 (`lines 137–140`): boundedness in a nonempty metric space via open balls. -/
 theorem isBounded_iff_exists_subset_ball [Nonempty X] {Γ : Set X} :
     IsBounded Γ ↔ ∃ x₀ : X, ∃ r > 0, Γ ⊆ ball x₀ r := by
   constructor

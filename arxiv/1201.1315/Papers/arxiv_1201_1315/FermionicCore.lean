@@ -91,7 +91,7 @@ fermionic building blocks underlying `main.tex`:
   $\mathbb{Z}_p$ when $\lVert B / A + 1 \rVert < 1$ (`fermionicSignedPow`).
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset PadicInt Topology
 open scoped Nat
@@ -140,7 +140,7 @@ section PPowerRoots
 
 /-- An element $w$ in a monoid $M$ is a $p$-power root of unity if $w^{p^m} = 1$ for some
 $m \in \mathbb{N}$. -/
-def IsPPowerRoot (p : ℕ) {M : Type*} [Monoid M] (w : M) : Prop :=
+@[expose] def IsPPowerRoot (p : ℕ) {M : Type*} [Monoid M] (w : M) : Prop :=
   ∃ m : ℕ, w ^ (p ^ m) = 1
 
 /-- Definitional unfolding of `IsPPowerRoot`. -/
@@ -186,7 +186,7 @@ theorem IsPPowerRoot.zpow {p : ℕ} {G : Type*} [CommGroup G] {w : G}
   | negSucc d => simpa only [zpow_negSucc] using (hw.pow (d + 1)).inv
 
 /-- Bundled subgroup of $p$-power roots of unity $T_p(G)$ in a commutative group $G$. -/
-def pPowerRootSubgroup (p : ℕ) (G : Type*) [CommGroup G] : Subgroup G where
+@[expose] def pPowerRootSubgroup (p : ℕ) (G : Type*) [CommGroup G] : Subgroup G where
   carrier := {w | IsPPowerRoot p w}
   one_mem' := IsPPowerRoot.one p
   mul_mem' hw₁ hw₂ := hw₁.mul hw₂
@@ -256,7 +256,7 @@ section TorsionChar
 
 /-- The continuous $p$-adic torsion character $\phi_w : \mathbb{Z}_p \to K$, $x \mapsto w^x$,
 associated to a $p$-power root of unity $w \in T_p(K)$. -/
-noncomputable def padicTorsionChar (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
+@[expose] noncomputable def padicTorsionChar (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
     [IsUltrametricDist K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (w : K)
     (hw : IsPPowerRoot p w) : C(ℤ_[p], K) :=
   padicQPow p w hw.norm_sub_one_lt_one
@@ -365,7 +365,7 @@ section DefsAndBasic
 
 /-- Continuous signed fermionic power weight $y \mapsto -(-(B / A))^y$ on $\mathbb{Z}_p$ for
 $\lVert B / A + 1 \rVert < 1$, interpolating $(-1)^{n+1} (B / A)^n$ on $\mathbb{N}$. -/
-noncomputable def fermionicSignedPow (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
+@[expose] noncomputable def fermionicSignedPow (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (A B : K) (hBA : ‖B / A + 1‖ < 1) :
     C(ℤ_[p], K) :=
   -padicQPow p (-(B / A)) (by rwa [show -(B / A) - 1 = -(B / A + 1) by ring, norm_neg])
@@ -536,7 +536,7 @@ theorem torsion_mul_exp_sub_ne_zero (hp2 : p ≠ 2) {w A B t : K} (hw : IsPPower
 /-- Continuous single-variable twisted fermionic exponential integrand
 $y \mapsto \phi_w(y) \cdot (-(-(B/A))^y) \cdot \exp((x + y) t)$ on $\mathbb{Z}_p$ when
 $\max(1, \lVert x \rVert) \lVert t \rVert < r_p$. -/
-noncomputable def twistedFermionicExpCont {w A B x t : K} (hw : IsPPowerRoot p w)
+@[expose] noncomputable def twistedFermionicExpCont {w A B x t : K} (hw : IsPPowerRoot p w)
     (hBA : ‖B / A + 1‖ < 1) (ht : max 1 ‖x‖ * ‖t‖ < Padic.expRadius p) : C(ℤ_[p], K) :=
   padicTorsionChar p w hw * fermionicSignedPow p A B hBA *
     ⟨fun y : ℤ_[p] ↦ Padic.exp ((x + algebraMap ℚ_[p] K (y : ℚ_[p])) * t),
@@ -631,6 +631,7 @@ theorem continuous_exp_add_sum (h : ℕ) {x t : K} (ht : max 1 ‖x‖ * ‖t‖
   rw [prod_exp_padicInt_coe_mul ht_only h xs, ← Padic.exp_add hxt hsum_rad, add_mul]
 
 /-- Continuous $h$-variable twisted fermionic exponential integrand on $\mathbb{Z}_p^h$. -/
+@[expose]
 noncomputable def multiTwistedFermionicExpCont (h : ℕ) {w A B x t : K} (hw : IsPPowerRoot p w)
     (hBA : ‖B / A + 1‖ < 1) (ht : max 1 ‖x‖ * ‖t‖ < Padic.expRadius p) : C(Fin h → ℤ_[p], K) :=
   ⟨fun xs : Fin h → ℤ_[p] ↦
@@ -711,7 +712,7 @@ theorem scaled_iteratedFermionicIntegral_multiTwistedFermionicExpCont (hp2 : p �
   congr 1; congr 1; field_simp [hA, hden]
 
 /-- Continuous $h$-variable twisted polynomial moment integrand on $\mathbb{Z}_p^h$. -/
-noncomputable def multiTwistedPowCont (h : ℕ) (w A B x : K) (hw : IsPPowerRoot p w)
+@[expose] noncomputable def multiTwistedPowCont (h : ℕ) (w A B x : K) (hw : IsPPowerRoot p w)
     (hBA : ‖B / A + 1‖ < 1) (n : ℕ) : C(Fin h → ℤ_[p], K) :=
   ⟨fun xs : Fin h → ℤ_[p] ↦
       padicTorsionChar p w hw (∑ i : Fin h, xs i) *
@@ -750,7 +751,7 @@ theorem multiTwistedPowCont_apply (h : ℕ) (w A B x : K) (hw : IsPPowerRoot p w
         (x + ∑ i : Fin h, algebraMap ℚ_[p] K (xs i : ℚ_[p])) ^ n := rfl
 
 /-- Continuous single-variable twisted polynomial moment integrand on $\mathbb{Z}_p$. -/
-noncomputable def twistedPowCont (w A B x : K) (hw : IsPPowerRoot p w)
+@[expose] noncomputable def twistedPowCont (w A B x : K) (hw : IsPPowerRoot p w)
     (hBA : ‖B / A + 1‖ < 1) (n : ℕ) : C(ℤ_[p], K) :=
   padicTorsionChar p w hw * fermionicSignedPow p A B hBA *
     ⟨fun y : ℤ_[p] ↦ (x + algebraMap ℚ_[p] K (y : ℚ_[p])) ^ n,

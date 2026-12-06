@@ -73,7 +73,7 @@ $\lVert q - 1 \rVert < 1$; see `Papers.arxiv_1201_3669.ErrataWitnesses` and
 `README.md` (`## Formalization Notes`).
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 
@@ -130,6 +130,7 @@ section EqTwo
 
 /-- Real weighted $q$-Bernstein polynomial $B_{k,n}^{(\alpha)}(x, q)$ of eq. (1.2), defined
 directly via `Real.weightedQBernstein`. -/
+@[nolint defsWithUnderscore]
 noncomputable abbrev weightedQBernsteinReal (α : ℕ) (k n : ℕ) (q x : ℝ) : ℝ :=
   Real.weightedQBernstein (α : ℝ) k n q x
 
@@ -139,19 +140,20 @@ theorem weightedQBernsteinReal_one_left (α k n : ℕ) (x : ℝ) :
     weightedQBernsteinReal α k n 1 x = (bernsteinPolynomial ℝ n k).eval x :=
   Real.weightedQBernstein_one_left (α : ℝ) k n x
 
-/-- Limit of `Real.qBracket (q ^ c) x` as `q → 1` within `(0, ∞)` is `x` for every `c x : ℝ`. -/
+/-- Limit of `Real.qBracket (q ^ c) x` as `q → 1` (two-sided limit in `ℝ`) is `x` for every
+`c x : ℝ`. -/
 private lemma tendsto_qBracket_rpow_one (c x : ℝ) :
-    Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ c) x) (𝓝[>] (1 : ℝ)) (𝓝 x) := by
+    Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ c) x) (𝓝 (1 : ℝ)) (𝓝 x) := by
   by_cases hc : c = 0
   · subst hc
     refine (tendsto_const_nhds (x := x)).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with q _
+    filter_upwards with q
     rw [Real.rpow_zero, Real.qBracket_one_left]
-  · have hq0 : ∀ᶠ q : ℝ in 𝓝[>] 1, q ≠ 1 ∧ 0 < q := by
-      filter_upwards [self_mem_nhdsWithin] with q hq
-      have h1q : (1 : ℝ) < q := hq
-      exact ⟨h1q.ne', zero_lt_one.trans h1q⟩
-    have hpow_ne : ∀ᶠ q : ℝ in 𝓝[>] (1 : ℝ), q ^ c ≠ 1 := by
+  · have hq0 : ∀ᶠ q : ℝ in 𝓝[≠] (1 : ℝ), q ≠ 1 ∧ 0 < q := by
+      filter_upwards [self_mem_nhdsWithin,
+        mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds zero_lt_one)] with q hq1 hqpos
+      exact ⟨hq1, hqpos⟩
+    have hpow_ne : ∀ᶠ q : ℝ in 𝓝[≠] (1 : ℝ), q ^ c ≠ 1 := by
       filter_upwards [hq0] with q ⟨hq1, hqpos⟩
       intro heq
       have hlog := congrArg Real.log heq
@@ -186,29 +188,36 @@ private lemma tendsto_qBracket_rpow_one (c x : ℝ) :
       hnum.div hden (neg_ne_zero.mpr hc)
     have hdiv' :
         Tendsto (fun q : ℝ ↦ ((1 - q ^ (c * x)) / (q - 1)) / ((1 - q ^ c) / (q - 1)))
-          (𝓝[>] (1 : ℝ)) (𝓝 x) := by
-      rw [neg_div_neg_eq, mul_div_cancel_left₀ x hc] at hdiv
-      exact hdiv.mono_left (nhdsWithin_mono 1 fun q hq ↦ (hq : (1 : ℝ) < q).ne')
-    refine hdiv'.congr' ?_
-    filter_upwards [hq0, hpow_ne] with q ⟨hq1, hqpos⟩ hqcn
-    simp only [Real.qBracket_def, hqcn, ↓reduceIte]
-    rw [← Real.rpow_mul hqpos.le]
-    have hqsub : q - 1 ≠ 0 := sub_ne_zero.mpr hq1
-    rw [div_div_div_cancel_right₀ hqsub]
+          (𝓝[≠] (1 : ℝ)) (𝓝 x) := by
+      rwa [neg_div_neg_eq, mul_div_cancel_left₀ x hc] at hdiv
+    have hne : Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ c) x) (𝓝[≠] (1 : ℝ)) (𝓝 x) := by
+      refine hdiv'.congr' ?_
+      filter_upwards [hq0, hpow_ne] with q ⟨hq1, hqpos⟩ hqcn
+      simp only [Real.qBracket_def, hqcn, ↓reduceIte]
+      rw [← Real.rpow_mul hqpos.le]
+      have hqsub : q - 1 ≠ 0 := sub_ne_zero.mpr hq1
+      rw [div_div_div_cancel_right₀ hqsub]
+    have h1val : Real.qBracket ((1 : ℝ) ^ c) x = x := by
+      rw [Real.one_rpow, Real.qBracket_one_left]
+    have hcont : ContinuousWithinAt (fun q : ℝ ↦ Real.qBracket (q ^ c) x) {(1 : ℝ)}ᶜ 1 := by
+      change Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ c) x) (𝓝[≠] (1 : ℝ))
+        (𝓝 (Real.qBracket ((1 : ℝ) ^ c) x))
+      rwa [h1val]
+    simpa only [h1val] using (continuousWithinAt_compl_self.mp hcont).tendsto
 
-/-- Continuity limit of eq. (1.2): as `q → 1⁺`, `weightedQBernsteinReal α k n q x` converges to
-the classical Bernstein polynomial `(bernsteinPolynomial ℝ n k).eval x` (and in particular for
-`α = 1`). -/
+/-- Continuity limit of eq. (1.2) (`main.tex:241-251`): as `q → 1` (two-sided limit in `ℝ`),
+`weightedQBernsteinReal α k n q x` converges to the classical Bernstein polynomial
+`(bernsteinPolynomial ℝ n k).eval x` (and in particular for `α = 1`). -/
 theorem tendsto_weightedQBernsteinReal_one (α k n : ℕ) (x : ℝ) :
-    Tendsto (fun q : ℝ ↦ weightedQBernsteinReal α k n q x) (𝓝[>] (1 : ℝ))
+    Tendsto (fun q : ℝ ↦ weightedQBernsteinReal α k n q x) (𝓝 (1 : ℝ))
       (𝓝 ((bernsteinPolynomial ℝ n k).eval x)) := by
-  have hlim1 : Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ (α : ℝ)) x) (𝓝[>] 1) (𝓝 x) :=
+  have hlim1 : Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ (α : ℝ)) x) (𝓝 (1 : ℝ)) (𝓝 x) :=
     tendsto_qBracket_rpow_one (α : ℝ) x
-  have hlim2 : Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ (-(α : ℝ))) (1 - x)) (𝓝[>] 1)
+  have hlim2 : Tendsto (fun q : ℝ ↦ Real.qBracket (q ^ (-(α : ℝ))) (1 - x)) (𝓝 (1 : ℝ))
       (𝓝 (1 - x)) :=
     tendsto_qBracket_rpow_one (-(α : ℝ)) (1 - x)
   have hlim :
-      Tendsto (fun q : ℝ ↦ weightedQBernsteinReal α k n q x) (𝓝[>] 1)
+      Tendsto (fun q : ℝ ↦ weightedQBernsteinReal α k n q x) (𝓝 (1 : ℝ))
         (𝓝 ((n.choose k : ℝ) * x ^ k * (1 - x) ^ (n - k))) :=
     ((tendsto_const_nhds.mul (hlim1.pow k)).mul (hlim2.pow (n - k)))
   have h1 := weightedQBernsteinReal_one_left α k n x
@@ -216,9 +225,15 @@ theorem tendsto_weightedQBernsteinReal_one (α k n : ℕ) (x : ℝ) :
     Real.one_rpow, Real.qBracket_one_left, Real.qBracket_one_left] at h1
   exact h1 ▸ hlim
 
-/-- On `x : unitInterval`, the `q → 1⁺` limit at `α = 1` recovers Mathlib's `bernstein n k x`. -/
+/-- Punctured two-sided limit `q → 1, q ≠ 1` (`𝓝[≠] (1 : ℝ)`) of `weightedQBernsteinReal`. -/
+theorem tendsto_weightedQBernsteinReal_one_nhdsNE (α k n : ℕ) (x : ℝ) :
+    Tendsto (fun q : ℝ ↦ weightedQBernsteinReal α k n q x) (𝓝[≠] (1 : ℝ))
+      (𝓝 ((bernsteinPolynomial ℝ n k).eval x)) :=
+  (tendsto_weightedQBernsteinReal_one α k n x).mono_left nhdsWithin_le_nhds
+
+/-- On `x : unitInterval`, the `q → 1` limit at `α = 1` recovers Mathlib's `bernstein n k x`. -/
 theorem tendsto_weightedQBernsteinReal_one_unitInterval (k n : ℕ) (x : Set.Icc (0 : ℝ) 1) :
-    Tendsto (fun q : ℝ ↦ weightedQBernsteinReal 1 k n q (x : ℝ)) (𝓝[>] (1 : ℝ))
+    Tendsto (fun q : ℝ ↦ weightedQBernsteinReal 1 k n q (x : ℝ)) (𝓝 (1 : ℝ))
       (𝓝 (bernstein n k x)) := by
   simpa only [bernstein_apply, bernsteinPolynomial, Polynomial.eval_mul, Polynomial.eval_natCast,
     Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_one] using
@@ -277,6 +292,7 @@ end ModifiedQGenocchi
 `modifiedQGenocchiPoly p hp2 q hq α β (n + 1) x` equals
 `(n + 1) * I_{-q^β}(ξ ↦ (q^β)^{-ξ} [x + ξ]_{q^α}^n)`.
 Matches eq. (1.3) and eq. (1.4) of `arXiv:1201.3669v2` on `ℤ_[p]`. -/
+@[expose, nolint defsWithUnderscore]
 noncomputable def modifiedQGenocchiPoly (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) {K : Type*}
     [NormedField K] [IsUltrametricDist K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
     (q : K) (hq : ‖q - 1‖ < 1) (α β : ℤ) : ℕ → ℤ_[p] → K
@@ -292,6 +308,7 @@ noncomputable def modifiedQGenocchiPoly (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2)
 
 /-- Modified $q$-Genocchi numbers with weights `α, β : ℤ`, specialized at `x = 0`:
 $g_{n,q}^{(\alpha,\beta)} = g_{n,q}^{(\alpha,\beta)}(0)$. -/
+@[expose, nolint defsWithUnderscore]
 noncomputable def modifiedQGenocchi (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) {K : Type*}
     [NormedField K] [IsUltrametricDist K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
     (q : K) (hq : ‖q - 1‖ < 1) (α β : ℤ) (n : ℕ) : K :=

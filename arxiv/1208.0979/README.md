@@ -5,7 +5,7 @@ Lean 4 formalization of Chunyan Yang, *A New Fixed Point Theorem for Non-expansi
 ## Scope
 
 - **Formalized source**: `main.tex` (`arXiv:1208.0979v1`).
-- **Namespace**: All declarations live inside `namespace Papers.arxiv_1208_0979` and are re-exported by `Papers/arxiv_1208_0979.lean`.
+- **Namespace**: All declarations live inside `namespace Papers.arxiv_1208_0979` across the five concrete modules under `Papers/arxiv_1208_0979/` (no umbrella module).
 
 ## Module Overview
 
@@ -17,6 +17,25 @@ Lean 4 formalization of Chunyan Yang, *A New Fixed Point Theorem for Non-expansi
 | `Papers/arxiv_1208_0979/L2IntegralEquation.lean` | Section 5, Theorem 1.4 | `norm_fredholmAffineL2_sub_le`, `mapsTo_closedBall_fredholmAffineL2_of_eq_zero`, `mapsTo_closedBall_fredholmAffineL2_of_ne_zero`, `l2_fredholm_integral_eq_exists_lp`, `l2_fredholm_integral_eq_exists`, `l2_fredholm_integral_eq_exists_pointwise` |
 | `Papers/arxiv_1208_0979/ErrataCounterexamples.lean` | Counterexamples for `## Formalization Notes` | `erratum_thm1_1_empty_space`, `erratum_lem3_3_empty_subset`, `erratum_thm1_3_empty_subset`, `erratum_thm1_4_missing_sqrt_nonzero_f`, `erratum_thm1_4_missing_sqrt_zero_f`, `erratum_def2_1_index_start_one`, `erratum_thm2_2_non_separating_dual` |
 
+## Statement Mapping
+
+All 12 numbered definitions, lemmas, and theorems in `main.tex` (formatted in the source manuscript as bold paragraph blocks without theorem environments or label tags) correspond 1-to-1 to the declarations below:
+
+| Source Item | Compiled Location | Lean Declaration(s) |
+|:--- |:--- |:--- |
+| Theorem 1.1 (Banach fixed-point theorem) | `main.tex:71–75` | `Papers.arxiv_1208_0979.banach_fixed_point` |
+| Theorem 1.2 (Continuous linear Fredholm equation) | `main.tex:79–91` | `Papers.arxiv_1208_0979.continuous_fredholm_integral_eq_existsUnique`, `Papers.arxiv_1208_0979.continuous_fredholm_intervalIntegral_existsUnique`, `Papers.arxiv_1208_0979.continuous_fredholm_intervalIntegral_ambient_existsUnique` |
+| Theorem 1.3 (Hilbert-space non-expansive fixed point) | `main.tex:94–96` | `Papers.arxiv_1208_0979.hilbert_nonexpansive_fixed_point`, `Papers.arxiv_1208_0979.hilbert_nonexpansive_fixed_point_mapsTo` |
+| Theorem 1.4 ($L^2[a,b]$ linear Fredholm equation) | `main.tex:103–115` | `Papers.arxiv_1208_0979.l2_fredholm_integral_eq_exists`, `Papers.arxiv_1208_0979.l2_fredholm_integral_eq_exists_lp`, `Papers.arxiv_1208_0979.l2_fredholm_integral_eq_exists_pointwise` |
+| Definition 2.1 (KKM mapping) | `main.tex:121–123` | `Papers.arxiv_1208_0979.IsKKMMap` |
+| Theorem 2.1 (Finite-dimensional KKM theorem) | `main.tex:124–129` | `Papers.arxiv_1208_0979.kkm_simplex_theorem`, `Papers.arxiv_1208_0979.kkm_simplex_theorem_nonempty`, `Papers.arxiv_1208_0979.kkm_simplex_theorem_pi`, `Papers.arxiv_1208_0979.kkm_simplex_theorem_pi_nonempty` |
+| Theorem 2.2 (Fan–KKM weak-compactness theorem) | `main.tex:131` | `Papers.arxiv_1208_0979.fkkm_weakCompact`, `Papers.arxiv_1208_0979.fkkm_weakCompact_of_isKKMMap`, `Papers.arxiv_1208_0979.fkkm_weakClosed_one_weakCompact` |
+| Definition 2.2 (Ray semicontinuity / hemicontinuity) | `main.tex:132` | `Papers.arxiv_1208_0979.IsSemiContinuousOn`, `Papers.arxiv_1208_0979.IsSemiContinuousAt`, `Papers.arxiv_1208_0979.IsWeakSemiContinuousOn`, `Papers.arxiv_1208_0979.IsWeakSemiContinuousAt` |
+| Definition 2.3 (Monotonicity) | `main.tex:133` | `Papers.arxiv_1208_0979.IsMonotoneOn`, `Papers.arxiv_1208_0979.isDualMonotone_iff_paper` |
+| Lemma 3.1 (Minty variational equivalence) | `main.tex:138–140` | `Papers.arxiv_1208_0979.minty_ineq_iff`, `Papers.arxiv_1208_0979.minty_ineq_iff_total` |
+| Lemma 3.2 (KKM property of Minty sets) | `main.tex:157–158` | `Papers.arxiv_1208_0979.isKKMMapOn_mintyMonotoneSet`, `Papers.arxiv_1208_0979.isKKMMap_mintyMonotoneSet` |
+| Lemma 3.3 (Minty variational solution existence) | `main.tex:173` | `Papers.arxiv_1208_0979.exists_minty_variational_solution` |
+
 ## Mathematical Summary & Source Repairs
 
 The formalization follows the paper's KKM–Minty proof strategy step by step:
@@ -24,7 +43,7 @@ The formalization follows the paper's KKM–Minty proof strategy step by step:
 1. **KKM and Fan–KKM Intersection Theorems**: Connects closed-convex-hull KKM coverings (`IsKKMMap`) to `IsKKMMapOn`, proves the simplex KKM theorem (`kkm_simplex_theorem`), and establishes the Fan–KKM weak-compactness intersection theorem (`fkkm_weakCompact`) on Hausdorff locally convex spaces with separating continuous dual.
 2. **Minty Variational Inequalities**: Proves Minty's equivalence between strong and weak variational inequalities for monotone hemicontinuous operators on convex sets (`minty_ineq_iff`, Lemma 3.1), shows the Minty sets form a KKM correspondence (`isKKMMapOn_mintyMonotoneSet`, Lemma 3.2), and applies weak compactness of closed bounded convex subsets of a Hilbert space together with Fan–KKM to obtain a variational solution (`exists_minty_variational_solution`, Lemma 3.3).
 3. **Non-expansive Fixed Points in Hilbert Spaces**: Applies Lemma 3.3 to $L = I - A$ to prove that every non-expansive self-map $A : M \to M$ on a nonempty bounded closed convex subset $M$ of a real Hilbert space $H$ has a fixed point (`hilbert_nonexpansive_fixed_point`, Theorem 1.3).
-4. **Linear Fredholm Equations in $L^2([a, b])$**: Bounds the affine Hilbert–Schmidt integral operator $A(u)(x) = \lambda \int_a^b K(x, y) u(y)\,dy + f(x)$ on $L^2([a, b], \mathbb{R})$ by $|\lambda| \|K\|_{L^2}$, constructs an invariant closed ball $M = \overline{B}(0, r)$, and applies Theorem 1.3 to obtain an $L^2([a, b])$ solution (`l2_fredholm_integral_eq_exists`, `l2_fredholm_integral_eq_exists_pointwise`, Theorem 1.4).
+4. **Linear Fredholm Equations in $L^2([a, b])$**: Bounds the affine Hilbert–Schmidt integral operator $A(u)(x) = \lambda \int_a^b K(x, y) u(y)\,dy + f(x)$ on $L^2([a, b], \mathbb{R})$ by $|\lambda| \|K\|_{L^2}$, constructs an invariant closed ball $M = \overline{B}(0, r)$, and applies Theorem 1.3 to obtain an $L^2([a, b])$ solution (`l2_fredholm_integral_eq_exists`; and, under Theorem 1.4(2)'s pointwise slice regularity $K(x, \cdot) \in L^2([a, b])$ for every $x \in [a, b]$, an interval-integrable everywhere-pointwise representative `l2_fredholm_integral_eq_exists_pointwise`).
 
 Several omitted hypotheses and formula typos in `arXiv:1208.0979v1` (nonemptiness of $X$ and $M$, dual separation in Theorem 2.2, the lower index $i = 0$ in Definition 2.1, and the square root on $\int_a^b \int_a^b |K(x, y)|^2\,dx\,dy$ in Theorem 1.4(3)) are amended in the main statements and accompanied by formal counterexamples in `Papers/arxiv_1208_0979/ErrataCounterexamples.lean`; see `## Formalization Notes` for details.
 
@@ -79,4 +98,4 @@ The notes below record mathematical hypotheses and typographical discrepancies i
 - **Source**: https://arxiv.org/abs/1208.0979 (`arXiv:1208.0979v1`); arXiv math.FA (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
-- **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
+- **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

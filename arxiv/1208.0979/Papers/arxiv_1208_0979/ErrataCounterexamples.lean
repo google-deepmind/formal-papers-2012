@@ -252,7 +252,7 @@ theorem erratum_thm2_2_non_separating_dual (E : Type*) [AddCommGroup E] [Module 
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
     [Nontrivial E] [Subsingleton (StrongDual ℝ E)] :
     ∃ (X : Set E) (G : E → Set E),
-      X.Nonempty ∧ Convex ℝ X ∧ IsKKMMap X G ∧
+      X.Nonempty ∧ IsCompact X ∧ Convex ℝ X ∧ IsKKMMap X G ∧
         (∀ x ∈ X, IsCompact (toWeakSpace ℝ E '' G x)) ∧
         (⋂ x ∈ X, G x) = ∅ := by
   classical
@@ -261,6 +261,12 @@ theorem erratum_thm2_2_non_separating_dual (E : Type*) [AddCommGroup E] [Module 
   let G : E → Set E := fun x ↦
     if x = v then {v} else {y : E | ∃ t ∈ Set.Ico (0 : ℝ) 1, y = t • v}
   have hX_ne : X.Nonempty := ⟨0, 0, Set.left_mem_Icc.mpr zero_le_one, by simp⟩
+  have hX_comp : IsCompact X := by
+    have hX_eq : X = (fun t : ℝ ↦ t • v) '' Set.Icc 0 1 := by
+      ext x
+      simp [X, eq_comm]
+    rw [hX_eq]
+    exact isCompact_Icc.image (continuous_id.smul continuous_const)
   have hX_conv : Convex ℝ X := by
     rintro _ ⟨t₁, ht₁, rfl⟩ _ ⟨t₂, ht₂, rfl⟩ a b ha hb hab
     refine ⟨a * t₁ + b * t₂, ⟨?_, ?_⟩, by module⟩
@@ -342,7 +348,7 @@ theorem erratum_thm2_2_non_separating_dual (E : Type*) [AddCommGroup E] [Module 
         split_ifs with hxv
         · exact False.elim (hx₁_ne hxv)
         · exact ⟨s, ⟨hs.1, hs_lt⟩, rfl⟩
-  refine ⟨X, G, hX_ne, hX_conv, isKKMMap_def_eq.mpr hG_kkm_on,
+  refine ⟨X, G, hX_ne, hX_comp, hX_conv, isKKMMap_def_eq.mpr hG_kkm_on,
     fun x _ ↦ hweak_compact _, ?_⟩
   ext z
   simp only [Set.mem_iInter, Set.mem_empty_iff_false, iff_false]

@@ -1,3 +1,5 @@
+module
+
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Hélio B. Macêdo Filho, Simone Dantas,
    Raphael C. S. Machado, Celina M. H. de Figueiredo, "Biclique-colouring verification
@@ -9,9 +11,9 @@
    authors is implied. See README.md.
 -/
 
-import CslibFrontier.Computability.Complexity.Problems.Graph
-import CslibFrontier.Computability.Complexity.Reduction
-import Papers.arxiv_1203_2543.Defs
+public import CslibFrontier.Computability.Complexity.Problems.Graph
+public import CslibFrontier.Computability.Complexity.Reduction
+public import Papers.arxiv_1203_2543.Defs
 
 import CslibFrontier.Computability.Complexity.Classes.NP.Witness
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Basic
@@ -25,14 +27,16 @@ This module defines the decision problems of Section 2 and Section 6 of Macêdo 
 Machado, and de Figueiredo (`arXiv:1203.2543`, `main.tex`) over
 `Cslib.Complexity` (`CslibFrontier`), together with their polynomial-time certificate verifiers:
 
-* **Problem 2.1 (`prob:confinamentobicliquemaximal`, `main.tex:209-220`)**:
+* **Problem 2.1** (`main.tex:209-220`):
   `BicliqueContainment` and its `{C_4, K_4}`-free restriction `C4K4FreeBicliqueContainment`,
   proved in `NP` (`bicliqueContainment_mem_NP`, `c4k4FreeBicliqueContainment_mem_NP`).
-* **Colouring Verification (`cor:checkbicliquecolouring`, `main.tex:343-347, 1070-1073`)**:
+* **Colouring Verification** (Corollary 2 & Corollary 15, `main.tex:343-347, 1070-1073`):
   `BicliqueColoringCheck`, `StarColoringCheck`, and their `{C_4, K_4}`-free restrictions
   `C4K4FreeBicliqueColoringCheck` and `C4K4FreeStarColoringCheck`, proved in `coNP`
   (`bicliqueColoringCheck_mem_coNP`, `c4k4FreeBicliqueColoringCheck_mem_coNP`).
 -/
+
+public section
 
 namespace Papers.arxiv_1203_2543
 
@@ -40,8 +44,8 @@ open Cslib.Complexity SimpleGraph Turing.MultiTapeTM ComputableInPolyTime
 
 section ProblemDefinitions
 
-/-- An instance `(graph, subset)` of **Biclique Containment**
-(`prob:confinamentobicliquemaximal`, `main.tex:209-220`). -/
+/-- An instance `(graph, subset)` of **Biclique Containment** (Problem 2.1,
+`main.tex:209-220`). -/
 @[ext]
 structure BicliqueContainmentInstance where
   /-- The input graph `G = (V, E)`. -/
@@ -63,8 +67,7 @@ def encBicliqueContainmentInstance : BicliqueContainmentInstance ↪ List Bool :
      have h' := (encPair encGraph (encList encNat)).injective h
      cases a; cases b; cases h'; rfl⟩
 
-/-- **Problem 2.1 (`prob:confinamentobicliquemaximal`, `main.tex:209-220`)**:
-Does `G` contain a biclique `B` with `B ⊆ V'`? -/
+/-- **Problem 2.1** (`main.tex:209-220`): Does `G` contain a biclique `B` with `B ⊆ V'`? -/
 def BicliqueContainment : Set BicliqueContainmentInstance :=
   {x | ∃ B : Set {v // v ∈ x.graph.vertices},
     IsBiclique x.graph.induced B ∧ ∀ v ∈ B, v.val ∈ x.subset}
@@ -86,11 +89,10 @@ def encC4K4FreeBicliqueContainmentInstance : C4K4FreeBicliqueContainmentInstance
 
 /-- Unfolding lemma for `encC4K4FreeBicliqueContainmentInstance`. -/
 theorem encC4K4FreeBicliqueContainmentInstance_apply (x : C4K4FreeBicliqueContainmentInstance) :
-    encC4K4FreeBicliqueContainmentInstance x = encBicliqueContainmentInstance x.val := by
-  rfl
+    encC4K4FreeBicliqueContainmentInstance x = encBicliqueContainmentInstance x.val := by rfl
 
-/-- **Biclique Containment** restricted to `{C_4, K_4}`-free graphs
-(`thm:bicliquecoloracaoinvalidanpcompleto`, `main.tex:226-230`). -/
+/-- **Biclique Containment** restricted to `{C_4, K_4}`-free graphs (Theorem 1,
+`main.tex:226-230`). -/
 def C4K4FreeBicliqueContainment : Set C4K4FreeBicliqueContainmentInstance :=
   {x | x.val ∈ BicliqueContainment}
 
@@ -100,8 +102,8 @@ theorem mem_c4k4FreeBicliqueContainment_iff {x : C4K4FreeBicliqueContainmentInst
   Iff.rfl
 
 /-- An instance `(graph, colors)` for checking whether a given vertex colouring is a
-biclique-colouring or star-colouring
-(`cor:checkbicliquecolouring`, `main.tex:343-347, 1070-1073`). -/
+biclique-colouring or star-colouring (Corollary 2 & Corollary 15,
+`main.tex:343-347, 1070-1073`). -/
 @[ext]
 structure GraphColoringInstance where
   /-- The input graph `G = (V, E)`. -/
@@ -131,10 +133,9 @@ noncomputable def GraphColoringInstance.colorOf (x : GraphColoringInstance)
 /-- Unfolding lemma for `GraphColoringInstance.colorOf`. -/
 theorem GraphColoringInstance.colorOf_eq (x : GraphColoringInstance)
     (v : {v // v ∈ x.graph.vertices}) :
-    x.colorOf v = x.colors.getD (x.graph.vertices.idxOf v.val) 0 := by
-  rfl
+    x.colorOf v = x.colors.getD (x.graph.vertices.idxOf v.val) 0 := by rfl
 
-/-- **Biclique-Colouring Verification** (`cor:checkbicliquecolouring`, `main.tex:343-347`):
+/-- **Biclique-Colouring Verification** (Corollary 2, `main.tex:343-347`):
 is the given vertex colouring `x.colorOf` a biclique-colouring of `x.graph.induced`? -/
 def BicliqueColoringCheck : Set GraphColoringInstance :=
   {x | IsBicliqueColoring x.graph.induced x.colorOf}
@@ -144,7 +145,7 @@ theorem mem_bicliqueColoringCheck_iff {x : GraphColoringInstance} :
     x ∈ BicliqueColoringCheck ↔ IsBicliqueColoring x.graph.induced x.colorOf :=
   Iff.rfl
 
-/-- **Star-Colouring Verification** (`main.tex:1070-1073`):
+/-- **Star-Colouring Verification** (Corollary 15, `main.tex:1070-1073`):
 is the given vertex colouring `x.colorOf` a star-colouring of `x.graph.induced`? -/
 def StarColoringCheck : Set GraphColoringInstance :=
   {x | IsStarColoring x.graph.induced x.colorOf}

@@ -1,15 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Branko Sari\', "Cauchy's residue theorem
-   for a class of real valued functions", arXiv:1203.2322, https://arxiv.org/abs/1203.2322, DOI:
-   https://doi.org/10.1007/s10587-010-0068-5. Original paper copyright (c) 2012 the author(s),
-   licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
-   warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
-   mathematical statements and proofs translated and formalized in Lean 4; no endorsement by the
-   original authors is implied. See README.md.
--/
-
 /-
 Source paper attribution (adapted work):
 Title: Cauchy's residue theorem for a class of real valued functions
@@ -36,43 +26,44 @@ import Mathlib.Analysis.Calculus.TangentCone.Real
 /-!
 # Main Theorems for the Total Kurzweil–Henstock Integral
 
-Formalizes Lemma 1 (Equation (5)), Theorem 1 (Equations (3)–(4)), the $R = 0$ negligible-variation
-remark, and Equations (6)–(7) of Branko Sarić, *Cauchy's residue theorem for a class of real
+Formalizes Lemma 1 (Eq. (3.4)), Theorem 1 (Eqs. (3.2)–(3.3)), the $R = 0$ negligible-variation
+remark, and Eqs. (3.5)–(3.6) of Branko Sarić, *Cauchy's residue theorem for a class of real
 valued functions* (`arXiv:1203.2322v1`).
 
 ## Main declarations
 
 - `Papers.arxiv_1203_2322.hasHenstockIntervalIntegral_sub_of_hasTotalKHIntegralWith`: Lemma 1
-  and Eq. (5) in sharp form sharing the interval function $\Phi$ between Definition 1 and
-  Definition 2.
+  and Eq. (3.4) (`main.tex:228-238`, proof `main.tex:240-282`) in sharp form sharing the
+  interval function $\Phi$ between Definition 1 and Definition 2.
 - `Papers.arxiv_1203_2322.hasTotalKHIntegralWith_extDeriv`,
-  `Papers.arxiv_1203_2322.hasTotalKHIntegral_extDeriv`: Theorem 1 and Eq. (3) under the sharp
-  closedness hypothesis `IsClosed E` (with `a ∉ E`, `b ∉ E`), handling constant `extFun F E`
-  via a nontrivial auxiliary interval function vanishing on sufficiently fine partitions.
-- `Papers.arxiv_1203_2322.extFun_sub_eq_of_isBasicallySummable`: Theorem 1 and Eq. (4) combining
-  Theorem 1 (Eq. (3)) with Lemma 1 when `assocIntervalFun (extFun F E)` is basically summable
-  on `E`.
+  `Papers.arxiv_1203_2322.hasTotalKHIntegral_extDeriv`: Theorem 1 and Eq. (3.2)
+  (`main.tex:206-224`, proof `main.tex:286-327`) under the sharp closedness hypothesis
+  `IsClosed E` (with `a ∉ E`, `b ∉ E`), handling constant `extFun F E` via a nontrivial
+  auxiliary interval function vanishing on sufficiently fine partitions.
+- `Papers.arxiv_1203_2322.extFun_sub_eq_of_isBasicallySummable`: Theorem 1 and Eq. (3.3)
+  (`main.tex:206-224`, proof `main.tex:286-327`) combining Theorem 1 (Eq. (3.2)) with Lemma 1
+  when `assocIntervalFun (extFun F E)` is basically summable on `E`.
 - `Papers.arxiv_1203_2322.hasHenstockIntervalIntegral_extDeriv_of_isBasicallySummable_zero`: the
-  negligible-variation ($R = 0$) consequence (`main.tex` L329–331).
+  negligible-variation ($R = 0$) consequence (`main.tex:329-331`).
 - `Papers.arxiv_1203_2322.isBasicallySummable_extFun_iff`: under `IsClosed E` with `a ∉ E` and
   `b ∉ E`, basic summability on `E` of `assocIntervalFun (extFun F E)` is equivalent to basic
   summability on `E` of `assocIntervalFun F`.
 - `Papers.arxiv_1203_2322.extFun_sub_eq_of_isStraddlingBSResidual`,
-  `Papers.arxiv_1203_2322.extFun_sub_eq_residual_of_deriv_eq_zero`: Equations (6) and (7)
-  expressing $F(b) - F(a)$ as the Kurzweil–Henstock integral plus the basic sum of residues of `F`
-  on `E`.
+  `Papers.arxiv_1203_2322.extFun_sub_eq_residual_of_deriv_eq_zero`: Eqs. (3.5) and (3.6)
+  (`main.tex:369-379`) expressing $F(b) - F(a)$ as the Kurzweil–Henstock integral plus the
+  basic sum of residues of `F` on `E`.
 
 ## Source correspondence
 
 Corresponds to `main.tex` (`arXiv:1203.2322v1`):
-- Theorem 1 & Equations `\eqref{3}`–`\eqref{4}` (`L206-L224`, proof `L286-L327`):
+- Section 3, Theorem 1 & Eqs. (3.2)–(3.3) (`main.tex:206-224`, proof `main.tex:286-327`):
   `hasTotalKHIntegralWith_extDeriv`, `hasTotalKHIntegral_extDeriv`,
   `extFun_sub_eq_of_isBasicallySummable`.
-- Lemma 1 & Equation `\eqref{5}` (`L228-L238`, proof `L240-L282`):
+- Section 3, Lemma 1 & Eq. (3.4) (`main.tex:228-238`, proof `main.tex:240-282`):
   `hasHenstockIntervalIntegral_sub_of_hasTotalKHIntegralWith`.
-- Negligible-variation remark (`L329-L331`):
+- Section 3, negligible-variation remark (`main.tex:329-331`):
   `hasHenstockIntervalIntegral_extDeriv_of_isBasicallySummable_zero`.
-- Equations `\eqref{6}`–`\eqref{7}` (`L369-L379`):
+- Section 3, Eqs. (3.5)–(3.6) (`main.tex:369-379`):
   `extFun_sub_eq_of_isStraddlingBSResidual`, `extFun_sub_eq_residual_of_deriv_eq_zero`
   (via `isBasicallySummable_extFun_iff`).
 -/
@@ -116,12 +107,12 @@ private lemma zeroTotalBoxFun_eq_zero_of_subordinate {a b : ℝ} (hab : a < b)
     linarith
   simp [zeroTotalBoxFun, hlen.ne]
 
-/-! ### Lemma 1 and Equation (5) -/
+/-! ### Lemma 1 and Eq. (3.4) (`main.tex:228-238`) -/
 
-/-- Sharp total-to-ordinary Kurzweil–Henstock integration bridge sharing the witnessing interval
-function `Φ`: if `f` has total Kurzweil–Henstock integral `Im` on `[a, b]` with respect to `Φ`
-and exceptional set `E`, and `Φ` is basically summable to `Re` on `E`, then `f` is
-Kurzweil–Henstock integrable on `[a, b]` to `Im - Re`. -/
+/-- Lemma 1 and Eq. (3.4) (`main.tex:228-238`, proof `main.tex:240-282`) in sharp form sharing the
+witnessing interval function `Φ`: if `f` has total Kurzweil–Henstock integral `Im` on `[a, b]`
+with respect to `Φ` and exceptional set `E`, and `Φ` is basically summable to `Re` on `E`,
+then `f` is Kurzweil–Henstock integrable on `[a, b]` to `Im - Re`. -/
 theorem hasHenstockIntervalIntegral_sub_of_hasTotalKHIntegralWith
     {f : ℝ → ℝ} {Φ : Box (Fin 1) → ℝ} {a b : ℝ} (hab : a < b) {E : Set ℝ} {Im Re : ℝ}
     (hf : HasTotalKHIntegralWith f Φ hab E Im)
@@ -151,11 +142,11 @@ theorem hasHenstockIntervalIntegral_sub_of_hasTotalKHIntegralWith
   rw [hid]
   exact (abs_sub _ _).trans_lt (by linarith)
 
-/-! ### Theorem 1 and Equations (3)–(4) -/
+/-! ### Theorem 1 and Eqs. (3.2)–(3.3) (`main.tex:206-224`) -/
 
-/-- Fundamental theorem for the total Kurzweil–Henstock integral with explicit witnessing box
-function `assocIntervalFun (extFun F E)`: if `E` is closed with `a ∉ E`, `b ∉ E`, and `F` is
-differentiable on `[a, b] \ E` with derivative `f`, then `extDeriv f E` has total
+/-- Theorem 1 and Eq. (3.2) (`main.tex:206-224`, proof `main.tex:286-327`) with explicit
+witnessing box function `assocIntervalFun (extFun F E)`: if `E` is closed with `a ∉ E`, `b ∉ E`,
+and `F` is differentiable on `[a, b] \ E` with derivative `f`, then `extDeriv f E` has total
 Kurzweil–Henstock integral `F b - F a` with respect to `assocIntervalFun (extFun F E)`. -/
 theorem hasTotalKHIntegralWith_extDeriv
     {F f : ℝ → ℝ} {a b : ℝ} (hab : a < b) {E : Set ℝ}
@@ -289,9 +280,10 @@ theorem hasTotalKHIntegralWith_extDeriv
   · rw [intervalSum_assocIntervalFun_eq_sub hab (extFun F E) hπp,
       extFun_of_notMem hbE, extFun_of_notMem haE]
 
-/-- Fundamental theorem for the literal total Kurzweil–Henstock integral (`HasTotalKHIntegral`):
-if `E` is closed with `a ∉ E`, `b ∉ E`, and `F` is differentiable on `[a, b] \ E` with derivative
-`f`, then `extDeriv f E` is totally Kurzweil–Henstock integrable to `F b - F a` on `[a, b]`. -/
+/-- Theorem 1 and Eq. (3.2) (`main.tex:206-224`, proof `main.tex:286-327`) for the literal total
+Kurzweil–Henstock integral (`HasTotalKHIntegral`): if `E` is closed with `a ∉ E`, `b ∉ E`, and `F`
+is differentiable on `[a, b] \ E` with derivative `f`, then `extDeriv f E` is totally
+Kurzweil–Henstock integrable to `F b - F a` on `[a, b]`. -/
 theorem hasTotalKHIntegral_extDeriv
     {F f : ℝ → ℝ} {a b : ℝ} (hab : a < b) {E : Set ℝ}
     (hE_closed : IsClosed E) (haE : a ∉ E) (hbE : b ∉ E)
@@ -362,9 +354,10 @@ theorem hasTotalKHIntegral_extDeriv
     rw [hrie0, hrest0, hsum0, hsub0, sub_zero, abs_zero]
     exact ⟨hε, rfl⟩
 
-/-- If `E` is closed with `a ∉ E`, `b ∉ E`, `F` is differentiable on `[a, b] \ E` with derivative
-`f`, and `assocIntervalFun (extFun F E)` is basically summable to `Re` on `E`, then
-`extDeriv f E` is Kurzweil–Henstock integrable on `[a, b]` to `(F b - F a) - Re`. -/
+/-- Theorem 1 and Eq. (3.3) (`main.tex:206-224`, proof `main.tex:286-327`): if `E` is closed
+with `a ∉ E`, `b ∉ E`, `F` is differentiable on `[a, b] \ E` with derivative `f`, and
+`assocIntervalFun (extFun F E)` is basically summable to `Re` on `E`, then `extDeriv f E` is
+Kurzweil–Henstock integrable on `[a, b]` to `(F b - F a) - Re`. -/
 theorem extFun_sub_eq_of_isBasicallySummable
     {F f : ℝ → ℝ} {a b : ℝ} (hab : a < b) {E : Set ℝ}
     (hE_closed : IsClosed E) (haE : a ∉ E) (hbE : b ∉ E)
@@ -374,9 +367,9 @@ theorem extFun_sub_eq_of_isBasicallySummable
   hasHenstockIntervalIntegral_sub_of_hasTotalKHIntegralWith hab
     (hasTotalKHIntegralWith_extDeriv hab hE_closed haE hbE hf) hBS
 
-/-- When `assocIntervalFun (extFun F E)` is basically summable to `0` on a closed set `E`
-avoiding `a` and `b`, the Kurzweil–Henstock integral of `extDeriv f E` on `[a, b]` equals
-`F b - F a`. -/
+/-- Section 3 negligible-variation remark (`main.tex:329-331`): when
+`assocIntervalFun (extFun F E)` is basically summable to `0` on a closed set `E` avoiding `a`
+and `b`, the Kurzweil–Henstock integral of `extDeriv f E` on `[a, b]` equals `F b - F a`. -/
 theorem hasHenstockIntervalIntegral_extDeriv_of_isBasicallySummable_zero
     {F f : ℝ → ℝ} {a b : ℝ} (hab : a < b) {E : Set ℝ}
     (hE_closed : IsClosed E) (haE : a ∉ E) (hbE : b ∉ E)
@@ -385,7 +378,7 @@ theorem hasHenstockIntervalIntegral_extDeriv_of_isBasicallySummable_zero
     HasHenstockIntervalIntegral (extDeriv f E) a b (F b - F a) := by
   simpa only [sub_zero] using extFun_sub_eq_of_isBasicallySummable hab hE_closed haE hbE hf hBS
 
-/-! ### Cauchy's residue theorem in $\mathbb{R}$ (Equations (6)–(7)) -/
+/-! ### Cauchy's residue theorem in $\mathbb{R}$ (Eqs. (3.5)–(3.6), `main.tex:369-379`) -/
 
 /-- Under `IsClosed E` with `a ∉ E` and `b ∉ E`, basic summability on `E` of
 `assocIntervalFun (extFun F E)` is equivalent to basic summability on `E` of
@@ -453,9 +446,10 @@ theorem isBasicallySummable_extFun_iff {F : ℝ → ℝ} {a b : ℝ} (hab : a < 
     rw [hr₀ hπ₀ hπp]
     exact hr₁ π hπ₁ hπp
 
-/-- Real Cauchy residue formula: when `F` has a straddling $\mathrm{BS}$-residual sum `Re` on a
-closed exceptional set `E` (`a, b ∉ E`) and is differentiable on `[a, b] \ E` with derivative `f`,
-`extDeriv f E` is Kurzweil–Henstock integrable on `[a, b]` to `(F b - F a) - Re`, i.e.,
+/-- Real Cauchy residue formula (Section 3, Eq. (3.5), `main.tex:370-373`): when `F` has a
+straddling $\mathrm{BS}$-residual sum `Re` on a closed exceptional set `E` (`a, b ∉ E`) and is
+differentiable on `[a, b] \ E` with derivative `f`, `extDeriv f E` is Kurzweil–Henstock integrable
+on `[a, b]` to `(F b - F a) - Re`, i.e.,
 $F(b) - F(a) = \mathcal{KH-}\int_a^b D_{ex} F + \sum_{x \in E} \mathcal{R}(x)$. -/
 theorem extFun_sub_eq_of_isStraddlingBSResidual
     {F f R : ℝ → ℝ} {a b : ℝ} (hab : a < b) {E : Set ℝ} {Re : ℝ}
@@ -467,9 +461,10 @@ theorem extFun_sub_eq_of_isStraddlingBSResidual
   exact extFun_sub_eq_of_isBasicallySummable hab hE_closed haE hbE hf
     ((isBasicallySummable_extFun_iff hab hE_closed haE hbE).mpr hRes.2)
 
-/-- Zero-derivative specialization of the real Cauchy residue formula: if in addition `f` vanishes
-identically on `[a, b] \ E`, then $F(b) - F(a) = \mathfrak{R} = \sum_{x \in E} \mathcal{R}(x)$
-and the Kurzweil–Henstock integral of `extDeriv f E` is `0`. -/
+/-- Zero-derivative specialization of the real Cauchy residue formula (Section 3, Eq. (3.6),
+`main.tex:376-379`): if in addition `f` vanishes identically on `[a, b] \ E`, then
+$F(b) - F(a) = \mathfrak{R} = \sum_{x \in E} \mathcal{R}(x)$ and the Kurzweil–Henstock integral
+of `extDeriv f E` is `0`. -/
 theorem extFun_sub_eq_residual_of_deriv_eq_zero
     {F f R : ℝ → ℝ} {a b : ℝ} (hab : a < b) {E : Set ℝ} {Re : ℝ}
     (hE_closed : IsClosed E) (haE : a ∉ E) (hbE : b ∉ E)

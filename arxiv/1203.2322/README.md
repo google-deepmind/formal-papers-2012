@@ -18,10 +18,10 @@ mathematical discrepancy, points to a machine-checked Lean counterexample in
 
 ---
 
-### 1. Definition 1 Non-Uniqueness and Unbound $\Phi$ in Lemma 1 (`main.tex` L170–186, L228–282)
+### 1. Definition 1 Non-Uniqueness and Unbound $\Phi$ in Lemma 1 (`main.tex:170-186`, `main.tex:228-282`)
 
 - **Source location**: `main.tex` (`arXiv:1203.2322v1`),
-  Definition 1 (`L170–186`) and Lemma 1 (`L228–238`, proof `L240–282`).
+  Definition 1 (`main.tex:170-186`) and Lemma 1 (`main.tex:228-238`, proof `main.tex:240-282`).
 - **Note**: Definition 1 existentially quantifies an arbitrary nontrivial
   interval function $\Phi : \mathcal{I}([a, b]) \to \mathbb{R}$ when defining
   $\mathcal{KH\text{-}}vt\int_a^b f = \Im$, whereas Lemma 1 takes a separate interval function
@@ -32,8 +32,8 @@ mathematical discrepancy, points to a machine-checked Lean counterexample in
   of $x \mapsto \mathbf{1}_{x > 0} \cdot c$ yields $\mathcal{KH\text{-}}vt\int_{-1}^1 0 = c$ for
   every $c \neq 0$), the literal statement of Lemma 1 does not hold when Definition 1 and
   Definition 2 are instantiated with different interval functions. (Notably, inside the proof at
-  `L243–254`, the author immediately fixes the witness $\Phi$ from Definition 1 and passes that
-  same $\Phi$ into Definition 2.)
+  `main.tex:243-254`, the author immediately fixes the witness $\Phi$ from Definition 1 and passes
+  that same $\Phi$ into Definition 2.)
 - **Lean counterexample**:
   - `Papers.arxiv_1203_2322.hasTotalKHIntegral_zero_arbitrary` (`ExamplesAndErrata.lean`): proves that for
     every $c \neq 0$, `HasTotalKHIntegral (fun _ ↦ 0) (by norm_num : (-1 : ℝ) < 1) {0} c` holds
@@ -49,18 +49,19 @@ mathematical discrepancy, points to a machine-checked Lean counterexample in
 
 ---
 
-### 2. Theorem 1 Requires $E$ to Be Closed in $\mathbb{R}$ (`main.tex` L206–224, L286–327)
+### 2. Theorem 1 Requires $E$ to Be Closed in $\mathbb{R}$ (`main.tex:206-224`, `main.tex:286-327`)
 
 - **Source location**: `main.tex` (`arXiv:1203.2322v1`),
-  Theorem 1 (`L206–224`, proof `L286–327`).
+  Theorem 1 (`main.tex:206-224`, proof `main.tex:286-327`).
 - **Note**: Theorem 1 is stated for an arbitrary non-empty subset $E \subseteq [a, b]$
-  (with $a, b \notin E$ from `L92–93`), without assuming $E$ is closed. In `L290–293`, the proof
-  requires that at each $x \in [a, b] \setminus E$ there exists $\delta_\varepsilon(x) > 0$ such
-  that the endpoints $u, v$ of any $\delta_\varepsilon$-fine subinterval $[u, v]$ tagged at $x$
-  also lie outside $E$ (so that $F_{ex}(v) - F_{ex}(u) = F(v) - F(u)$). If $E$ is not closed, a
-  point $x \in [a, b] \setminus E$ can lie in the closure of $E$, forcing every gauge interval
-  $[x, v]$ of length $\le \delta_\varepsilon(x)$ to admit endpoints $v \in E$ where $F_{ex}(v) = 0$
-  rather than $F(v)$.
+  (with $a, b \notin E$ from `main.tex:92-93`), without assuming $E$ is closed. In
+  `main.tex:290-293`, the proof requires that at each $x \in [a, b] \setminus E$ there exists
+  $\delta_\varepsilon(x) > 0$ such that the endpoints $u, v$ of any $\delta_\varepsilon$-fine
+  subinterval $[u, v]$ tagged at $x$ also lie outside $E$ (so that
+  $F_{ex}(v) - F_{ex}(u) = F(v) - F(u)$). If $E$ is not closed, a point
+  $x \in [a, b] \setminus E$ can lie in the closure of $E$, forcing every gauge interval $[x, v]$
+  of length $\le \delta_\varepsilon(x)$ to admit endpoints $v \in E$ where $F_{ex}(v) = 0$ rather
+  than $F(v)$.
 - **Lean counterexample**:
   - `Papers.arxiv_1203_2322.exists_nonclosed_theorem1_counterexample` (`ExamplesAndErrata.lean`): on
     $[0, 2]$ with $F \equiv 1$, $f \equiv 0$, and $E = \{1 + 1/(n+2) \mid n \in \mathbb{N}\}$
@@ -78,10 +79,10 @@ mathematical discrepancy, points to a machine-checked Lean counterexample in
 
 ---
 
-### 3. Definition 3 Residual Approximation at Interior Jump Discontinuities (`main.tex` L333–341, L385–408)
+### 3. Definition 3 Residual Approximation at Interior Jump Discontinuities (`main.tex:333-341`, `main.tex:385-408`)
 
 - **Source location**: `main.tex` (`arXiv:1203.2322v1`),
-  Definition 3 (`L333–341`) and Section 4 Example 1 (`L385–408`).
+  Definition 3 (`main.tex:333-341`) and Section 4 Example 1 (`main.tex:385-408`).
 - **Note**: Literal Definition 3 requires
   $|F(b_i) - F(a_i) - \mathcal{R}(x_i)| < \varepsilon$ for *every* subinterval $[a_i, b_i]$ with
   tag $x_i \in [a_i, b_i]$ of any $\delta_\varepsilon$-fine partition $P[a, b]$. Under standard
@@ -148,17 +149,17 @@ mathematical discrepancy, points to a machine-checked Lean counterexample in
 
 | Source section / item (`main.tex`) | Module (`Papers/arxiv_1203_2322/*.lean`) | Key Lean declarations |
 |:--- |:--- |:--- |
-| Section 1, Eq. (1.1) (`L98–L113`) | `Defs.lean` | `extFun`, `extDeriv` |
-| Sections 2–3, Eq. (3.1) (`L115–L166`) | `Defs.lean` | `assocIntervalFun`, `assocIntervalBoxAdditive`, `riemannSum`, `intervalSum`, `restrictTags`, `hasHenstockIntervalIntegral_iff_riemannSum` |
-| Section 3, Definition 1 (`L170–L186`) | `Defs.lean` | `HasTotalKHIntegralWith`, `HasTotalKHIntegral` |
-| Section 3, Definition 2 (`L188–L202`) | `Defs.lean` | `IsBasicallySummable`, `IsBasicallySummableG` |
-| Section 3, Definition 3 (`L333–L341`) | `Defs.lean` | `IsResidualFunction`, `IsStraddlingBox`, `IsStraddlingResidualFunction` |
-| Section 3, Definition 4 (`L343–L353`) | `Defs.lean` | `IsBSResidual`, `IsBSGResidual`, `IsStraddlingBSResidual` |
-| Section 3, Lemma 1 & Eq. (3.4) (`L228–L282`) | `MainTheorems.lean` | `hasHenstockIntervalIntegral_sub_of_hasTotalKHIntegralWith` |
-| Section 3, Theorem 1 & Eqs. (3.2)–(3.3) (`L206–L224`, `L286–L327`) | `MainTheorems.lean` | `hasTotalKHIntegralWith_extDeriv`, `hasTotalKHIntegral_extDeriv`, `extFun_sub_eq_of_isBasicallySummable` |
-| Section 3, negligible-variation remark (`L329–L331`) | `MainTheorems.lean` | `hasHenstockIntervalIntegral_extDeriv_of_isBasicallySummable_zero` |
-| Section 3, Eqs. (3.5)–(3.6) (`L369–L379`) | `MainTheorems.lean` | `isBasicallySummable_extFun_iff`, `extFun_sub_eq_of_isStraddlingBSResidual`, `extFun_sub_eq_residual_of_deriv_eq_zero` |
-| Section 3, Cantor function example (`L364–L368`) | `ExamplesAndErrata.lean` | `isBasicallySummable_cantorFunction`, `hasTotalKHIntegralWith_cantorFunction`, `hasTotalKHIntegral_cantorFunction`, `isResidualFunction_cantorFunction`, `isStraddlingResidualFunction_cantorFunction`, `isStraddlingBSResidual_cantorFunction`, `hasHenstockIntervalIntegral_cantorFunction_deriv`, `hasHenstockIntervalIntegral_cantorFunction_extDeriv_eq`, `cantorFunction_sub_eq_residual` |
-| Section 4, Example 1, Eqs. (4.1)–(4.2) (`L385–L408`) | `ExamplesAndErrata.lean` | `heavisideStep`, `hasTotalKHIntegralWith_heaviside`, `hasTotalKHIntegral_heaviside`, `hasHenstockIntervalIntegral_heaviside_deriv`, `isBasicallySummable_heaviside`, `isStraddlingResidualFunction_heaviside`, `isStraddlingBSResidual_heaviside`, `heaviside_sub_eq_residual` |
-| Section 4, Example 2, Eq. (4.3) (`L409–L429`) | `ExamplesAndErrata.lean` | `hasTotalKHIntegralWith_inv`, `hasTotalKHIntegral_inv`, `not_henstockIntervalIntegrable_invDeriv`, `not_exists_isStraddlingResidualFunction_inv` |
+| Section 1, Eq. (1.1) (`main.tex:98-113`) | `Defs.lean` | `extFun`, `extDeriv` |
+| Sections 2–3, Eq. (3.1) (`main.tex:115-166`) | `Defs.lean` | `assocIntervalFun`, `assocIntervalBoxAdditive`, `riemannSum`, `intervalSum`, `restrictTags`, `hasHenstockIntervalIntegral_iff_riemannSum` |
+| Section 3, Definition 1 (`main.tex:170-186`) | `Defs.lean` | `HasTotalKHIntegralWith`, `HasTotalKHIntegral` |
+| Section 3, Definition 2 (`main.tex:188-202`) | `Defs.lean` | `IsBasicallySummable`, `IsBasicallySummableG` |
+| Section 3, Definition 3 (`main.tex:333-341`) | `Defs.lean` | `IsResidualFunction`, `IsStraddlingBox`, `IsStraddlingResidualFunction` |
+| Section 3, Definition 4 (`main.tex:343-353`) | `Defs.lean` | `IsBSResidual`, `IsBSGResidual`, `IsStraddlingBSResidual` |
+| Section 3, Theorem 1 & Eqs. (3.2)–(3.3) (`main.tex:206-224`, proof `main.tex:286-327`) | `MainTheorems.lean` | `hasTotalKHIntegralWith_extDeriv`, `hasTotalKHIntegral_extDeriv`, `extFun_sub_eq_of_isBasicallySummable` |
+| Section 3, Lemma 1 & Eq. (3.4) (`main.tex:228-238`, proof `main.tex:240-282`) | `MainTheorems.lean` | `hasHenstockIntervalIntegral_sub_of_hasTotalKHIntegralWith` |
+| Section 3, negligible-variation remark (`main.tex:329-331`) | `MainTheorems.lean` | `hasHenstockIntervalIntegral_extDeriv_of_isBasicallySummable_zero` |
+| Section 3, Eqs. (3.5)–(3.6) (`main.tex:369-379`) | `MainTheorems.lean` | `isBasicallySummable_extFun_iff`, `extFun_sub_eq_of_isStraddlingBSResidual`, `extFun_sub_eq_residual_of_deriv_eq_zero` |
+| Section 3, Cantor function example (`main.tex:364-368`) | `ExamplesAndErrata.lean` | `isBasicallySummable_cantorFunction`, `hasTotalKHIntegralWith_cantorFunction`, `hasTotalKHIntegral_cantorFunction`, `isResidualFunction_cantorFunction`, `isStraddlingResidualFunction_cantorFunction`, `isStraddlingBSResidual_cantorFunction`, `hasHenstockIntervalIntegral_cantorFunction_deriv`, `hasHenstockIntervalIntegral_cantorFunction_extDeriv_eq`, `cantorFunction_sub_eq_residual` |
+| Section 4, Example 1, Eqs. (4.1)–(4.2) (`main.tex:385-408`) | `ExamplesAndErrata.lean` | `heavisideStep`, `hasTotalKHIntegralWith_heaviside`, `hasTotalKHIntegral_heaviside`, `hasHenstockIntervalIntegral_heaviside_deriv`, `isBasicallySummable_heaviside`, `isStraddlingResidualFunction_heaviside`, `isStraddlingBSResidual_heaviside`, `heaviside_sub_eq_residual` |
+| Section 4, Example 2, Eq. (4.3) (`main.tex:409-429`) | `ExamplesAndErrata.lean` | `hasTotalKHIntegralWith_inv`, `hasTotalKHIntegral_inv`, `not_henstockIntervalIntegrable_invDeriv`, `not_exists_isStraddlingResidualFunction_inv` |
 | Compiled-source discrepancy witnesses | `ExamplesAndErrata.lean` | `hasTotalKHIntegral_zero_arbitrary`, `not_lemma1_unbound_phi`, `exists_nonclosed_theorem1_counterexample`, `not_exists_isResidualFunction_heaviside` |

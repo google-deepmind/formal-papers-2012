@@ -67,7 +67,7 @@ From `main.tex` (`arXiv:1210.3908v2`, Section 3, lines 714–777):
   `symTruncMeanAllConst_cauchyMeasure_std`.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology ENNReal NNReal
@@ -85,7 +85,7 @@ noncomputable def twoSidedDirac (a b : ℕ → ℝ≥0) (x y : ℕ → ℝ) : Me
 theorem twoSidedDirac_def (a b : ℕ → ℝ≥0) (x y : ℕ → ℝ) :
     twoSidedDirac a b x y =
       Measure.sum fun n : ℕ ↦
-        (a n : ℝ≥0∞) • Measure.dirac (x n) + (b n : ℝ≥0∞) • Measure.dirac (y n) :=
+        (a n : ℝ≥0∞) • Measure.dirac (x n) + (b n : ℝ≥0∞) • Measure.dirac (y n) := by
   rfl
 
 private lemma twoSidedDirac_univ (a b : ℕ → ℝ≥0) (x y : ℕ → ℝ)

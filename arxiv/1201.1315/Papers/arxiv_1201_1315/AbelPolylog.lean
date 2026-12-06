@@ -15,12 +15,14 @@ module
 -/
 
 public import Mathlib.Algebra.Group.ForwardDiff
-public import Mathlib.Analysis.Complex.LocallyUniformLimit
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.PSeries
-import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -54,7 +56,7 @@ parameter $z$ with $\lVert z \rVert \le 1$ and $z \ne 1$.
 None.
 -/
 
-@[expose] public section
+public section
 
 open Complex Finset MeasureTheory Set
 open scoped fwdDiff Interval NNReal Topology
@@ -65,7 +67,7 @@ section AbelPolylogPart
 
 /-- Order-$K$ Abel-regularized polylogarithm partial sum, convergent for $\mathrm{Re}(s) > 1 - K$
 whenever $\lVert z \rVert \le 1$ and $z \ne 1$. -/
-noncomputable def abelPolylogPart (z s : ℂ) (K : ℕ) : ℂ :=
+@[expose] noncomputable def abelPolylogPart (z s : ℂ) (K : ℕ) : ℂ :=
   (∑ j ∈ range K, (z / (1 - z)) ^ (j + 1) * Δ_[1]^[j] (fun r : ℂ ↦ (r + 1) ^ (-s)) 0) +
     (z / (1 - z)) ^ K *
       ∑' m : ℕ, z ^ (m + 1) * Δ_[1]^[K] (fun r : ℂ ↦ (r + 1) ^ (-s)) (m : ℂ)

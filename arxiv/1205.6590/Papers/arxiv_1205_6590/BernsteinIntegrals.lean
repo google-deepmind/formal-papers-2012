@@ -70,24 +70,24 @@ $u \in K$ with $\lVert u - 1 \rVert < 1$:
 ## Source correspondence
 
 * `main.tex` (`arXiv:1205.6590v1`, Section 3, compiled with `\numberwithin{equation}{section}`):
-  - `Eq. (3.1)` & `Eq. (3.2)` (lines 411--426):
-    `eq_nine_bernstein_def`, `eq_ten_bernstein_flip`
-  - `Eq. (3.3)` (lines 460--476):
+  - `Eq. (3.1)` (`main.tex:411-419`, label: `equation 9`) & `Eq. (3.2)` (`main.tex:423-426`,
+    label: `equation 10`): `eq_nine_bernstein_def`, `eq_ten_bernstein_flip`
+  - `Eq. (3.3)` (`main.tex:460-476`, label: `equation 11`):
     `eq_eleven_fermionicIntegral_padicQPow_bernstein`
-  - `Eq. (3.4)` (lines 485--500):
+  - `Eq. (3.4)` (`main.tex:484-500`, label: `equation 12`):
     `eq_twelve_fermionicIntegral_padicQPow_bernstein`
-  - Theorem 3 (lines 505--515): `theorem_three_frobeniusEuler_bernstein_identity`,
+  - **Theorem 3** (`main.tex:505-515`): `theorem_three_frobeniusEuler_bernstein_identity`,
     `witness_theorem_three_padic_three`, `counterexample_theorem_three`
-  - Theorem 4 (lines 553--575): `theorem_four_fermionicIntegral_padicQPow_bernstein_mul`,
+  - **Theorem 4** (`main.tex:553-575`): `theorem_four_fermionicIntegral_padicQPow_bernstein_mul`,
     `counterexample_theorem_four_and_corollary_two`
-  - `Eq. (3.5)` (lines 579--596):
+  - `Eq. (3.5)` (`main.tex:578-596`, label: `equation 14`):
     `eq_fourteen_fermionicIntegral_padicQPow_bernstein_mul`
-  - Corollary 2 (lines 600--616): `corollary_two_frobeniusEuler_bernstein_mul`
-  - Theorem 5 (lines 675--703): `theorem_five_fermionicIntegral_padicQPow_bernstein_prod`,
+  - **Corollary 2** (`main.tex:600-616`): `corollary_two_frobeniusEuler_bernstein_mul`
+  - **Theorem 5** (`main.tex:675-703`): `theorem_five_fermionicIntegral_padicQPow_bernstein_prod`,
     `counterexample_theorem_five_and_corollary_three`
-  - `Eq. (3.6)` (lines 708--726):
+  - `Eq. (3.6)` (`main.tex:707-726`, label: `equation 17`):
     `eq_seventeen_fermionicIntegral_padicQPow_bernstein_prod`
-  - Corollary 3 (lines 731--752): `corollary_three_frobeniusEuler_bernstein_prod`,
+  - **Corollary 3** (`main.tex:731-752`): `corollary_three_frobeniusEuler_bernstein_prod`,
     `corollary_three_frobeniusEuler_bernstein_prod_rescaled`
 
 ## Formalization notes
@@ -97,14 +97,16 @@ See `README.md` (`## Formalization Notes`) for full details and counterexamples:
    un-inverted parameter $-u^{-1}$ and factor $u^{-2}$ from Corollary 1 instead of
    $2 + \frac{2 u^2}{u + 1} H_m(-u)$ (for integral formulas) and $1 + u + u^2 H_m(-u)$ (for
    binomial sum identities).
-2. Theorem 3's formal statement (lines 505--515) omits the hypothesis $k < n$ used in the preceding
-   paragraph (line 459), and Corollaries 2 and 3 omit $k \le n_i$ when cancelling $\prod_i
-   \binom{n_i}{k}$.
-3. Theorem 5's display (line 693) prints $u^\eta$ twice inside the integrand, whereas the
-   surrounding derivation (lines 647 and 714) has a single factor $u^\eta$.
+2. Theorem 3's formal statement (`main.tex:505-515`) omits the hypothesis $k < n$ used in the
+   preceding paragraph (`main.tex:459`). In Corollary 3 (`main.tex:731-752`), the binomial index
+   $\sum_{d=1}^s (n_d - k)$ is written as $(\sum_{i=1}^s n_i) - s k$ over $\mathbb{N}$ to match
+   its value over $\mathbb{Z}$ without `Nat.sub` truncation when some $n_i < k$, so both
+   Corollary 2 and Corollary 3 hold under just $2k < n_1 + n_2$ and $s k < \sum_i n_i$.
+3. Theorem 5's display (`main.tex:693`) prints $u^\eta$ twice inside the integrand, whereas the
+   surrounding derivation (`main.tex:647`, `main.tex:714`) has a single factor $u^\eta$.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1205_6590
 
@@ -116,7 +118,7 @@ section BernsteinIntegrands
 
 /-- Evaluation of the Bernstein polynomial $B_{k, n}(X) = \binom{n}{k} X^k (1 - X)^{n - k}$
 (`bernsteinPolynomial K n k`) along $\mathbb{Z}_p \hookrightarrow K$. -/
-noncomputable def bernsteinEval (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
+@[expose] noncomputable def bernsteinEval (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] (n k : ℕ) : C(ℤ_[p], K) :=
   ⟨fun η ↦ (bernsteinPolynomial K n k).eval (TauCeti.padicIntAlgebraMap p K η),
     (bernsteinPolynomial K n k).continuous.comp TauCeti.continuous_padicIntAlgebraMap⟩
@@ -127,7 +129,7 @@ noncomputable def bernsteinEval (p : ℕ) [Fact p.Prime] {K : Type*} [NormedFiel
       (bernsteinPolynomial K n k).eval (TauCeti.padicIntAlgebraMap p K η) := rfl
 
 /-- Continuous integrand $\eta \mapsto u^\eta B_{k, n}(\eta)$ on $\mathbb{Z}_p$. -/
-noncomputable def padicQPowBernstein (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
+@[expose] noncomputable def padicQPowBernstein (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (u : K) (hu : ‖u - 1‖ < 1) (n k : ℕ) :
     C(ℤ_[p], K) :=
   padicQPow p u hu * bernsteinEval p n k
@@ -141,9 +143,9 @@ noncomputable def padicQPowBernstein (p : ℕ) [Fact p.Prime] {K : Type*} [Norme
 
 /-- Continuous integrand $\eta \mapsto u^\eta \prod_{i : \mathrm{Fin}\, s} B_{k, n_i}(\eta)$
 on $\mathbb{Z}_p$. -/
-noncomputable def padicQPowBernsteinProd (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
-    [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (u : K) (hu : ‖u - 1‖ < 1) {s : ℕ}
-    (n : Fin s → ℕ) (k : ℕ) : C(ℤ_[p], K) :=
+@[expose] noncomputable def padicQPowBernsteinProd (p : ℕ) [Fact p.Prime] {K : Type*}
+    [NormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (u : K) (hu : ‖u - 1‖ < 1)
+    {s : ℕ} (n : Fin s → ℕ) (k : ℕ) : C(ℤ_[p], K) :=
   padicQPow p u hu * ∏ i : Fin s, bernsteinEval p (n i) k
 
 @[simp] theorem padicQPowBernsteinProd_apply {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K]
@@ -154,13 +156,13 @@ noncomputable def padicQPowBernsteinProd (p : ℕ) [Fact p.Prime] {K : Type*} [N
         ∏ i : Fin s, (bernsteinPolynomial K (n i) k).eval (TauCeti.padicIntAlgebraMap p K η) := by
   simp [padicQPowBernsteinProd, Finset.prod_apply]
 
-/-- **Eq. (3.1)** (lines 411--419):
+/-- **Eq. (3.1)** (`main.tex:411-419`, label: `equation 9`):
 $B_{k, n}(x) = \binom{n}{k} x^k (1 - x)^{n - k}$. -/
 theorem eq_nine_bernstein_def {R : Type*} [CommRing R] (n k : ℕ) (x : R) :
     (bernsteinPolynomial R n k).eval x = (n.choose k : R) * x ^ k * (1 - x) ^ (n - k) := by
   simp [bernsteinPolynomial]
 
-/-- **Eq. (3.2)** (lines 423--426): for $k \le n$,
+/-- **Eq. (3.2)** (`main.tex:423-426`, label: `equation 10`): for $k \le n$,
 $B_{k, n}(x) = B_{n - k, n}(1 - x)$. -/
 theorem eq_ten_bernstein_flip {R : Type*} [CommRing R] {n k : ℕ} (hkn : k ≤ n) (x : R) :
     (bernsteinPolynomial R n k).eval x = (bernsteinPolynomial R n (n - k)).eval (1 - x) := by
@@ -271,7 +273,7 @@ section SingleBernstein
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [IsUltrametricDist K]
   [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
-/-- **Eq. (3.3)** (lines 460--476, repaired): for $k < n$,
+/-- **Eq. (3.3)** (`main.tex:460-476`, label: `equation 11`, repaired): for $k < n$,
 $\int_{\mathbb{Z}_p} B_{k, n}(\eta) u^\eta\, d\mu_{-1}(\eta)$ equals
 $2 + \frac{2 u^2}{u + 1} H_n(-u)$ when $k = 0$, and
 $\binom{n}{k} \sum_{l=0}^k \binom{k}{l} (-1)^{k + l}\bigl(2 + \frac{2 u^2}{u + 1}
@@ -323,7 +325,7 @@ theorem eq_eleven_fermionicIntegral_padicQPow_bernstein (hp2 : p ≠ 2) {u : K} 
     simp
   · rfl
 
-/-- **Eq. (3.4)** (lines 485--500): for $k, n \in \mathbb{N}$,
+/-- **Eq. (3.4)** (`main.tex:484-500`, label: `equation 12`): for $k, n \in \mathbb{N}$,
 $\int_{\mathbb{Z}_p} B_{k, n}(\eta) u^\eta\, d\mu_{-1}(\eta) =
 \frac{2}{u + 1} \binom{n}{k} \sum_{l=0}^{n - k} \binom{n - k}{l} (-1)^l H_{l + k}(-u^{-1})$. -/
 theorem eq_twelve_fermionicIntegral_padicQPow_bernstein (hp2 : p ≠ 2) {u : K} (hu : ‖u - 1‖ < 1)
@@ -361,8 +363,8 @@ theorem eq_twelve_fermionicIntegral_padicQPow_bernstein (hp2 : p ≠ 2) {u : K} 
   rw [map_smul, smul_eq_mul, fermionicIntegral_padicQPow_mul_pow hp2 hu (l + k)]
   ring
 
-/-- **Theorem 3** (lines 505--515, repaired): for an odd prime $p \ne 2$, $\lVert u - 1 \rVert < 1$,
-and $k < n$,
+/-- **Theorem 3** (`main.tex:505-515`, repaired): for an odd prime $p \ne 2$,
+$\lVert u - 1 \rVert < 1$, and $k < n$,
 $\sum_{l=0}^{n - k} \binom{n - k}{l} (-1)^l H_{l + k}(-u^{-1})$ equals
 $1 + u + u^2 H_n(-u)$ when $k = 0$, and
 $\sum_{l=0}^k \binom{k}{l} (-1)^{k + l}\bigl(1 + u + u^2 H_{n - l}(-u)\bigr)$ when $k > 0$. -/
@@ -399,7 +401,7 @@ private lemma bernstein_mul_eq_zero_of_lt {R : Type*} [CommRing R] {n₁ n₂ k 
   · rw [bernsteinPolynomial.eq_zero_of_lt R h1, zero_mul]
   · rw [bernsteinPolynomial.eq_zero_of_lt R h2, mul_zero]
 
-/-- **Theorem 4** (lines 553--575, repaired): for $n_1, n_2, k \in \mathbb{N}$ with
+/-- **Theorem 4** (`main.tex:553-575`, repaired): for $n_1, n_2, k \in \mathbb{N}$ with
 $n_1 + n_2 > 2k$,
 $\int_{\mathbb{Z}_p} B_{k, n_1}(\eta) B_{k, n_2}(\eta) u^\eta\, d\mu_{-1}(\eta)$ equals
 $2 + \frac{2 u^2}{u + 1} H_{n_1 + n_2}(-u)$ when $k = 0$, and
@@ -494,76 +496,91 @@ theorem theorem_four_fermionicIntegral_padicQPow_bernstein_mul (hp2 : p ≠ 2) {
       · simp [Nat.choose_eq_zero_of_lt h1]
       · simp [Nat.choose_eq_zero_of_lt h2]
 
-/-- **Eq. (3.5)** (lines 579--596): for $k \le n_1$ and $k \le n_2$,
+/-- **Eq. (3.5)** (`main.tex:578-596`, label: `equation 14`): for $n_1, n_2, k \in \mathbb{N}$,
 $\int_{\mathbb{Z}_p} B_{k, n_1}(\eta) B_{k, n_2}(\eta) u^\eta\, d\mu_{-1}(\eta) =
 \frac{2}{u + 1} \binom{n_1}{k}\binom{n_2}{k} \sum_{l=0}^{n_1 + n_2 - 2k}
 \binom{n_1 + n_2 - 2k}{l} (-1)^l H_{2k + l}(-u^{-1})$. -/
 theorem eq_fourteen_fermionicIntegral_padicQPow_bernstein_mul (hp2 : p ≠ 2) {u : K}
-    (hu : ‖u - 1‖ < 1) {n₁ n₂ k : ℕ} (hk1 : k ≤ n₁) (hk2 : k ≤ n₂) :
+    (hu : ‖u - 1‖ < 1) (n₁ n₂ k : ℕ) :
     fermionicIntegral p hp2 (K := K)
         (padicQPow p u hu * (bernsteinEval p n₁ k * bernsteinEval p n₂ k)) =
       (2 / (u + 1)) * ((n₁.choose k : K) * (n₂.choose k : K)) *
         ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
           ((n₁ + n₂ - 2 * k).choose l : K) * (-1 : K) ^ l *
             frobeniusEulerNumber (-u⁻¹) (2 * k + l) := by
-  have hexp : padicQPow p u hu * (bernsteinEval p n₁ k * bernsteinEval p n₂ k) =
-      ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
-        ((n₁.choose k : K) * (n₂.choose k : K) * ((n₁ + n₂ - 2 * k).choose l : K) *
-          (-1 : K) ^ l) •
-          padicQPowMonomial p u hu (2 * k + l) := by
-    ext η
-    simp only [ContinuousMap.mul_apply, bernsteinEval_apply, eq_nine_bernstein_def,
-      ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, padicQPowMonomial_apply]
-    have hprod :
-        ((TauCeti.padicIntAlgebraMap p K η) ^ k *
-            (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)) *
+  by_cases hle : k ≤ n₁ ∧ k ≤ n₂
+  · rcases hle with ⟨hk1, hk2⟩
+    have hexp : padicQPow p u hu * (bernsteinEval p n₁ k * bernsteinEval p n₂ k) =
+        ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
+          ((n₁.choose k : K) * (n₂.choose k : K) * ((n₁ + n₂ - 2 * k).choose l : K) *
+            (-1 : K) ^ l) •
+            padicQPowMonomial p u hu (2 * k + l) := by
+      ext η
+      simp only [ContinuousMap.mul_apply, bernsteinEval_apply, eq_nine_bernstein_def,
+        ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, padicQPowMonomial_apply]
+      have hprod :
           ((TauCeti.padicIntAlgebraMap p K η) ^ k *
-            (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₂ - k)) =
-          (TauCeti.padicIntAlgebraMap p K η) ^ (2 * k) *
-            (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ + n₂ - 2 * k) := by
-      rw [← mul_assoc, mul_assoc ((TauCeti.padicIntAlgebraMap p K η) ^ k),
-        mul_comm ((1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)), ← mul_assoc, ← pow_add,
-        mul_assoc, ← pow_add]
-      congr 2 <;> omega
-    have h1 := congrArg
-      (((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) * ·)
-      (pow_mul_one_sub_pow_expand_pow (TauCeti.padicIntAlgebraMap p K η) (2 * k) (n₁ + n₂ - 2 * k))
-    rw [Finset.mul_sum] at h1
-    calc padicQPow p u hu η *
-            (((n₁.choose k : K) * (TauCeti.padicIntAlgebraMap p K η) ^ k *
-                (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)) *
-              ((n₂.choose k : K) * (TauCeti.padicIntAlgebraMap p K η) ^ k *
-                (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₂ - k)))
-      _ = ((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) *
-            (((TauCeti.padicIntAlgebraMap p K η) ^ k *
-                (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)) *
-              ((TauCeti.padicIntAlgebraMap p K η) ^ k *
-                (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₂ - k))) := by ring
-      _ = ((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) *
-            ((TauCeti.padicIntAlgebraMap p K η) ^ (2 * k) *
-              (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ + n₂ - 2 * k)) := by rw [hprod]
-      _ = ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
-            ((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) *
-              (((n₁ + n₂ - 2 * k).choose l : K) * (-1 : K) ^ l *
-                (TauCeti.padicIntAlgebraMap p K η) ^ (2 * k + l)) := h1
-      _ = ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
-            (n₁.choose k : K) * (n₂.choose k : K) * ((n₁ + n₂ - 2 * k).choose l : K) *
-              (-1 : K) ^ l *
-              (padicQPow p u hu η * (TauCeti.padicIntAlgebraMap p K η) ^ (2 * k + l)) := by
-          refine sum_congr rfl fun l _ ↦ by ring
-  rw [hexp, map_sum, Finset.mul_sum]
-  refine sum_congr rfl fun l _ ↦ ?_
-  rw [map_smul, smul_eq_mul, fermionicIntegral_padicQPow_mul_pow hp2 hu (2 * k + l)]
-  ring
+              (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)) *
+            ((TauCeti.padicIntAlgebraMap p K η) ^ k *
+              (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₂ - k)) =
+            (TauCeti.padicIntAlgebraMap p K η) ^ (2 * k) *
+              (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ + n₂ - 2 * k) := by
+        rw [← mul_assoc, mul_assoc ((TauCeti.padicIntAlgebraMap p K η) ^ k),
+          mul_comm ((1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)), ← mul_assoc, ← pow_add,
+          mul_assoc, ← pow_add]
+        congr 2 <;> omega
+      have h1 := congrArg
+        (((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) * ·)
+        (pow_mul_one_sub_pow_expand_pow (TauCeti.padicIntAlgebraMap p K η)
+          (2 * k) (n₁ + n₂ - 2 * k))
+      rw [Finset.mul_sum] at h1
+      calc padicQPow p u hu η *
+              (((n₁.choose k : K) * (TauCeti.padicIntAlgebraMap p K η) ^ k *
+                  (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)) *
+                ((n₂.choose k : K) * (TauCeti.padicIntAlgebraMap p K η) ^ k *
+                  (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₂ - k)))
+        _ = ((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) *
+              (((TauCeti.padicIntAlgebraMap p K η) ^ k *
+                  (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ - k)) *
+                ((TauCeti.padicIntAlgebraMap p K η) ^ k *
+                  (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₂ - k))) := by ring
+        _ = ((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) *
+              ((TauCeti.padicIntAlgebraMap p K η) ^ (2 * k) *
+                (1 - TauCeti.padicIntAlgebraMap p K η) ^ (n₁ + n₂ - 2 * k)) := by rw [hprod]
+        _ = ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
+              ((n₁.choose k : K) * (n₂.choose k : K) * padicQPow p u hu η) *
+                (((n₁ + n₂ - 2 * k).choose l : K) * (-1 : K) ^ l *
+                  (TauCeti.padicIntAlgebraMap p K η) ^ (2 * k + l)) := h1
+        _ = ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
+              (n₁.choose k : K) * (n₂.choose k : K) * ((n₁ + n₂ - 2 * k).choose l : K) *
+                (-1 : K) ^ l *
+                (padicQPow p u hu η * (TauCeti.padicIntAlgebraMap p K η) ^ (2 * k + l)) := by
+            refine sum_congr rfl fun l _ ↦ by ring
+    rw [hexp, map_sum, Finset.mul_sum]
+    refine sum_congr rfl fun l _ ↦ ?_
+    rw [map_smul, smul_eq_mul, fermionicIntegral_padicQPow_mul_pow hp2 hu (2 * k + l)]
+    ring
+  · have hlt : n₁ < k ∨ n₂ < k := by omega
+    have hzero : padicQPow p u hu * (bernsteinEval p n₁ k * bernsteinEval p n₂ k) = 0 := by
+      ext η
+      simp only [ContinuousMap.mul_apply, bernsteinEval_apply, ContinuousMap.zero_apply]
+      have hp0 := congrArg (eval (TauCeti.padicIntAlgebraMap p K η))
+        (bernstein_mul_eq_zero_of_lt (R := K) hlt)
+      rw [eval_mul, eval_zero] at hp0
+      rw [hp0, mul_zero]
+    rw [hzero, map_zero]
+    rcases hlt with h1 | h2
+    · simp [Nat.choose_eq_zero_of_lt h1]
+    · simp [Nat.choose_eq_zero_of_lt h2]
 
-/-- **Corollary 2** (lines 600--616, repaired): for $k \le n_1$, $k \le n_2$, and
+/-- **Corollary 2** (`main.tex:600-616`, repaired): for $n_1, n_2, k \in \mathbb{N}$ with
 $n_1 + n_2 > 2k$,
 $\sum_{l=0}^{n_1 + n_2 - 2k} \binom{n_1 + n_2 - 2k}{l} (-1)^l H_{2k + l}(-u^{-1})$ equals
 $1 + u + u^2 H_{n_1 + n_2}(-u)$ when $k = 0$, and
 $\sum_{l=0}^{2k} \binom{2k}{l} (-1)^{2k + l}\bigl(1 + u + u^2 H_{n_1 + n_2 - l}(-u)\bigr)$
 when $k \ne 0$. -/
 theorem corollary_two_frobeniusEuler_bernstein_mul (hp2 : p ≠ 2) {u : K} (hu : ‖u - 1‖ < 1)
-    {n₁ n₂ k : ℕ} (hk1 : k ≤ n₁) (hk2 : k ≤ n₂) (hsum : 2 * k < n₁ + n₂) :
+    {n₁ n₂ k : ℕ} (hsum : 2 * k < n₁ + n₂) :
     (∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
         ((n₁ + n₂ - 2 * k).choose l : K) * (-1 : K) ^ l *
           frobeniusEulerNumber (-u⁻¹) (2 * k + l)) =
@@ -571,14 +588,18 @@ theorem corollary_two_frobeniusEuler_bernstein_mul (hp2 : p ≠ 2) {u : K} (hu :
         1 + u + u ^ 2 * frobeniusEulerNumber (-u) (n₁ + n₂)
       else
         ∑ l ∈ range (2 * k + 1), ((2 * k).choose l : K) * (-1 : K) ^ (2 * k + l) *
-          (1 + u + u ^ 2 * frobeniusEulerNumber (-u) (n₁ + n₂ - l)) :=
-  cancel_frobeniusEuler_bernstein_identity
-    (norm_ne_zero_iff.mp (by rw [norm_two_eq_one_of_ne_two hp2]; exact one_ne_zero))
-    (add_one_ne_zero_of_norm_sub_one_lt_one hp2 hu)
-    (mul_ne_zero (choose_ne_zero_in_padic_ext p hk1) (choose_ne_zero_in_padic_ext p hk2))
-    (fun hk ↦ by simp [hk]) (fun hk ↦ by simp [hk])
-    (eq_fourteen_fermionicIntegral_padicQPow_bernstein_mul hp2 hu hk1 hk2)
-    (theorem_four_fermionicIntegral_padicQPow_bernstein_mul hp2 hu hsum)
+          (1 + u + u ^ 2 * frobeniusEulerNumber (-u) (n₁ + n₂ - l)) := by
+  have h3 := theorem_three_frobeniusEuler_bernstein_identity (K := K) hp2 hu hsum
+  have hlhs :
+      (∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
+          ((n₁ + n₂ - 2 * k).choose l : K) * (-1 : K) ^ l *
+            frobeniusEulerNumber (-u⁻¹) (2 * k + l)) =
+        ∑ l ∈ range (n₁ + n₂ - 2 * k + 1),
+          ((n₁ + n₂ - 2 * k).choose l : K) * (-1 : K) ^ l *
+            frobeniusEulerNumber (-u⁻¹) (l + 2 * k) :=
+    sum_congr rfl fun l _ ↦ by rw [add_comm (2 * k) l]
+  rw [hlhs, h3]
+  by_cases hk : k = 0 <;> simp [hk]
 
 end DoubleBernstein
 
@@ -605,7 +626,7 @@ private lemma bernstein_prod_eval {R : Type*} [CommRing R] {s : ℕ} (n : Fin s 
     omega
   rw [hsk, hsub]
 
-/-- **Theorem 5** (lines 675--703, repaired): for $s, n_1, \dots, n_s, k \in \mathbb{N}$ with
+/-- **Theorem 5** (`main.tex:675-703`, repaired): for $s, n_1, \dots, n_s, k \in \mathbb{N}$ with
 $\sum_{i=1}^s n_i > s k$,
 $\int_{\mathbb{Z}_p} \bigl(\prod_{i=1}^s B_{k, n_i}(\eta)\bigr) u^\eta\, d\mu_{-1}(\eta)$
 equals $2 + \frac{2 u^2}{u + 1} H_{\sum_i n_i}(-u)$ when $k = 0$, and
@@ -683,93 +704,114 @@ theorem theorem_five_fermionicIntegral_padicQPow_bernstein_prod (hp2 : p ≠ 2) 
     · exact absurd hk0' hk0
     · simp [Nat.choose_eq_zero_of_lt hi₀, Finset.prod_eq_zero (mem_univ i₀)]
 
-/-- **Eq. (3.6)** (lines 708--726): for $\forall i,\, k \le n_i$,
+/-- **Eq. (3.6)** (`main.tex:707-726`, label: `equation 17`): for
+$s, n_1, \dots, n_s, k \in \mathbb{N}$,
 $\int_{\mathbb{Z}_p} \bigl(\prod_{i=1}^s B_{k, n_i}(\eta)\bigr) u^\eta\, d\mu_{-1}(\eta) =
 \frac{2}{u + 1} \bigl(\prod_{i=1}^s \binom{n_i}{k}\bigr)
 \sum_{l=0}^{\sum_i n_i - s k} \binom{\sum_i (n_i - k)}{l} (-1)^l H_{s k + l}(-u^{-1})$. -/
 theorem eq_seventeen_fermionicIntegral_padicQPow_bernstein_prod (hp2 : p ≠ 2) {u : K}
-    (hu : ‖u - 1‖ < 1) {s : ℕ} (n : Fin s → ℕ) (k : ℕ) (hle : ∀ i : Fin s, k ≤ n i) :
+    (hu : ‖u - 1‖ < 1) {s : ℕ} (n : Fin s → ℕ) (k : ℕ) :
     fermionicIntegral p hp2 (K := K) (padicQPowBernsteinProd p u hu n k) =
       (2 / (u + 1)) * (∏ i : Fin s, ((n i).choose k : K)) *
         ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
           ((∑ i : Fin s, (n i - k)).choose l : K) * (-1 : K) ^ l *
             frobeniusEulerNumber (-u⁻¹) (s * k + l) := by
-  have hsub : (∑ i : Fin s, (n i - k)) = (∑ i : Fin s, n i) - s * k := by
-    have hadd : (∑ i : Fin s, (n i - k)) + (∑ _ : Fin s, k) = ∑ i : Fin s, n i := by
-      rw [← Finset.sum_add_distrib]
-      refine sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hle i)
-    simp at hadd
-    omega
-  rw [hsub]
-  have hexp : padicQPowBernsteinProd p u hu n k =
-      ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
-        ((∏ i : Fin s, ((n i).choose k : K)) *
-          (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l) •
-          padicQPowMonomial p u hu (s * k + l) := by
-    ext η
-    simp only [padicQPowBernsteinProd_apply, ContinuousMap.sum_apply, ContinuousMap.smul_apply,
-      smul_eq_mul, padicQPowMonomial_apply]
-    rw [bernstein_prod_eval n k hle (TauCeti.padicIntAlgebraMap p K η)]
-    have h1 := congrArg
-      (((∏ i : Fin s, ((n i).choose k : K)) * padicQPow p u hu η) * ·)
-      (pow_mul_one_sub_pow_expand_pow (TauCeti.padicIntAlgebraMap p K η)
-        (s * k) ((∑ i : Fin s, n i) - s * k))
-    rw [Finset.mul_sum] at h1
-    calc padicQPow p u hu η *
-            ((∏ i : Fin s, ((n i).choose k : K)) *
-              (TauCeti.padicIntAlgebraMap p K η) ^ (s * k) *
-              (1 - TauCeti.padicIntAlgebraMap p K η) ^ ((∑ i : Fin s, n i) - s * k))
-      _ = ((∏ i : Fin s, ((n i).choose k : K)) * padicQPow p u hu η) *
-            ((TauCeti.padicIntAlgebraMap p K η) ^ (s * k) *
-              (1 - TauCeti.padicIntAlgebraMap p K η) ^ ((∑ i : Fin s, n i) - s * k)) := by ring
-      _ = ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
-            ((∏ i : Fin s, ((n i).choose k : K)) * padicQPow p u hu η) *
-              ((((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
-                (TauCeti.padicIntAlgebraMap p K η) ^ (s * k + l)) := h1
-      _ = ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
-            (∏ i : Fin s, ((n i).choose k : K)) *
-              (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
-              (padicQPow p u hu η * (TauCeti.padicIntAlgebraMap p K η) ^ (s * k + l)) := by
-          refine sum_congr rfl fun l _ ↦ by ring
-  rw [hexp, map_sum, Finset.mul_sum]
-  refine sum_congr rfl fun l _ ↦ ?_
-  rw [map_smul, smul_eq_mul, fermionicIntegral_padicQPow_mul_pow hp2 hu (s * k + l)]
-  ring
+  by_cases hle : ∀ i : Fin s, k ≤ n i
+  · have hsub : (∑ i : Fin s, (n i - k)) = (∑ i : Fin s, n i) - s * k := by
+      have hadd : (∑ i : Fin s, (n i - k)) + (∑ _ : Fin s, k) = ∑ i : Fin s, n i := by
+        rw [← Finset.sum_add_distrib]
+        refine sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hle i)
+      simp at hadd
+      omega
+    rw [hsub]
+    have hexp : padicQPowBernsteinProd p u hu n k =
+        ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
+          ((∏ i : Fin s, ((n i).choose k : K)) *
+            (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l) •
+            padicQPowMonomial p u hu (s * k + l) := by
+      ext η
+      simp only [padicQPowBernsteinProd_apply, ContinuousMap.sum_apply, ContinuousMap.smul_apply,
+        smul_eq_mul, padicQPowMonomial_apply]
+      rw [bernstein_prod_eval n k hle (TauCeti.padicIntAlgebraMap p K η)]
+      have h1 := congrArg
+        (((∏ i : Fin s, ((n i).choose k : K)) * padicQPow p u hu η) * ·)
+        (pow_mul_one_sub_pow_expand_pow (TauCeti.padicIntAlgebraMap p K η)
+          (s * k) ((∑ i : Fin s, n i) - s * k))
+      rw [Finset.mul_sum] at h1
+      calc padicQPow p u hu η *
+              ((∏ i : Fin s, ((n i).choose k : K)) *
+                (TauCeti.padicIntAlgebraMap p K η) ^ (s * k) *
+                (1 - TauCeti.padicIntAlgebraMap p K η) ^ ((∑ i : Fin s, n i) - s * k))
+        _ = ((∏ i : Fin s, ((n i).choose k : K)) * padicQPow p u hu η) *
+              ((TauCeti.padicIntAlgebraMap p K η) ^ (s * k) *
+                (1 - TauCeti.padicIntAlgebraMap p K η) ^ ((∑ i : Fin s, n i) - s * k)) := by ring
+        _ = ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
+              ((∏ i : Fin s, ((n i).choose k : K)) * padicQPow p u hu η) *
+                ((((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
+                  (TauCeti.padicIntAlgebraMap p K η) ^ (s * k + l)) := h1
+        _ = ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
+              (∏ i : Fin s, ((n i).choose k : K)) *
+                (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
+                (padicQPow p u hu η * (TauCeti.padicIntAlgebraMap p K η) ^ (s * k + l)) := by
+            refine sum_congr rfl fun l _ ↦ by ring
+    rw [hexp, map_sum, Finset.mul_sum]
+    refine sum_congr rfl fun l _ ↦ ?_
+    rw [map_smul, smul_eq_mul, fermionicIntegral_padicQPow_mul_pow hp2 hu (s * k + l)]
+    ring
+  · push Not at hle
+    rcases hle with ⟨i₀, hi₀⟩
+    have hzero : padicQPowBernsteinProd p u hu n k = 0 := by
+      ext η
+      simp only [padicQPowBernsteinProd_apply, ContinuousMap.zero_apply]
+      have hp0 : (∏ i : Fin s, (bernsteinPolynomial K (n i) k).eval
+          (TauCeti.padicIntAlgebraMap p K η)) = 0 :=
+        Finset.prod_eq_zero (mem_univ i₀) (by simp [bernsteinPolynomial.eq_zero_of_lt K hi₀])
+      rw [hp0, mul_zero]
+    rw [hzero, map_zero]
+    simp [Nat.choose_eq_zero_of_lt hi₀, Finset.prod_eq_zero (mem_univ i₀)]
 
-/-- **Corollary 3** (lines 731--752, repaired): for $s, n_1, \dots, n_s, k \in \mathbb{N}$ with
-$\forall i,\, k \le n_i$ and $\sum_{i=1}^s n_i > s k$,
-$\sum_{l=0}^{\sum_i n_i - s k} \binom{\sum_i (n_i - k)}{l} (-1)^l H_{s k + l}(-u^{-1})$
+/-- **Corollary 3** (`main.tex:731-752`, repaired): for $s, n_1, \dots, n_s, k \in \mathbb{N}$ with
+$\sum_{i=1}^s n_i > s k$ (writing $\sum_i (n_i - k)$ over $\mathbb{Z}$ as $\sum_i n_i - s k$
+to avoid `Nat.sub` truncation),
+$\sum_{l=0}^{\sum_i n_i - s k} \binom{\sum_i n_i - s k}{l} (-1)^l H_{s k + l}(-u^{-1})$
 equals $1 + u + u^2 H_{\sum_i n_i}(-u)$ when $k = 0$, and
 $\sum_{l=0}^{s k} \binom{s k}{l} (-1)^{s k + l}\bigl(1 + u + u^2 H_{\sum_i n_i - l}(-u)\bigr)$
 when $k \ne 0$. -/
 theorem corollary_three_frobeniusEuler_bernstein_prod (hp2 : p ≠ 2) {u : K} (hu : ‖u - 1‖ < 1)
-    {s : ℕ} (n : Fin s → ℕ) (k : ℕ) (hle : ∀ i : Fin s, k ≤ n i)
-    (hsum : s * k < ∑ i : Fin s, n i) :
+    {s : ℕ} (n : Fin s → ℕ) (k : ℕ) (hsum : s * k < ∑ i : Fin s, n i) :
     (∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
-        ((∑ i : Fin s, (n i - k)).choose l : K) * (-1 : K) ^ l *
+        (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
           frobeniusEulerNumber (-u⁻¹) (s * k + l)) =
       if k = 0 then
         1 + u + u ^ 2 * frobeniusEulerNumber (-u) (∑ i : Fin s, n i)
       else
         ∑ l ∈ range (s * k + 1), ((s * k).choose l : K) * (-1 : K) ^ (s * k + l) *
-          (1 + u + u ^ 2 * frobeniusEulerNumber (-u) ((∑ i : Fin s, n i) - l)) :=
-  cancel_frobeniusEuler_bernstein_identity
-    (norm_ne_zero_iff.mp (by rw [norm_two_eq_one_of_ne_two hp2]; exact one_ne_zero))
-    (add_one_ne_zero_of_norm_sub_one_lt_one hp2 hu)
-    (Finset.prod_ne_zero_iff.mpr fun i _ ↦ choose_ne_zero_in_padic_ext p (hle i))
-    (fun hk ↦ by simp [hk]) (fun hk ↦ by simp [hk])
-    (eq_seventeen_fermionicIntegral_padicQPow_bernstein_prod hp2 hu n k hle)
-    (theorem_five_fermionicIntegral_padicQPow_bernstein_prod hp2 hu n k hsum)
+          (1 + u + u ^ 2 * frobeniusEulerNumber (-u) ((∑ i : Fin s, n i) - l)) := by
+  have hs0 : s ≠ 0 := by
+    intro hs
+    subst hs
+    simp at hsum
+  have h3 := theorem_three_frobeniusEuler_bernstein_identity (K := K) hp2 hu hsum
+  have hlhs :
+      (∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
+          (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
+            frobeniusEulerNumber (-u⁻¹) (s * k + l)) =
+        ∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
+          (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
+            frobeniusEulerNumber (-u⁻¹) (l + s * k) :=
+    sum_congr rfl fun l _ ↦ by rw [add_comm (s * k) l]
+  rw [hlhs, h3]
+  by_cases hk : k = 0 <;> simp [hk, hs0]
 
-/-- Rescaled form of **Corollary 3** (matching the cleared-denominator layout of source lines
-744--750): multiplying by $u^{-2}$ yields $u^{-2} + u^{-1} + H_{\sum_i n_i}(-u)$ for $k = 0$ and
+/-- Rescaled form of **Corollary 3** (`main.tex:731-752`, matching the cleared-denominator layout of
+`main.tex:744-750`): multiplying by $u^{-2}$ yields $u^{-2} + u^{-1} + H_{\sum_i n_i}(-u)$ for
+$k = 0$ and
 $\sum_{l=0}^{s k} \binom{s k}{l} (-1)^{s k + l}\bigl(u^{-2} + u^{-1} +
 H_{\sum_i n_i - l}(-u)\bigr)$ for $k \ne 0$. -/
 theorem corollary_three_frobeniusEuler_bernstein_prod_rescaled (hp2 : p ≠ 2) {u : K}
-    (hu : ‖u - 1‖ < 1) {s : ℕ} (n : Fin s → ℕ) (k : ℕ) (hle : ∀ i : Fin s, k ≤ n i)
-    (hsum : s * k < ∑ i : Fin s, n i) :
+    (hu : ‖u - 1‖ < 1) {s : ℕ} (n : Fin s → ℕ) (k : ℕ) (hsum : s * k < ∑ i : Fin s, n i) :
     u⁻¹ ^ 2 * (∑ l ∈ range ((∑ i : Fin s, n i) - s * k + 1),
-        ((∑ i : Fin s, (n i - k)).choose l : K) * (-1 : K) ^ l *
+        (((∑ i : Fin s, n i) - s * k).choose l : K) * (-1 : K) ^ l *
           frobeniusEulerNumber (-u⁻¹) (s * k + l)) =
       if k = 0 then
         u⁻¹ ^ 2 + u⁻¹ + frobeniusEulerNumber (-u) (∑ i : Fin s, n i)
@@ -777,7 +819,7 @@ theorem corollary_three_frobeniusEuler_bernstein_prod_rescaled (hp2 : p ≠ 2) {
         ∑ l ∈ range (s * k + 1), ((s * k).choose l : K) * (-1 : K) ^ (s * k + l) *
           (u⁻¹ ^ 2 + u⁻¹ + frobeniusEulerNumber (-u) ((∑ i : Fin s, n i) - l)) := by
   have hu0 : u ≠ 0 := ne_zero_of_norm_sub_one_lt_one hu
-  rw [corollary_three_frobeniusEuler_bernstein_prod hp2 hu n k hle hsum]
+  rw [corollary_three_frobeniusEuler_bernstein_prod hp2 hu n k hsum]
   have hterm : ∀ m : ℕ,
       u⁻¹ ^ 2 * (1 + u + u ^ 2 * frobeniusEulerNumber (-u) m) =
         u⁻¹ ^ 2 + u⁻¹ + frobeniusEulerNumber (-u) m := fun m ↦ by

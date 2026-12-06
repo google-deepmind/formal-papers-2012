@@ -12,7 +12,6 @@ module
 -/
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -21,6 +20,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Tactic.Linarith
@@ -69,19 +69,21 @@ Subcarrier Pairing in OFDMA Two-Way Relay Networks"* (`arXiv:1201.0081v1`):
 
 ## Source correspondence
 
-Corresponds to Section II of `tao_WCL2011-0170.tex`
-(`arXiv:1201.0081v1`):
-- Eq. (1): `macNoisePlusSignal`, `pairSumRate`, `concaveOn_pairSumRate`.
-- Eqs. (2)–(3): `IsSubcarrierAssignment`.
-- Eq. (4): `SatisfiesRelayPowerBudget`.
-- Eq. (5): `weightedSumRate`, `primalOptimalValue`, `IsPrimalOptimal`, `exists_isPrimalOptimal`.
+Corresponds to Section II (`tao_WCL2011-0170.tex:133-229`) and Fig. 1
+(`tao_WCL2011-0170.tex:124-131`) of `tao_WCL2011-0170.tex` (`arXiv:1201.0081v1`):
+- Eq. (1) (`tao_WCL2011-0170.tex:172-185`): `macNoisePlusSignal`, `pairSumRate`,
+  `concaveOn_pairSumRate`, `strictConcaveOn_pairSumRate`.
+- Eqs. (2)–(3) (`tao_WCL2011-0170.tex:194-199`): `IsSubcarrierAssignment`.
+- Eq. (4) (`tao_WCL2011-0170.tex:206-208`): `SatisfiesRelayPowerBudget`.
+- Eq. (5) (`tao_WCL2011-0170.tex:217-228`): `weightedSumRate`, `primalOptimalValue`,
+  `IsPrimalOptimal`, `exists_isPrimalOptimal`.
 
 ## Formalization notes
 
 None in Section II.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology BigOperators
@@ -116,6 +118,7 @@ section NetworkPredicates
 variable {M K N : ℕ}
 
 /-- Standing physical nonnegativity of fixed BS/MS transmit powers, relay budgets, and weights. -/
+@[expose]
 def IsPhysicalNetwork (net : TwoWayRelayNetwork M K N) : Prop :=
   (∀ k i, 0 ≤ net.pBs k i) ∧
   (∀ u k i, 0 ≤ net.pMs u k i) ∧
@@ -126,14 +129,13 @@ lemma isPhysicalNetwork_def (net : TwoWayRelayNetwork M K N) :
     IsPhysicalNetwork net =
       ((∀ k i, 0 ≤ net.pBs k i) ∧ (∀ u k i, 0 ≤ net.pMs u k i) ∧
         (∀ k, 0 ≤ net.relayPowerBudget k) ∧ (∀ u, 0 ≤ net.userWeight u)) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma isPhysicalNetwork_iff (net : TwoWayRelayNetwork M K N) :
     IsPhysicalNetwork net ↔
       (∀ k i, 0 ≤ net.pBs k i) ∧ (∀ u k i, 0 ≤ net.pMs u k i) ∧
         (∀ k, 0 ≤ net.relayPowerBudget k) ∧ (∀ u, 0 ≤ net.userWeight u) :=
-  Iff.rfl
+  by rfl
 
 lemma IsPhysicalNetwork.pBs_nonneg {net : TwoWayRelayNetwork M K N}
     (h : IsPhysicalNetwork net) (k : Fin K) (i : Fin N) : 0 ≤ net.pBs k i :=
@@ -152,6 +154,7 @@ lemma IsPhysicalNetwork.userWeight_nonneg {net : TwoWayRelayNetwork M K N}
   h.2.2.2 u
 
 /-- Time-division duplex (TDD) channel reciprocity between MAC and BC phases. -/
+@[expose]
 def IsReciprocalNetwork (net : TwoWayRelayNetwork M K N) : Prop :=
   (∀ k j, net.hBc k j = net.hMac k j) ∧
   (∀ u k j, net.fBc k u j = net.fMac u k j)
@@ -159,13 +162,12 @@ def IsReciprocalNetwork (net : TwoWayRelayNetwork M K N) : Prop :=
 lemma isReciprocalNetwork_def (net : TwoWayRelayNetwork M K N) :
     IsReciprocalNetwork net =
       ((∀ k j, net.hBc k j = net.hMac k j) ∧ (∀ u k j, net.fBc k u j = net.fMac u k j)) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma isReciprocalNetwork_iff (net : TwoWayRelayNetwork M K N) :
     IsReciprocalNetwork net ↔
       (∀ k j, net.hBc k j = net.hMac k j) ∧ (∀ u k j, net.fBc k u j = net.fMac u k j) :=
-  Iff.rfl
+  by rfl
 
 lemma IsReciprocalNetwork.hBc_eq {net : TwoWayRelayNetwork M K N}
     (h : IsReciprocalNetwork net) (k : Fin K) (j : Fin N) : net.hBc k j = net.hMac k j :=
@@ -194,7 +196,7 @@ lemma macNoisePlusSignal_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : F
     macNoisePlusSignal net u k i =
       1 + net.pBs k i * Complex.normSq (net.hMac k i) +
         net.pMs u k i * Complex.normSq (net.fMac u k i) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma macNoisePlusSignal_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
@@ -202,7 +204,7 @@ lemma macNoisePlusSignal_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k :
     macNoisePlusSignal net u k i =
       1 + net.pBs k i * Complex.normSq (net.hMac k i) +
         net.pMs u k i * Complex.normSq (net.fMac u k i) :=
-  rfl
+  by rfl
 
 /-- On any physical network, `1 ≤ m_{u,k,i}`. -/
 lemma one_le_macNoisePlusSignal {net : TwoWayRelayNetwork M K N} (hphys : IsPhysicalNetwork net)
@@ -240,7 +242,7 @@ lemma pairSumRate_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K) (
         (1 + (net.pBs k i * Complex.normSq (net.hMac k i) *
           (p * Complex.normSq (net.fBc k u j))) /
           (p * Complex.normSq (net.fBc k u j) + macNoisePlusSignal net u k i)) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma pairSumRate_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K) (i j : Fin N)
@@ -254,12 +256,13 @@ lemma pairSumRate_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
         (1 + (net.pBs k i * Complex.normSq (net.hMac k i) *
           (p * Complex.normSq (net.fBc k u j))) /
           (p * Complex.normSq (net.fBc k u j) + macNoisePlusSignal net u k i)) :=
-  rfl
+  by rfl
 
 /-- At zero relay power `p = 0`, `R_{u,k,i,j}(0) = 0`. -/
 lemma pairSumRate_zero (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K) (i j : Fin N) :
     pairSumRate net u k i j 0 = 0 := by
-  simp [pairSumRate_apply]
+  rw [pairSumRate_apply net]
+  simp
 
 /-- Closed-form derivative `dR_{u,k,i,j}/dp` of the two-way AF sum-rate with respect to relay
 power `p`. -/
@@ -285,7 +288,7 @@ lemma pairSumRateDeriv_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin
       (1 / (2 * Real.log 2)) *
         ((α * β * m) / (((1 + α) * β * p + m) * (β * p + m)) +
          (γ * δ * m) / (((1 + γ) * δ * p + m) * (δ * p + m))) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma pairSumRateDeriv_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
@@ -299,7 +302,7 @@ lemma pairSumRateDeriv_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : F
       (1 / (2 * Real.log 2)) *
         ((α * β * m) / (((1 + α) * β * p + m) * (β * p + m)) +
          (γ * δ * m) / (((1 + γ) * δ * p + m) * (δ * p + m))) :=
-  rfl
+  by rfl
 
 private lemma hasDerivAt_log_one_add_frac {α β m p : ℝ}
     (hα : 0 ≤ α) (hβ : 0 ≤ β) (hm : 0 < m) (hp : 0 ≤ p) :
@@ -655,6 +658,7 @@ variable {M K N : ℕ}
 
 /-- Binary subcarrier-pairing and user-relay assignment set `T` (Eqs. (2)–(3)): each MAC subcarrier
 `i` and each BC subcarrier `j` is used by at most one tuple `(u, k, i, j)`. -/
+@[expose]
 def IsSubcarrierAssignment (M K N : ℕ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) : Prop :=
   (∀ u k i j, ρ u k i j = 0 ∨ ρ u k i j = 1) ∧
   (∀ i : Fin N, ∑ u : Fin M, ∑ k : Fin K, ∑ j : Fin N, ρ u k i j ≤ 1) ∧
@@ -665,15 +669,14 @@ lemma isSubcarrierAssignment_def (M K N : ℕ) (ρ : Fin M → Fin K → Fin N �
       ((∀ u k i j, ρ u k i j = 0 ∨ ρ u k i j = 1) ∧
        (∀ i : Fin N, ∑ u : Fin M, ∑ k : Fin K, ∑ j : Fin N, ρ u k i j ≤ 1) ∧
        (∀ j : Fin N, ∑ u : Fin M, ∑ k : Fin K, ∑ i : Fin N, ρ u k i j ≤ 1)) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma isSubcarrierAssignment_iff (M K N : ℕ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) :
     IsSubcarrierAssignment M K N ρ ↔
       (∀ u k i j, ρ u k i j = 0 ∨ ρ u k i j = 1) ∧
       (∀ i : Fin N, ∑ u : Fin M, ∑ k : Fin K, ∑ j : Fin N, ρ u k i j ≤ 1) ∧
       (∀ j : Fin N, ∑ u : Fin M, ∑ k : Fin K, ∑ i : Fin N, ρ u k i j ≤ 1) :=
-  Iff.rfl
+  by rfl
 
 lemma IsSubcarrierAssignment.nonneg {ρ : Fin M → Fin K → Fin N → Fin N → ℝ}
     (h : IsSubcarrierAssignment M K N ρ) (u : Fin M) (k : Fin K) (i j : Fin N) :
@@ -738,6 +741,7 @@ lemma IsSubcarrierAssignment.unique_user_relay_of_pair {ρ : Fin M → Fin K →
 
 /-- Compatible relay power allocation set `P(ρ)`: `p_{k,u,j} ≥ 0`, and `p_{k,u,j} = 0` whenever
 subcarrier `j` is not paired with any incoming subcarrier for `(u, k)`. -/
+@[expose]
 def IsPowerAllocationFor (ρ : Fin M → Fin K → Fin N → Fin N → ℝ)
     (p : Fin K → Fin M → Fin N → ℝ) : Prop :=
   (∀ k u j, 0 ≤ p k u j) ∧ (∀ k u j, (∀ i, ρ u k i j = 0) → p k u j = 0)
@@ -746,16 +750,16 @@ lemma isPowerAllocationFor_def (ρ : Fin M → Fin K → Fin N → Fin N → ℝ
     (p : Fin K → Fin M → Fin N → ℝ) :
     IsPowerAllocationFor ρ p =
       ((∀ k u j, 0 ≤ p k u j) ∧ (∀ k u j, (∀ i, ρ u k i j = 0) → p k u j = 0)) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma isPowerAllocationFor_iff (ρ : Fin M → Fin K → Fin N → Fin N → ℝ)
     (p : Fin K → Fin M → Fin N → ℝ) :
     IsPowerAllocationFor ρ p ↔
       (∀ k u j, 0 ≤ p k u j) ∧ (∀ k u j, (∀ i, ρ u k i j = 0) → p k u j = 0) :=
-  Iff.rfl
+  by rfl
 
 /-- Per-relay peak transmit power constraint (Eq. (4)): `∑ u, ∑ j, p_{k,u,j} ≤ P_k`. -/
+@[expose]
 def SatisfiesRelayPowerBudget (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) : Prop :=
   ∀ k : Fin K, ∑ u : Fin M, ∑ j : Fin N, p k u j ≤ net.relayPowerBudget k
@@ -764,16 +768,16 @@ lemma satisfiesRelayPowerBudget_def (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) :
     SatisfiesRelayPowerBudget net p =
       (∀ k : Fin K, ∑ u : Fin M, ∑ j : Fin N, p k u j ≤ net.relayPowerBudget k) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma satisfiesRelayPowerBudget_iff (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) :
     SatisfiesRelayPowerBudget net p ↔
       ∀ k : Fin K, ∑ u : Fin M, ∑ j : Fin N, p k u j ≤ net.relayPowerBudget k :=
-  Iff.rfl
+  by rfl
 
 /-- Primal feasibility for the joint subcarrier-pairing and relay-power allocation problem (5). -/
+@[expose]
 def IsPrimalFeasible (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) : Prop :=
   IsSubcarrierAssignment M K N ρ ∧ IsPowerAllocationFor ρ p ∧ SatisfiesRelayPowerBudget net p
@@ -783,14 +787,13 @@ lemma isPrimalFeasible_def (net : TwoWayRelayNetwork M K N)
     IsPrimalFeasible net p ρ =
       (IsSubcarrierAssignment M K N ρ ∧ IsPowerAllocationFor ρ p ∧
         SatisfiesRelayPowerBudget net p) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma isPrimalFeasible_iff (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) :
     IsPrimalFeasible net p ρ ↔
       IsSubcarrierAssignment M K N ρ ∧ IsPowerAllocationFor ρ p ∧ SatisfiesRelayPowerBudget net p :=
-  Iff.rfl
+  by rfl
 
 /-- Total weighted system throughput objective (Eq. (5)):
 `∑ u, w_u ∑ k, ∑ i, ∑ j, ρ_{u,k,i,j} R_{u,k,i,j}(p_{k,u,j})`. -/
@@ -803,14 +806,14 @@ lemma weightedSumRate_def (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) :
     weightedSumRate net p ρ = ∑ u : Fin M, net.userWeight u *
       ∑ k : Fin K, ∑ i : Fin N, ∑ j : Fin N, ρ u k i j * pairSumRate net u k i j (p k u j) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma weightedSumRate_apply (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) :
     weightedSumRate net p ρ = ∑ u : Fin M, net.userWeight u *
       ∑ k : Fin K, ∑ i : Fin N, ∑ j : Fin N, ρ u k i j * pairSumRate net u k i j (p k u j) :=
-  rfl
+  by rfl
 
 /-- Zero assignment and zero power allocation are always primal feasible on a physical network. -/
 lemma isPrimalFeasible_zero {net : TwoWayRelayNetwork M K N} (hphys : IsPhysicalNetwork net) :
@@ -820,18 +823,18 @@ lemma isPrimalFeasible_zero {net : TwoWayRelayNetwork M K N} (hphys : IsPhysical
   simpa using hphys.relayPowerBudget_nonneg k
 
 /-- Set of achievable primal weighted sum-rate values over all primal feasible `(p, ρ)`. -/
+@[expose]
 def primalObjectiveSet (net : TwoWayRelayNetwork M K N) : Set ℝ :=
   {r : ℝ | ∃ p ρ, IsPrimalFeasible net p ρ ∧ weightedSumRate net p ρ = r}
 
 lemma primalObjectiveSet_def (net : TwoWayRelayNetwork M K N) :
     primalObjectiveSet net =
       {r : ℝ | ∃ p ρ, IsPrimalFeasible net p ρ ∧ weightedSumRate net p ρ = r} :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma mem_primalObjectiveSet_iff (net : TwoWayRelayNetwork M K N) (r : ℝ) :
     r ∈ primalObjectiveSet net ↔ ∃ p ρ, IsPrimalFeasible net p ρ ∧ weightedSumRate net p ρ = r :=
-  Iff.rfl
+  by rfl
 
 /-- Primal optimal weighted throughput `sSup (primalObjectiveSet net)` of problem (5). -/
 noncomputable def primalOptimalValue (net : TwoWayRelayNetwork M K N) : ℝ :=
@@ -839,9 +842,10 @@ noncomputable def primalOptimalValue (net : TwoWayRelayNetwork M K N) : ℝ :=
 
 lemma primalOptimalValue_def (net : TwoWayRelayNetwork M K N) :
     primalOptimalValue net = sSup (primalObjectiveSet net) :=
-  rfl
+  by rfl
 
 /-- Global optimality predicate for the primal MINLP problem (5). -/
+@[expose]
 def IsPrimalOptimal (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) : Prop :=
   IsPrimalFeasible net p ρ ∧
@@ -853,15 +857,14 @@ lemma isPrimalOptimal_def (net : TwoWayRelayNetwork M K N)
       (IsPrimalFeasible net p ρ ∧
         ∀ p' ρ', IsPrimalFeasible net p' ρ' →
           weightedSumRate net p' ρ' ≤ weightedSumRate net p ρ) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma isPrimalOptimal_iff (net : TwoWayRelayNetwork M K N)
     (p : Fin K → Fin M → Fin N → ℝ) (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) :
     IsPrimalOptimal net p ρ ↔
       IsPrimalFeasible net p ρ ∧
         ∀ p' ρ', IsPrimalFeasible net p' ρ' → weightedSumRate net p' ρ' ≤ weightedSumRate net p ρ :=
-  Iff.rfl
+  by rfl
 
 /-- Nonemptiness of `primalObjectiveSet net` on any physical network. -/
 lemma primalObjectiveSet_nonempty {net : TwoWayRelayNetwork M K N}

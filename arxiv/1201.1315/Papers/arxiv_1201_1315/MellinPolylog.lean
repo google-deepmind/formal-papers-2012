@@ -15,10 +15,10 @@ module
 -/
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
@@ -69,7 +69,7 @@ approaches the branch cut from the upper half-plane, matching the principal bran
 None.
 -/
 
-@[expose] public section
+public section
 
 open Complex Filter Finset MeasureTheory Set
 open scoped Interval NNReal Topology
@@ -81,7 +81,7 @@ section MellinPolylogPart
 /-- Deformed integration contour for the Mellin integral of $\mathrm{Li}_s(z)$: for real $z > 1$,
 $\gamma(u) = u + i \frac{u}{u + 1}$ bends into the open upper half-plane, matching the principal
 logarithm branch convention on the cut; otherwise $\gamma(u) = u$. -/
-noncomputable def mellinContour (z : ℂ) (u : ℝ) : ℂ :=
+@[expose] noncomputable def mellinContour (z : ℂ) (u : ℝ) : ℂ :=
   if z.im = 0 ∧ 1 < z.re then (u : ℂ) + Complex.I * ((u / (u + 1) : ℝ) : ℂ)
   else (u : ℂ)
 
@@ -92,7 +92,7 @@ theorem mellinContour_def (z : ℂ) (u : ℝ) :
       else (u : ℂ) := rfl
 
 /-- Derivative $\gamma'(u)$ of `mellinContour z u` with respect to $u \ge 0$. -/
-noncomputable def mellinContourDeriv (z : ℂ) (u : ℝ) : ℂ :=
+@[expose] noncomputable def mellinContourDeriv (z : ℂ) (u : ℝ) : ℂ :=
   if z.im = 0 ∧ 1 < z.re then 1 + Complex.I * (((u + 1)⁻¹ ^ 2 : ℝ) : ℂ)
   else 1
 
@@ -103,7 +103,7 @@ theorem mellinContourDeriv_def (z : ℂ) (u : ℝ) :
       else 1 := rfl
 
 /-- Mellin generating kernel $K_z(w) = \frac{z e^{-w}}{1 - z e^{-w}}$. -/
-noncomputable def ozdenMellinKernel (z w : ℂ) : ℂ :=
+@[expose] noncomputable def ozdenMellinKernel (z w : ℂ) : ℂ :=
   z * Complex.exp (-w) / (1 - z * Complex.exp (-w))
 
 /-- Explicit definitional formula for `ozdenMellinKernel`. -/
@@ -111,7 +111,7 @@ theorem ozdenMellinKernel_def (z w : ℂ) :
     ozdenMellinKernel z w = z * Complex.exp (-w) / (1 - z * Complex.exp (-w)) := rfl
 
 /-- Order-$K$ Taylor polynomial of `ozdenMellinKernel z` around $0$. -/
-noncomputable def ozdenMellinPoly (z : ℂ) (K : ℕ) (w : ℂ) : ℂ :=
+@[expose] noncomputable def ozdenMellinPoly (z : ℂ) (K : ℕ) (w : ℂ) : ℂ :=
   ∑ m ∈ Finset.range K, (iteratedDeriv m (ozdenMellinKernel z) 0 / (m.factorial : ℂ)) * w ^ m
 
 /-- Explicit definitional formula for `ozdenMellinPoly`. -/
@@ -121,7 +121,7 @@ theorem ozdenMellinPoly_def (z : ℂ) (K : ℕ) (w : ℂ) :
         (iteratedDeriv m (ozdenMellinKernel z) 0 / (m.factorial : ℂ)) * w ^ m := rfl
 
 /-- Order-$K$ Taylor remainder of `ozdenMellinKernel z` around $0$. -/
-noncomputable def ozdenMellinRem (z : ℂ) (K : ℕ) (w : ℂ) : ℂ :=
+@[expose] noncomputable def ozdenMellinRem (z : ℂ) (K : ℕ) (w : ℂ) : ℂ :=
   ozdenMellinKernel z w - ozdenMellinPoly z K w
 
 /-- Explicit definitional formula for `ozdenMellinRem`. -/
@@ -130,7 +130,7 @@ theorem ozdenMellinRem_def (z : ℂ) (K : ℕ) (w : ℂ) :
 
 /-- Order-$K$ Mellin analytic continuation of $\mathrm{Li}_s(z)$ on $\mathrm{Re}(s) > -K$ for any
 $z \ne 1$, with the Gamma-function poles at $s = 0, -1, \dots, -(K - 1)$ analytically canceled. -/
-noncomputable def mellinPolylogPart (z s : ℂ) (K : ℕ) : ℂ :=
+@[expose] noncomputable def mellinPolylogPart (z s : ℂ) (K : ℕ) : ℂ :=
   (Complex.Gamma s)⁻¹ *
       (∫ u in Set.Ioc (0 : ℝ) 1, ozdenMellinRem z K (mellinContour z u) *
         (mellinContour z u) ^ (s - 1) * mellinContourDeriv z u) +

@@ -13,13 +13,13 @@ module
 
 public import PaperLib.Optimization.NonlinearProgramming.KarushKuhnTucker
 public import PaperLib.Optimization.NonlinearProgramming.MFCQ
-public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Papers.arxiv_1201_0081.DualDecomposition
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Linear
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -62,6 +62,8 @@ Tao, *"Resource Allocation with Subcarrier Pairing in OFDMA Two-Way Relay Networ
   `Papers.arxiv_1201_0081.isMaxOn_refinement_of_kkt`.
 - `Papers.arxiv_1201_0081.dualSubgradAlgLam`, `Papers.arxiv_1201_0081.dualSubgradAlg_fejer`,
   `Papers.arxiv_1201_0081.dualSubgradAlg_telescoping`,
+  `Papers.arxiv_1201_0081.dualSubgradAlg_best_iterate_le`,
+  `Papers.arxiv_1201_0081.dualSubgradAlg_tendsto_best_iterate`,
   `Papers.arxiv_1201_0081.dualSubgradAlgRefine`,
   `Papers.arxiv_1201_0081.isPrimalFeasible_dualSubgradAlgRefine`.
 - `Papers.arxiv_1201_0081.proportionalFairWeight`, `Papers.arxiv_1201_0081.epaRelayPower`,
@@ -71,23 +73,27 @@ Tao, *"Resource Allocation with Subcarrier Pairing in OFDMA Two-Way Relay Networ
 
 ## Source correspondence
 
-Corresponds to Sections III-C, Algorithm 1, III-D, and IV of
-`tao_WCL2011-0170.tex` (`arXiv:1201.0081v1`):
-- Eqs. (17)–(18): `activePairSet`, `refinementObjective`, `IsRefinementFeasible`,
-  `exists_isMaxOn_refinement`, `hasMFCQ_refinementProgram`, `exists_kkt_refinement`,
-  `isMaxOn_refinement_of_kkt`.
-- Algorithm 1: `dualSubgradAlgLam`, `dualSubgradAlg_telescoping`, `dualSubgradAlgRefine`,
+Corresponds to Sections III-C (`tao_WCL2011-0170.tex:424-478`), III-D
+(`tao_WCL2011-0170.tex:480-493`), Algorithm 1 (`tao_WCL2011-0170.tex:458-477`), and Section IV
+(`tao_WCL2011-0170.tex:497-522`) of `tao_WCL2011-0170.tex` (`arXiv:1201.0081v1`):
+- Eqs. (17)–(18) (`tao_WCL2011-0170.tex:440-446`): `activePairSet`, `refinementObjective`,
+  `IsRefinementFeasible`, `exists_isMaxOn_refinement`, `hasMFCQ_refinementProgram`,
+  `exists_kkt_refinement`, `isMaxOn_refinement_of_kkt`.
+- Algorithm 1 (`tao_WCL2011-0170.tex:458-477`): `dualSubgradAlgLam`,
+  `dualSubgradAlg_telescoping`, `dualSubgradAlg_best_iterate_le`,
+  `dualSubgradAlg_tendsto_best_iterate`, `dualSubgradAlgRefine`,
   `isPrimalFeasible_dualSubgradAlgRefine`.
-- Section III-D: `proportionalFairWeight`, `pureThroughputWeight`.
-- Section IV: `epaRelayPower`, `isPrimalFeasible_epaRelayPower`, `rraAssignment`,
-  `weightedSumRate_rra_le_epaOpt`.
+- Section III-D (`tao_WCL2011-0170.tex:488-493`): `proportionalFairWeight`,
+  `pureThroughputWeight`.
+- Section IV (`tao_WCL2011-0170.tex:513-522`): `epaRelayPower`,
+  `isPrimalFeasible_epaRelayPower`, `rraAssignment`, `weightedSumRate_rra_le_epaOpt`.
 
 ## Formalization notes
 
 None beyond Notes 1–3 documented in `QuarticKKT` and `DualDecomposition`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Optimization
 open scoped Topology BigOperators
@@ -125,7 +131,7 @@ lemma refinementObjective_def (net : TwoWayRelayNetwork M K N)
     refinementObjective net ρ p =
       ∑ u : Fin M, net.userWeight u *
         ∑ k : Fin K, ∑ ij ∈ activePairSet ρ u k, pairSumRate net u k ij.1 ij.2 (p k u ij.2) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma refinementObjective_apply (net : TwoWayRelayNetwork M K N)
@@ -133,7 +139,7 @@ lemma refinementObjective_apply (net : TwoWayRelayNetwork M K N)
     refinementObjective net ρ p =
       ∑ u : Fin M, net.userWeight u *
         ∑ k : Fin K, ∑ ij ∈ activePairSet ρ u k, pairSumRate net u k ij.1 ij.2 (p k u ij.2) :=
-  rfl
+  by rfl
 
 /-- Equivalence between `refinementObjective net ρ p` and `weightedSumRate net p ρ` for any
 binary subcarrier assignment `ρ ∈ T`. -/
@@ -258,15 +264,14 @@ lemma isRefinementFeasible_def (net : TwoWayRelayNetwork M K N)
     IsRefinementFeasible net ρ p =
       ((∀ k u j, 0 ≤ p k u j) ∧
        (∀ k : Fin K, relayActivePowerSum ρ p k ≤ net.relayPowerBudget k)) :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma isRefinementFeasible_iff (net : TwoWayRelayNetwork M K N)
     (ρ : Fin M → Fin K → Fin N → Fin N → ℝ) (p : Fin K → Fin M → Fin N → ℝ) :
     IsRefinementFeasible net ρ p ↔
       (∀ k u j, 0 ≤ p k u j) ∧
       (∀ k : Fin K, relayActivePowerSum ρ p k ≤ net.relayPowerBudget k) :=
-  Iff.rfl
+  by rfl
 
 /-- Masking any refinement-feasible power vector produces a genuine primal-feasible power allocation
 `IsPrimalFeasible net (maskPowerFor ρ p) ρ` with identical objective value. -/
@@ -885,8 +890,10 @@ lemma dualSubgradAlgLam_nonneg (net : TwoWayRelayNetwork M K N) (hM : 0 < M) (hK
     (lam₀ : Fin K → ℝ) (ω : ℕ → ℝ) (l : ℕ) (k : Fin K) :
     0 ≤ dualSubgradAlgLam net hM hK lam₀ ω l k := by
   cases l with
-  | zero => exact le_max_left _ _
-  | succ m => exact dualSubgradDescentStep_nonneg _ _ _ _
+  | zero => exact le_max_left 0 (lam₀ k)
+  | succ m =>
+    exact dualSubgradDescentStep_nonneg (dualSubgradAlgLam net hM hK lam₀ ω m)
+      (dualSubgradAlgSubgrad net hM hK (dualSubgradAlgLam net hM hK lam₀ ω m)) (ω m) k
 
 /-- **One-step Lyapunov / Fejér inequality for Algorithm 1**: at any iteration `l` where
 `λ^{(l)} ≻ 0` and `ω l ≥ 0`, `‖λ^{(l+1)} - λ*‖₂² ≤ ‖λ^{(l)} - λ*‖₂² - 2 ω_l (g(λ^{(l)}) - g(λ*))
@@ -945,6 +952,108 @@ theorem dualSubgradAlg_telescoping {net : TwoWayRelayNetwork M K N} (hphys : IsP
   have hnonneg : 0 ≤ ∑ k : Fin K, (lam T k - lamStar k) ^ 2 :=
     Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   linarith
+
+/-- **Best-iterate dual suboptimality bound for Algorithm 1**: for `T > 0` iterations with
+`0 < λ^{(l)}`, `0 ≤ ω l`, `0 < ∑_{l < T} ω_l`, and `‖d^{(l)}‖₂ ≤ B`, the best iterate over
+`l < T` satisfies
+`min_{l < T} g(λ^{(l)}) - g(λ*) ≤ (‖λ^{(0)} - λ*‖₂² + B² ∑_{l < T} ω_l²) / (2 ∑_{l < T} ω_l)`.
+-/
+theorem dualSubgradAlg_best_iterate_le {net : TwoWayRelayNetwork M K N}
+    (hphys : IsPhysicalNetwork net) (hM : 0 < M) (hK : 0 < K) (lam₀ : Fin K → ℝ)
+    (ω : ℕ → ℝ) (T : ℕ) (hT : 0 < T)
+    (hpos : ∀ l < T, ∀ k, 0 < dualSubgradAlgLam net hM hK lam₀ ω l k)
+    (hω : ∀ l < T, 0 ≤ ω l) (hωsum : 0 < ∑ l ∈ Finset.range T, ω l) {B : ℝ}
+    (hB : ∀ l < T, ∑ k : Fin K,
+      (dualSubgradAlgSubgrad net hM hK (dualSubgradAlgLam net hM hK lam₀ ω l) k) ^ 2 ≤ B ^ 2)
+    {lamStar : Fin K → ℝ} (hlamStar : ∀ k, 0 ≤ lamStar k) :
+    (Finset.range T).inf' (Finset.nonempty_range_iff.mpr hT.ne')
+        (fun l ↦ dualFunction net (dualSubgradAlgLam net hM hK lam₀ ω l)) -
+      dualFunction net lamStar ≤
+      ((∑ k : Fin K, (dualSubgradAlgLam net hM hK lam₀ ω 0 k - lamStar k) ^ 2) +
+        B ^ 2 * ∑ l ∈ Finset.range T, ω l ^ 2) / (2 * ∑ l ∈ Finset.range T, ω l) := by
+  let lam := dualSubgradAlgLam net hM hK lam₀ ω
+  let m : ℝ := (Finset.range T).inf' (Finset.nonempty_range_iff.mpr hT.ne')
+    (fun l ↦ dualFunction net (lam l))
+  have htel := dualSubgradAlg_telescoping hphys hM hK lam₀ ω T hpos hω hB hlamStar
+  have hle_sum : (∑ l ∈ Finset.range T, ω l) * (m - dualFunction net lamStar) ≤
+      ∑ l ∈ Finset.range T, ω l * (dualFunction net (lam l) - dualFunction net lamStar) := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun l hl ↦ ?_
+    have hm_le : m ≤ dualFunction net (lam l) := Finset.inf'_le _ hl
+    exact mul_le_mul_of_nonneg_left (sub_le_sub_right hm_le _) (hω l (Finset.mem_range.mp hl))
+  have hmul : 2 * (∑ l ∈ Finset.range T, ω l) * (m - dualFunction net lamStar) ≤
+      (∑ k : Fin K, (lam 0 k - lamStar k) ^ 2) + B ^ 2 * ∑ l ∈ Finset.range T, ω l ^ 2 := by
+    calc 2 * (∑ l ∈ Finset.range T, ω l) * (m - dualFunction net lamStar)
+        = 2 * ((∑ l ∈ Finset.range T, ω l) * (m - dualFunction net lamStar)) := by ring
+      _ ≤ 2 * ∑ l ∈ Finset.range T, ω l *
+            (dualFunction net (lam l) - dualFunction net lamStar) := by linarith
+      _ ≤ (∑ k : Fin K, (lam 0 k - lamStar k) ^ 2) + B ^ 2 * ∑ l ∈ Finset.range T, ω l ^ 2 :=
+          htel
+  exact (le_div_iff₀ (by positivity)).mpr (by linarith)
+
+/-- **Asymptotic dual convergence of Algorithm 1 (Section III-B, Eq. (15) and line 420)**:
+if `λ*` minimizes `g(λ)` over `λ ≥ 0`, all iterates remain positive with bounded subgradients
+`‖d^{(l)}‖₂ ≤ B`, and the nonnegative step sizes satisfy `∑_{l=0}^∞ ω_l = +∞` and
+`(∑_{l < T} ω_l²) / (∑_{l < T} ω_l) → 0` (diminishing nonsummable rule), then the running best
+dual value converges to `g(λ*)` as `T → ∞`. -/
+theorem dualSubgradAlg_tendsto_best_iterate {net : TwoWayRelayNetwork M K N}
+    (hphys : IsPhysicalNetwork net) (hM : 0 < M) (hK : 0 < K) (lam₀ : Fin K → ℝ)
+    (ω : ℕ → ℝ)
+    (hpos : ∀ l k, 0 < dualSubgradAlgLam net hM hK lam₀ ω l k)
+    (hω : ∀ l, 0 ≤ ω l) {B : ℝ}
+    (hB : ∀ l, ∑ k : Fin K,
+      (dualSubgradAlgSubgrad net hM hK (dualSubgradAlgLam net hM hK lam₀ ω l) k) ^ 2 ≤ B ^ 2)
+    (hsum_inf : Tendsto (fun T ↦ ∑ l ∈ Finset.range T, ω l) atTop atTop)
+    (hratio : Tendsto (fun T ↦ (∑ l ∈ Finset.range T, ω l ^ 2) /
+      (∑ l ∈ Finset.range T, ω l)) atTop (nhds 0))
+    {lamStar : Fin K → ℝ} (hlamStar : ∀ k, 0 ≤ lamStar k)
+    (hmin : IsMinOn (dualFunction net) {z : Fin K → ℝ | ∀ k, 0 ≤ z k} lamStar) :
+    Tendsto (fun T ↦ (Finset.range (T + 1)).inf'
+        (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero _))
+        (fun l ↦ dualFunction net (dualSubgradAlgLam net hM hK lam₀ ω l)))
+      atTop (nhds (dualFunction net lamStar)) := by
+  let lam := dualSubgradAlgLam net hM hK lam₀ ω
+  let R0 : ℝ := ∑ k : Fin K, (lam 0 k - lamStar k) ^ 2
+  let bound : ℕ → ℝ := fun T ↦
+    dualFunction net lamStar +
+      (R0 / (2 * ∑ l ∈ Finset.range (T + 1), ω l) +
+        (B ^ 2 / 2) * ((∑ l ∈ Finset.range (T + 1), ω l ^ 2) /
+          (∑ l ∈ Finset.range (T + 1), ω l)))
+  have hsum_tend : Tendsto (fun T ↦ ∑ l ∈ Finset.range (T + 1), ω l) atTop atTop :=
+    hsum_inf.comp (tendsto_add_atTop_nat 1)
+  have hratio_tend : Tendsto (fun T ↦ (∑ l ∈ Finset.range (T + 1), ω l ^ 2) /
+      (∑ l ∈ Finset.range (T + 1), ω l)) atTop (nhds 0) :=
+    hratio.comp (tendsto_add_atTop_nat 1)
+  have hbound_tend : Tendsto bound atTop (nhds (dualFunction net lamStar)) := by
+    have hterm1 : Tendsto (fun T ↦ R0 / (2 * ∑ l ∈ Finset.range (T + 1), ω l)) atTop (nhds 0) :=
+      tendsto_const_nhds.div_atTop (Tendsto.const_mul_atTop zero_lt_two hsum_tend)
+    have hterm2 : Tendsto (fun T ↦ (B ^ 2 / 2) * ((∑ l ∈ Finset.range (T + 1), ω l ^ 2) /
+        (∑ l ∈ Finset.range (T + 1), ω l))) atTop (nhds 0) := by
+      simpa using (tendsto_const_nhds (x := B ^ 2 / 2)).mul hratio_tend
+    simpa [bound] using (tendsto_const_nhds (x := dualFunction net lamStar)).add (hterm1.add hterm2)
+  have hlower : ∀ T : ℕ, dualFunction net lamStar ≤
+      (Finset.range (T + 1)).inf' (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero _))
+        (fun l ↦ dualFunction net (lam l)) := by
+    intro T
+    refine Finset.le_inf' (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero _)) _ fun l _ ↦ ?_
+    exact hmin (dualSubgradAlgLam_nonneg net hM hK lam₀ ω l)
+  have hupper : ∀ᶠ T : ℕ in atTop,
+      (Finset.range (T + 1)).inf' (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero _))
+        (fun l ↦ dualFunction net (lam l)) ≤ bound T := by
+    filter_upwards [hsum_tend.eventually_gt_atTop 0] with T hT_pos
+    have hbest := dualSubgradAlg_best_iterate_le hphys hM hK lam₀ ω (T + 1) (Nat.succ_pos T)
+      (fun l _ k ↦ hpos l k) (fun l _ ↦ hω l) hT_pos (fun l _ ↦ hB l) hlamStar
+    have hdiv_eq : (R0 + B ^ 2 * ∑ l ∈ Finset.range (T + 1), ω l ^ 2) /
+          (2 * ∑ l ∈ Finset.range (T + 1), ω l) =
+        R0 / (2 * ∑ l ∈ Finset.range (T + 1), ω l) +
+          (B ^ 2 / 2) * ((∑ l ∈ Finset.range (T + 1), ω l ^ 2) /
+            (∑ l ∈ Finset.range (T + 1), ω l)) := by
+      field_simp [hT_pos.ne']
+    rw [hdiv_eq] at hbest
+    dsimp [bound]
+    linarith
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound_tend
+    (Eventually.of_forall hlower) hupper
 
 /-- Refined primal output `(p*, ρ*)` of Algorithm 1 (Lines 6–7): takes the dual assignment
 `ρ* = (dualSubgradPair net hM hK lam).1` and refines the relay power allocation via Eqs. (17)–(18)
@@ -1032,9 +1141,9 @@ lemma proportionalFairWeight_pos {accumRate : Fin M → ℝ} {u : Fin M} (hT : 0
     0 < proportionalFairWeight accumRate u :=
   one_div_pos.mpr hT
 
-lemma proportionalFairWeight_nonneg {accumRate : Fin M → ℝ} {u : Fin M} (hT : 0 ≤ accumRate u) :
+lemma proportionalFairWeight_nonneg {accumRate : Fin M → ℝ} {u : Fin M} (hT : 0 < accumRate u) :
     0 ≤ proportionalFairWeight accumRate u :=
-  one_div_nonneg.mpr hT
+  (proportionalFairWeight_pos hT).le
 
 lemma proportionalFairWeight_antitone {T₁ T₂ : Fin M → ℝ} {u : Fin M}
     (hT₁ : 0 < T₁ u) (hle : T₁ u ≤ T₂ u) :
@@ -1063,7 +1172,8 @@ lemma epaRelayPower_eq_of_exists (net : TwoWayRelayNetwork M K N)
     (h : ∃ i : Fin N, ρ u k i j = 1) :
     epaRelayPower net ρ k u j = net.relayPowerBudget k / (N : ℝ) := by
   classical
-  rw [epaRelayPower]
+  change (if ∃ i : Fin N, ρ u k i j = 1 then net.relayPowerBudget k / (N : ℝ) else 0) =
+    net.relayPowerBudget k / (N : ℝ)
   split_ifs
   rfl
 
@@ -1164,7 +1274,7 @@ lemma epaPairReward_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin 
     (i j : Fin N) :
     epaPairReward net u k i j =
       net.userWeight u * pairSumRate net u k i j (net.relayPowerBudget k / (N : ℝ)) :=
-  rfl
+  by rfl
 
 lemma weightedSumRate_epaRelayPower (net : TwoWayRelayNetwork M K N)
     {ρ : Fin M → Fin K → Fin N → Fin N → ℝ} (hρ : IsSubcarrierAssignment M K N ρ) :
@@ -1261,7 +1371,7 @@ def rraAssignment (sel : Fin N → Fin N → Fin M × Fin K) (σ : Equiv.Perm (F
 lemma rraAssignment_apply (sel : Fin N → Fin N → Fin M × Fin K) (σ : Equiv.Perm (Fin N))
     (u : Fin M) (k : Fin K) (i j : Fin N) :
     rraAssignment sel σ u k i j = permAssignment sel σ u k i j :=
-  rfl
+  by rfl
 
 lemma isSubcarrierAssignment_rraAssignment (sel : Fin N → Fin N → Fin M × Fin K)
     (σ : Equiv.Perm (Fin N)) :

@@ -202,8 +202,8 @@ theorem modQGenocchi_def (hp2 : p ≠ 2) (q α β : ℂ_[p]) (n : ℕ) :
 @[simp, grind =] theorem modQGenocchi_zero (hp2 : p ≠ 2) (q α β : ℂ_[p]) :
     modQGenocchi hp2 q α β 0 = 0 := rfl
 
-/-- Witt's integral formula for modified $q$-Genocchi polynomials with weights $\alpha$ and
-$\beta$:
+/-- **Eq. (1.5)** (`main.tex:331-343`): Witt's integral formula for modified $q$-Genocchi
+polynomials with weights $\alpha$ and $\beta$:
 $g_{n+1,q}^{(\alpha,\beta)}(x) / (n + 1) = \int_{\mathbb{Z}_p} q^{-\beta \xi}
 [x + \xi]_{q^\alpha}^n\, d\mu_{-q^\beta}(\xi)$. -/
 theorem modQGenocchiPoly_witt (hp2 : p ≠ 2) {q α β x : ℂ_[p]}
@@ -227,7 +227,8 @@ theorem modQGenocchiPoly_witt (hp2 : p ≠ 2) {q α β x : ℂ_[p]}
   simp only [modQGenocchiPoly, dite_eq_left hcond]
   exact mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))
 
-/-- Witt's integral formula for modified $q$-Genocchi numbers at $x = 0$:
+/-- **Eq. (1.5)** (`main.tex:331-343`): Witt's integral formula for modified $q$-Genocchi numbers
+at $x = 0$:
 $g_{n+1,q}^{(\alpha,\beta)} / (n + 1) = \int_{\mathbb{Z}_p} q^{-\beta \xi}
 [\xi]_{q^\alpha}^n\, d\mu_{-q^\beta}(\xi)$. -/
 theorem modQGenocchi_witt (hp2 : p ≠ 2) {q α β : ℂ_[p]}
@@ -292,8 +293,8 @@ theorem norm_modQGenocchi_div_le_one (hp2 : p ≠ 2) {q α β : ℂ_[p]}
   have h := norm_modQGenocchiPoly_div_le hp2 hq hα hβ (x := 0) (by simp [Padic.expRadius_pos]) n
   simpa only [modQGenocchi_def, norm_zero, max_eq_left zero_le_one, one_pow] using h
 
-/-- Exponential generating function identity for modified $q$-Genocchi polynomials with weights
-$\alpha$ and $\beta$:
+/-- **Eq. (1.4)** (`main.tex:318-327`): exponential generating function identity for modified
+$q$-Genocchi polynomials with weights $\alpha$ and $\beta$:
 $\sum_{n=0}^{\infty} g_{n,q}^{(\alpha,\beta)}(x) \frac{t^n}{n!} =
 t \int_{\mathbb{Z}_p} q^{-\beta \xi} \exp([x + \xi]_{q^\alpha} t)\, d\mu_{-q^\beta}(\xi)$
 whenever `max 1 ‖x‖ * ‖t‖ < expRadius p`. -/
@@ -576,9 +577,10 @@ end ModQGenocchi
 
 section ModQEuler
 
-/-- Modified $q$-Euler numbers $\widetilde{\xi}_{n,q}^{(\alpha)} = \int_{\mathbb{Z}_p}
-q^{-\xi} [\xi]_{q^\alpha}^n\, d\mu_{-q}(\xi)$ with weight $\alpha$, defined on
-`‖q - 1‖ < r_p` and `‖α‖ * ‖q - 1‖ < r_p` (extended by `0` outside). -/
+/-- **Eq. (1.6)** (repaired, `main.tex:347-355`): modified $q$-Euler numbers
+$\widetilde{\xi}_{n,q}^{(\alpha)} = \int_{\mathbb{Z}_p} q^{-\xi} [\xi]_{q^\alpha}^n\,
+d\mu_{-q}(\xi)$ with weight $\alpha$, defined on `‖q - 1‖ < r_p` and `‖α‖ * ‖q - 1‖ < r_p`
+(extended by `0` outside). -/
 @[expose] noncomputable def modQEuler (hp2 : p ≠ 2) (q α : ℂ_[p]) (n : ℕ) : ℂ_[p] :=
   @dite _ (‖q - 1‖ < Padic.expRadius p ∧ ‖α‖ * ‖q - 1‖ < Padic.expRadius p)
     (Classical.propDecidable _)
@@ -603,7 +605,8 @@ theorem modQEuler_eq_integral (hp2 : p ≠ 2) {q α : ℂ_[p]}
   have hcond : ‖q - 1‖ < Padic.expRadius p ∧ ‖α‖ * ‖q - 1‖ < Padic.expRadius p := ⟨hq, hα⟩
   simp only [modQEuler, dite_eq_left hcond]; rfl
 
-/-- Relation between modified $q$-Euler numbers and modified $q$-Genocchi numbers at $\beta = 1$:
+/-- **Proposition 1** / **Eq. (1.7)** (`main.tex:360-367`): relation between modified $q$-Euler
+numbers and modified $q$-Genocchi numbers at $\beta = 1$:
 $\widetilde{\xi}_{n,q}^{(\alpha)} = g_{n+1,q}^{(\alpha, 1)} / (n + 1)$ whenever
 `‖q - 1‖ < expRadius p` and `‖α‖ * ‖q - 1‖ < expRadius p`. -/
 theorem modQEuler_eq_modQGenocchi_div (hp2 : p ≠ 2) {q α : ℂ_[p]}

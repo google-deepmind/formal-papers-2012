@@ -120,14 +120,14 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - **Source**: https://arxiv.org/abs/1201.1319 (`arXiv:1201.1319v1`); DOI: https://doi.org/10.1155/2013/512372; International Journal of Analysis Volume 2013, Article ID 512372, 4 pages
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
-- **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
+- **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
 
 ## Scope
 
 All compiled definitions, examples, solution, and Theorems 1--11 of `main.tex`
 (`arXiv:1201.1319v1`) are formalized in `namespace Papers.arxiv_1201_1319`, built on the
 canonical shared carriers `NormedSpace.TwoNormedSpace`, `NormedSpace.PseudoQuasiTwoNormedSpace`,
-and `NormedSpace.QuasiTwoNormedSpace` (`PaperLib.Analysis.TwoNormedSpace.{Basic,Examples,Quasi}`).
+and `NormedSpace.QuasiTwoNormedSpace` (`PaperLib.Analysis.Normed.TwoNormedSpace.{Basic,Examples,Quasi}`).
 
 Four compiled source discrepancies—including the literal global uniform continuity condition in
 Section 1, which is vacuous on every quasi `2`-normed space and linear `2`-normed space—are formally
@@ -140,7 +140,6 @@ all repaired completion hypotheses is proved on both the complete space
 
 ## Module Overview
 
-- `Papers/arxiv_1201_1319.lean`: Root module importing all three formalization modules.
 - `Papers/arxiv_1201_1319/Basic.lean`: Section 1 definitions and examples (`e3_crossProduct_twoNorm`,
   `twoMulQuasiTwoNormedSpace`), Theorem 1 (`addMulQuasiTwoNormedSpace`), Definitions 2--4,
   Theorem 2, bounded uniform continuity regularity (`IsBoundedlyUniformlyContinuous`), and Theorems

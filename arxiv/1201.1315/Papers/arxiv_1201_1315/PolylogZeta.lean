@@ -61,7 +61,7 @@ branch cut $(1, \infty)$.
 None (see `ZetaInterpolation.lean` for Section 3 statement-discrepancy witnesses).
 -/
 
-@[expose] public section
+public section
 
 open Complex Filter Finset Set
 open PaperLib.DirichletEta
@@ -160,7 +160,7 @@ theorem mellinPolylogPart_eq_abelPolylogPart {z s : ℂ} (hz : ‖z‖ ≤ 1) (h
 /-- The globally analytically continued polylogarithm zeta function $\mathrm{Li}_s(z)$ for all
 $z \in \mathbb{C}$ and $s \in \mathbb{C}$, defined by `riemannZeta s` at $z = 1$ and by the
 contour-deformed Mellin analytic continuation `mellinPolylogPart z s K` elsewhere. -/
-noncomputable def polylogZeta (z s : ℂ) : ℂ :=
+@[expose] noncomputable def polylogZeta (z s : ℂ) : ℂ :=
   if z = 1 then riemannZeta s
   else mellinPolylogPart z s (Nat.ceil (max 0 (1 - s.re)))
 

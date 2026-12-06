@@ -74,3 +74,25 @@ All declarations live in `namespace Papers.arxiv_1201_1315` and connect to share
 | `MellinPolylog.lean` | §3 (`lines 1244–1285`) | Contour-deformed Mellin analytic continuation `mellinPolylogPart` of $\mathrm{Li}_s(z)$ on $\mathrm{Re}(s) > -K$ for all $z \ne 1$, including $\lVert z \rVert > 1$ and the cut $(1, \infty)$. |
 | `PolylogZeta.lean` | §3 (`lines 1244–1285`) | Global entire continuation `polylogZeta` of $\mathrm{Li}_s(z)$ for $z \ne 1$ (and `riemannZeta` at $z = 1$), negative-integer evaluations, and bridges to `TauCeti.Polylog.polylog` and `dirichletEta`. |
 | `ZetaInterpolation.lean` | §3 (`Eqs. (3.1)–(3.2)`, `Theorem 12`) | Stars-and-bars multiplicity polynomial `multiIndexCountPoly`, multiple twisted zeta function `multiTwistedOzdenZeta` / `multiTwistedOzdenZetaRealPow`, multi-index Dirichlet series equivalences, and negative-integer interpolation (`Theorem 12`). |
+
+## Statement Correspondence
+
+| Source Item (`main.tex`, `arXiv:1201.1315v1`) | Lean Declaration(s) |
+|:--- |:--- |
+| `Definition 1` (`Eq. (1.4)`, `main.tex:398–446`) | `ozdenGenSeries`, `ozdenPolyVal`, `ozdenNumber`, `hasSum_ozdenComplexPoly`, `hasSum_ozdenComplexPoly_realPow` |
+| `Theorem 1` (`Eq. (1.5)`, `main.tex:463–501`) | `fermionicIntegral_twistedExpCont_eq_ultrametricEval_ozdenGenSeries`, `hasSum_fermionicIntegral_twistedExpCont_ozdenNumber` |
+| `Theorem 2` (`main.tex:503–533`) | `fermionicIntegral_twistedPowCont_zero_add_eq`, `fermionicIntegral_twistedPowCont_zero_sub_eq` |
+| `Theorem 3` (`Eq. (1.6)`, `main.tex:538–550`) | `fermionicIntegral_twistedPowCont_eq` |
+| `Theorem 4` (`main.tex:555–583`) | `ozdenPolyVal_add_div_choose_eq_sum`, `ozdenPolyVal_add_div_choose_eq_sum_of_padic` |
+| `Theorem 5` (`main.tex:587–617`) | `ozdenPolyVal_one_sub_inv`, `ozdenPolyVal_one_sub_inv_add_of_padic` |
+| `Theorem 6` (`main.tex:628–673`) | `ozdenPolyVal_distribution`, `ozdenPolyVal_distribution_of_padic` |
+| `Remark 1` (`main.tex:675–678`) | `ozdenPolyVal_distribution` (distribution attribution remark) |
+| `Definition 2` (`Eq. (1.7)`, `main.tex:680–714`) | `dirichletOzdenGenSeries`, `dirichletOzdenPolyVal`, `hasSum_dirichletOzdenComplexFun`, `hasSum_dirichletOzdenComplexFun_realPow` |
+| `Theorem 7` (`Eq. (1.8)`, `main.tex:723–773`) | `tendsto_dirichletFermionicSum_odd`, `tendsto_dirichletFermionicSum_eq_ultrametricEval`, `tendsto_dirichletFermionicSum_hasSum` |
+| `Theorem 8` (`main.tex:796–857`) | `dirichletOzdenPolyVal_distribution`, `dirichletOzdenPolyVal_distribution_of_padic` |
+| `Definition 3` (`Eq. (2.5)`, `main.tex:951–987`) | `iteratedFermionicIntegral_multiTwistedPowCont_zero_eq`, `iteratedFermionicIntegral_multiTwistedExpCont_eq_ultrametricEval` |
+| `Remarks 2–3` (`main.tex:989–997`) | `multiTwistedOzdenNumber_one_h`, `multiTwistedOzdenNumber_one_h_one_w` |
+| `Theorem 9` (`main.tex:999–1067`) | `multiTwistedOzdenNumber_eq_sum_piAntidiag`, `multiTwistedOzdenNumber_eq_sum_piAntidiag_of_padic` |
+| `Theorem 10` (`Eq. (2.7)`, `main.tex:1080–1116`) | `iteratedFermionicIntegral_multiTwistedPowCont_eq` |
+| `Theorem 11` (`main.tex:1129–1197`) | `multiTwistedOzdenPolyVal_eq_sum_piAntidiag`, `multiTwistedOzdenPolyVal_eq_sum_piAntidiag_of_padic` |
+| `Theorem 12` (`main.tex:1263–1285`) | `multiTwistedOzdenZeta_neg_nat`, `multiTwistedOzdenZetaRealPow_neg_nat`, `multiTwistedOzdenZetaRealPow_neg_nat_torsion` |

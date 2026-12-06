@@ -14,9 +14,11 @@ module
    See README.md.
 -/
 
+public import Papers.arxiv_1201_1315.FermionicCore
+public import Papers.arxiv_1201_1315.OzdenIdentities
 public import Papers.arxiv_1201_1315.ProfiniteDirichlet
-public import Papers.arxiv_1201_1315.WittBridges
 
+import Papers.arxiv_1201_1315.WittBridges
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
@@ -65,7 +67,7 @@ exponent corollaries, and concrete non-vacuity witnesses on $\mathbb{Q}_3$ and $
   (`dirichletFermionicSum_one_sub_d_counterexample_padic_three`).
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset PadicInt Topology
 open PowerSeries (C X coeff constantCoeff exp mk rescale)
@@ -209,7 +211,8 @@ theorem ultrametricEval_dirichletOzdenGenSeries (hp2 : p ≠ 2) {d : ℕ} (hd : 
   field_simp [pow_ne_zero k hd_ne]
 
 /-- Limit of `dirichletFermionicSum` at odd $d$ and outer exponent $e = -d$ to
-`PowerSeries.ultrametricEval (dirichletOzdenGenSeries χ x k A B) t`. -/
+`PowerSeries.ultrametricEval (dirichletOzdenGenSeries χ x k A B) t`
+(Theorem 7, Eq. (1.8) / equation 32, `main.tex:723–773`). -/
 theorem tendsto_dirichletFermionicSum_eq_ultrametricEval (hp2 : p ≠ 2) {d : ℕ} (hd : Odd d)
     (χ : DirichletCharacter K d) {A B x t : K} (k : ℕ) (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1)
     (ht : max 1 ‖x‖ * ‖t‖ < Padic.expRadius p) :
@@ -219,7 +222,8 @@ theorem tendsto_dirichletFermionicSum_eq_ultrametricEval (hp2 : p ≠ 2) {d : �
   rwa [neg_add_cancel, zpow_zero, mul_one,
     ← ultrametricEval_dirichletOzdenGenSeries hp2 hd χ x k hA hBA ht] at hlim
 
-/-- `HasSum` expansion of `ultrametricEval (dirichletOzdenGenSeries χ x k A B) t`. -/
+/-- `HasSum` expansion of `ultrametricEval (dirichletOzdenGenSeries χ x k A B) t`
+(Theorem 7, Eq. (1.8) / equation 32, `main.tex:723–773`). -/
 theorem tendsto_dirichletFermionicSum_hasSum (hp2 : p ≠ 2) {d : ℕ} (hd : Odd d)
     (χ : DirichletCharacter K d) {A B x t : K} (k : ℕ) (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1)
     (ht : max 1 ‖x‖ * ‖t‖ < Padic.expRadius p) :
@@ -271,7 +275,8 @@ theorem tendsto_dirichletFermionicSum_odd_Icc_eq_tsum (hp2 : p ≠ 2) {d : ℕ} 
   rw [(hasSum_dirichletOzdenNumber_Icc hp2 hd hd2 χ k hA hBA ht).tsum_eq]
   exact tendsto_dirichletFermionicSum_odd_Icc hp2 hd hd2 χ k hA hBA ht
 
-/-- Odd-modulus distribution identity for `dirichletOzdenPolyVal` via the $p$-adic integral. -/
+/-- Odd-modulus distribution identity for `dirichletOzdenPolyVal` via the $p$-adic integral
+(Theorem 8, `main.tex:796–857`). -/
 theorem dirichletOzdenPolyVal_distribution_of_padic (hp2 : p ≠ 2) {d : ℕ} (hd : Odd d)
     (χ : DirichletCharacter K d) (n : ℕ) (x : K) (k : ℕ) {A B : K} (hA : A ≠ 0)
     (hBA : ‖B / A + 1‖ < 1) :
@@ -345,7 +350,7 @@ end DirichletBridges
 section Counterexamples
 
 /-- Primitive quadratic Dirichlet character modulo $5$ valued in $\mathbb{Q}_3$. -/
-noncomputable def dirichletCharFivePadicThree : DirichletCharacter ℚ_[3] 5 :=
+@[expose] noncomputable def dirichletCharFivePadicThree : DirichletCharacter ℚ_[3] 5 :=
   (MulChar.ofUnitHom {
     toFun := fun u ↦ if (u : ZMod 5) = 1 ∨ (u : ZMod 5) = 4 then (1 : ℤˣ) else -1
     map_one' := by decide

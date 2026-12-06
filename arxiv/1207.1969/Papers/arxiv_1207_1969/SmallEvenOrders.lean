@@ -34,7 +34,7 @@ under standard Lean axioms.
 
 In `main.tex` (`arXiv:1207.1969v1`, Section 3.1, *Small even `k`*):
 - Proposition 1 (lines 489–501): `exists_trade_three_four`.
-- Theorem 9 (`\label{6,8,9,10,12}`, lines 812–913): `exists_trade_three_even_small`.
+- Theorem 9 (lines 812–913): `exists_trade_three_even_small`.
 
 ## Proof notes
 

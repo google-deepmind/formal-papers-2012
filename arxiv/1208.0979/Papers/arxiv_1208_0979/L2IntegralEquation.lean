@@ -417,12 +417,15 @@ theorem l2_fredholm_integral_eq_exists {a b : ℝ} (hab : a ≤ b)
 
 /-- **Theorem 1.4** (everywhere-on-`[a, b]` pointwise representative under slice regularity
 `K₀(x, ·) ∈ L²([a, b])` for all `x ∈ [a, b]`): modifying the $L^2$ solution on a Lebesgue-null
-set yields `u ∈ L²([a, b])` solving `u(x) = λ ∫_a^b K₀(x, y) u(y) dy + f₀(x)` at **every**
-`x ∈ Set.Icc a b`. -/
+set yields `u ∈ L²([a, b])` such that for **every** `x ∈ Set.Icc a b`,
+`y ↦ K₀(x, y) * u(y)` is interval-integrable on `[a, b]` and
+`u(x) = λ ∫_a^b K₀(x, y) u(y) dy + f₀(x)`. -/
 theorem l2_fredholm_integral_eq_exists_pointwise {a b : ℝ} (hab : a ≤ b)
     {f₀ : ℝ → ℝ} (hf₀ : MemLp f₀ 2 (volume.restrict (Set.Icc a b)))
     {K₀ : ℝ × ℝ → ℝ}
     (hK₀ : MemLp K₀ 2 ((volume.restrict (Set.Icc a b)).prod (volume.restrict (Set.Icc a b))))
+    (hK₀_slice :
+      ∀ x ∈ Set.Icc a b, MemLp (fun y ↦ K₀ (x, y)) 2 (volume.restrict (Set.Icc a b)))
     (lam : ℝ)
     (hcond :
       ((∀ᵐ x ∂volume.restrict (Set.Icc a b), f₀ x = 0) ∧
@@ -431,22 +434,28 @@ theorem l2_fredholm_integral_eq_exists_pointwise {a b : ℝ} (hab : a ≤ b)
         |lam| * Real.sqrt (∫ x in a..b, ∫ y in a..b, |K₀ (x, y)| ^ 2) < 1)) :
     ∃ u : ℝ → ℝ, MemLp u 2 (volume.restrict (Set.Icc a b)) ∧
       (∀ x ∈ Set.Icc a b,
+        IntervalIntegrable (fun y ↦ K₀ (x, y) * u y) volume a b ∧
         u x = lam * (∫ y in a..b, K₀ (x, y) * u y) + f₀ x) := by
   obtain ⟨u₀, hu₀_mem, hu₀_ae⟩ := l2_fredholm_integral_eq_exists hab hf₀ hK₀ lam hcond
   let u : ℝ → ℝ := fun x ↦ lam * (∫ y in a..b, K₀ (x, y) * u₀ y) + f₀ x
   have hu_ae_u₀ : u =ᵐ[volume.restrict (Set.Icc a b)] u₀ := by
     filter_upwards [hu₀_ae] with x hx
     exact hx.symm
-  refine ⟨u, hu₀_mem.ae_eq hu_ae_u₀.symm, fun x _ ↦ ?_⟩
-  have hint_congr :
-      (∫ y in a..b, K₀ (x, y) * u y) = ∫ y in a..b, K₀ (x, y) * u₀ y := by
-    rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab]
-    refine integral_congr_ae ?_
-    have hae_ioc := ae_mono (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl) hu_ae_u₀
-    filter_upwards [hae_ioc] with y hy
-    rw [hy]
-  dsimp [u]
-  rw [hint_congr]
+  have hu_mem : MemLp u 2 (volume.restrict (Set.Icc a b)) := hu₀_mem.ae_eq hu_ae_u₀.symm
+  refine ⟨u, hu_mem, fun x hx ↦ ⟨?_, ?_⟩⟩
+  · have hint_icc : Integrable (fun y ↦ K₀ (x, y) * u y) (volume.restrict (Set.Icc a b)) :=
+      memLp_one_iff_integrable.mp ((hK₀_slice x hx).mul hu_mem)
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab]
+    exact IntegrableOn.mono_set hint_icc Set.Ioc_subset_Icc_self
+  · have hint_congr :
+        (∫ y in a..b, K₀ (x, y) * u y) = ∫ y in a..b, K₀ (x, y) * u₀ y := by
+      rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab]
+      refine integral_congr_ae ?_
+      have hae_ioc := ae_mono (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl) hu_ae_u₀
+      filter_upwards [hae_ioc] with y hy
+      rw [hy]
+    dsimp [u]
+    rw [hint_congr]
 
 end Theorem1_4
 
@@ -463,6 +472,7 @@ theorem l2_fredholm_witness_noncontractive :
     ¬ ((1 - 0 : ℝ) * |(1 : ℝ)| * ‖K‖ < 1) ∧
       ∃ u : ℝ → ℝ, MemLp u 2 (volume.restrict (Set.Icc (0 : ℝ) 1)) ∧
         ∀ x ∈ Set.Icc (0 : ℝ) 1,
+          IntervalIntegrable (fun y ↦ (1 : ℝ) * u y) volume 0 1 ∧
           u x = (1 : ℝ) * (∫ y in (0 : ℝ)..1, (1 : ℝ) * u y) + 0 := by
   intro K
   have h01 : (0 : ℝ) ≤ 1 := zero_le_one
@@ -480,6 +490,10 @@ theorem l2_fredholm_witness_noncontractive :
   have hK₀ : MemLp (fun _ : ℝ × ℝ ↦ (1 : ℝ)) 2
       ((volume.restrict (Set.Icc (0 : ℝ) 1)).prod (volume.restrict (Set.Icc (0 : ℝ) 1))) :=
     memLp_const 1
+  have hK₀_slice :
+      ∀ x ∈ Set.Icc (0 : ℝ) 1,
+        MemLp (fun _ : ℝ ↦ (1 : ℝ)) 2 (volume.restrict (Set.Icc (0 : ℝ) 1)) :=
+    fun _ _ ↦ memLp_const 1
   have hcond :
       ((∀ᵐ x ∂volume.restrict (Set.Icc (0 : ℝ) 1), (0 : ℝ) = 0) ∧
         |(1 : ℝ)| * Real.sqrt (∫ x in (0 : ℝ)..1, ∫ y in (0 : ℝ)..1, |(1 : ℝ)| ^ 2) ≤ 1) ∨
@@ -488,7 +502,7 @@ theorem l2_fredholm_witness_noncontractive :
     left
     refine ⟨.of_forall fun _ ↦ rfl, ?_⟩
     simp
-  exact l2_fredholm_integral_eq_exists_pointwise h01 hf₀ hK₀ 1 hcond
+  exact l2_fredholm_integral_eq_exists_pointwise h01 hf₀ hK₀ hK₀_slice 1 hcond
 
 end Witness
 

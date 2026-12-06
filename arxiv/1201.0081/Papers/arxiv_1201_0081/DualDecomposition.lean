@@ -70,25 +70,28 @@ Meixia Tao, *"Resource Allocation with Subcarrier Pairing in OFDMA Two-Way Relay
 
 ## Source correspondence
 
-Corresponds to Section III-A (second half) and Section III-B of
-`tao_WCL2011-0170.tex` (`arXiv:1201.0081v1`):
-- Eq. (11): `pairSubProfit`, `pairSubProfit_nonneg`.
-- Eqs. (12)–(14): `bestSubProfit`, `bestUserRelay`, `dualFunction_eq_neg_minAssignmentCost`,
-  `exists_dualOpt_with_potentials`.
-- Eq. (15) (dual problem): `convexOn_dualFunction`.
-- Eq. (16) and line 420: `dualSubgradient`, `isSubgradient_dualFunction`,
-  `dualSubgradDescentStep`.
+Corresponds to Section III-A (second half, `tao_WCL2011-0170.tex:327-396`) and Section III-B
+(`tao_WCL2011-0170.tex:399-421`) of `tao_WCL2011-0170.tex` (`arXiv:1201.0081v1`):
+- Unnumbered dual-function display (`tao_WCL2011-0170.tex:332-336`) and Eq. (11)
+  (`tao_WCL2011-0170.tex:340-342`): `pairSubProfit`, `pairSubProfit_nonneg`.
+- Eqs. (12)–(14) (`tao_WCL2011-0170.tex:358-373`): `bestSubProfit`, `bestUserRelay`,
+  `dualFunction_eq_neg_minAssignmentCost`, `exists_dualOpt_with_potentials`.
+- Eq. (15) (dual problem, `tao_WCL2011-0170.tex:404-407`): `convexOn_dualFunction`.
+- Eq. (16) (`tao_WCL2011-0170.tex:413-415`) and dual update (`tao_WCL2011-0170.tex:417-421`):
+  `dualSubgradient`, `isSubgradient_dualFunction`, `dualSubgradDescentStep`,
+  `errata_paperSubgradient_counterexample`.
 
 ## Formalization notes
 
-3. In Section III-B, Eq. (16) overloads `p*_{k,u,j}(λ_k)` with the unmasked per-tuple root from
-   Eq. (10) (whereas lines 236–239 require `p_{k,u,j} = 0` on inactive pairs), and the subsequent
-   update at line 420 writes `+ ω^(l) Δλ^(l)` (subgradient ascent without nonnegativity
-   projection) instead of projected subgradient descent `max 0 (λ_k^(l) - ω^(l) d_k^(l))` for
-   minimizing the convex dual function `g(λ)` over `λ ≥ 0`.
+3. In Section III-B, Eq. (16) (`tao_WCL2011-0170.tex:413-415`) overloads `p*_{k,u,j}(λ_k)` with
+   the unmasked per-tuple root from Eq. (10) (whereas `tao_WCL2011-0170.tex:236-239` requires
+   `p_{k,u,j} = 0` on inactive pairs), and the subsequent update (`tao_WCL2011-0170.tex:420`)
+   writes `+ ω^(l) Δλ^(l)` (subgradient ascent without nonnegativity projection) instead of
+   projected subgradient descent `max 0 (λ_k^(l) - ω^(l) d_k^(l))` for minimizing the convex dual
+   function `g(λ)` over `λ ≥ 0`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology BigOperators
@@ -111,14 +114,14 @@ lemma pairSubProfit_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
     (i j : Fin N) (lam : ℝ) :
     pairSubProfit net u k i j lam =
       pairLagrangian net u k i j lam (optPairPower net u k i j lam) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma pairSubProfit_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
     (i j : Fin N) (lam : ℝ) :
     pairSubProfit net u k i j lam =
       pairLagrangian net u k i j lam (optPairPower net u k i j lam) :=
-  rfl
+  by rfl
 
 /-- On any physical network with `λ_k > 0`, `X_{u,k,i,j}(λ_k) ≥ 0` since `p = 0` achieves
 `L_{u,k,i,j}(0; λ_k) = 0`. -/
@@ -200,12 +203,13 @@ lemma bestSubProfit_def (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ) (
     bestSubProfit net lam i j =
       Finset.univ.fold max (0 : ℝ) fun uk : Fin M × Fin K ↦
         pairSubProfit net uk.1 uk.2 i j (lam uk.2) :=
-  rfl
+  by rfl
 
 /-- Nonnegativity of `bestSubProfit net lam i j`. -/
 lemma bestSubProfit_nonneg (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ) (i j : Fin N) :
     0 ≤ bestSubProfit net lam i j :=
-  le_finset_fold_max_left Finset.univ 0 _
+  le_finset_fold_max_left Finset.univ 0
+    fun uk : Fin M × Fin K ↦ pairSubProfit net uk.1 uk.2 i j (lam uk.2)
 
 /-- Every user-relay pair `(u, k)` has sub-profit at most `bestSubProfit net lam i j`. -/
 theorem pairSubProfit_le_bestSubProfit (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ)
@@ -271,14 +275,14 @@ lemma permAssignment_def (sel : Fin N → Fin N → Fin M × Fin K) (σ : Equiv.
     (u : Fin M) (k : Fin K) (i j : Fin N) :
     permAssignment sel σ u k i j =
       if j = σ i ∧ u = (sel i j).1 ∧ k = (sel i j).2 then 1 else 0 :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma permAssignment_apply (sel : Fin N → Fin N → Fin M × Fin K) (σ : Equiv.Perm (Fin N))
     (u : Fin M) (k : Fin K) (i j : Fin N) :
     permAssignment sel σ u k i j =
       if j = σ i ∧ u = (sel i j).1 ∧ k = (sel i j).2 then 1 else 0 :=
-  rfl
+  by rfl
 
 /-- Every permutation-induced assignment satisfies `IsSubcarrierAssignment M K N`. -/
 theorem isSubcarrierAssignment_permAssignment (sel : Fin N → Fin N → Fin M × Fin K)
@@ -648,7 +652,9 @@ theorem dualFunction_eq_neg_minAssignmentCost {net : TwoWayRelayNetwork M K N}
     intro σ
     simp [ProbabilityTheory.matchingCost_apply, cost, Finset.sum_neg_distrib]
   refine le_antisymm ?_ ?_
-  · refine csSup_le (dualObjectiveSet_nonempty net lam) ?_
+  · rw [dualFunction_def]
+    refine csSup_le (dualObjectiveSet_nonempty net lam) ?_
+    simp_rw [mem_dualObjectiveSet_iff]
     rintro _ ⟨p, ρ, hρ, hp, rfl⟩
     obtain ⟨σ, hσ⟩ := lagrangian_le_best_perm hphys hρ hp hlam
     have hmin : ProbabilityTheory.minAssignmentCost cost ≤ ProbabilityTheory.matchingCost cost σ :=
@@ -737,7 +743,9 @@ theorem convexOn_dualFunction {net : TwoWayRelayNetwork M K N} (hphys : IsPhysic
     exact add_nonneg (mul_nonneg ha (h₁ k)) (mul_nonneg hb (h₂ k))
   refine ⟨hconv, fun lam₁ h₁ lam₂ h₂ a b ha hb hab ↦ ?_⟩
   have hcomb : ∀ k, 0 ≤ (a • lam₁ + b • lam₂) k := hconv h₁ h₂ ha hb hab
+  rw [dualFunction_def]
   refine csSup_le (dualObjectiveSet_nonempty net _) ?_
+  simp_rw [mem_dualObjectiveSet_iff]
   rintro _ ⟨p, ρ, hρ, hp, rfl⟩
   have h1 : lagrangian net p ρ lam₁ ≤ dualFunction net lam₁ :=
     lagrangian_le_dualFunction hphys hρ hp h₁
@@ -777,13 +785,13 @@ def dualSubgradient (net : TwoWayRelayNetwork M K N) (p : Fin K → Fin M → Fi
 lemma dualSubgradient_def (net : TwoWayRelayNetwork M K N) (p : Fin K → Fin M → Fin N → ℝ)
     (k : Fin K) :
     dualSubgradient net p k = net.relayPowerBudget k - ∑ u : Fin M, ∑ j : Fin N, p k u j :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma dualSubgradient_apply (net : TwoWayRelayNetwork M K N) (p : Fin K → Fin M → Fin N → ℝ)
     (k : Fin K) :
     dualSubgradient net p k = net.relayPowerBudget k - ∑ u : Fin M, ∑ j : Fin N, p k u j :=
-  rfl
+  by rfl
 
 /-- Exact affine expansion of `lagrangian net p ρ lam'` around `lam`. -/
 lemma lagrangian_eq_add_sum_dualSubgradient (net : TwoWayRelayNetwork M K N)
@@ -791,7 +799,7 @@ lemma lagrangian_eq_add_sum_dualSubgradient (net : TwoWayRelayNetwork M K N)
     (lam lam' : Fin K → ℝ) :
     lagrangian net p ρ lam' =
       lagrangian net p ρ lam + ∑ k : Fin K, (lam' k - lam k) * dualSubgradient net p k := by
-  simp only [lagrangian_apply, dualSubgradient_apply, sub_mul, Finset.sum_sub_distrib]
+  simp only [lagrangian_apply net, dualSubgradient_apply, sub_mul, Finset.sum_sub_distrib]
   ring
 
 /-- **Dual subgradient theorem (Eq. (16) with active masked powers)**: whenever `(p*, ρ*)` attains
@@ -1077,8 +1085,10 @@ theorem errata_paperSubgradient_counterexample :
         rw [hsum0, add_zero]
       rw [← hlagStar]
       refine le_antisymm
-        (lagrangian_le_dualFunction hphys hρMin hpMin fun _ ↦ by dsimp [lamStar]; positivity)
-        (csSup_le (dualObjectiveSet_nonempty net lamStar) ?_)
+        (lagrangian_le_dualFunction hphys hρMin hpMin fun _ ↦ by dsimp [lamStar]; positivity) ?_
+      rw [dualFunction_def]
+      refine csSup_le (dualObjectiveSet_nonempty net lamStar) ?_
+      simp_rw [mem_dualObjectiveSet_iff]
       rintro _ ⟨p', ρ', hρ', hp', rfl⟩
       rw [lagrangian_eq_sum_pairLagrangian net hρ' hp' lamStar, hlagStar]
       have hle_sum : (∑ u : Fin 12, ∑ k : Fin 1, ∑ i : Fin 1, ∑ j : Fin 1,
@@ -1192,7 +1202,9 @@ theorem errata_paperSubgradient_counterexample :
     simp only [net, subgradientCounterexampleNet]
     norm_num
   have hg0_le : dualFunction net (fun _ ↦ 0) ≤ 1 := by
+    rw [dualFunction_def]
     refine csSup_le (dualObjectiveSet_nonempty net _) ?_
+    simp_rw [mem_dualObjectiveSet_iff]
     rintro _ ⟨p', ρ', hρ', hp', rfl⟩
     rw [lagrangian_apply, weightedSumRate_apply]
     simp only [zero_mul, Finset.sum_const_zero, add_zero]

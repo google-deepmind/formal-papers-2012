@@ -74,7 +74,7 @@ $q^{\alpha-\beta}$ instead of $1$ / $q^\beta$. Counterexamples are proved in
 `Papers.arxiv_1201_3669.ErrataWitnesses` and documented in `README.md` (`## Formalization Notes`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1201_3669
 
@@ -85,6 +85,7 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [NormedField K] [IsUltrametri
 
 /-- $K$-linear umbral evaluation functional $\mathcal{L}_{g}$ on $K[X]$ mapping $X^k$ to the
 modified $q$-Genocchi number `modifiedQGenocchi p hp2 q hq α β k`. -/
+@[expose, nolint defsWithUnderscore]
 noncomputable def modifiedQGenocchiUmbralEval (hp2 : p ≠ 2) (q : K) (hq : ‖q - 1‖ < 1)
     (α β : ℤ) : Polynomial K →ₗ[K] K :=
   Polynomial.lsum fun k : ℕ ↦
@@ -104,7 +105,7 @@ theorem modifiedQGenocchiUmbralEval_X_pow (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1
       modifiedQGenocchi p hp2 q hq α β k := by
   rw [← Polynomial.monomial_one_right_eq_X_pow, modifiedQGenocchiUmbralEval_monomial, one_mul]
 
-/-- **Theorem 1** (eq. (2.1) of `arXiv:1201.3669v2`):
+/-- **Theorem 1** (eq. (2.1), `main.tex:339-359` of `arXiv:1201.3669v2`):
 `g_{n,q}^{(α,β)}(x) = (q^α)^{-x} * ∑ k ∈ Finset.range (n + 1), (n.choose k) * (q^α)^{k x} *
 g_{k,q}^{(α,β)} * [x]_{q^α}^{n - k}` for all `n : ℕ` and `x : ℤ_[p]`. -/
 theorem modifiedQGenocchiPoly_eq_sum (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1) (α β : ℤ)
@@ -173,7 +174,8 @@ theorem modifiedQGenocchiPoly_eq_sum (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ <
             (((k + 1 : ℕ) : K) * ((1 + q ^ β) / 2) *
               PadicInt.fermionicIntegral p hp2 (K := K) _) * bx ^ (m - k)) := by ring
 
-/-- **Theorem 1 (umbral form)** (eq. (2.2) of `arXiv:1201.3669v2`):
+/-- **Theorem 1 (umbral form)** (eq. (2.2), `main.tex:339-359` of
+`arXiv:1201.3669v2`):
 `g_{n,q}^{(α,β)}(x) = (q^α)^{-x} * ℒ_g ((q^{α x} * X + [x]_{q^α})^n)`. -/
 theorem modifiedQGenocchiPoly_eq_umbral (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1) (α β : ℤ)
     (n : ℕ) (x : ℤ_[p]) :
@@ -193,7 +195,7 @@ theorem modifiedQGenocchiPoly_eq_umbral (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1�
     Polynomial.C_mul_X_pow_eq_monomial, modifiedQGenocchiUmbralEval_monomial]
   ring
 
-/-- **Theorem 2** (eq. (2.3) of `arXiv:1201.3669v2`):
+/-- **Theorem 2** (eq. (2.3), `main.tex:383-391` of `arXiv:1201.3669v2`):
 `g_{n+1, q^{-1}}^{(α,β)}(1 - x) = (-1)^n * q^{α n - β} * g_{n+1, q}^{(α,β)}(x)`. -/
 theorem modifiedQGenocchiPoly_inv_one_sub (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1) (α β : ℤ)
     (n : ℕ) (x : ℤ_[p]) :
@@ -241,7 +243,7 @@ theorem modifiedQGenocchiPoly_inv_one_sub (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1
   rw [hqb, hpow]
   ring
 
-/-- **Theorem 3** of `arXiv:1201.3669v2`:
+/-- **Theorem 3** (`main.tex:396-406` of `arXiv:1201.3669v2`):
 `g_{0,q}^{(α,β)} = 0` and
 `q^{-α} * ∑ k ∈ Finset.range (n + 1), (n.choose k) * q^{α k} * g_{k,q}^{(α,β)} +
 g_{n,q}^{(α,β)} = if n = 1 then [2]_{q^β} else 0`. -/
@@ -265,7 +267,7 @@ theorem modifiedQGenocchi_umbral_recurrence (hp2 : p ≠ 2) {q : K} (hq : ‖q -
   simp only [one_pow, mul_one] at h
   rw [← h, modifiedQGenocchiPoly_one_add_zero hp2 hq α β n]
 
-/-- Umbral polynomial-ring form of **Theorem 3** of `arXiv:1201.3669v2`:
+/-- Umbral polynomial-ring form of **Theorem 3** (`main.tex:396-406` of `arXiv:1201.3669v2`):
 `q^{-α} * ℒ_g ((q^α * X + 1)^n) + g_{n,q}^{(α,β)} = if n = 1 then [2]_{q^β} else 0`. -/
 theorem modifiedQGenocchi_umbral_recurrence_poly (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1)
     (α β : ℤ) (n : ℕ) :
@@ -286,13 +288,13 @@ theorem modifiedQGenocchi_umbral_recurrence_poly (hp2 : p ≠ 2) {q : K} (hq : �
 theorem modifiedQGenocchiPoly_zero_two (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1) (α β : ℤ) :
     modifiedQGenocchiPoly p hp2 q hq α β 0 2 = 0 := rfl
 
-/-- Boundary evaluation at `n = 1` and `x = 2` (repaired `n = 1` case of Theorem 4):
-`g_{1,q}^{(α,β)}(2) = (1 + q^β) / 2 = [2]_{q^β} / 2`. -/
+/-- Boundary evaluation at `n = 1` and `x = 2` (repaired `n = 1` case of **Theorem 4**,
+`main.tex:433-444`): `g_{1,q}^{(α,β)}(2) = (1 + q^β) / 2 = [2]_{q^β} / 2`. -/
 theorem modifiedQGenocchiPoly_one_two (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1) (α β : ℤ) :
     modifiedQGenocchiPoly p hp2 q hq α β 1 2 = qBracket (q ^ β) 2 / 2 := by
   rw [modifiedQGenocchiPoly_one, qBracket_two]
 
-/-- **Theorem 4 (repaired)** of `arXiv:1201.3669v2`: for every `n > 1`,
+/-- **Theorem 4 (repaired)** (`main.tex:433-444` of `arXiv:1201.3669v2`): for every `n > 1`,
 `g_{n,q}^{(α,β)}(2) = n * [2]_{q^β} + g_{n,q}^{(α,β)}`. (Both the `n = 1` boundary case and the
 missing `q^{-α}` factor in the paper statement are witnessed in `ErrataWitnesses`.) -/
 theorem modifiedQGenocchiPoly_two_of_one_lt (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1) (α β : ℤ)
@@ -352,7 +354,7 @@ theorem modifiedQGenocchiPoly_two_of_one_lt (hp2 : p ≠ 2) {q : K} (hq : ‖q -
   rw [hsub, qBracket_two]
   field_simp [h2k]
 
-/-- **Theorem 5** (eq. (2.4) of `arXiv:1201.3669v2`):
+/-- **Theorem 5** (eq. (2.4), `main.tex:469-482` of `arXiv:1201.3669v2`):
 `(n + 1) * q^{-β} * I_{-q^β}(ξ ↦ (q^β)^{-ξ} [1 - ξ]_{q^{-α}}^n) = g_{n+1, q^{-1}}^{(α,β)}(2)`
 for all `n : ℕ`. -/
 theorem fermionicQIntegral_padicQBracket_inv_one_sub_eq (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1)
@@ -406,7 +408,7 @@ theorem fermionicQIntegral_padicQBracket_inv_one_sub_eq (hp2 : p ≠ 2) {q : K} 
   rw [hthm2, hpow]
   ring
 
-/-- Boundary case `n = 0` of Corollary 1:
+/-- Boundary case `n = 0` of **Corollary 1** (`main.tex:504-521` of `arXiv:1201.3669v2`):
 `I_{-q^β}(ξ ↦ (q^β)^{-ξ} [1 - ξ]_{q^{-α}}^0) = [2]_{q^β} / 2`. -/
 theorem fermionicQIntegral_padicQBracket_inv_one_sub_zero (hp2 : p ≠ 2) {q : K}
     (hq : ‖q - 1‖ < 1) (α β : ℤ) :
@@ -430,7 +432,8 @@ theorem fermionicQIntegral_padicQBracket_inv_one_sub_zero (hp2 : p ≠ 2) {q : K
   rw [hbr, mul_div_assoc] at h
   exact mul_left_cancel₀ hqb0 h
 
-/-- **Corollary 1 (repaired, covering eq. (2.5))** of `arXiv:1201.3669v2`: for every `n ≥ 1`,
+/-- **Corollary 1 (repaired, covering eq. (2.5))** (`main.tex:504-521` of `arXiv:1201.3669v2`):
+for every `n ≥ 1`,
 `I_{-q^β}(ξ ↦ (q^β)^{-ξ} [1 - ξ]_{q^{-α}}^n) =
 [2]_{q^β} + q^β * g_{n+1, q^{-1}}^{(α,β)} / (n + 1)`. -/
 theorem fermionicQIntegral_padicQBracket_inv_one_sub_of_pos (hp2 : p ≠ 2) {q : K}

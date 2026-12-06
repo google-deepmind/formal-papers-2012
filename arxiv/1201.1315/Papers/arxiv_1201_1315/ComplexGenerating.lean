@@ -15,9 +15,9 @@ module
 -/
 
 public import Papers.arxiv_1201_1315.OzdenIdentities
-public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 
@@ -76,7 +76,7 @@ counterexamples for `main.tex` (`arXiv:1201.1315v1`).
   `Eq. (1.4)` omits the exponent $b$ in $b \log(\beta / a)$.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped Polynomial Topology NNReal
@@ -89,7 +89,7 @@ open Complex
 
 /-- The single complex Ozden generating factor, with the removable singularity at $t = 0$
 resolved via `Bernoulli.bernoulliGenKernel 0 t` when $w B = A$ and $1 \le k$. -/
-noncomputable def ozdenComplexFactor (w : ℂ) (k : ℕ) (A B t : ℂ) : ℂ :=
+@[expose] noncomputable def ozdenComplexFactor (w : ℂ) (k : ℕ) (A B t : ℂ) : ℂ :=
   if w * B = A then
     if k = 0 then 0
     else 2 * (2 : ℂ)⁻¹ ^ k * t ^ (k - 1) * A⁻¹ * Bernoulli.bernoulliGenKernel 0 t
@@ -179,7 +179,7 @@ theorem exists_pos_poleFree_ozdenComplexFactor {w : ℂ} {k : ℕ} {A B : ℂ}
       hb (by simpa [Metric.mem_ball, dist_zero_right] using ht)⟩⟩
 
 /-- Complex analytic generating function for the multiple twisted Ozden polynomials. -/
-noncomputable def multiTwistedOzdenComplexFun (h : ℕ) (w x : ℂ) (k : ℕ) (A B t : ℂ) : ℂ :=
+@[expose] noncomputable def multiTwistedOzdenComplexFun (h : ℕ) (w x : ℂ) (k : ℕ) (A B t : ℂ) : ℂ :=
   ozdenComplexFactor w k A B t ^ h * Complex.exp (x * t)
 
 /-- Explicit definitional formula for `multiTwistedOzdenComplexFun`. -/
@@ -195,6 +195,7 @@ theorem differentiableOn_multiTwistedOzdenComplexFun (h : ℕ) (w x : ℂ) {k : 
   ((differentiableOn_ozdenComplexFactor hcond).pow h).mul (by fun_prop)
 
 /-- Complex analytic generating function for the Dirichlet-character twisted Ozden polynomials. -/
+@[expose]
 noncomputable def dirichletOzdenComplexFun {d : ℕ} (χ : DirichletCharacter ℂ d) (x : ℂ) (k : ℕ)
     (A B t : ℂ) : ℂ :=
   (d : ℂ)⁻¹ ^ k * ∑ j ∈ range d, χ j * (B / A) ^ j *
@@ -386,7 +387,8 @@ theorem hasSum_multiTwistedOzdenNumber (h : ℕ) (w : ℂ) {k : ℕ} {A B t : �
   simp only [multiTwistedOzdenComplexFun, zero_mul, Complex.exp_zero, mul_one] at hs
   exact hs.congr_fun fun n ↦ by rw [multiTwistedOzdenNumber_def, multiTwistedOzdenPolyVal_zero_x]
 
-/-- Convergent exponential generating series for `ozdenPolyVal`. -/
+/-- Convergent exponential generating series for `ozdenPolyVal` on any pole-free origin disk
+(Definition 1, Eq. (1.4) / equation 8, `main.tex:398–446`). -/
 theorem hasSum_ozdenComplexPoly (x : ℂ) {k : ℕ} {A B t : ℂ} {R : ℝ}
     (hcond : (B ≠ A ∧ ∀ z : ℂ, ‖z‖ < R → B * Complex.exp z - A ≠ 0) ∨
       (B = A ∧ 1 ≤ k ∧ A ≠ 0 ∧ R ≤ 2 * Real.pi))
@@ -398,7 +400,8 @@ theorem hasSum_ozdenComplexPoly (x : ℂ) {k : ℕ} {A B t : ℂ} {R : ℝ}
   exact hs.congr_fun fun n ↦ by
     rw [ozdenPolyVal_def, ozdenGenSeries_eq_multiTwisted, ← multiTwistedOzdenPolyVal_def]
 
-/-- Convergent exponential generating series for `dirichletOzdenPolyVal`. -/
+/-- Convergent exponential generating series for `dirichletOzdenPolyVal` on any pole-free origin
+disk (Definition 2, Eq. (1.7) / equation 17, `main.tex:680–714`). -/
 theorem hasSum_dirichletOzdenComplexFun {d : ℕ} (hd : 1 ≤ d) (χ : DirichletCharacter ℂ d)
     (x : ℂ) {k : ℕ} {A B t : ℂ} {R : ℝ}
     (hcond : (B ^ d ≠ A ^ d ∧ ∀ z : ℂ, ‖z‖ < (d : ℝ) * R → B ^ d * Complex.exp z - A ^ d ≠ 0) ∨

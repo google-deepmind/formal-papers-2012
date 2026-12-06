@@ -82,13 +82,14 @@ Counterexamples are proved in `Papers.arxiv_1201_3669.ErrataWitnesses` and docum
 `README.md` (`## Formalization Notes`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1201_3669
 
 /-- $p$-adic weighted $q$-Bernstein polynomial $B_{k,n}^{(\alpha)}(x, q) =
 \binom{n}{k} [x]_{q^\alpha}^k [1 - x]_{q^{-\alpha}}^{n - k}$ on $\mathbb{Z}_p$
 (eq. (3.1) of `arXiv:1201.3669v2`). -/
+@[expose, nolint defsWithUnderscore]
 noncomputable def padicWeightedQBernstein (p : ℕ) [Fact p.Prime] {K : Type*}
     [NormedField K] [IsUltrametricDist K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
     (q : K) (hq : ‖q - 1‖ < 1) (α : ℤ) (k n : ℕ) (x : ℤ_[p]) : K :=
@@ -118,6 +119,7 @@ theorem continuous_padicWeightedQBernstein {p : ℕ} [Fact p.Prime] {K : Type*}
 
 /-- $p$-adic weighted $q$-Bernstein polynomial bundled as a continuous function in `C(ℤ_[p], K)`.
 -/
+@[expose, nolint defsWithUnderscore]
 noncomputable def padicWeightedQBernsteinMap (p : ℕ) [Fact p.Prime] {K : Type*}
     [NormedField K] [IsUltrametricDist K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
     (q : K) (hq : ‖q - 1‖ < 1) (α : ℤ) (k n : ℕ) : C(ℤ_[p], K) where
@@ -412,8 +414,8 @@ theorem fermionicQIntegral_padicWeightedQBernstein_repaired (hp2 : p ≠ 2) {q :
   · simp
   · simp [hk0]
 
-/-- **Theorem 6 (repaired)** of `arXiv:1201.3669v2`: for `k < n`, alternating binomial identity
-relating `g_{l + k + 1, q}^{(α,β)}` and `g_{n - l + 1, q^{-1}}^{(α,β)}`. -/
+/-- **Theorem 6 (repaired)** (`main.tex:641-652` of `arXiv:1201.3669v2`): for `k < n`, alternating
+binomial identity relating `g_{l + k + 1, q}^{(α,β)}` and `g_{n - l + 1, q^{-1}}^{(α,β)}`. -/
 theorem sum_choose_modifiedQGenocchi_repaired (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1)
     (α β : ℤ) {k n : ℕ} (hkn : k < n) :
     ∑ l ∈ Finset.range (n - k + 1), ((n - k).choose l : K) * (-1 : K) ^ l *
@@ -481,7 +483,7 @@ theorem fermionicQIntegral_padicWeightedQBernstein_mul_eq_sum (hp2 : p ≠ 2) {q
   rw [hpull, map_smul, smul_eq_mul,
     fermionicQIntegral_padicQBracket_pow_mul_one_sub_eq_sum hp2 hq α β (2 * k) (n₁ + n₂ - 2 * k)]
 
-/-- **Theorem 7 (repaired)** of `arXiv:1201.3669v2`: closed-form evaluation of
+/-- **Theorem 7 (repaired)** (`main.tex:698-727` of `arXiv:1201.3669v2`): closed-form evaluation of
 `I_{-q^β}(ξ ↦ q^{-β ξ} B_{k, n₁}^{(α)}(ξ, q) B_{k, n₂}^{(α)}(ξ, q))` for `k ≤ n₁`, `k ≤ n₂`,
 and `2 * k < n₁ + n₂`. -/
 theorem fermionicQIntegral_padicWeightedQBernstein_mul_repaired (hp2 : p ≠ 2) {q : K}
@@ -543,8 +545,9 @@ theorem fermionicQIntegral_padicWeightedQBernstein_mul_repaired (hp2 : p ≠ 2) 
   · simp
   · simp [hk0]
 
-/-- **Corollary 2 (repaired)** of `arXiv:1201.3669v2`: two-degree alternating binomial identity
-for modified $(\alpha, \beta)$-weighted $q$-Genocchi numbers (`2 * k < n₁ + n₂`). -/
+/-- **Corollary 2 (repaired)** (`main.tex:754-777` of `arXiv:1201.3669v2`): two-degree alternating
+binomial identity for modified $(\alpha, \beta)$-weighted $q$-Genocchi numbers
+(`2 * k < n₁ + n₂`). -/
 theorem sum_choose_modifiedQGenocchi_mul_repaired (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1)
     (α β : ℤ) {k n₁ n₂ : ℕ} (hsum : 2 * k < n₁ + n₂) :
     ∑ l ∈ Finset.range (n₁ + n₂ - 2 * k + 1),
@@ -634,7 +637,7 @@ theorem fermionicQIntegral_prod_padicWeightedQBernstein_eq_sum (hp2 : p ≠ 2) {
       ((∑ i : Fin s, n i) - s * k),
     hsub]
 
-/-- **Theorem 8 (repaired)** of `arXiv:1201.3669v2`: closed-form evaluation of
+/-- **Theorem 8 (repaired)** (`main.tex:844-878` of `arXiv:1201.3669v2`): closed-form evaluation of
 `I_{-q^β}(ξ ↦ q^{-β ξ} ∏ i : Fin s, B_{k, n i}^{(α)}(ξ, q))` for `∀ i, k ≤ n i` and
 `s * k < ∑ i, n i`. -/
 theorem fermionicQIntegral_prod_padicWeightedQBernstein_repaired (hp2 : p ≠ 2) {q : K}
@@ -695,9 +698,9 @@ theorem fermionicQIntegral_prod_padicWeightedQBernstein_repaired (hp2 : p ≠ 2)
   · simp
   · simp [hk0]
 
-/-- **Corollary 3 (repaired)** of `arXiv:1201.3669v2`: general $s$-fold alternating binomial
-identity for modified $(\alpha, \beta)$-weighted $q$-Genocchi numbers (`∀ i, k ≤ n i` and
-`s * k < ∑ i, n i`). -/
+/-- **Corollary 3 (repaired)** (`main.tex:908-937` of `arXiv:1201.3669v2`): general $s$-fold
+alternating binomial identity for modified $(\alpha, \beta)$-weighted $q$-Genocchi numbers
+(`∀ i, k ≤ n i` and `s * k < ∑ i, n i`). -/
 theorem sum_choose_modifiedQGenocchi_prod_repaired (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1)
     (α β : ℤ) {s : ℕ} {n : Fin s → ℕ} {k : ℕ}
     (hk : ∀ i : Fin s, k ≤ n i) (hsum : s * k < ∑ i : Fin s, n i) :

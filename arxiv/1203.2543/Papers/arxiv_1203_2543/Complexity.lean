@@ -1,3 +1,5 @@
+module
+
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Hélio B. Macêdo Filho, Simone Dantas,
    Raphael C. S. Machado, Celina M. H. de Figueiredo, "Biclique-colouring verification
@@ -9,9 +11,9 @@
    authors is implied. See README.md.
 -/
 
-import CslibFrontier.Computability.Complexity.Problems.EUThreeSAT
-import Papers.arxiv_1203_2543.ComplexityNP
-import Papers.arxiv_1203_2543.CycleAlgorithm
+public import CslibFrontier.Computability.Complexity.Problems.EUThreeSAT
+public import Papers.arxiv_1203_2543.ComplexityNP
+public import Papers.arxiv_1203_2543.CycleAlgorithm
 
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Basic
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
@@ -29,18 +31,20 @@ This module proves the hardness and completeness theorems of Section 2 and Secti
 the binary polynomial-time computability of Algorithm 1 from Macêdo Filho, Dantas, Machado, and de
 Figueiredo (`arXiv:1203.2543`, `main.tex`):
 
-* **Theorem 1 (`thm:bicliquecoloracaoinvalidanpcompleto`, `main.tex:226-341`)**:
+* **Theorem 1** (`main.tex:226-341`):
   `c4k4FreeBicliqueContainment_npComplete` and `bicliqueContainment_npComplete`, proved via the
   polynomial-time reduction `euThreeSATToBC` from `Cslib.Complexity.EUThreeSAT` using the 4-clause
   literal-overlap gadget and the universal-vertex / literal-matching / clause-vertex graph.
-* **Corollary 2 (`cor:checkbicliquecolouring`, `main.tex:343-347`)**:
+* **Corollary 2** (`main.tex:343-347`):
   `c4k4FreeBicliqueColoringCheck_coNPComplete` and `bicliqueColoringCheck_coNPComplete`.
-* **Section 6 Corollary (`main.tex:1070-1073`)**:
+* **Corollary 15** (Section 6, `main.tex:1070-1073`):
   `c4k4FreeStarColoringCheck_coNPComplete` (`coNP`-completeness of checking a star-colouring on
   `{C_4, K_4}`-free graphs).
-* **Algorithm 1 polynomial-time computability (`thm:algoritmopowerofcycle`, `main.tex:902-986`)**:
+* **Theorem 13 / Algorithm 1 polynomial-time computability** (`main.tex:902-986`):
   `computableInPolyTime_cyclePowerBicliqueChromaticAlg`.
 -/
+
+public section
 
 namespace Papers.arxiv_1203_2543
 
@@ -133,7 +137,7 @@ private def bcNoInstance : BicliqueContainmentInstance :=
   ⟨⟨[0], []⟩, []⟩
 
 /-- Complete polynomial-time reduction from `EUThreeSAT` to `{C_4, K_4}`-free
-**Biclique Containment** (`thm:bicliquecoloracaoinvalidanpcompleto`, `main.tex:237-341`). -/
+**Biclique Containment** (Theorem 1, `main.tex:237-341`). -/
 def euThreeSATToBC (φ : CNF ℕ) : BicliqueContainmentInstance :=
   if !EUThreeSAT.syntaxCheck φ then bcNoInstance
   else if φ.isEmpty then bcYesInstance
@@ -1217,7 +1221,7 @@ end Reduction
 
 section MainComplexityTheorems
 
-/-- **Theorem 1 (`thm:bicliquecoloracaoinvalidanpcompleto`, `main.tex:226-230`)**:
+/-- **Theorem 1** (`main.tex:226-230`):
 **Biclique Containment** restricted to `{C_4, K_4}`-free graphs is `NP`-complete. -/
 theorem c4k4FreeBicliqueContainment_npComplete :
     NPComplete encC4K4FreeBicliqueContainmentInstance C4K4FreeBicliqueContainment := by
@@ -1240,8 +1244,8 @@ theorem c4k4FreeBicliqueContainment_npComplete :
   · rw [mem_c4k4FreeBicliqueContainment_iff]
     exact (euThreeSATToBC_mem_iff φ).symm
 
-/-- **Theorem 1 (general graphs, `thm:bicliquecoloracaoinvalidanpcompleto`, `main.tex:226-230`)**:
-**Biclique Containment** on general graphs is `NP`-complete. -/
+/-- **Theorem 1** (general graphs, `main.tex:226-230`): **Biclique Containment** on general
+graphs is `NP`-complete. -/
 theorem bicliqueContainment_npComplete :
     NPComplete encBicliqueContainmentInstance BicliqueContainment := by
   refine ⟨bicliqueContainment_mem_NP, c4k4FreeBicliqueContainment_npComplete.2.trans ?_⟩
@@ -1324,9 +1328,8 @@ private theorem computableInPolyTime_bcToColoring :
   exact (decide_mem (computableInPolyTime_bc_subset (fst _ _)) (snd _ _)).ite'
     (const 0) (binary_add' (snd _ _) (const 1))
 
-/-- **Corollary 2 (`cor:checkbicliquecolouring`, `main.tex:343-347`)**:
-Checking whether a vertex colouring of a `{C_4, K_4}`-free graph is a biclique-colouring is
-`coNP`-complete. -/
+/-- **Corollary 2** (`main.tex:343-347`): Checking whether a vertex colouring of a
+`{C_4, K_4}`-free graph is a biclique-colouring is `coNP`-complete. -/
 theorem c4k4FreeBicliqueColoringCheck_coNPComplete :
     coNPComplete encC4K4FreeColoringInstance C4K4FreeBicliqueColoringCheck := by
   have hhard : coNPHard encC4K4FreeBicliqueContainmentInstance C4K4FreeBicliqueContainmentᶜ :=
@@ -1345,8 +1348,8 @@ theorem c4k4FreeBicliqueColoringCheck_coNPComplete :
       mem_c4k4FreeBicliqueContainment_iff, ← Set.mem_compl_iff]
     exact (bcToColoring_mem_iff x.val).symm
 
-/-- **Corollary 2 (general graphs, `cor:checkbicliquecolouring`, `main.tex:343-347`)**:
-Checking whether a vertex colouring of a graph is a biclique-colouring is `coNP`-complete. -/
+/-- **Corollary 2** (general graphs, `main.tex:343-347`): Checking whether a vertex colouring
+of a graph is a biclique-colouring is `coNP`-complete. -/
 theorem bicliqueColoringCheck_coNPComplete :
     coNPComplete encGraphColoringInstance BicliqueColoringCheck := by
   refine ⟨bicliqueColoringCheck_mem_coNP,
@@ -1367,7 +1370,7 @@ theorem c4k4FreeStarColoringCheck_eq_biclique :
   refine forall_congr' fun S ↦ ?_
   rw [isBiclique_iff_isMaximalStar_of_not_hasInducedCycle_four hnc4]
 
-/-- **Section 6 Corollary (`main.tex:1070-1073`)**:
+/-- **Corollary 15** (Section 6, `main.tex:1070-1073`):
 Checking whether a vertex colouring of a `{C_4, K_4}`-free graph is a star-colouring is
 `coNP`-complete. -/
 theorem c4k4FreeStarColoringCheck_coNPComplete :
@@ -1375,7 +1378,7 @@ theorem c4k4FreeStarColoringCheck_coNPComplete :
   rw [c4k4FreeStarColoringCheck_eq_biclique]
   exact c4k4FreeBicliqueColoringCheck_coNPComplete
 
-/-- **Algorithm 1 Polynomial-Time Complexity (`thm:algoritmopowerofcycle`, `main.tex:902-986`)**:
+/-- **Algorithm 1 Polynomial-Time Complexity** (Theorem 13, `main.tex:902-986`):
 `cyclePowerBicliqueChromaticAlg` is computable in polynomial time in the binary encoding of
 `(n, k)`. -/
 theorem computableInPolyTime_cyclePowerBicliqueChromaticAlg :

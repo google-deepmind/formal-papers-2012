@@ -16,7 +16,7 @@ assumptions of the paper.
 
 ---
 
-### 1. Algorithm 1 (`\label{base-algorithm}`, `main.tex` lines 219–231, `arXiv:1207.1969v1`)
+### 1. Algorithm 1 (`main.tex:219–231`, `arXiv:1207.1969v1`)
 
 - **Source statement**: For a candidate base row
   $B = \{(a_1, a_2, \ldots, a_\mu)_{c_l} \mid 1 \le l \le k\}$ with entries in $\{1, \ldots, m\}$,
@@ -30,9 +30,10 @@ assumptions of the paper.
 - **Note**: Because $\mathcal{R}_{T_r}^1$ and $\mathcal{C}_{T_r}^m$ are set-valued rather
   than multiset-valued, equality of these sets across $1 \le r \le \mu$ does not force
   $|\mathcal{R}_{T_1}^1| = k$ or $|\mathcal{C}_{T_1}^m| = k$. Without injectivity of
-  $l \mapsto a_{1, l}$ and $l \mapsto a_{1, l} - c_l \pmod m$ in at least one component, repeated
-  symbols can occur in the same row or column of $T_r$, violating the partial Latin square axiom.
-  Every concrete base row used later in the paper satisfies both injectivity conditions.
+  $l \mapsto a_{r_0, l}$ and $l \mapsto a_{r_0, l} - c_l \pmod m$ in at least one component
+  $r_0$, repeated symbols can occur in the same row or column of $T_r$, violating the partial
+  Latin square axiom. Every concrete base row used later in the paper satisfies both injectivity
+  conditions.
 - **Counterexample (`1 ≤ μ ≤ k ≤ m`)**: For $\mu = 2$, $k = 4$, $m = 4$ (`ZMod 4`),
   `col = ![0, 1, 2, 3]` and `sym = ![![0, 2, 1, 0], ![1, 0, 2, 2]]` satisfy conditions (i)–(iv)
   (with common row symbol set $\{0, 1, 2\}$ and common difference set $\{0, 1, 3\}$), yet
@@ -46,17 +47,17 @@ assumptions of the paper.
 
 ---
 
-### 2. Theorem 1 (`\label{main}`, `main.tex` lines 282–300, bullets 6 and 7, `arXiv:1207.1969v1`)
+### 2. Theorem 1 (`main.tex:282–300`, bullets 6 and 7, `arXiv:1207.1969v1`)
 
 - **Source statement**: Theorem 1 states *"All $(3, k, m)$ Latin trades $(m \ge k \ge 3)$ exist,
   for ..."*, where the sixth bullet reads *"$m$ a multiple of $5$, except possibly for $m = 30$"*
   and the seventh bullet reads *"$m$ a multiple of $7$, except possibly for $m = 42$ and
   $(3, 4, 7)$"*.
 - **Note**: The opening quantifier $m \ge k \ge 3$ includes $k = 3$ in both bullets, whereas
-  the section theorems establishing those two families — Theorem 13 (`\label{5m}`, lines 1047–1050)
-  and Theorem 14 (`\label{7m}`, lines 1093–1096) — explicitly assume $4 \le k \le m$ and
+  the section theorems establishing those two families — Theorem 13 (`main.tex:1047–1050`)
+  and Theorem 14 (`main.tex:1093–1096`) — explicitly assume $4 \le k \le m$ and
   $5 \le k \le m$, respectively (with $k = 4$, $m = 7l$, $l \ge 2$, $l \ne 6$ covered by
-  Proposition 1). By Corollary 1 (`\label{khom}`, lines 363–366), a $(3, 3, m)$ Latin trade exists
+  Proposition 1). By Corollary 1 (`main.tex:363–366`), a $(3, 3, m)$ Latin trade exists
   if and only if $3 \mid m$; hence when $k = 3$ and $3 \nmid m$, no $(3, 3, m)$ Latin trade exists.
 - **Counterexamples (`3 = μ ≤ k ≤ m`)**: For $(k, m) = (3, 5)$ and $(k, m) = (3, 7)$, all hypotheses
   of bullets 6 and 7 under $m \ge k \ge 3$ hold ($5$ is a multiple of $5$ distinct from $30$; $7$ is
@@ -78,7 +79,7 @@ assumptions of the paper.
 - **Source**: https://arxiv.org/abs/1207.1969 (`arXiv:1207.1969v1`, submitted 2012-07-09); arXiv math.CO (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
-- **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
+- **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
 
 ## Overview & Scope
 
@@ -103,7 +104,7 @@ stated on the canonical shared Latin square and Latin trade carriers in
   search-free combinatorial proof handling both permissible counts $t \in \{0, 1\}$ of filled cells
   along $\tau$.
 - **Standing Section 1 conventions & statement repairs**: Section 1's standing conventions for a
-  $\mu$-way $k$-homogeneous Latin trade ($1 \le \mu$ and $\mu \le k$, `main.tex` lines 136–154) are
+  $\mu$-way $k$-homogeneous Latin trade ($1 \le \mu$ and $\mu \le k$, `main.tex:136–154`) are
   made explicit as `0 < μ` / `1 ≤ μ` in Theorem 5 and Corollary 1 and `μ ≤ k` in Theorem 8. In
   Theorem 9 (`k = 10` and `k = 12`), the proof also supplies the `l = k + 1` base cases (`l = 11`
   and `l = 13`) needed by Theorem 8 via Theorems 3 and 4. Two statement discrepancies (Algorithm 1's
@@ -112,7 +113,6 @@ stated on the canonical shared Latin square and Latin trade carriers in
 
 ## Module Structure
 
-- [`Papers/arxiv_1207_1969.lean`](Papers/arxiv_1207_1969/): Umbrella module re-exporting all paper modules.
 - [`Papers/arxiv_1207_1969/CirculantBaseRows.lean`](Papers/arxiv_1207_1969/CirculantBaseRows.lean): Section 1 —
   Figure 1 `(3, 5, 7)` circulant trade, repaired Algorithm 1 and counterexample, boolean-verified
   3-way circulant base-row checkers (`checkBaseRowMod`, `checkBaseRowUnbounded`), Lemma 1, and
@@ -141,30 +141,30 @@ stated on the canonical shared Latin square and Latin trade carriers in
 
 | Source item (`main.tex`) | Lean declaration(s) in `Papers.arxiv_1207_1969` | Module |
 |:--- |:--- |:--- |
-| Figure 1 (`\label{circulant}`, L161–214) | `figOneCol`, `figOneSym`, `figOneTrade`, `figOneTrade_eq_figureOne`, `isHomogeneousLatinTrade_figOneTrade`, `exists_trade_three_five_seven_figOne` | `CirculantBaseRows` |
-| Algorithm 1 (`\label{base-algorithm}`, L219–231) | `baseAlgorithm_suff`, `algorithmOne_without_inj_counterexample` | `CirculantBaseRows` |
-| Lemma 1 (`\label{k,k}`, L234–241) | `exists_trade_k_k` | `CirculantBaseRows` |
-| Figure 2 (`\label{3x3}`, L251–266) | `figTwoIntercalate`, `isHomogeneousLatinTrade_figTwoIntercalate`, `exists_trade_three_three_three_figTwo` | `CirculantBaseRows` |
-| Theorem 1 (`\label{main}`, L282–300) | `main_theorem`, `not_exists_trade_three_three_five`, `not_exists_trade_three_three_seven` | `GeneralCases` |
-| Theorem 2 (`\label{sum}`, L305–320) | `exists_trade_sum` | `GeneralConstructions` |
-| Theorem 3 (`\label{k(k+1)}`, L322–331) | `exists_trade_k_k_add_one_of_mols` | `GeneralConstructions` |
-| Theorem 4 (`\label{k+1}`, L339–341) | `exists_trade_three_k_k_add_one` | `GeneralConstructions` |
-| Theorem 5 (`\label{intercalate}`, L343–360) | `isHomogeneousLatinTrade_hasIntercalatePartition`, `exists_intercalate_partition`, `hasIntercalatePartition_figTwoIntercalate` | `IntercalatePartition` |
-| Corollary 1 (`\label{khom}`, L363–366) | `exists_trade_mu_mu_m_iff` | `IntercalatePartition` |
-| Theorem 6 (`\label{m_1m_2}`, L370–392) | `exists_trade_kronecker` | `GeneralConstructions` |
-| Corollary 2 (`\label{4-way}`, L394–405) | `exists_trade_four_way` | `GeneralConstructions` |
-| Theorem 7 (`\label{k(rm+sn)}`, L407–437) | `exists_trade_add`, `exists_trade_mul_add_mul` | `GeneralConstructions` |
-| Corollary 3 (`\label{k^2}`, L440–448) | `exists_trade_sq_le_of_mols` | `GeneralConstructions` |
-| Corollary 4 (L454–457) | `exists_trade_three_sq_le` | `GeneralConstructions` |
-| Theorem 8 (`\label{2k-1}`, L462–471) | `exists_trade_of_range` | `GeneralConstructions` |
-| Proposition 1 (L489–501) | `exists_trade_three_four` | `SmallEvenOrders` |
-| Proposition 2 (`\label{(3,4,6)}`, L503–641) | `not_exists_trade_three_four_six` | `NonExistenceFourSixSeven` |
-| Proposition 3 (`\label{(3,4,7)}`, L643–806) | `not_exists_trade_three_four_seven` | `NonExistenceFourSixSeven` |
-| Theorem 9 (`\label{6,8,9,10,12}`, L812–913) | `exists_trade_three_even_small` | `SmallEvenOrders` |
-| Proposition 4 (`\label{5}`, L919–947) | `exists_trade_three_five` | `SmallOddOrders` |
-| Theorem 10 (`\label{7,9,11,13}`, L948–989) | `exists_trade_three_odd_small` | `SmallOddOrders` |
-| Theorem 11 (`\label{15}`, L991–1013) | `exists_trade_three_fifteen` | `SmallOddOrders` |
-| Theorem 12 (`\label{m-2}`, L1019–1034) | `exists_trade_three_sub_two` | `GeneralCases` |
-| Example 1 (L1037–1044) | `exOneBaseRow`, `exists_trade_three_eleven_thirteen_ex` | `GeneralCases` |
-| Theorem 13 (`\label{5m}`, L1047–1089) | `exists_trade_three_five_mul` | `GeneralCases` |
-| Theorem 14 (`\label{7m}`, L1093–1142) | `exists_trade_three_seven_mul` | `GeneralCases` |
+| Figure 1 (`main.tex:161–214`) | `figOneCol`, `figOneSym`, `figOneTrade`, `figOneTrade_eq_figureOne`, `isHomogeneousLatinTrade_figOneTrade`, `exists_trade_three_five_seven_figOne` | `CirculantBaseRows` |
+| Algorithm 1 (`main.tex:219–231`) | `baseAlgorithm_suff`, `algorithmOne_without_inj_counterexample` | `CirculantBaseRows` |
+| Lemma 1 (`main.tex:234–241`) | `exists_trade_k_k` | `CirculantBaseRows` |
+| Figure 2 (`main.tex:251–266`) | `figTwoIntercalate`, `isHomogeneousLatinTrade_figTwoIntercalate`, `exists_trade_three_three_three_figTwo` | `CirculantBaseRows` |
+| Theorem 1 (`main.tex:282–300`) | `main_theorem`, `not_exists_trade_three_three_five`, `not_exists_trade_three_three_seven` | `GeneralCases` |
+| Theorem 2 (`main.tex:305–320`) | `exists_trade_sum` | `GeneralConstructions` |
+| Theorem 3 (`main.tex:322–331`) | `exists_trade_k_k_add_one_of_mols` | `GeneralConstructions` |
+| Theorem 4 (`main.tex:339–341`) | `exists_trade_three_k_k_add_one` | `GeneralConstructions` |
+| Theorem 5 (`main.tex:343–360`) | `isHomogeneousLatinTrade_hasIntercalatePartition`, `exists_intercalate_partition`, `hasIntercalatePartition_figTwoIntercalate` | `IntercalatePartition` |
+| Corollary 1 (`main.tex:363–366`) | `exists_trade_mu_mu_m_iff` | `IntercalatePartition` |
+| Theorem 6 (`main.tex:370–392`) | `exists_trade_kronecker` | `GeneralConstructions` |
+| Corollary 2 (`main.tex:394–405`) | `exists_trade_four_way` | `GeneralConstructions` |
+| Theorem 7 (`main.tex:407–437`) | `exists_trade_add`, `exists_trade_mul_add_mul` | `GeneralConstructions` |
+| Corollary 3 (`main.tex:440–448`) | `exists_trade_sq_le_of_mols` | `GeneralConstructions` |
+| Corollary 4 (`main.tex:454–457`) | `exists_trade_three_sq_le` | `GeneralConstructions` |
+| Theorem 8 (`main.tex:462–471`) | `exists_trade_of_range` | `GeneralConstructions` |
+| Proposition 1 (`main.tex:489–501`) | `exists_trade_three_four` | `SmallEvenOrders` |
+| Proposition 2 (`main.tex:503–641`) | `not_exists_trade_three_four_six` | `NonExistenceFourSixSeven` |
+| Proposition 3 (`main.tex:643–806`) | `not_exists_trade_three_four_seven` | `NonExistenceFourSixSeven` |
+| Theorem 9 (`main.tex:812–913`) | `exists_trade_three_even_small` | `SmallEvenOrders` |
+| Proposition 4 (`main.tex:919–947`) | `exists_trade_three_five` | `SmallOddOrders` |
+| Theorem 10 (`main.tex:948–989`) | `exists_trade_three_odd_small` | `SmallOddOrders` |
+| Theorem 11 (`main.tex:991–1013`) | `exists_trade_three_fifteen` | `SmallOddOrders` |
+| Theorem 12 (`main.tex:1019–1034`) | `exists_trade_three_sub_two` | `GeneralCases` |
+| Example 1 (`main.tex:1037–1044`) | `exOneBaseRow`, `exists_trade_three_eleven_thirteen_ex` | `GeneralCases` |
+| Theorem 13 (`main.tex:1047–1089`) | `exists_trade_three_five_mul` | `GeneralCases` |
+| Theorem 14 (`main.tex:1093–1142`) | `exists_trade_three_seven_mul` | `GeneralCases` |

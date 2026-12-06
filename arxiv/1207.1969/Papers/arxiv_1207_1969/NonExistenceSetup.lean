@@ -32,8 +32,10 @@ namespace Papers.arxiv_1207_1969
 open LatinTrade
 
 /-- A `3`-way partial Latin array on `Fin m`. -/
+@[nolint defsWithUnderscore]
 abbrev Trade (m : ℕ) := Fin 3 → Fin m → Fin m → Option (Fin m)
 /-- Normalization: `0` occurs at `(i, j)` in some component iff `i, j < 4` and `i ≠ j`. -/
+@[nolint defsWithUnderscore]
 abbrev NormZeros {m : ℕ} [NeZero m] (T : Trade m) : Prop :=
   ∀ i j : Fin m, (∃ r : Fin 3, T r i j = some 0) ↔ i.val < 4 ∧ j.val < 4 ∧ i.val ≠ j.val
 
@@ -100,7 +102,8 @@ private lemma isHomogeneousLatinTrade_comp_perm {ι α : Type*} [Fintype α] {k 
   convert hT.comp_equiv eR eC (Equiv.refl α) using 1; ext r i j; simp
 
 /-- Transpose of a partial Latin trade `T` obtained by swapping rows and columns. -/
-@[expose] def transposeTrade {ι α : Type*} (T : ι → α → α → Option α) :
+@[expose, nolint defsWithUnderscore]
+def transposeTrade {ι α : Type*} (T : ι → α → α → Option α) :
     ι → α → α → Option α :=
   fun r i j ↦ T r j i
 /-- Transposing a `k`-homogeneous Latin trade preserves `k`-homogeneity. -/
@@ -140,9 +143,11 @@ lemma partialColSymbolFinset_transpose {ι α : Type*} [Fintype α] [DecidableEq
   ext s; simp [transposeTrade]
 
 /-- Finset of indices `i : Fin m` with `i.val < 4`. -/
-@[expose] def idxLt4 (m : ℕ) : Finset (Fin m) := Finset.univ.filter fun i ↦ i.val < 4
+@[expose, nolint defsWithUnderscore]
+def idxLt4 (m : ℕ) : Finset (Fin m) := Finset.univ.filter fun i ↦ i.val < 4
 /-- Finset of indices `i : Fin m` with `4 ≤ i.val`. -/
-@[expose] def idxGe4 (m : ℕ) : Finset (Fin m) := Finset.univ.filter fun i ↦ 4 ≤ i.val
+@[expose, nolint defsWithUnderscore]
+def idxGe4 (m : ℕ) : Finset (Fin m) := Finset.univ.filter fun i ↦ 4 ≤ i.val
 /-- Cardinality of `idxLt4 m` when `4 ≤ m`. -/
 lemma card_idxLt4 {m : ℕ} (hm : 4 ≤ m) : (idxLt4 m).card = 4 := by
   symm; rw [← Finset.card_fin 4]

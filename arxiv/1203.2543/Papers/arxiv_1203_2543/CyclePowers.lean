@@ -23,14 +23,12 @@ This module formalizes the biclique classification of powers of cycles $C_n^k$ a
 half of Section 5 of Macêdo Filho, Dantas, Machado, and de Figueiredo (`arXiv:1203.2543`,
 `main.tex`):
 
-* **Section 3** (`lem:powerofcyclesbicliques`, `main.tex:437-484`): $C_n^k$ is $K_{1,3}$-free and
-  its bicliques are precisely $P_2$ bicliques ($n \le 2k+1$), $C_4$ bicliques
-  ($2k+2 \le n \le 3k+1$), $P_3$ and $C_4$ bicliques ($3k+2 \le n \le 4k$), and $P_3$ bicliques
-  ($n \ge 4k+1$).
-* **Section 5** (`thm:division`, `main.tex:594-599`; `lem:3colouringnomonoP3`, `main.tex:614-640`;
-  `thm:bicliqueupperboundpowerofcycle`, `main.tex:642-646`;
-  `thm:kappabpowerofcyclesecondinterval`, `main.tex:702-721`): the even-quotient division
-  algorithm, an explicit 3-colouring with no monochromatic $P_3$ for all $n \ge 2k+2$ yielding
+* **Section 3** (Lemma 4, `main.tex:437-484`): $C_n^k$ is $K_{1,3}$-free and its bicliques are
+  precisely $P_2$ bicliques ($n \le 2k+1$), $C_4$ bicliques ($2k+2 \le n \le 3k+1$), $P_3$ and
+  $C_4$ bicliques ($3k+2 \le n \le 4k$), and $P_3$ bicliques ($n \ge 4k+1$).
+* **Section 5** (Theorem 7, `main.tex:594-599`; Lemma 8, `main.tex:614-640`; Theorem 9,
+  `main.tex:642-646`; Theorem 10, `main.tex:702-721`): the even-quotient division algorithm, an
+  explicit 3-colouring with no monochromatic $P_3$ for all $n \ge 2k+2$ yielding
   $\kappa_B(C_n^k) \le 3$, $\kappa_B(C_n^k) = n$ for $n \le 2k+1$, and $\kappa_B(C_n^k) = 2$ for
   $2k+2 \le n \le 3k+1$.
 -/
@@ -562,16 +560,16 @@ end CyclePowerHelpers
 
 section Lemma4AndBounds
 
-/-- **Lemma 4 (Case 1, `lem:powerofcyclesbicliques`, `main.tex:437-444`)**: When `n ≤ 2 * k + 1`,
-the bicliques of `C_n^k` are precisely the `P_2` subgraphs. -/
+/-- **Lemma 4** (Case 1, `main.tex:437-444`): When `n ≤ 2 * k + 1`, the bicliques of `C_n^k` are
+precisely the `P_2` subgraphs. -/
 theorem isBiclique_cyclePower_iff_le {n k : ℕ} (h : n ≤ 2 * k + 1) {B : Set (Fin n)} :
     IsBiclique (cyclePower n k) B ↔ IsInducedP2 (cyclePower n k) B := by
   rw [cyclePower_eq_top_of_le n k h]
   exact isBiclique_top_iff
 
-/-- **Lemma 4 (Case 2, `lem:powerofcyclesbicliques`, `main.tex:437-444`)**: When `1 ≤ k` and
-`2 * k + 2 ≤ n ≤ 3 * k + 1`, the bicliques of `C_n^k` are precisely the induced `C_4` subgraphs,
-and at least one `C_4` biclique exists. -/
+/-- **Lemma 4** (Case 2, `main.tex:437-444`): When `1 ≤ k` and `2 * k + 2 ≤ n ≤ 3 * k + 1`, the
+bicliques of `C_n^k` are precisely the induced `C_4` subgraphs, and at least one `C_4` biclique
+exists. -/
 theorem isBiclique_cyclePower_iff_mid {n k : ℕ} (hk : 1 ≤ k) (h1 : 2 * k + 2 ≤ n)
     (h2 : n ≤ 3 * k + 1) {B : Set (Fin n)} :
     IsBiclique (cyclePower n k) B ↔ IsInducedC4 (cyclePower n k) B := by
@@ -584,9 +582,8 @@ theorem isBiclique_cyclePower_iff_mid {n k : ℕ} (hk : 1 ≤ k) (h1 : 2 * k + 2
     · exact hC4
   · exact isBiclique_cyclePower_of_isInducedC4
 
-/-- **Lemma 4 (Case 3, `lem:powerofcyclesbicliques`, `main.tex:437-444`)**: When `1 ≤ k` and
-`3 * k + 2 ≤ n ≤ 4 * k`, every biclique of `C_n^k` is a `P_3` or a `C_4`, and both a `P_3`
-biclique and a `C_4` biclique exist. -/
+/-- **Lemma 4** (Case 3, `main.tex:437-444`): When `1 ≤ k` and `3 * k + 2 ≤ n ≤ 4 * k`, every
+biclique of `C_n^k` is a `P_3` or a `C_4`, and both a `P_3` biclique and a `C_4` biclique exist. -/
 theorem cyclePower_bicliques_three_four {n k : ℕ} (hk : 1 ≤ k) (h1 : 3 * k + 2 ≤ n)
     (h2 : n ≤ 4 * k) :
     (∀ B, IsBiclique (cyclePower n k) B →
@@ -601,9 +598,8 @@ theorem cyclePower_bicliques_three_four {n k : ℕ} (hk : 1 ≤ k) (h1 : 3 * k +
   · exact Or.inl hP3
   · exact Or.inr hC4
 
-/-- **Lemma 4 (Case 4, `lem:powerofcyclesbicliques`, `main.tex:437-444`)**: When `1 ≤ k` and
-`4 * k + 1 ≤ n`, the bicliques of `C_n^k` are precisely the induced `P_3` subgraphs, and a `P_3`
-biclique exists. -/
+/-- **Lemma 4** (Case 4, `main.tex:437-444`): When `1 ≤ k` and `4 * k + 1 ≤ n`, the bicliques of
+`C_n^k` are precisely the induced `P_3` subgraphs, and a `P_3` biclique exists. -/
 theorem isBiclique_cyclePower_iff_ge {n k : ℕ} (hk : 1 ≤ k) (hn : 4 * k + 1 ≤ n)
     {B : Set (Fin n)} :
     IsBiclique (cyclePower n k) B ↔ IsInducedP3 (cyclePower n k) B := by
@@ -625,9 +621,9 @@ theorem bicliqueChromaticNumber_cyclePower_of_le (n k : ℕ) (h : n ≤ 2 * k + 
     bicliqueChromaticNumber (cyclePower n k) = n := by
   rw [cyclePower_eq_top_of_le n k h, bicliqueChromaticNumber_top_fin]
 
-/-- **Theorem 7 (Division algorithm, `thm:division`, `main.tex:594-599`)**: Given natural numbers
-`n` and `k` with `1 ≤ k` and `2 * k ≤ n`, there exist unique natural numbers `a` and `t` such
-that `n = a * k + t`, `a ≥ 2` is even, and `0 ≤ t < 2 * k`. -/
+/-- **Theorem 7** (Division algorithm, `main.tex:594-599`): Given natural numbers `n` and `k`
+with `1 ≤ k` and `2 * k ≤ n`, there exist unique natural numbers `a` and `t` such that
+`n = a * k + t`, `a ≥ 2` is even, and `0 ≤ t < 2 * k`. -/
 theorem even_division_algorithm (n k : ℕ) (hk : 1 ≤ k) (hn : 2 * k ≤ n) :
     ∃! p : ℕ × ℕ, n = p.1 * k + p.2 ∧ Even p.1 ∧ 2 ≤ p.1 ∧ p.2 < 2 * k := by
   let q := n / (2 * k)
@@ -791,9 +787,9 @@ private lemma cyclePowerThreeColoring_div_eq_of_adj {n k : ℕ} (hk : 1 ≤ k)
   · rw [min_le_iff] at hreach
     exact (hordered v u (by omega) hreach hcol.symm).symm
 
-/-- **Lemma 8 (Explicit witness, `lem:3colouringnomonoP3`, `main.tex:614-640`)**: The
-`3`-colouring `cyclePowerThreeColoring n k` of `C_n^k` (`1 ≤ k`, `2 * k + 2 ≤ n`) has no
-monochromatic induced `P_3`. -/
+/-- **Lemma 8** (Explicit witness, `main.tex:614-640`): The `3`-colouring
+`cyclePowerThreeColoring n k` of `C_n^k` (`1 ≤ k`, `2 * k + 2 ≤ n`) has no monochromatic induced
+`P_3`. -/
 theorem no_mono_P3_cyclePowerThreeColoring {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k + 2 ≤ n)
     {S : Set (Fin n)} (hS : IsInducedP3 (cyclePower n k) S) :
     ∃ u ∈ S, ∃ v ∈ S, cyclePowerThreeColoring n k u ≠ cyclePowerThreeColoring n k v := by
@@ -813,8 +809,8 @@ theorem no_mono_P3_cyclePowerThreeColoring {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * 
   rw [hquw] at hu_div
   split_ifs <;> rw [min_le_iff] <;> left <;> omega
 
-/-- **Lemma 8 (`lem:3colouringnomonoP3`, `main.tex:614-618`)**: Any power of a cycle `C_n^k` with
-`1 ≤ k` and `2 * k + 2 ≤ n` admits a `3`-colouring with no monochromatic induced `P_3`. -/
+/-- **Lemma 8** (`main.tex:614-618`): Any power of a cycle `C_n^k` with `1 ≤ k` and
+`2 * k + 2 ≤ n` admits a `3`-colouring with no monochromatic induced `P_3`. -/
 theorem exists_three_coloring_no_mono_P3_cyclePower (n k : ℕ) (hk : 1 ≤ k)
     (hn : 2 * k + 2 ≤ n) :
     ∃ π : Fin n → Fin 3,
@@ -837,8 +833,8 @@ theorem isBicliqueColoring_cyclePower_of_no_mono_P3 {n k : ℕ} {α : Type*} (hn
     obtain ⟨u, hu, v, hv, hne⟩ := hno T hT
     exact ⟨u, hTB hu, v, hTB hv, hne⟩
 
-/-- **Theorem 9 (`thm:bicliqueupperboundpowerofcycle`, `main.tex:642-646`)**: A power of a cycle
-`C_n^k` with `1 ≤ k` and `2 * k + 2 ≤ n` has biclique-chromatic number at most `3`. -/
+/-- **Theorem 9** (`main.tex:642-646`): A power of a cycle `C_n^k` with `1 ≤ k` and
+`2 * k + 2 ≤ n` has biclique-chromatic number at most `3`. -/
 theorem bicliqueChromaticNumber_cyclePower_le_three (n k : ℕ) (hk : 1 ≤ k)
     (hn : 2 * k + 2 ≤ n) :
     bicliqueChromaticNumber (cyclePower n k) ≤ 3 := by
@@ -910,8 +906,8 @@ theorem isBicliqueColoring_cyclePowerMidColoring {n k : ℕ} (hk : 1 ≤ k)
     simp only [Nat.dist] at hab' hbc' hcd' hda' hnac' hnbd'
     omega
 
-/-- **Theorem 10 (`thm:kappabpowerofcyclesecondinterval`, `main.tex:702-721`)**: A power of a cycle
-`C_n^k` with `1 ≤ k` and `2 * k + 2 ≤ n ≤ 3 * k + 1` has biclique-chromatic number `2`. -/
+/-- **Theorem 10** (`main.tex:702-721`): A power of a cycle `C_n^k` with `1 ≤ k` and
+`2 * k + 2 ≤ n ≤ 3 * k + 1` has biclique-chromatic number `2`. -/
 theorem bicliqueChromaticNumber_cyclePower_mid (n k : ℕ) (hk : 1 ≤ k)
     (h1 : 2 * k + 2 ≤ n) (h2 : n ≤ 3 * k + 1) :
     bicliqueChromaticNumber (cyclePower n k) = 2 := by

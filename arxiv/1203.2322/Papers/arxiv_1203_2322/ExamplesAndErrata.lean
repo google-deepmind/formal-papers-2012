@@ -1,15 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Branko Sari\', "Cauchy's residue theorem
-   for a class of real valued functions", arXiv:1203.2322, https://arxiv.org/abs/1203.2322, DOI:
-   https://doi.org/10.1007/s10587-010-0068-5. Original paper copyright (c) 2012 the author(s),
-   licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
-   warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
-   mathematical statements and proofs translated and formalized in Lean 4; no endorsement by the
-   original authors is implied. See README.md.
--/
-
 /-
 Source paper attribution (adapted work):
 Title: Cauchy's residue theorem for a class of real valued functions
@@ -36,7 +26,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# Examples, Cantor Singular Variation, and Errata Counterexamples
+# Examples, Cantor Singular Variation, and Formalization Discrepancy Witnesses
 
 Formalizes the concrete illustrative examples in Sections 3 and 4 of Branko Sarić,
 *Cauchy's residue theorem for a class of real valued functions* (`arXiv:1203.2322v1`), together
@@ -44,7 +34,7 @@ with compiled-source discrepancy counterexamples (`README.md#formalization-notes
 
 ## Main declarations
 
-- **Section 4, Example 1 (`Equations (8)–(9)`)**:
+- **Section 4, Example 1 (`Eqs. (4.1)–(4.2)`, `main.tex:385-408`)**:
   - `Papers.arxiv_1203_2322.heavisideStep`: the Heaviside unit step function (`0` on `x ≤ 0`, `1`
     on `0 < x`).
   - `Papers.arxiv_1203_2322.hasTotalKHIntegralWith_heaviside`,
@@ -53,9 +43,9 @@ with compiled-source discrepancy counterexamples (`README.md#formalization-notes
     `Papers.arxiv_1203_2322.isBasicallySummable_heaviside`,
     `Papers.arxiv_1203_2322.isStraddlingResidualFunction_heaviside`,
     `Papers.arxiv_1203_2322.isStraddlingBSResidual_heaviside`,
-    `Papers.arxiv_1203_2322.heaviside_sub_eq_residual`: Equation (7) verified via
+    `Papers.arxiv_1203_2322.heaviside_sub_eq_residual`: Eq. (3.6) verified via
     `extFun_sub_eq_residual_of_deriv_eq_zero`.
-- **Section 4, Example 2 (`Equation (10)`)**:
+- **Section 4, Example 2 (`Eq. (4.3)`, `main.tex:409-429`)**:
   - `Papers.arxiv_1203_2322.hasTotalKHIntegralWith_inv`,
     `Papers.arxiv_1203_2322.hasTotalKHIntegral_inv`,
     `Papers.arxiv_1203_2322.not_henstockIntervalIntegrable_invDeriv`,
@@ -63,7 +53,7 @@ with compiled-source discrepancy counterexamples (`README.md#formalization-notes
     with $a < 0 < b$ and exceptional set $\{0\}$, having total Kurzweil–Henstock integral
     $(a - b) / (a b)$, while $-1 / x^2$ fails to be Henstock–Kurzweil integrable and no finite
     real straddling residual function exists at $0$.
-- **Section 3 Cantor function example**:
+- **Section 3 Cantor function example (`main.tex:364-368`)**:
   - `Papers.arxiv_1203_2322.isBasicallySummable_cantorFunction`,
     `Papers.arxiv_1203_2322.hasTotalKHIntegralWith_cantorFunction`,
     `Papers.arxiv_1203_2322.hasTotalKHIntegral_cantorFunction`,
@@ -74,34 +64,35 @@ with compiled-source discrepancy counterexamples (`README.md#formalization-notes
     `cantorFunction` on $[a, b]$ ($a < 0$, $1 < b$) has basic sum `1` on `cantorSet` despite
     vanishing pointwise residual `R ≡ 0`.
   - `Papers.arxiv_1203_2322.hasHenstockIntervalIntegral_cantorFunction_extDeriv_eq`,
-    `Papers.arxiv_1203_2322.cantorFunction_sub_eq_residual`: Equations (6) and (7) instantiated
+    `Papers.arxiv_1203_2322.cantorFunction_sub_eq_residual`: Eqs. (3.5) and (3.6) instantiated
     directly on `TauCeti.cantorFunction` via `extFun_sub_eq_of_isStraddlingBSResidual` and
     `extFun_sub_eq_residual_of_deriv_eq_zero`.
 - **Compiled-source discrepancy counterexamples (`README.md#formalization-notes`)**:
   - `Papers.arxiv_1203_2322.hasTotalKHIntegral_zero_arbitrary`: arbitrary value witness for
-    Definition 1.
-  - `Papers.arxiv_1203_2322.not_lemma1_unbound_phi`: refutation of literal Lemma 1 when $\Phi$
-    is not shared between Definitions 1 and 2.
+    Definition 1 (`main.tex:170-186`).
+  - `Papers.arxiv_1203_2322.not_lemma1_unbound_phi`: refutation of literal Lemma 1
+    (`main.tex:228-238`) when $\Phi$ is not shared between Definitions 1 and 2.
   - `Papers.arxiv_1203_2322.exists_nonclosed_theorem1_counterexample`: refutation of literal
-    Theorem 1 when $E$ is not closed in $[a, b]$.
+    Theorem 1 (`main.tex:206-224`) when $E$ is not closed in $[a, b]$.
   - `Papers.arxiv_1203_2322.not_exists_isResidualFunction_heaviside`: refutation of literal
-    Definition 3 for the Heaviside unit step function on $[a, b]$ with $a < 0 < b$.
+    Definition 3 (`main.tex:333-341`) for the Heaviside unit step function on $[a, b]$ with
+    $a < 0 < b$.
 
 ## Source correspondence
 
 Corresponds to `main.tex` (`arXiv:1203.2322v1`):
-- Cantor function example (`L364-L368`) and Eqs. `\eqref{6}`–`\eqref{7}` (`L369-L379`):
-  `isBasicallySummable_cantorFunction`, `hasTotalKHIntegralWith_cantorFunction`,
-  `hasTotalKHIntegral_cantorFunction`, `isResidualFunction_cantorFunction`,
-  `isStraddlingResidualFunction_cantorFunction`, `isStraddlingBSResidual_cantorFunction`,
-  `hasHenstockIntervalIntegral_cantorFunction_deriv`,
+- Section 3, Cantor function example (`main.tex:364-368`) and Eqs. (3.5)–(3.6)
+  (`main.tex:369-379`): `isBasicallySummable_cantorFunction`,
+  `hasTotalKHIntegralWith_cantorFunction`, `hasTotalKHIntegral_cantorFunction`,
+  `isResidualFunction_cantorFunction`, `isStraddlingResidualFunction_cantorFunction`,
+  `isStraddlingBSResidual_cantorFunction`, `hasHenstockIntervalIntegral_cantorFunction_deriv`,
   `hasHenstockIntervalIntegral_cantorFunction_extDeriv_eq`, `cantorFunction_sub_eq_residual`.
-- Example 1, Equations `\eqref{8}`–`\eqref{9}` (`L385-L408`): `heavisideStep`,
+- Section 4, Example 1, Eqs. (4.1)–(4.2) (`main.tex:385-408`): `heavisideStep`,
   `hasTotalKHIntegralWith_heaviside`, `hasTotalKHIntegral_heaviside`,
   `hasHenstockIntervalIntegral_heaviside_deriv`, `isBasicallySummable_heaviside`,
   `isStraddlingResidualFunction_heaviside`, `isStraddlingBSResidual_heaviside`,
   `heaviside_sub_eq_residual`.
-- Example 2, Equation `\eqref{10}` (`L409-L429`): `hasTotalKHIntegralWith_inv`,
+- Section 4, Example 2, Eq. (4.3) (`main.tex:409-429`): `hasTotalKHIntegralWith_inv`,
   `hasTotalKHIntegral_inv`, `not_henstockIntervalIntegrable_invDeriv`,
   `not_exists_isStraddlingResidualFunction_inv`.
 - Statement discrepancy counterexamples: `hasTotalKHIntegral_zero_arbitrary`,
@@ -210,9 +201,10 @@ private lemma singleton_restrict_intervalSum_eq {a b : ℝ} (hab : a < b) (ha : 
   rw [hcompl0, add_zero, htot, hFpos b ⟨hb, le_rfl⟩, hFneg a ⟨le_rfl, ha⟩, sub_zero] at hsplit
   exact hsplit
 
-/-! ### Section 4, Example 1: Heaviside unit function (Equations (8)–(9)) -/
+/-! ### Section 4, Example 1: Heaviside unit function (Eqs. (4.1)–(4.2), `main.tex:385-408`) -/
 
-/-- Heaviside unit step function, equal to `0` for `x ≤ 0` and `1` for `0 < x`. -/
+/-- Heaviside unit step function, equal to `0` for `x ≤ 0` and `1` for `0 < x`
+(Section 4, Example 1, Eq. (4.1), `main.tex:385-394`). -/
 def heavisideStep (x : ℝ) : ℝ :=
   if x ≤ 0 then 0 else 1
 
@@ -365,9 +357,10 @@ theorem isStraddlingBSResidual_heaviside {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
   rw [isStraddlingBSResidual_def]
   exact ⟨isStraddlingResidualFunction_heaviside ha hb, isBasicallySummable_heaviside ha hb⟩
 
-/-- For `a < 0 < b`, the zero-derivative real Cauchy residue formula applies directly to
-`heavisideStep`, yielding `heavisideStep b - heavisideStep a = 1` and zero Kurzweil–Henstock
-integral for `extDeriv (fun _ ↦ 0) {0}`. -/
+/-- For `a < 0 < b`, the zero-derivative real Cauchy residue formula (Section 3, Eq. (3.6))
+applies directly to `heavisideStep`, yielding `heavisideStep b - heavisideStep a = 1` and zero
+Kurzweil–Henstock integral for `extDeriv (fun _ ↦ 0) {0}`
+(Section 4, Example 1, Eqs. (4.1)–(4.2), `main.tex:385-408`). -/
 theorem heaviside_sub_eq_residual {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     heavisideStep b - heavisideStep a = 1 ∧
       HasHenstockIntervalIntegral (extDeriv (fun _ ↦ 0) ({0} : Set ℝ)) a b 0 := by
@@ -378,7 +371,7 @@ theorem heaviside_sub_eq_residual {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
   exact extFun_sub_eq_residual_of_deriv_eq_zero (ha.trans hb) isClosed_singleton ha.ne hb.ne'
     (fun x hx ↦ hasDerivWithinAt_heavisideStep hx) (fun _ _ ↦ rfl) hres
 
-/-! ### Section 4, Example 2: `F(x) = 1 / x` on `[a, b]` with `a < 0 < b` (Equation (10)) -/
+/-! ### Section 4, Example 2: `F(x) = 1 / x` (`a < 0 < b`, Eq. (4.3), `main.tex:409-429`) -/
 
 private lemma hasDerivWithinAt_inv {a b x : ℝ} (hx : x ∈ Icc a b \ ({0} : Set ℝ)) :
     HasDerivWithinAt (fun t : ℝ ↦ 1 / t) (-(1 / x ^ 2)) (Icc a b \ ({0} : Set ℝ)) x := by
@@ -388,7 +381,8 @@ private lemma hasDerivWithinAt_inv {a b x : ℝ} (hx : x ∈ Icc a b \ ({0} : Se
   exact hd'.hasDerivWithinAt
 
 /-- For `a < 0 < b`, `extDeriv (fun x ↦ -(1 / x^2)) {0}` has total Kurzweil–Henstock integral
-`(a - b) / (a * b)` with respect to `assocIntervalFun (extFun (fun x ↦ 1 / x) {0})`. -/
+`(a - b) / (a * b)` with respect to `assocIntervalFun (extFun (fun x ↦ 1 / x) {0})`
+(Section 4, Example 2, `main.tex:409-416`). -/
 theorem hasTotalKHIntegralWith_inv {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     HasTotalKHIntegralWith (extDeriv (fun x ↦ -(1 / x ^ 2)) ({0} : Set ℝ))
       (assocIntervalFun (extFun (fun x ↦ 1 / x) ({0} : Set ℝ))) (ha.trans hb) ({0} : Set ℝ)
@@ -401,7 +395,8 @@ theorem hasTotalKHIntegralWith_inv {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
   rwa [heq] at h1
 
 /-- For `a < 0 < b`, `extDeriv (fun x ↦ -(1 / x^2)) {0}` is totally Kurzweil–Henstock integrable
-to `(a - b) / (a * b)` on `[a, b]` with exceptional set `{0}`. -/
+to `(a - b) / (a * b)` on `[a, b]` with exceptional set `{0}`
+(Section 4, Example 2, `main.tex:409-416`). -/
 theorem hasTotalKHIntegral_inv {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     HasTotalKHIntegral (extDeriv (fun x ↦ -(1 / x ^ 2)) ({0} : Set ℝ))
       (ha.trans hb) ({0} : Set ℝ) ((a - b) / (a * b)) := by
@@ -413,7 +408,7 @@ theorem hasTotalKHIntegral_inv {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
   rwa [heq] at h1
 
 /-- For `a < 0 < b`, `extDeriv (fun x ↦ -(1 / x^2)) {0}` is not Henstock–Kurzweil integrable on
-`[a, b]`. -/
+`[a, b]` (Section 4, Example 2, `main.tex:413-415`). -/
 theorem not_henstockIntervalIntegrable_invDeriv {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     ¬ HenstockIntervalIntegrable (extDeriv (fun x ↦ -(1 / x ^ 2)) ({0} : Set ℝ)) a b := by
   intro hHI
@@ -696,7 +691,8 @@ theorem cantorFunction_sub_eq_residual {a b : ℝ} (ha : a < 0) (hb : 1 < b) :
 
 /-- Taking `f ≡ 0` on `[-1, 1]` with `E = {0}` and
 `Φ = assocIntervalFun (fun x ↦ if x ≤ 0 then 0 else c)` yields
-`HasTotalKHIntegral (fun _ ↦ 0) _ {0} c` for every `c ≠ 0`. -/
+`HasTotalKHIntegral (fun _ ↦ 0) _ {0} c` for every `c ≠ 0`
+(Section 3, Definition 1, `main.tex:170-186`). -/
 theorem hasTotalKHIntegral_zero_arbitrary {c : ℝ} (hc : c ≠ 0) :
     HasTotalKHIntegral (fun _ ↦ 0) (by norm_num : (-1 : ℝ) < 1) ({0} : Set ℝ) c := by
   classical
@@ -736,7 +732,7 @@ theorem hasTotalKHIntegral_zero_arbitrary {c : ℝ} (hc : c ≠ 0) :
 
 /-- When `HasTotalKHIntegral` and `IsBasicallySummable` are not tied to the same interval function
 `Φ`, one can have `f ≡ 0`, `Im = 1`, `Re = 0` (`Φ = 0`), while
-`¬ HasHenstockIntervalIntegral f (-1) 1 1`. -/
+`¬ HasHenstockIntervalIntegral f (-1) 1 1` (Section 3, Lemma 1, `main.tex:228-238`). -/
 theorem not_lemma1_unbound_phi :
     ∃ (f : ℝ → ℝ) (Φ : Box (Fin 1) → ℝ) (Im Re : ℝ),
       HasTotalKHIntegral f (by norm_num : (-1 : ℝ) < 1) ({0} : Set ℝ) Im ∧
@@ -988,7 +984,8 @@ private lemma exists_three_piece_partition {a c d b : ℝ} (hac : a < c) (hcd : 
 /-- On `[0, 2]` with the non-closed exceptional set `E = {1 + 1 / (n + 2) | n : ℕ}`
 (accumulating at `1 ∉ E`, with endpoints `0 ∉ E`, `2 ∉ E`), `F ≡ 1` is differentiable on
 `[0, 2] \ E` with derivative `0`, yet `extFun F E` equals `0` on `E` and `1` at `1`, refuting
-`HasTotalKHIntegralWith` for `extDeriv f E` with `Φ = assocIntervalFun (extFun F E)`. -/
+`HasTotalKHIntegralWith` for `extDeriv f E` with `Φ = assocIntervalFun (extFun F E)`
+(Section 3, Theorem 1, `main.tex:206-224`). -/
 theorem exists_nonclosed_theorem1_counterexample :
     ∃ (F f : ℝ → ℝ) (a b : ℝ) (hab : a < b) (E : Set ℝ),
       a ∉ E ∧ b ∉ E ∧
@@ -1141,7 +1138,7 @@ theorem exists_nonclosed_theorem1_counterexample :
     norm_num at hdiff
 
 /-- For `a < 0 < b`, `heavisideStep` admits no literal
-`IsResidualFunction heavisideStep hab R`. -/
+`IsResidualFunction heavisideStep hab R` (Section 3, Definition 3, `main.tex:333-341`). -/
 theorem not_exists_isResidualFunction_heaviside {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     ¬ ∃ R : ℝ → ℝ, IsResidualFunction heavisideStep (ha.trans hb) R := by
   rintro ⟨R, hR⟩
@@ -1175,7 +1172,7 @@ theorem not_exists_isResidualFunction_heaviside {a b : ℝ} (ha : a < 0) (hb : 0
 /-! ### Section 4, Example 2: Unboundedness of straddling residuals at the pole `0` -/
 
 /-- For `a < 0 < b`, `extFun (fun x ↦ 1 / x) {0}` admits no real-valued straddling residual
-function on `[a, b]`. -/
+function on `[a, b]` (Section 4, Example 2, Eq. (4.3), `main.tex:416-429`). -/
 theorem not_exists_isStraddlingResidualFunction_inv {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     ¬ ∃ R : ℝ → ℝ, IsStraddlingResidualFunction (extFun (fun x ↦ 1 / x) ({0} : Set ℝ))
       (ha.trans hb) R := by

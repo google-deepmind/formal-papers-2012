@@ -30,39 +30,46 @@ directly on `BoxIntegral` and `TauCeti.BoxIntegral`.
 ## Main declarations
 
 - `Papers.arxiv_1203_2322.extFun`, `Papers.arxiv_1203_2322.extDeriv`: zero-extensions
-  $F_{ex}$ and $D_{ex} F$ to an exceptional set $E \subseteq [a, b]$ (Eq. (1.1)).
+  $F_{ex}$ and $D_{ex} F$ to an exceptional set $E \subseteq [a, b]$ (Section 1, Eq. (1.1),
+  `main.tex:98-113`).
 - `Papers.arxiv_1203_2322.assocIntervalFun`,
   `Papers.arxiv_1203_2322.assocIntervalBoxAdditive`, `Papers.arxiv_1203_2322.riemannSum`,
   `Papers.arxiv_1203_2322.intervalSum`, `Papers.arxiv_1203_2322.restrictTags`:
   associated interval functions, Riemann sums $\Xi_f(P[a, b])$, interval sums
-  $\Sigma_\Phi(P[a, b])$, and tag restrictions $P[a, b]|_S$ (Section 2 & Section 3, Eq. (3.1)).
+  $\Sigma_\Phi(P[a, b])$, and tag restrictions $P[a, b]|_S$ (Section 2 & Section 3, Eq. (3.1),
+  `main.tex:115-166`).
 - `Papers.arxiv_1203_2322.hasHenstockIntervalIntegral_iff_riemannSum`: equivalence between
   `TauCeti.BoxIntegral.HasHenstockIntervalIntegral` and the $\varepsilon$-$\delta$ Riemann-sum
-  characterization in Section 2.
+  characterization in Section 2 (`main.tex:149-156`).
 - `Papers.arxiv_1203_2322.HasTotalKHIntegralWith`,
   `Papers.arxiv_1203_2322.HasTotalKHIntegral`: total Kurzweil–Henstock integrability with
-  explicit interval function $\Phi$ and literal existential witness (Definition 1).
+  explicit interval function $\Phi$ and literal existential witness (Section 3, Definition 1,
+  `main.tex:170-186`).
 - `Papers.arxiv_1203_2322.IsBasicallySummable`,
   `Papers.arxiv_1203_2322.IsBasicallySummableG`: basic summability
   ($\mathrm{BS}_{\delta_\varepsilon}$ and $\mathrm{BSG}_{\delta_\varepsilon}$) of an interval
-  function on $E$ (Definition 2).
+  function on $E$ (Section 3, Definition 2, `main.tex:188-202`).
 - `Papers.arxiv_1203_2322.IsResidualFunction`, `Papers.arxiv_1203_2322.IsStraddlingBox`,
   `Papers.arxiv_1203_2322.IsStraddlingResidualFunction`: literal residual function
-  (Definition 3) and the straddling-interval repair for interior discontinuities.
+  (Section 3, Definition 3, `main.tex:333-341`) and the straddling-interval repair for interior
+  discontinuities.
 - `Papers.arxiv_1203_2322.IsBSResidual`, `Papers.arxiv_1203_2322.IsBSGResidual`,
   `Papers.arxiv_1203_2322.IsStraddlingBSResidual`: $\mathrm{BS}$/$\mathrm{BSG}$ residual sums
-  $\sum_{x \in E} \mathcal{R}(x) = \mathfrak{R}$ (Definition 4).
+  $\sum_{x \in E} \mathcal{R}(x) = \mathfrak{R}$ (Section 3, Definition 4, `main.tex:343-353`).
 
 ## Source correspondence
 
 Corresponds to `main.tex` (`arXiv:1203.2322v1`):
-- Eq. (1.1) (`L98-L113`): `extFun`, `extDeriv`.
-- Section 2 (`L115-L156`) and Eq. (3.1) (`L160-L166`): `assocIntervalFun`,
-  `riemannSum`, `intervalSum`, `restrictTags`, `hasHenstockIntervalIntegral_iff_riemannSum`.
-- Definition 1 (`L170-L186`): `HasTotalKHIntegralWith`, `HasTotalKHIntegral`.
-- Definition 2 (`L188-L202`): `IsBasicallySummable`, `IsBasicallySummableG`.
-- Definition 3 (`L333-L341`): `IsResidualFunction`, `IsStraddlingResidualFunction`.
-- Definition 4 (`L343-L353`): `IsBSResidual`, `IsBSGResidual`, `IsStraddlingBSResidual`.
+- Section 1, Eq. (1.1) (`main.tex:98-113`): `extFun`, `extDeriv`.
+- Section 2 (`main.tex:115-156`) and Section 3, Eq. (3.1) (`main.tex:161-166`):
+  `assocIntervalFun`, `riemannSum`, `intervalSum`, `restrictTags`,
+  `hasHenstockIntervalIntegral_iff_riemannSum`.
+- Section 3, Definition 1 (`main.tex:170-186`): `HasTotalKHIntegralWith`, `HasTotalKHIntegral`.
+- Section 3, Definition 2 (`main.tex:188-202`): `IsBasicallySummable`, `IsBasicallySummableG`.
+- Section 3, Definition 3 (`main.tex:333-341`): `IsResidualFunction`,
+  `IsStraddlingResidualFunction`.
+- Section 3, Definition 4 (`main.tex:343-353`): `IsBSResidual`, `IsBSGResidual`,
+  `IsStraddlingBSResidual`.
 -/
 
 public section
@@ -76,10 +83,11 @@ namespace Papers.arxiv_1203_2322
 
 open BoxIntegral TauCeti.BoxIntegral
 
-/-! ### Zero-extensions to the exceptional set (Eq. (1.1)) -/
+/-! ### Zero-extensions to the exceptional set (Eq. (1.1), `main.tex:98-113`) -/
 
 /-- Zero-extension $F_{ex}$ of a function $F : \mathbb{R} \to \mathbb{R}$ across an
-exceptional set $E$, returning `0` on $E$ and `F x` off $E$. -/
+exceptional set $E$, returning `0` on $E$ and `F x` off $E$ (Section 1, Eq. (1.1),
+`main.tex:98-105`). -/
 def extFun (F : ℝ → ℝ) (E : Set ℝ) (x : ℝ) : ℝ :=
   Set.indicator Eᶜ F x
 
@@ -101,7 +109,8 @@ theorem extFun_of_notMem {F : ℝ → ℝ} {E : Set ℝ} {x : ℝ} (hx : x ∉ E
   Set.indicator_of_mem hx F
 
 /-- Zero-extension $D_{ex} F$ of a derivative $f : \mathbb{R} \to \mathbb{R}$ across an
-exceptional set $E$, returning `0` on $E$ and `f x` off $E$. -/
+exceptional set $E$, returning `0` on $E$ and `f x` off $E$ (Section 1, Eq. (1.1),
+`main.tex:106-113`). -/
 def extDeriv (f : ℝ → ℝ) (E : Set ℝ) (x : ℝ) : ℝ :=
   Set.indicator Eᶜ f x
 
@@ -125,7 +134,7 @@ theorem extDeriv_of_notMem {f : ℝ → ℝ} {E : Set ℝ} {x : ℝ} (hx : x ∉
 /-! ### Interval functions, partition sums, and tag restrictions (Section 2 & Eq. (3.1)) -/
 
 /-- Associated interval function of a point function $F : \mathbb{R} \to \mathbb{R}$, sending a
-one-dimensional box $(u, v]$ to $F(v) - F(u)$. -/
+one-dimensional box $(u, v]$ to $F(v) - F(u)$ (Section 2, `main.tex:143-147`). -/
 def assocIntervalFun (F : ℝ → ℝ) (J : Box (Fin 1)) : ℝ :=
   F (J.upper 0) - F (J.lower 0)
 
@@ -162,7 +171,8 @@ theorem assocIntervalBoxAdditive_apply (F : ℝ → ℝ) (J : Box (Fin 1)) :
   (rfl)
 
 /-- Riemann–Henstock sum $\Xi_f(P[a, b]) = \sum_{i} f(x_i) |b_i - a_i|$ of a function
-$f : \mathbb{R} \to \mathbb{R}$ over a tagged prepartition $\pi$ on `Fin 1`. -/
+$f : \mathbb{R} \to \mathbb{R}$ over a tagged prepartition $\pi$ on `Fin 1`
+(Section 3, Eq. (3.1), `main.tex:161-166`). -/
 def riemannSum (f : ℝ → ℝ) {I : Box (Fin 1)} (π : TaggedPrepartition I) : ℝ :=
   BoxIntegral.integralSum (fun x ↦ f (x 0)) BoxAdditiveMap.volume π
 
@@ -179,7 +189,8 @@ theorem riemannSum_eq_sum (f : ℝ → ℝ) {I : Box (Fin 1)} (π : TaggedPrepar
   rw [BoxAdditiveMap.volume_apply, smul_eq_mul, Fin.prod_univ_one, mul_comm]
 
 /-- Interval sum $\Sigma_\Phi(P[a, b]) = \sum_{J \in \pi} \Phi(J)$ of an interval function
-$\Phi : \mathrm{Box}(\mathrm{Fin}\ 1) \to \mathbb{R}$ over a tagged prepartition $\pi$. -/
+$\Phi : \mathrm{Box}(\mathrm{Fin}\ 1) \to \mathbb{R}$ over a tagged prepartition $\pi$
+(Section 3, Eq. (3.1), `main.tex:161-166`). -/
 def intervalSum (Φ : Box (Fin 1) → ℝ) {I : Box (Fin 1)} (π : TaggedPrepartition I) : ℝ :=
   ∑ J ∈ π.boxes, Φ J
 
@@ -200,7 +211,7 @@ theorem intervalSum_assocIntervalFun_eq_sub {a b : ℝ} (hab : a < b) (F : ℝ �
     intervalBox_upper, intervalBox_lower] using hsum
 
 /-- Restriction $P[a, b]|_S$ of a tagged prepartition $\pi$ to those boxes whose tag coordinate
-lies in $S \subseteq \mathbb{R}$. -/
+lies in $S \subseteq \mathbb{R}$ (Section 2, `main.tex:125-130`). -/
 def restrictTags {I : Box (Fin 1)} (π : TaggedPrepartition I) (S : Set ℝ) :
     TaggedPrepartition I :=
   π.filter fun J ↦ π.tag J 0 ∈ S
@@ -297,7 +308,8 @@ theorem pointGauge_apply (δ : ℝ → Set.Ioi (0 : ℝ)) (x : Fin 1 → ℝ) :
   (rfl)
 
 /-- Equivalence between `TauCeti.BoxIntegral.HasHenstockIntervalIntegral` and the
-$\varepsilon$-$\delta$ Riemann-sum characterization on `intervalBox a b hab`. -/
+$\varepsilon$-$\delta$ Riemann-sum characterization on `intervalBox a b hab`
+(Section 2, `main.tex:149-156`). -/
 theorem hasHenstockIntervalIntegral_iff_riemannSum {f : ℝ → ℝ} {a b : ℝ} (hab : a < b) {A : ℝ} :
     HasHenstockIntervalIntegral f a b A ↔
       ∀ ε > 0, ∃ r : (Fin 1 → ℝ) → Set.Ioi (0 : ℝ),
@@ -326,7 +338,8 @@ theorem hasHenstockIntervalIntegral_iff_riemannSum {f : ℝ → ℝ} {a b : ℝ}
 /-! ### Total Kurzweil–Henstock integral and basic summability (Definitions 1 & 2) -/
 
 /-- Total Kurzweil–Henstock integrability of `f` to `Im` on `[a, b]` with respect to a given
-interval function `Φ` and exceptional set `E`. -/
+interval function `Φ` and exceptional set `E` (Section 3, Definition 1, `main.tex:170-186` —
+sharp form binding the witnessing interval function `Φ`). -/
 def HasTotalKHIntegralWith (f : ℝ → ℝ) (Φ : Box (Fin 1) → ℝ) {a b : ℝ} (hab : a < b)
     (E : Set ℝ) (Im : ℝ) : Prop :=
   ∀ ε > 0, ∃ r : (Fin 1 → ℝ) → Set.Ioi (0 : ℝ),
@@ -350,7 +363,7 @@ theorem hasTotalKHIntegralWith_def (f : ℝ → ℝ) (Φ : Box (Fin 1) → ℝ) 
 
 /-- Total Kurzweil–Henstock integrability of `f` to `Im` on `[a, b]` with exceptional set `E`,
 asserting the existence of a nontrivial interval function `Φ` witnessing
-`HasTotalKHIntegralWith f Φ hab E Im`. -/
+`HasTotalKHIntegralWith f Φ hab E Im` (Section 3, Definition 1, `main.tex:170-186`). -/
 def HasTotalKHIntegral (f : ℝ → ℝ) {a b : ℝ} (hab : a < b) (E : Set ℝ) (Im : ℝ) : Prop :=
   ∃ Φ : Box (Fin 1) → ℝ,
     (∃ J : Box (Fin 1), J ≤ intervalBox a b hab ∧ Φ J ≠ 0) ∧
@@ -365,7 +378,7 @@ theorem hasTotalKHIntegral_def (f : ℝ → ℝ) {a b : ℝ} (hab : a < b) (E : 
   Iff.rfl
 
 /-- An interval function `Φ` is basically summable ($\mathrm{BS}_{\delta_\varepsilon}$) to the
-sum `Re` on `E`. -/
+sum `Re` on `E` (Section 3, Definition 2, `main.tex:188-202`). -/
 def IsBasicallySummable (Φ : Box (Fin 1) → ℝ) {a b : ℝ} (hab : a < b)
     (E : Set ℝ) (Re : ℝ) : Prop :=
   ∀ ε > 0, ∃ r : (Fin 1 → ℝ) → Set.Ioi (0 : ℝ),
@@ -386,7 +399,8 @@ theorem isBasicallySummable_def (Φ : Box (Fin 1) → ℝ) {a b : ℝ} (hab : a 
   Iff.rfl
 
 /-- An interval function `Φ` is $\mathrm{BSG}_{\delta_\varepsilon}$ on `E` if `E` is a countable
-union of sets on each of which `Φ` is basically summable. -/
+union of sets on each of which `Φ` is basically summable
+(Section 3, Definition 2, `main.tex:199-202`). -/
 def IsBasicallySummableG (Φ : Box (Fin 1) → ℝ) {a b : ℝ} (hab : a < b) (E : Set ℝ) : Prop :=
   ∃ Eₙ : ℕ → Set ℝ, E = ⋃ n, Eₙ n ∧ ∀ n, ∃ Reₙ : ℝ, IsBasicallySummable Φ hab (Eₙ n) Reₙ
 
@@ -402,11 +416,11 @@ theorem IsBasicallySummable.isBasicallySummableG {Φ : Box (Fin 1) → ℝ} {a b
     IsBasicallySummableG Φ hab E :=
   ⟨fun _ ↦ E, (Set.iUnion_const E).symm, fun _ ↦ ⟨Re, hΦ⟩⟩
 
-/-! ### Residual functions and basic sums of residues (Definitions 3 & 4) -/
+/-! ### Residual functions and basic sums of residues (Definitions 3 & 4, `main.tex:333-353`) -/
 
 /-- Literal residual function predicate: for every $\varepsilon > 0$, there is a gauge such that
 $|F(b_i) - F(a_i) - \mathcal{R}(x_i)| < \varepsilon$ on all boxes of every subordinate Henstock
-partition of $[a, b]$. -/
+partition of $[a, b]$ (Section 3, Definition 3, `main.tex:333-341`). -/
 def IsResidualFunction (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (R : ℝ → ℝ) : Prop :=
   ∀ ε > 0, ∃ r : (Fin 1 → ℝ) → Set.Ioi (0 : ℝ),
     ∀ π : TaggedPrepartition (intervalBox a b hab),
@@ -426,7 +440,8 @@ theorem isResidualFunction_def (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (R : 
 
 /-- Straddling condition for a tagged box `J` in `[a, b]` at tag `x`: either `x` lies in the
 open interior `(J.lower 0, J.upper 0)`, or `x` is an endpoint of `[a, b]` matching the
-corresponding endpoint of `J`. -/
+corresponding endpoint of `J` (used in `IsStraddlingResidualFunction` for
+Section 3, Definition 3, `main.tex:333-341`). -/
 def IsStraddlingBox (a b : ℝ) (J : Box (Fin 1)) (x : ℝ) : Prop :=
   x ∈ Ioo (J.lower 0) (J.upper 0) ∨ (x = a ∧ J.lower 0 = a) ∨ (x = b ∧ J.upper 0 = b)
 
@@ -438,7 +453,8 @@ theorem isStraddlingBox_def (a b : ℝ) (J : Box (Fin 1)) (x : ℝ) :
 
 /-- Straddling residual function predicate: the residual approximation
 $|F(b_i) - F(a_i) - \mathcal{R}(x_i)| < \varepsilon$ holds for every straddling tagged box
-(including endpoint-anchored boxes at `a` and `b`) in any subordinate Henstock partition. -/
+(including endpoint-anchored boxes at `a` and `b`) in any subordinate Henstock partition
+(Section 3, Definition 3, `main.tex:333-341` — sharp repair for interior discontinuities). -/
 def IsStraddlingResidualFunction (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (R : ℝ → ℝ) : Prop :=
   ∀ ε > 0, ∃ r : (Fin 1 → ℝ) → Set.Ioi (0 : ℝ),
     ∀ π : TaggedPrepartition (intervalBox a b hab),
@@ -464,7 +480,8 @@ theorem IsResidualFunction.isStraddlingResidualFunction {F : ℝ → ℝ} {a b :
     IsStraddlingResidualFunction F hab R :=
   fun ε hε ↦ let ⟨r, hr⟩ := hR ε hε; ⟨r, fun π hπ hπp J hJ _ ↦ hr π hπ hπp J hJ⟩
 
-/-- Literal $\mathrm{BS}_{\delta_\varepsilon}$ residual sum on `E`. -/
+/-- Literal $\mathrm{BS}_{\delta_\varepsilon}$ residual sum on `E`
+(Section 3, Definition 4, `main.tex:343-353`). -/
 def IsBSResidual (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (E : Set ℝ) (R : ℝ → ℝ) (Re : ℝ) : Prop :=
   IsResidualFunction F hab R ∧ IsBasicallySummable (assocIntervalFun F) hab E Re
 
@@ -474,7 +491,8 @@ theorem isBSResidual_def (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (E : Set �
       IsResidualFunction F hab R ∧ IsBasicallySummable (assocIntervalFun F) hab E Re :=
   Iff.rfl
 
-/-- Literal $\mathrm{BSG}_{\delta_\varepsilon}$ residual sum on `E`. -/
+/-- Literal $\mathrm{BSG}_{\delta_\varepsilon}$ residual sum on `E`
+(Section 3, Definition 4, `main.tex:343-353`). -/
 def IsBSGResidual (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (E : Set ℝ) (R : ℝ → ℝ) : Prop :=
   IsResidualFunction F hab R ∧ IsBasicallySummableG (assocIntervalFun F) hab E
 
@@ -484,7 +502,8 @@ theorem isBSGResidual_def (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (E : Set �
       IsResidualFunction F hab R ∧ IsBasicallySummableG (assocIntervalFun F) hab E :=
   Iff.rfl
 
-/-- Straddling $\mathrm{BS}_{\delta_\varepsilon}$ residual sum on `E`. -/
+/-- Straddling $\mathrm{BS}_{\delta_\varepsilon}$ residual sum on `E`
+(Section 3, Definition 4, `main.tex:343-353` — straddling residual variant). -/
 def IsStraddlingBSResidual (F : ℝ → ℝ) {a b : ℝ} (hab : a < b) (E : Set ℝ)
     (R : ℝ → ℝ) (Re : ℝ) : Prop :=
   IsStraddlingResidualFunction F hab R ∧ IsBasicallySummable (assocIntervalFun F) hab E Re

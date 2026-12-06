@@ -10,7 +10,6 @@ module
 -/
 
 public import PaperLib.Probability.Independence.KolmogorovWeakLaw
-public import Papers.arxiv_1210_3908.SampleMeanAxioms
 public import Papers.arxiv_1210_3908.TruncatedMean
 public import TauCeti.Probability.Distributions.Cauchy.Basic
 
@@ -21,6 +20,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Order.Field
+import Papers.arxiv_1210_3908.SampleMeanAxioms
 
 /-!
 # Weak Means, Doubly Weak Means, and Multipliers
@@ -53,36 +53,39 @@ Applications* (`arXiv:1210.3908v2`).
   decay on $[0, \infty)$ and $1/|x|^{3/2}$ decay on $(-\infty, 0)$, satisfying
   `HasExtSymTruncMean asymmetricPowerLawMeasure c ⊥` for every `c : ℝ`.
 - **Multipliers & Cauchy multiplier pathology**:
-  `HasMultiplierMean`, `indicatorMultiplier`, `hasMultiplierMean_indicatorMultiplier_iff`,
-  `cauchyExpMultiplier`, `tendsto_cauchyExpMultiplier_one`,
-  `integrable_cauchyExpMultiplier_cauchy`, `cauchyExpMultiplier_integral_eq_mul`,
-  `tendsto_cauchyExpMultiplier_integral_one`, and `hasMultiplierMean_cauchyExpMultiplier`.
+  `HasMultiplierMeanAlong`, `HasMultiplierMeanAt`, `HasMultiplierMean`,
+  `not_hasMultiplierMean_zero`, `indicatorMultiplier`, `tendsto_indicatorMultiplier_one`,
+  `hasMultiplierMean_indicatorMultiplier_iff`, `cauchyExpMultiplier`,
+  `tendsto_cauchyExpMultiplier_one`, `integrable_cauchyExpMultiplier_cauchy`,
+  `cauchyExpMultiplier_integral_eq_mul`, `tendsto_cauchyExpMultiplier_integral_one`, and
+  `hasMultiplierMean_cauchyExpMultiplier`.
 
 ## Source correspondence
 
 From `main.tex` (`arXiv:1210.3908v2`, Section 4 and Section 1):
 
-- Kosko's Cauchy averaging remark (lines 114–120): `kosko_cauchy_average_invariance`.
-- Doubly weak mean $E_{ww}(X)$ and weak mean $E_w(X)$ (lines 845–861): `HasDoublyWeakMean`,
+- Kosko's Cauchy averaging remark (lines 117–123): `kosko_cauchy_average_invariance`.
+- Doubly weak mean $E_{ww}(X)$ and weak mean $E_w(X)$ (lines 854–872): `HasDoublyWeakMean`,
   `hasDoublyWeakMean_iff_exists_two`, `hasWeakMean_id_iff_symTruncMean`.
-- Proposition 4.1 (lines 863–875): `prop_4_1_kolmogorov_wlln_at`, `prop_4_1_kolmogorov_wlln`,
+- Proposition 4.1 (lines 874–886): `prop_4_1_kolmogorov_wlln_at`, `prop_4_1_kolmogorov_wlln`,
   `prop_4_1_kolmogorov_wlln_infinitePi_at`, `prop_4_1_kolmogorov_wlln_infinitePi`.
-- Corollary 4.2 (lines 880–931): `cor_4_2_i`, `cor_4_2_ii`.
-- Strictness of the mean / weak mean / doubly weak mean inclusions (lines 933–937):
+- Corollary 4.2 (lines 894–903): `cor_4_2_i`, `cor_4_2_ii`.
+- Strictness of the mean / weak mean / doubly weak mean inclusions (lines 948–953):
   `kolmogorovWeakNotStrongMeasure_*`, `hasDoublyWeakMean_cauchyMeasure`,
   `not_hasWeakMean_cauchyMeasure`.
 - Half-line integral trichotomy and asymmetric $1/x^2$ vs. $1/|x|^{3/2}$ density example
-  (lines 956–974): `integrable_id_of_integrableOn_Iic_Ici`,
+  (lines 971–988): `integrable_id_of_integrableOn_Iic_Ici`,
   `hasExtSymTruncMean_top_of_integrableOn_Iic`,
   `hasExtSymTruncMean_bot_of_integrableOn_Ici`, `asymmetricPowerLawMeasure_*`.
-- Multipliers and the Cauchy multiplier pathology $\phi_{\lambda, c}$ (lines 939–955, 975–1048):
-  `HasMultiplierMean`, `indicatorMultiplier`, `hasMultiplierMean_indicatorMultiplier_iff`,
+- Multipliers and the Cauchy multiplier pathology $\phi_{\lambda, c}$ (lines 954–970, 990–1063):
+  `HasMultiplierMeanAlong`, `HasMultiplierMeanAt`, `HasMultiplierMean`, `indicatorMultiplier`,
+  `tendsto_indicatorMultiplier_one`, `hasMultiplierMean_indicatorMultiplier_iff`,
   `cauchyExpMultiplier`, `tendsto_cauchyExpMultiplier_one`,
   `integrable_cauchyExpMultiplier_cauchy`, `cauchyExpMultiplier_integral_eq_mul`,
   `tendsto_cauchyExpMultiplier_integral_one`, `hasMultiplierMean_cauchyExpMultiplier`.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology ENNReal NNReal
@@ -176,7 +179,7 @@ end WeakAndDoublyWeakMean
 
 section PropositionFourOneAndCorollaryFourTwo
 
-/-- **Proposition 4.1 (Kolmogorov, 1928, fixed-limit form, lines 863–875)**: for i.i.d. real
+/-- **Proposition 4.1 (Kolmogorov, 1928, fixed-limit form, lines 874–886)**: for i.i.d. real
 random variables `X : ℕ → Ω → ℝ` with common law `P`, the sample averages converge in
 probability to `m` if and only if `P` has weak mean `m`. -/
 theorem prop_4_1_kolmogorov_wlln_at {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -186,7 +189,7 @@ theorem prop_4_1_kolmogorov_wlln_at {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
         atTop (𝓝 0)) ↔ ProbabilityTheory.HasWeakMean id m P :=
   ProbabilityTheory.tendsto_average_in_prob_iff_kolmogorov_of_hasLaw hind hlaw m
 
-/-- **Proposition 4.1 (Kolmogorov, 1928, existential form, lines 863–875)**: there exists `m : ℝ`
+/-- **Proposition 4.1 (Kolmogorov, 1928, existential form, lines 874–886)**: there exists `m : ℝ`
 for which the Weak Law of Large Numbers holds for i.i.d. copies of a random variable with law `P`
 if and only if `P` possesses a weak mean. -/
 theorem prop_4_1_kolmogorov_wlln {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -215,13 +218,13 @@ theorem prop_4_1_kolmogorov_wlln_infinitePi (P : Measure ℝ) [IsProbabilityMeas
       ∃ m : ℝ, ProbabilityTheory.HasWeakMean id m P :=
   exists_congr fun m ↦ prop_4_1_kolmogorov_wlln_infinitePi_at P m
 
-/-- **Corollary 4.2(i) (lines 883–902)**: if `x ↦ x` is `P`-integrable, then `P` has weak mean
-equal to the ordinary expectation `∫ x, x ∂P`. -/
+/-- **Corollary 4.2(i) (lines 894–898, 905–917)**: if `x ↦ x` is `P`-integrable, then `P` has
+weak mean equal to the ordinary expectation `∫ x, x ∂P`. -/
 theorem cor_4_2_i {P : Measure ℝ} [IsProbabilityMeasure P] (hint : Integrable id P) :
     ProbabilityTheory.HasWeakMean id (∫ x, x ∂P) P := hint.hasWeakMean
 
-/-- **Corollary 4.2(ii) (lines 887–931)**: if `P` has weak mean `m`, then `P` has doubly weak
-mean `m` (`L(c) = m` for every `c : ℝ`). -/
+/-- **Corollary 4.2(ii) (lines 894–903, 918–946)**: if `P` has weak mean `m`, then `P` has doubly
+weak mean `m` (`L(c) = m` for every `c : ℝ`). -/
 theorem cor_4_2_ii {P : Measure ℝ} [IsProbabilityMeasure P] {m : ℝ}
     (hw : ProbabilityTheory.HasWeakMean id m P) :
     HasDoublyWeakMean P m := by
@@ -380,7 +383,7 @@ private lemma hasSum_two_mul_kolmogorovAtomWeight_from (m : ℕ) :
         simp [add_comm])
   simpa using hlim
 
-/-- **Kolmogorov's WLLN vs. SLLN counterexample measure (lines 933–934)**:
+/-- **Kolmogorov's WLLN vs. SLLN counterexample measure (lines 948–949)**:
 a symmetric discrete probability law assigning mass `3/4` to `0` and equal masses
 `w_k = (T_k - T_{k+1}) / 2` to `± 2^{k+2}` where `T_k = 1 / ((k + 2) * 2^{k+1})`.
 It satisfies `ProbabilityTheory.HasWeakMean id 0` while having infinite first absolute moment
@@ -391,6 +394,15 @@ noncomputable def kolmogorovWeakNotStrongMeasure : Measure ℝ :=
       ENNReal.ofReal ((1 / (((k + 2 : ℝ)) * (2 : ℝ) ^ (k + 1)) -
           1 / (((k + 1 + 2 : ℝ)) * (2 : ℝ) ^ (k + 1 + 1))) / 2) •
         (Measure.dirac ((2 : ℝ) ^ (k + 2)) + Measure.dirac (-((2 : ℝ) ^ (k + 2))))
+
+/-- Unfolding lemma for `kolmogorovWeakNotStrongMeasure`. -/
+theorem kolmogorovWeakNotStrongMeasure_def :
+    kolmogorovWeakNotStrongMeasure =
+      ENNReal.ofReal (3 / 4 : ℝ) • Measure.dirac 0 +
+        Measure.sum fun k : ℕ ↦
+          ENNReal.ofReal ((1 / (((k + 2 : ℝ)) * (2 : ℝ) ^ (k + 1)) -
+              1 / (((k + 1 + 2 : ℝ)) * (2 : ℝ) ^ (k + 1 + 1))) / 2) •
+            (Measure.dirac ((2 : ℝ) ^ (k + 2)) + Measure.dirac (-((2 : ℝ) ^ (k + 2)))) := by rfl
 
 private lemma kolmogorovWeakNotStrongMeasure_eq :
     kolmogorovWeakNotStrongMeasure =
@@ -550,9 +562,9 @@ theorem hasWeakMean_kolmogorovWeakNotStrongMeasure :
         simpa only [zero_add] using (hasSum_two_mul_kolmogorovAtomWeight_from 0).summable
       have hsumm_ite : Summable (fun j : ℕ ↦ if k ≤ j then 2 * kolmogorovAtomWeight j else 0) :=
         hsumm0.of_nonneg_of_le hnn_ite fun j ↦ by
-          by_cases hkj : k ≤ j
-          · rw [ite_eq_left hkj]
-          · rw [ite_eq_right hkj]; exact mul_nonneg (by norm_num) (kolmogorovAtomWeight_pos j).le
+          split_ifs
+          · exact le_rfl
+          · exact mul_nonneg (by norm_num) (kolmogorovAtomWeight_pos j).le
       rw [← ENNReal.ofReal_tsum_of_nonneg hnn_ite hsumm_ite]
       congr 1
       have hshift := hsumm_ite.sum_add_tsum_nat_add k
@@ -561,20 +573,17 @@ theorem hasWeakMean_kolmogorovWeakNotStrongMeasure :
       have htail_eq : (∑' i : ℕ, if k ≤ i + k then 2 * kolmogorovAtomWeight (i + k) else 0) =
           kolmogorovTailSeq k := by
         rw [← (hasSum_two_mul_kolmogorovAtomWeight_from k).tsum_eq]
-        refine tsum_congr fun i ↦ ?_
-        rw [ite_eq_left (Nat.le_add_left k i), add_comm i k]
+        exact tsum_congr fun i ↦ by rw [ite_eq_left (Nat.le_add_left k i), add_comm i k]
       linarith
     rw [measureReal_def, hmeas_eq, ENNReal.toReal_ofReal (kolmogorovTailSeq_pos k).le]
-    calc
-      kolmogorovTailSeq k * (n : ℝ)
-          ≤ kolmogorovTailSeq k * (2 : ℝ) ^ (k + 2) :=
+    calc kolmogorovTailSeq k * (n : ℝ)
+        ≤ kolmogorovTailSeq k * (2 : ℝ) ^ (k + 2) :=
             mul_le_mul_of_nonneg_left hn_lt.le (kolmogorovTailSeq_pos k).le
       _ = (2 : ℝ) / ((k + 2 : ℕ) : ℝ) := by
             dsimp [kolmogorovTailSeq]
             rw [show k + 2 = (k + 1) + 1 by omega, pow_succ, pow_succ]
-            have hp : (2 : ℝ) ^ (k + 1) ≠ 0 := by positivity
             have hcast : ((k + 1 + 1 : ℕ) : ℝ) = (k : ℝ) + 2 := by push_cast; ring
-            rw [hcast]; field_simp [hp]; ring
+            rw [hcast]; field_simp [(by positivity : (2 : ℝ) ^ (k + 1) ≠ 0)]; ring
   · rw [hasSymTruncMean_iff]
     exact tendsto_const_nhds.congr fun M ↦
       (symTruncIntegral_kolmogorovWeakNotStrongMeasure_zero M).symm
@@ -604,22 +613,17 @@ theorem not_integrable_id_kolmogorovWeakNotStrongMeasure :
   have hreal_sum : Summable (fun k : ℕ ↦ 2 * kolmogorovAtomWeight k * (2 : ℝ) ^ (k + 2)) := by
     refine summable_of_sum_range_le
       (c := (∑' k : ℕ, ENNReal.ofReal (2 * kolmogorovAtomWeight k * (2 : ℝ) ^ (k + 2))).toReal)
-      hnn fun N ↦ ?_
-    have hle_en : ENNReal.ofReal (∑ k ∈ Finset.range N,
-        2 * kolmogorovAtomWeight k * (2 : ℝ) ^ (k + 2)) ≤
-        ∑' k : ℕ, ENNReal.ofReal (2 * kolmogorovAtomWeight k * (2 : ℝ) ^ (k + 2)) := by
-      rw [ENNReal.ofReal_sum_of_nonneg fun k _ ↦ hnn k]
-      exact _root_.sum_le_tsum (Finset.range N)
-    exact (ENNReal.ofReal_le_iff_le_toReal htop_lt.ne).mp hle_en
+      hnn fun N ↦ (ENNReal.ofReal_le_iff_le_toReal htop_lt.ne).mp ?_
+    rw [ENNReal.ofReal_sum_of_nonneg fun k _ ↦ hnn k]
+    exact _root_.sum_le_tsum (Finset.range N)
   have hlow : ∀ k : ℕ,
       (1 : ℝ) / ((k + 3 : ℕ) : ℝ) ≤ 2 * kolmogorovAtomWeight k * (2 : ℝ) ^ (k + 2) := by
     intro k
     have hid : 2 * kolmogorovAtomWeight k * (2 : ℝ) ^ (k + 2) =
         ((k + 4 : ℝ)) / (((k + 2 : ℝ)) * ((k + 3 : ℝ))) := by
       dsimp [kolmogorovAtomWeight, kolmogorovTailSeq]; push_cast
-      have hp : (2 : ℝ) ^ (k + 1) ≠ 0 := by positivity
-      have hpow : (2 : ℝ) ^ (k + 1 + 1) = 2 * (2 : ℝ) ^ (k + 1) := by rw [pow_succ]; ring
-      rw [hpow]; field_simp [hp]; ring
+      rw [show (2 : ℝ) ^ (k + 1 + 1) = 2 * (2 : ℝ) ^ (k + 1) by rw [pow_succ]; ring]
+      field_simp [(by positivity : (2 : ℝ) ^ (k + 1) ≠ 0)]; ring
     rw [hid]; push_cast; rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
   have hharm : Summable (fun k : ℕ ↦ (1 : ℝ) / (k : ℝ)) := by
     rw [← summable_nat_add_iff 3]
@@ -639,13 +643,13 @@ theorem not_ae_tendsto_average_kolmogorovWeakNotStrongMeasure (m : ℝ) :
     (strong_law_converse_infinitePi kolmogorovWeakNotStrongMeasure aemeasurable_id hae').1
 
 /-- Every nondegenerate Cauchy distribution `cauchyMeasure x₀ γ` (`γ ≠ 0`) has doubly weak mean
-equal to its location parameter `x₀` (lines 847–851, 934–935). -/
+equal to its location parameter `x₀` (lines 858–859, 949–951). -/
 theorem hasDoublyWeakMean_cauchyMeasure (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) :
     HasDoublyWeakMean (ProbabilityTheory.cauchyMeasure x₀ γ) x₀ :=
   fun c ↦ hasSymTruncMean_cauchyMeasure x₀ hγ c
 
 /-- No nondegenerate Cauchy distribution `cauchyMeasure x₀ γ` (`γ ≠ 0`) possesses a weak mean
-(and hence violates the Weak Law of Large Numbers, lines 934–936), because
+(and hence violates the Weak Law of Large Numbers, lines 949–952), because
 `n * P(|X| > n)` stays bounded away from `0`. -/
 theorem not_hasWeakMean_cauchyMeasure (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (m : ℝ) :
     ¬ ProbabilityTheory.HasWeakMean id m (ProbabilityTheory.cauchyMeasure x₀ γ) := by
@@ -658,9 +662,7 @@ theorem not_hasWeakMean_cauchyMeasure (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 
         (ProbabilityTheory.cauchyMeasure x₀ γ).real {x : ℝ | (n : ℝ) < |x|} * n := by
     intro n hn
     have hn_ge : |x₀| + (γ : ℝ) + 1 ≤ (n : ℝ) := hN₀.trans (Nat.cast_le.mpr hn)
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by
-      have : 0 ≤ |x₀| + (γ : ℝ) := by positivity
-      linarith
+    have hn_pos : (0 : ℝ) < (n : ℝ) := by linarith [abs_nonneg x₀, hγpos]
     have hsub : Ioc (n : ℝ) (2 * (n : ℝ)) ⊆ {x : ℝ | (n : ℝ) < |x|} :=
       fun x hx ↦ lt_of_lt_of_le hx.1 (le_abs_self x)
     have hmeas_ge : (γ : ℝ) / (10 * Real.pi * (n : ℝ)) ≤
@@ -710,11 +712,9 @@ theorem not_hasWeakMean_cauchyMeasure (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 
             mul_le_mul_of_nonneg_right hmeas_ge hn_pos.le
       _ ≤ (ProbabilityTheory.cauchyMeasure x₀ γ).real {x : ℝ | (n : ℝ) < |x|} * (n : ℝ) :=
             mul_le_mul_of_nonneg_right (measureReal_mono hsub) hn_pos.le
-  have hlim_ge : (γ : ℝ) / (10 * Real.pi) ≤ 0 :=
-    ge_of_tendsto hw.tail_tendsto (eventually_atTop.mpr ⟨N₀, hlow⟩)
-  linarith
+  linarith [ge_of_tendsto hw.tail_tendsto (eventually_atTop.mpr ⟨N₀, hlow⟩)]
 
-/-- **Kosko's Cauchy averaging critique (Section 1, lines 114–120)**: for any nonempty finite
+/-- **Kosko's Cauchy averaging critique (Section 1, lines 117–123)**: for any nonempty finite
 sample of i.i.d. Cauchy random variables `X : Fin n → Ω → ℝ` (`n ≥ 1`) with location `x₀` and
 scale `γ`, the sample average `(∑ i, X i) / n` has the exact same Cauchy distribution
 `cauchyMeasure x₀ γ`—averaging does not reduce dispersion at all. -/
@@ -729,7 +729,7 @@ end StrictHierarchyAndCauchy
 
 section HalfLineTrichotomy
 
-/-- **Half-line integral trichotomy, case 1 (lines 965–966)**: if `x ↦ x` is integrable on both
+/-- **Half-line integral trichotomy, case 1 (lines 975–981)**: if `x ↦ x` is integrable on both
 `(-∞, 0]` and `[0, ∞)`, then `x ↦ x` is integrable on `ℝ` and the ordinary mean is finite. -/
 theorem integrable_id_of_integrableOn_Iic_Ici {P : Measure ℝ}
     (hneg : IntegrableOn id (Iic 0) P) (hpos : IntegrableOn id (Ici 0) P) :
@@ -769,11 +769,10 @@ private lemma tendsto_setIntegral_Icc_zero_atTop_of_not_integrableOn_Ici
       atTop (𝓝 ⊤) := by
     have h_eq (n : ℕ) : ENNReal.ofReal (∫ x in Icc (0 : ℝ) (n : ℝ), x ∂P) = ∫⁻ x, f n x ∂P := by
       dsimp [f]
-      have hint_n : IntegrableOn (fun x : ℝ ↦ x) (Icc (0 : ℝ) (n : ℝ)) P :=
+      have hint_n : IntegrableOn (fun x : ℝ ↦ x) (Icc 0 (n : ℝ)) P :=
         continuousOn_id.integrableOn_Icc
-      rw [lintegral_indicator measurableSet_Icc,
-        ← ofReal_integral_eq_lintegral_ofReal hint_n
-          (ae_restrict_of_forall_mem measurableSet_Icc fun _ hx ↦ hx.1)]
+      rw [lintegral_indicator measurableSet_Icc, ← ofReal_integral_eq_lintegral_ofReal hint_n
+        (ae_restrict_of_forall_mem measurableSet_Icc fun _ hx ↦ hx.1)]
     simp_rw [h_eq]
     rw [← hlint_top, ← lintegral_indicator measurableSet_Ici, ← hsup]
     simp_rw [iSup_apply]
@@ -781,20 +780,18 @@ private lemma tendsto_setIntegral_Icc_zero_atTop_of_not_integrableOn_Ici
     exact tendsto_atTop_iSup fun m n hmn ↦ lintegral_mono (hf_mono hmn)
   rw [tendsto_atTop_atTop]
   intro B
-  let B' : ℝ := max B 1
-  have hB'_pos : 0 < B' := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   obtain ⟨N, hN⟩ := eventually_atTop.mp
-    (hnat_top.eventually (Ioi_mem_nhds (ENNReal.ofReal_lt_top (r := B'))))
+    (hnat_top.eventually (Ioi_mem_nhds (ENNReal.ofReal_lt_top (r := max B 1))))
   refine ⟨(N : ℝ), fun R hR ↦ ?_⟩
-  have hN_le : B' ≤ ∫ x in Icc (0 : ℝ) (N : ℝ), x ∂P :=
-    (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hB'_pos.le).mp (hN N le_rfl) |>.le
+  have hN_le : max B 1 ≤ ∫ x in Icc (0 : ℝ) (N : ℝ), x ∂P :=
+    (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).mp (hN N le_rfl) |>.le
   have hmono_R : ∫ x in Icc (0 : ℝ) (N : ℝ), x ∂P ≤ ∫ x in Icc (0 : ℝ) R, x ∂P :=
-    setIntegral_mono_set (continuousOn_id.integrableOn_Icc)
+    setIntegral_mono_set continuousOn_id.integrableOn_Icc
       (by filter_upwards [ae_restrict_mem measurableSet_Icc] with _ hx; exact hx.1)
       (Eventually.of_forall (Icc_subset_Icc_right hR))
   exact (le_max_left B 1).trans (hN_le.trans hmono_R)
 
-/-- **Half-line integral trichotomy, case 2 (lines 966–967)**: if `x ↦ x` is integrable on
+/-- **Half-line integral trichotomy, case 2 (lines 975–982)**: if `x ↦ x` is integrable on
 `(-∞, 0]` while failing integrability on `[0, ∞)`, then `L(c) = +∞` for every `c : ℝ`. -/
 theorem hasExtSymTruncMean_top_of_integrableOn_Iic {P : Measure ℝ} [IsLocallyFiniteMeasure P]
     (hneg : IntegrableOn id (Iic 0) P) (hpos : ¬ IntegrableOn id (Ici 0) P) (c : ℝ) :
@@ -813,13 +810,11 @@ theorem hasExtSymTruncMean_top_of_integrableOn_Iic {P : Measure ℝ} [IsLocallyF
     have hi2 : IntegrableOn (fun x : ℝ ↦ x) (Icc 0 (c + M)) P :=
       continuousOn_id.integrableOn_Icc
     rw [symTruncIntegral_def, hunion, setIntegral_union hdisj measurableSet_Icc hi1 hi2]
-    have hleft : -C₁ ≤ ∫ x in Ico (c - M) (0 : ℝ), x ∂P := by
-      have habs : |∫ x in Ico (c - M) (0 : ℝ), x ∂P| ≤ C₁ :=
-        abs_integral_le_integral_abs.trans
-          (setIntegral_mono_set hneg.norm (ae_of_all _ fun _ ↦ abs_nonneg _)
-            (Eventually.of_forall fun _ hx ↦ hx.2.le))
-      linarith [(abs_le.mp habs).1]
-    linarith
+    have habs : |∫ x in Ico (c - M) (0 : ℝ), x ∂P| ≤ C₁ :=
+      abs_integral_le_integral_abs.trans
+        (setIntegral_mono_set hneg.norm (ae_of_all _ fun _ ↦ abs_nonneg _)
+          (Eventually.of_forall fun _ hx ↦ hx.2.le))
+    linarith [(abs_le.mp habs).1]
   have hlim_sub : Tendsto (fun M : ℝ ↦ (∫ x in Icc (0 : ℝ) (c + M), x ∂P) - C₁) atTop atTop :=
     tendsto_atTop_add_const_right atTop (-C₁)
       ((tendsto_setIntegral_Icc_zero_atTop_of_not_integrableOn_Ici hpos).comp
@@ -827,7 +822,7 @@ theorem hasExtSymTruncMean_top_of_integrableOn_Iic {P : Measure ℝ} [IsLocallyF
   rw [hasExtSymTruncMean_iff]
   exact EReal.tendsto_coe_nhds_top_iff.mpr (tendsto_atTop_mono' atTop h_bound hlim_sub)
 
-/-- **Half-line integral trichotomy, case 3 (line 967)**: if `x ↦ x` is integrable on `[0, ∞)`
+/-- **Half-line integral trichotomy, case 3 (lines 975–982)**: if `x ↦ x` is integrable on `[0, ∞)`
 while failing integrability on `(-∞, 0]`, then `L(c) = -∞` for every center `c : ℝ`. -/
 theorem hasExtSymTruncMean_bot_of_integrableOn_Ici {P : Measure ℝ} [IsLocallyFiniteMeasure P]
     (hpos : IntegrableOn id (Ici 0) P) (hneg : ¬ IntegrableOn id (Iic 0) P) (c : ℝ) :
@@ -877,13 +872,13 @@ theorem hasExtSymTruncMean_bot_of_integrableOn_Ici {P : Measure ℝ} [IsLocallyF
   simpa only [Function.comp_def, EReal.neg_top] using hcomp
 
 /-- Explicit asymmetric density `f : ℝ → ℝ` decaying as `1 / (π x²)` as `x → ∞` and as
-`1 / (4 |x|^{3/2})` as `x → -∞`, normalized so `∫ x, f x = 1` (lines 970–973). -/
+`1 / (4 |x|^{3/2})` as `x → -∞`, normalized so `∫ x, f x = 1` (lines 984–988). -/
 noncomputable def asymmetricPowerLawDensity (x : ℝ) : ℝ :=
   if 0 ≤ x then (Real.pi * (1 + x ^ 2))⁻¹ else (1 - x) ^ (-(3 / 2 : ℝ)) / 4
 
 /-- Unfolding lemma for `asymmetricPowerLawDensity`. -/
 theorem asymmetricPowerLawDensity_def (x : ℝ) : asymmetricPowerLawDensity x =
-    if 0 ≤ x then (Real.pi * (1 + x ^ 2))⁻¹ else (1 - x) ^ (-(3 / 2 : ℝ)) / 4 := rfl
+    if 0 ≤ x then (Real.pi * (1 + x ^ 2))⁻¹ else (1 - x) ^ (-(3 / 2 : ℝ)) / 4 := by rfl
 
 private lemma asymmetricPowerLawDensity_nonneg (x : ℝ) : 0 ≤ asymmetricPowerLawDensity x := by
   dsimp [asymmetricPowerLawDensity]; split_ifs with hx
@@ -957,6 +952,11 @@ private lemma integral_Iic_asymmetricPowerLawDensity :
 noncomputable def asymmetricPowerLawMeasure : Measure ℝ :=
   volume.withDensity fun x ↦ ENNReal.ofReal (asymmetricPowerLawDensity x)
 
+/-- Unfolding lemma for `asymmetricPowerLawMeasure`. -/
+theorem asymmetricPowerLawMeasure_def :
+    asymmetricPowerLawMeasure =
+      volume.withDensity fun x ↦ ENNReal.ofReal (asymmetricPowerLawDensity x) := by rfl
+
 /-- `asymmetricPowerLawMeasure` is a Borel probability measure on `ℝ`. -/
 instance isProbabilityMeasure_asymmetricPowerLawMeasure :
     IsProbabilityMeasure asymmetricPowerLawMeasure := by
@@ -972,7 +972,7 @@ instance isProbabilityMeasure_asymmetricPowerLawMeasure :
       integral_Iic_asymmetricPowerLawDensity, integral_Ioi_asymmetricPowerLawDensity]; norm_num
   rw [htot, ENNReal.ofReal_one]
 
-/-- **Asymmetric tail-decay example (lines 970–973)**: for `asymmetricPowerLawMeasure` (whose
+/-- **Asymmetric tail-decay example (lines 984–988)**: for `asymmetricPowerLawMeasure` (whose
 density decays as `1 / x²` as `x → ∞` and `1 / |x|^{3/2}` as `x → -∞`), the negative tail
 dominates (`-∞` of order `√M` vs. `+∞` of order `log M`), so `L(c) = -∞` for every `c : ℝ`. -/
 theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
@@ -982,10 +982,8 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
         Real.log (1 + (c + M) ^ 2) / (2 * Real.pi) -
           (1 / (4 * Real.sqrt 2)) * Real.sqrt (M - c - 1) + 1 / (4 * Real.sqrt 2) := by
     filter_upwards [eventually_ge_atTop (|c| + 2)] with M hM
-    have hc_le : c ≤ |c| := le_abs_self c
-    have hnc_le : -c ≤ |c| := neg_le_abs c
-    have hcM_pos : 1 ≤ c + M := by linarith
-    have hMc_ge : 2 ≤ M - c := by linarith
+    have hcM_pos : 1 ≤ c + M := by linarith [neg_le_abs c]
+    have hMc_ge : 2 ≤ M - c := by linarith [le_abs_self c]
     have h_eq : symTruncIntegral asymmetricPowerLawMeasure c M =
         ∫ x in Icc (c - M) (c + M), asymmetricPowerLawDensity x * x := by
       have hf_meas : Measurable fun x : ℝ ↦ ENNReal.ofReal (asymmetricPowerLawDensity x) :=
@@ -997,30 +995,21 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
       rw [ENNReal.toReal_ofReal (asymmetricPowerLawDensity_nonneg x), smul_eq_mul]
     rw [h_eq]
     have hunion : Icc (c - M) (c + M) = Ico (c - M) 0 ∪ Icc 0 (c + M) :=
-      (Ico_union_Icc_eq_Icc (by linarith) (by linarith)).symm
+      (Ico_union_Icc_eq_Icc (by linarith [neg_le_abs c]) (by linarith [le_abs_self c])).symm
     have hdisj : Disjoint (Ico (c - M) (0 : ℝ)) (Icc (0 : ℝ) (c + M)) :=
       Set.disjoint_left.mpr fun _ hx1 hx2 ↦ by linarith [hx1.2, hx2.1]
     have hint_neg :
         IntegrableOn (fun x : ℝ ↦ asymmetricPowerLawDensity x * x) (Ico (c - M) (0 : ℝ)) :=
       ((integrableOn_Iic_asymmetricPowerLawDensity.mono_set Icc_subset_Iic_self).mul_continuousOn
         continuousOn_id isCompact_Icc).mono_set Ico_subset_Icc_self
-    have hIcc0 : Icc (0 : ℝ) (c + M) = {0} ∪ Ioc (0 : ℝ) (c + M) := by
-      ext x; simp only [mem_Icc, mem_union, mem_singleton_iff, mem_Ioc]
-      refine ⟨?_, ?_⟩
-      · rintro ⟨h1, h2⟩; rcases eq_or_lt_of_le h1 with rfl | hlt
-        · exact Or.inl rfl
-        · exact Or.inr ⟨hlt, h2⟩
-      · rintro (rfl | ⟨h1, h2⟩)
-        · exact ⟨le_rfl, by linarith⟩
-        · exact ⟨h1.le, h2⟩
+    have hcont : Continuous fun x : ℝ ↦ x / (Real.pi * (1 + x ^ 2)) :=
+      continuous_id.div (continuous_const.mul (continuous_const.add (continuous_id.pow 2)))
+        fun x ↦ by positivity
     have hint_pos :
-        IntegrableOn (fun x : ℝ ↦ asymmetricPowerLawDensity x * x) (Icc (0 : ℝ) (c + M)) := by
-      have hdens : IntegrableOn asymmetricPowerLawDensity (Icc (0 : ℝ) (c + M)) := by
-        rw [hIcc0]
-        exact (integrableOn_singleton (f := asymmetricPowerLawDensity) (x := (0 : ℝ))
-          (hx := by simp)).union
-          (integrableOn_Ioi_asymmetricPowerLawDensity.mono_set Ioc_subset_Ioi_self)
-      exact hdens.mul_continuousOn continuousOn_id isCompact_Icc
+        IntegrableOn (fun x : ℝ ↦ asymmetricPowerLawDensity x * x) (Icc (0 : ℝ) (c + M)) :=
+      (hcont.continuousOn.integrableOn_Icc).congr_fun
+        (fun x hx ↦ by simp only [asymmetricPowerLawDensity, ite_eq_left hx.1, inv_mul_eq_div])
+        measurableSet_Icc
     rw [hunion, setIntegral_union hdisj measurableSet_Icc hint_neg hint_pos]
     have hright_eval : ∫ x in Icc (0 : ℝ) (c + M), asymmetricPowerLawDensity x * x =
         Real.log (1 + (c + M) ^ 2) / (2 * Real.pi) := by
@@ -1028,18 +1017,14 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
           (fun x : ℝ ↦ x / (Real.pi * (1 + x ^ 2))) (Icc 0 (c + M)) := fun x hx ↦ by
         simp only [asymmetricPowerLawDensity, ite_eq_left hx.1, inv_mul_eq_div]
       rw [setIntegral_congr_fun measurableSet_Icc hcongr, integral_Icc_eq_integral_Ioc,
-        ← intervalIntegral.integral_of_le (by linarith)]
+        ← intervalIntegral.integral_of_le (by linarith [le_abs_self c, neg_le_abs c])]
       have hd : ∀ x ∈ uIcc (0 : ℝ) (c + M),
           HasDerivAt (fun t : ℝ ↦ Real.log (1 + t ^ 2) / (2 * Real.pi))
-            (x / (Real.pi * (1 + x ^ 2))) x := by
-        intro x _
-        have hq : 0 < 1 + x ^ 2 := by positivity
+            (x / (Real.pi * (1 + x ^ 2))) x := fun x _ ↦ by
         have h1 : HasDerivAt (fun t : ℝ ↦ 1 + t ^ 2) (2 * x) x := by
           simpa [pow_two] using ((hasDerivAt_id' x).pow 2).const_add 1
-        convert (h1.log hq.ne').div_const (2 * Real.pi) using 1; field_simp [Real.pi_ne_zero]
-      have hcont : Continuous (fun x : ℝ ↦ x / (Real.pi * (1 + x ^ 2))) :=
-        continuous_id.div (continuous_const.mul (continuous_const.add (continuous_id.pow 2)))
-          fun x ↦ by positivity
+        convert (h1.log (by positivity : 1 + x ^ 2 ≠ 0)).div_const (2 * Real.pi) using 1
+        field_simp [Real.pi_ne_zero]
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hcont.intervalIntegrable _ _)]; simp
     have hleft_bound : ∫ x in Ico (c - M) (0 : ℝ), asymmetricPowerLawDensity x * x ≤
         -(1 / (4 * Real.sqrt 2)) * Real.sqrt (M - c - 1) + 1 / (4 * Real.sqrt 2) := by
@@ -1047,18 +1032,13 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
           ∫ x in Icc (c - M) (-1), asymmetricPowerLawDensity x * x := by
         have hsplit2 : Ico (c - M) (0 : ℝ) = Icc (c - M) (-1) ∪ Ioo (-1) 0 := by
           ext x; simp only [mem_Ico, mem_union, mem_Icc, mem_Ioo]
-          refine ⟨fun ⟨h1, h2⟩ ↦ ?_, ?_⟩
-          · by_cases hx1 : x ≤ -1
-            · exact Or.inl ⟨h1, hx1⟩
-            · exact Or.inr ⟨not_le.mp hx1, h2⟩
-          · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exact ⟨by linarith, by linarith⟩
-        have hdisj2 : Disjoint (Icc (c - M) (-1 : ℝ)) (Ioo (-1 : ℝ) 0) :=
+          exact ⟨fun ⟨h1, h2⟩ ↦ (le_or_gt x (-1)).imp (fun hx ↦ ⟨h1, hx⟩) (fun hx ↦ ⟨hx, h2⟩),
+            fun h ↦ h.elim (fun ⟨h1, h2⟩ ↦ ⟨h1, by linarith⟩) (fun ⟨h1, h2⟩ ↦ ⟨by linarith, h2⟩)⟩
+        have hdisj2 : Disjoint (Icc (c - M) (-1 : ℝ)) (Ioo (-1) 0) :=
           Set.disjoint_left.mpr fun _ hx1 hx2 ↦ by linarith [hx1.2, hx2.1]
-        have hint_a : IntegrableOn (fun x : ℝ ↦ asymmetricPowerLawDensity x * x)
-            (Icc (c - M) (-1)) := hint_neg.mono_set fun _ hx ↦ ⟨hx.1, by linarith [hx.2]⟩
-        have hint_b : IntegrableOn (fun x : ℝ ↦ asymmetricPowerLawDensity x * x) (Ioo (-1) 0) :=
-          hint_neg.mono_set fun _ hx ↦ ⟨by linarith [hx.1], hx.2⟩
-        rw [hsplit2, setIntegral_union hdisj2 measurableSet_Ioo hint_a hint_b]
+        rw [hsplit2, setIntegral_union hdisj2 measurableSet_Ioo
+          (hint_neg.mono_set fun _ hx ↦ ⟨hx.1, by linarith [hx.2]⟩)
+          (hint_neg.mono_set fun _ hx ↦ ⟨by linarith [hx.1], hx.2⟩)]
         have hnonpos : ∫ x in Ioo (-1 : ℝ) 0, asymmetricPowerLawDensity x * x ≤ 0 :=
           setIntegral_nonpos measurableSet_Ioo fun x hx ↦
             mul_nonpos_of_nonneg_of_nonpos (asymmetricPowerLawDensity_nonneg x) hx.2.le
@@ -1066,11 +1046,10 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
       have hpt : ∀ x ∈ Icc (c - M) (-1 : ℝ),
           asymmetricPowerLawDensity x * x ≤ -(1 / (8 * Real.sqrt 2)) * (-x) ^ (-(1 / 2 : ℝ)) := by
         intro x hx
-        have hx1 : 1 ≤ -x := by linarith [hx.2]
-        have hx_pos : 0 < -x := by linarith
+        have hx_pos : 0 < -x := by linarith [hx.2]
         simp only [asymmetricPowerLawDensity, ite_eq_right (by linarith [hx.2] : ¬ 0 ≤ x)]
         have hrpow_le : (2 * (-x)) ^ (-(3 / 2 : ℝ)) ≤ (1 - x) ^ (-(3 / 2 : ℝ)) :=
-          Real.rpow_le_rpow_of_nonpos (by linarith) (by linarith) (by norm_num)
+          Real.rpow_le_rpow_of_nonpos (by linarith [hx.2]) (by linarith [hx.2]) (by norm_num)
         have h2pow : (2 * (-x)) ^ (-(3 / 2 : ℝ)) =
             (1 / (2 * Real.sqrt 2)) * (-x) ^ (-(3 / 2 : ℝ)) := by
           rw [Real.mul_rpow (by norm_num) hx_pos.le, Real.rpow_neg (by norm_num),
@@ -1084,37 +1063,31 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
           _ ≤ -(((2 * (-x)) ^ (-(3 / 2 : ℝ)) / 4) * (-x)) := by gcongr
           _ = -(1 / (8 * Real.sqrt 2)) * ((-x) ^ (-(3 / 2 : ℝ)) * (-x)) := by rw [h2pow]; ring
           _ = -(1 / (8 * Real.sqrt 2)) * (-x) ^ (-(1 / 2 : ℝ)) := by rw [hx_mul]
-      have hneg_cont_Icc : ContinuousOn (fun x : ℝ ↦ -x) (Icc (c - M) (-1)) := continuousOn_id.neg
       have hmono : ∫ x in Icc (c - M) (-1 : ℝ), asymmetricPowerLawDensity x * x ≤
           ∫ x in Icc (c - M) (-1 : ℝ), -(1 / (8 * Real.sqrt 2)) * (-x) ^ (-(1 / 2 : ℝ)) :=
         setIntegral_mono_on (hint_neg.mono_set fun _ hx ↦ ⟨hx.1, by linarith [hx.2]⟩)
-          ((hneg_cont_Icc.rpow_const (fun _ hx ↦ Or.inl (by linarith [hx.2]))).const_mul
+          ((continuousOn_neg.rpow_const fun _ hx ↦ Or.inl (by linarith [hx.2])).const_mul
             (-(1 / (8 * Real.sqrt 2))) |>.integrableOn_Icc) measurableSet_Icc hpt
       have hftc : ∫ x in Icc (c - M) (-1 : ℝ), -(1 / (8 * Real.sqrt 2)) * (-x) ^ (-(1 / 2 : ℝ)) =
           -(1 / (4 * Real.sqrt 2)) * Real.sqrt (M - c) + 1 / (4 * Real.sqrt 2) := by
         rw [integral_const_mul, integral_Icc_eq_integral_Ioc,
-          ← intervalIntegral.integral_of_le (by linarith)]
+          ← intervalIntegral.integral_of_le (by linarith [neg_le_abs c])]
         have hd : ∀ x ∈ uIcc (c - M) (-1 : ℝ),
-            HasDerivAt (fun t : ℝ ↦ -2 * (-t) ^ (1 / 2 : ℝ)) ((-x) ^ (-(1 / 2 : ℝ))) x := by
-          intro x hx
-          have hx_neg : x ≤ -1 := by rcases mem_uIcc.mp hx with ⟨_, h⟩ | ⟨h, _⟩ <;> linarith
-          have h2 : HasDerivAt (fun t : ℝ ↦ -2 * (-t) ^ (1 / 2 : ℝ))
-              (-2 * (-1 * (1 / 2 : ℝ) * (-x) ^ ((1 / 2 : ℝ) - 1))) x :=
-            (((hasDerivAt_id' x).neg).rpow_const (p := (1 / 2 : ℝ))
-              (Or.inl (by simp only [Pi.neg_apply]; linarith))).const_mul (-2 : ℝ)
-          convert h2 using 1; rw [show (1 / 2 : ℝ) - 1 = -(1 / 2 : ℝ) by norm_num]; ring
-        have hneg_cont_uIcc : ContinuousOn (fun x : ℝ ↦ -x) (uIcc (c - M) (-1)) :=
-          continuousOn_id.neg
-        have hcont : ContinuousOn (fun x : ℝ ↦ (-x) ^ (-(1 / 2 : ℝ))) (uIcc (c - M) (-1)) :=
-          hneg_cont_uIcc.rpow_const fun _ hx ↦ Or.inl <| by
+            HasDerivAt (fun t : ℝ ↦ -2 * (-t) ^ (1 / 2 : ℝ)) ((-x) ^ (-(1 / 2 : ℝ))) x :=
+          fun x hx ↦ by
+            have hx_neg : x ≤ -1 := by rcases mem_uIcc.mp hx with ⟨_, h⟩ | ⟨h, _⟩ <;> linarith
+            have h2 := ((hasDerivAt_neg x).rpow_const (p := (1 / 2 : ℝ))
+              (Or.inl (by linarith))).const_mul (-2 : ℝ)
+            convert h2 using 1; rw [show (1 / 2 : ℝ) - 1 = -(1 / 2 : ℝ) by norm_num]; ring
+        have hcont_r : ContinuousOn (fun x : ℝ ↦ (-x) ^ (-(1 / 2 : ℝ))) (uIcc (c - M) (-1)) :=
+          continuousOn_neg.rpow_const fun _ hx ↦ Or.inl <| by
             rcases mem_uIcc.mp hx with ⟨_, h⟩ | ⟨h, _⟩ <;> linarith
-        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd hcont.intervalIntegrable]
+        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd hcont_r.intervalIntegrable]
         simp only [neg_neg, ← Real.sqrt_eq_rpow, Real.sqrt_one, show -(c - M) = M - c by ring]
-        have hsqrt2 : (Real.sqrt 2 : ℝ) ≠ 0 := by positivity
-        field_simp [hsqrt2]; ring
-      have hsqrt_le : Real.sqrt (M - c - 1) ≤ Real.sqrt (M - c) := Real.sqrt_le_sqrt (by linarith)
-      have hcoef_pos : 0 < 1 / (4 * Real.sqrt 2) := by positivity
-      linarith [hsub_int, hmono, hftc, mul_le_mul_of_nonneg_left hsqrt_le hcoef_pos.le]
+        field_simp [(by positivity : (Real.sqrt 2 : ℝ) ≠ 0)]; ring
+      linarith [hsub_int, hmono, hftc, mul_le_mul_of_nonneg_left
+        (Real.sqrt_le_sqrt (by linarith : M - c - 1 ≤ M - c))
+        (by positivity : 0 ≤ 1 / (4 * Real.sqrt 2))]
     linarith
   have hlog_sub_sqrt : Tendsto (fun M : ℝ ↦
       Real.log (1 + (c + M) ^ 2) / (2 * Real.pi) -
@@ -1129,31 +1102,27 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
       rw [mul_zero] at hcomp
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hcomp ?_ ?_
       · filter_upwards [eventually_ge_atTop (|c| + 2)] with M hM
-        have hc_le : c ≤ |c| := le_abs_self c
-        have h1 : 1 ≤ 1 + (c + M) ^ 2 := by linarith [sq_nonneg (c + M)]
-        have h2 : 0 < Real.sqrt (M - c - 1) := Real.sqrt_pos.mpr (by linarith)
-        exact div_nonneg (div_nonneg (Real.log_nonneg h1) (by positivity)) h2.le
+        exact div_nonneg (div_nonneg (Real.log_nonneg (by linarith [sq_nonneg (c + M)]))
+          (by positivity)) (Real.sqrt_nonneg _)
       · filter_upwards [eventually_ge_atTop (4 * |c| + 8)] with M hM
-        have hc_le : c ≤ |c| := le_abs_self c
-        have hnc_le : -c ≤ |c| := neg_le_abs c
-        have hMc1_pos : 0 < M - c - 1 := by linarith
-        have h1 : 1 + (c + M) ^ 2 ≤ 4 * (M - c - 1) ^ 2 := by nlinarith [abs_nonneg c]
+        have hMc1_pos : 0 < M - c - 1 := by linarith [le_abs_self c, neg_le_abs c]
         have hy_pos : 0 < 1 + (c + M) ^ 2 := by positivity
         have h1_rpow : (1 + (c + M) ^ 2) ^ (4⁻¹ : ℝ) ≤ 2 * Real.sqrt (M - c - 1) := by
+          have h4le : (4 : ℝ) ^ (4⁻¹ : ℝ) ≤ 2 :=
+            (Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 4)
+              (by norm_num : (4⁻¹ : ℝ) ≤ 1 / 2)).trans_eq
+              (by rw [← Real.sqrt_eq_rpow, show (4 : ℝ) = 2 ^ 2 by norm_num,
+                Real.sqrt_sq (by norm_num)])
+          have hsq_rpow : ((M - c - 1) ^ (2 : ℝ)) ^ (4⁻¹ : ℝ) = Real.sqrt (M - c - 1) := by
+            rw [← Real.rpow_mul hMc1_pos.le, show (2 : ℝ) * (4⁻¹ : ℝ) = 1 / 2 by norm_num,
+              Real.sqrt_eq_rpow]
           calc (1 + (c + M) ^ 2) ^ (4⁻¹ : ℝ)
-              ≤ (4 * (M - c - 1) ^ 2) ^ (4⁻¹ : ℝ) := Real.rpow_le_rpow hy_pos.le h1 (by norm_num)
+              ≤ (4 * (M - c - 1) ^ 2) ^ (4⁻¹ : ℝ) :=
+                  Real.rpow_le_rpow hy_pos.le
+                    (by nlinarith [abs_nonneg c, le_abs_self c, neg_le_abs c]) (by norm_num)
             _ = (4 : ℝ) ^ (4⁻¹ : ℝ) * ((M - c - 1) ^ (2 : ℝ)) ^ (4⁻¹ : ℝ) := by
                   rw [Real.mul_rpow (by norm_num) (sq_nonneg _), Real.rpow_two]
             _ ≤ 2 * Real.sqrt (M - c - 1) := by
-                  have h4le : (4 : ℝ) ^ (4⁻¹ : ℝ) ≤ 2 :=
-                    (Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 4)
-                      (by norm_num : (4⁻¹ : ℝ) ≤ 1 / 2)).trans_eq
-                      (by rw [← Real.sqrt_eq_rpow, show (4 : ℝ) = 2 ^ 2 by norm_num,
-                        Real.sqrt_sq (by norm_num)])
-                  have hsq_rpow : ((M - c - 1) ^ (2 : ℝ)) ^ (4⁻¹ : ℝ) =
-                      Real.sqrt (M - c - 1) := by
-                    rw [← Real.rpow_mul hMc1_pos.le,
-                      show (2 : ℝ) * (4⁻¹ : ℝ) = 1 / 2 by norm_num, Real.sqrt_eq_rpow]
                   rw [hsq_rpow]; exact mul_le_mul_of_nonneg_right h4le (Real.sqrt_nonneg _)
         have hsqrt_pos : 0 < Real.sqrt (M - c - 1) := Real.sqrt_pos.mpr hMc1_pos
         have hrpow_pos : 0 < (1 + (c + M) ^ 2) ^ (4⁻¹ : ℝ) := Real.rpow_pos_of_pos hy_pos _
@@ -1178,8 +1147,8 @@ theorem hasExtSymTruncMean_bot_asymmetricPowerLawMeasure (c : ℝ) :
       Tendsto.atTop_mul_neg (by norm_num : -(1 / (4 * Real.sqrt 2)) < 0) hsqrt_atTop hsub
     refine hlim_neg.congr' ?_
     filter_upwards [eventually_ge_atTop (|c| + 2)] with M hM
-    have hc_le : c ≤ |c| := le_abs_self c
-    have hsqrt_ne : Real.sqrt (M - c - 1) ≠ 0 := (Real.sqrt_pos.mpr (by linarith)).ne'
+    have hsqrt_ne : Real.sqrt (M - c - 1) ≠ 0 :=
+      (Real.sqrt_pos.mpr (by linarith [le_abs_self c, neg_le_abs c])).ne'
     field_simp [hsqrt_ne]
   rw [hasExtSymTruncMean_iff]
   exact EReal.tendsto_coe_nhds_bot_iff.mpr
@@ -1189,41 +1158,102 @@ end HalfLineTrichotomy
 
 section MultipliersAndCauchyPathology
 
-/-- A probability law `P` on `ℝ` has **multiplier mean** `m : ℝ` with respect to a multiplier
-family `φ : ℝ → ℝ → ℝ` (`E_{mult}(X) = lim_{λ → 0⁺} E[φ_λ(X) X] = m`, lines 943–947, 977–982)
-if `x ↦ φ lam x * x` is `P`-integrable for small `lam > 0` and its expectation converges to `m`
-as `lam → 0⁺`. -/
-def HasMultiplierMean (P : Measure ℝ) (φ : ℝ → ℝ → ℝ) (m : ℝ) : Prop :=
-  (∀ᶠ lam in 𝓝[>] (0 : ℝ), Integrable (fun x ↦ φ lam x * x) P) ∧
-    Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) (𝓝[>] 0) (𝓝 m)
+/-- A probability law `P` on `ℝ` has **multiplier mean** `m : ℝ` along a parameter filter
+`l : Filter Λ` with respect to `φ : Λ → ℝ → ℝ` (`E_{mult}(X) = lim_λ E[φ_λ(X) X] = m`,
+`main.tex` lines 958–962, 994–996) if `φ_λ(x) → 1` along `l` for `P`-a.e. `x`,
+`x ↦ φ_λ(x) * x` is `P`-integrable eventually along `l`, and `∫ x, φ_λ(x) * x ∂P → m` along `l`. -/
+def HasMultiplierMeanAlong {Λ : Type*} (l : Filter Λ) (P : Measure ℝ)
+    (φ : Λ → ℝ → ℝ) (m : ℝ) : Prop :=
+  (∀ᵐ x ∂P, Tendsto (fun lam ↦ φ lam x) l (𝓝 1)) ∧
+    (∀ᶠ lam in l, Integrable (fun x ↦ φ lam x * x) P) ∧
+    Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) l (𝓝 m)
 
-/-- Unfolding lemma for `HasMultiplierMean`. -/
+theorem hasMultiplierMeanAlong_def {Λ : Type*} (l : Filter Λ) (P : Measure ℝ)
+    (φ : Λ → ℝ → ℝ) (m : ℝ) :
+    HasMultiplierMeanAlong l P φ m ↔
+      (∀ᵐ x ∂P, Tendsto (fun lam ↦ φ lam x) l (𝓝 1)) ∧
+        (∀ᶠ lam in l, Integrable (fun x ↦ φ lam x * x) P) ∧
+        Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) l (𝓝 m) := Iff.rfl
+
+theorem HasMultiplierMeanAlong.unique {Λ : Type*} {l : Filter Λ} [l.NeBot] {P : Measure ℝ}
+    {φ : Λ → ℝ → ℝ} {m₁ m₂ : ℝ} (h₁ : HasMultiplierMeanAlong l P φ m₁)
+    (h₂ : HasMultiplierMeanAlong l P φ m₂) : m₁ = m₂ :=
+  tendsto_nhds_unique h₁.2.2 h₂.2.2
+
+/-- Multiplier mean at `lam₀ : ℝ` (`λ → λ₀`, `λ ≠ λ₀`, `main.tex` lines 958–962, 994–996). -/
+def HasMultiplierMeanAt (lam₀ : ℝ) (P : Measure ℝ) (φ : ℝ → ℝ → ℝ) (m : ℝ) : Prop :=
+  HasMultiplierMeanAlong (𝓝[≠] lam₀) P φ m
+
+theorem hasMultiplierMeanAt_def (lam₀ : ℝ) (P : Measure ℝ) (φ : ℝ → ℝ → ℝ) (m : ℝ) :
+    HasMultiplierMeanAt lam₀ P φ m ↔
+      (∀ᵐ x ∂P, Tendsto (fun lam ↦ φ lam x) (𝓝[≠] lam₀) (𝓝 1)) ∧
+        (∀ᶠ lam in 𝓝[≠] lam₀, Integrable (fun x ↦ φ lam x * x) P) ∧
+        Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) (𝓝[≠] lam₀) (𝓝 m) := Iff.rfl
+
+/-- Right-hand (`λ → 0⁺`) **multiplier mean** `HasMultiplierMeanAlong (𝓝[>] 0) P φ m`, matching
+the one-sided limit `λ → 0⁺` used by both Section 4 multiplier families (`indicatorMultiplier`
+at `main.tex` lines 962–969 and `cauchyExpMultiplier` at lines 1004–1061). -/
+def HasMultiplierMean (P : Measure ℝ) (φ : ℝ → ℝ → ℝ) (m : ℝ) : Prop :=
+  HasMultiplierMeanAlong (𝓝[>] (0 : ℝ)) P φ m
+
 theorem hasMultiplierMean_def (P : Measure ℝ) (φ : ℝ → ℝ → ℝ) (m : ℝ) :
-    HasMultiplierMean P φ m ↔ (∀ᶠ lam in 𝓝[>] (0 : ℝ), Integrable (fun x ↦ φ lam x * x) P) ∧
-      Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) (𝓝[>] 0) (𝓝 m) := Iff.rfl
+    HasMultiplierMean P φ m ↔
+      (∀ᵐ x ∂P, Tendsto (fun lam ↦ φ lam x) (𝓝[>] 0) (𝓝 1)) ∧
+        (∀ᶠ lam in 𝓝[>] (0 : ℝ), Integrable (fun x ↦ φ lam x * x) P) ∧
+        Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) (𝓝[>] 0) (𝓝 m) := Iff.rfl
 
 /-- Logical equivalence characterizing `HasMultiplierMean`. -/
-@[simp, grind =]
+@[grind =]
 theorem hasMultiplierMean_iff (P : Measure ℝ) (φ : ℝ → ℝ → ℝ) (m : ℝ) :
-    HasMultiplierMean P φ m ↔ (∀ᶠ lam in 𝓝[>] (0 : ℝ), Integrable (fun x ↦ φ lam x * x) P) ∧
-      Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) (𝓝[>] 0) (𝓝 m) := Iff.rfl
+    HasMultiplierMean P φ m ↔
+      (∀ᵐ x ∂P, Tendsto (fun lam ↦ φ lam x) (𝓝[>] 0) (𝓝 1)) ∧
+        (∀ᶠ lam in 𝓝[>] (0 : ℝ), Integrable (fun x ↦ φ lam x * x) P) ∧
+        Tendsto (fun lam ↦ ∫ x, φ lam x * x ∂P) (𝓝[>] 0) (𝓝 m) := Iff.rfl
 
-/-- The symmetric indicator multiplier `φ_λ(x) = χ_{[c - 1/λ, c + 1/λ]}(x)` (line 950). -/
+theorem HasMultiplierMeanAt.hasMultiplierMean {P : Measure ℝ} {φ : ℝ → ℝ → ℝ} {m : ℝ}
+    (h : HasMultiplierMeanAt 0 P φ m) : HasMultiplierMean P φ m :=
+  have hle : 𝓝[>] (0 : ℝ) ≤ 𝓝[≠] (0 : ℝ) := nhdsWithin_mono 0 fun _ (hx : 0 < _) ↦ hx.ne'
+  ⟨h.1.mono fun _ hx ↦ hx.mono_left hle, hle h.2.1, h.2.2.mono_left hle⟩
+
+/-- Non-triviality guard: `φ ≡ 0` cannot witness a multiplier mean for any nonzero measure `P`. -/
+theorem not_hasMultiplierMeanAlong_zero {Λ : Type*} {l : Filter Λ} [l.NeBot]
+    {P : Measure ℝ} (hP : P Set.univ ≠ 0) (m : ℝ) :
+    ¬ HasMultiplierMeanAlong l P (fun _ _ ↦ 0) m := by
+  rintro ⟨h_ae, _⟩
+  have hne : ∃ x : ℝ, Tendsto (fun _ : Λ ↦ (0 : ℝ)) l (𝓝 1) := by
+    by_contra h_all; push Not at h_all
+    exact hP (measure_mono_null (fun x _ ↦ h_all x) (ae_iff.mp h_ae))
+  exact zero_ne_one (tendsto_nhds_unique tendsto_const_nhds hne.choose_spec)
+
+/-- In particular, `φ ≡ 0` does not satisfy `HasMultiplierMean` for any probability measure `P`. -/
+theorem not_hasMultiplierMean_zero (P : Measure ℝ) [IsProbabilityMeasure P] (m : ℝ) :
+    ¬ HasMultiplierMean P (fun _ _ ↦ 0) m :=
+  not_hasMultiplierMeanAlong_zero (by simp) m
+
+/-- Symmetric indicator multiplier `φ_λ(x) = χ_{[c - 1/λ, c + 1/λ]}(x)` (`main.tex` line 965). -/
 noncomputable def indicatorMultiplier (c lam x : ℝ) : ℝ :=
   (Icc (c - lam⁻¹) (c + lam⁻¹)).indicator 1 x
 
-/-- Unfolding lemma for `indicatorMultiplier`. -/
 theorem indicatorMultiplier_def (c lam x : ℝ) :
-    indicatorMultiplier c lam x = (Icc (c - lam⁻¹) (c + lam⁻¹)).indicator 1 x := rfl
+    indicatorMultiplier c lam x = (Icc (c - lam⁻¹) (c + lam⁻¹)).indicator 1 x := by rfl
 
 /-- Evaluation of `indicatorMultiplier`. -/
 @[simp, grind =]
 theorem indicatorMultiplier_apply (c lam x : ℝ) :
-    indicatorMultiplier c lam x = (Icc (c - lam⁻¹) (c + lam⁻¹)).indicator 1 x := rfl
+    indicatorMultiplier c lam x = (Icc (c - lam⁻¹) (c + lam⁻¹)).indicator 1 x := by rfl
 
-/-- **Indicator multiplier equivalence (lines 947–954)**: for any locally finite measure `P` on
-`ℝ`, the multiplier mean with respect to `indicatorMultiplier c` coincides with the symmetric
-truncated mean `HasSymTruncMean P c m` under the reparametrization `M = λ⁻¹`. -/
+/-- Pointwise convergence `indicatorMultiplier c lam x → 1` as `lam → 0⁺`
+(`main.tex` lines 960–969). -/
+theorem tendsto_indicatorMultiplier_one (c x : ℝ) :
+    Tendsto (fun lam ↦ indicatorMultiplier c lam x) (𝓝[>] 0) (𝓝 1) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [tendsto_inv_nhdsGT_zero.eventually_ge_atTop |x - c|] with lam hlam
+  have hx_mem : x ∈ Icc (c - lam⁻¹) (c + lam⁻¹) := by
+    rw [abs_le] at hlam; exact ⟨by linarith, by linarith⟩
+  simp [hx_mem]
+
+/-- **Indicator multiplier equivalence (`main.tex` lines 962–969)**: for locally finite `P`,
+`HasMultiplierMean P (indicatorMultiplier c) m ↔ HasSymTruncMean P c m`. -/
 theorem hasMultiplierMean_indicatorMultiplier_iff (P : Measure ℝ) [IsLocallyFiniteMeasure P]
     (c m : ℝ) :
     HasMultiplierMean P (indicatorMultiplier c) m ↔ HasSymTruncMean P c m := by
@@ -1234,31 +1264,34 @@ theorem hasMultiplierMean_indicatorMultiplier_iff (P : Measure ℝ) [IsLocallyFi
     rw [hfun]; exact (continuousOn_id.integrableOn_Icc).integrable_indicator measurableSet_Icc
   have heval (lam : ℝ) : ∫ x, indicatorMultiplier c lam x * x ∂P = symTruncIntegral P c lam⁻¹ := by
     rw [hfun, integral_indicator measurableSet_Icc, symTruncIntegral_def]; simp only [id_eq]
-  rw [hasMultiplierMean_iff, hasSymTruncMean_iff]
+  rw [hasMultiplierMean_def, hasSymTruncMean_iff]
   simp_rw [heval]
-  refine ⟨fun ⟨_, hlim⟩ ↦ ?_,
-    fun hlim ↦ ⟨Eventually.of_forall hint, hlim.comp tendsto_inv_nhdsGT_zero⟩⟩
+  refine ⟨fun ⟨_, _, hlim⟩ ↦ ?_, fun hlim ↦
+    ⟨ae_of_all P (tendsto_indicatorMultiplier_one c), Eventually.of_forall hint,
+      hlim.comp tendsto_inv_nhdsGT_zero⟩⟩
   have hinv_atTop : Tendsto Inv.inv atTop (𝓝[>] (0 : ℝ)) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ tendsto_inv_atTop_zero
       (by filter_upwards [eventually_gt_atTop (0 : ℝ)] with M hM; exact inv_pos.mpr hM)
   simpa [Function.comp_def, inv_inv] using hlim.comp hinv_atTop
 
-/-- The Gray–Vogt asymmetric exponential multiplier family `φ_{λ, c}` (lines 993–999):
-`φ_{λ, c}(x) = exp(-λ x)` for `x ≥ 0` and `exp(λ x)(1 + π c λ x)` for `x < 0`. -/
+/-- Gray–Vogt asymmetric exponential multiplier family `φ_{λ, c}` (`main.tex` lines 1008–1014). -/
 noncomputable def cauchyExpMultiplier (c lam x : ℝ) : ℝ :=
   if 0 ≤ x then Real.exp (-lam * x) else Real.exp (lam * x) * (1 + Real.pi * c * lam * x)
 
-/-- Unfolding lemma for `cauchyExpMultiplier`. -/
-theorem cauchyExpMultiplier_def (c lam x : ℝ) : cauchyExpMultiplier c lam x =
-    if 0 ≤ x then Real.exp (-lam * x) else Real.exp (lam * x) * (1 + Real.pi * c * lam * x) := rfl
+theorem cauchyExpMultiplier_def (c lam x : ℝ) :
+    cauchyExpMultiplier c lam x =
+      if 0 ≤ x then Real.exp (-lam * x) else Real.exp (lam * x) * (1 + Real.pi * c * lam * x) := by
+  rfl
 
 /-- Evaluation of `cauchyExpMultiplier`. -/
 @[simp, grind =]
-theorem cauchyExpMultiplier_apply (c lam x : ℝ) : cauchyExpMultiplier c lam x =
-    if 0 ≤ x then Real.exp (-lam * x) else Real.exp (lam * x) * (1 + Real.pi * c * lam * x) := rfl
+theorem cauchyExpMultiplier_apply (c lam x : ℝ) :
+    cauchyExpMultiplier c lam x =
+      if 0 ≤ x then Real.exp (-lam * x) else Real.exp (lam * x) * (1 + Real.pi * c * lam * x) := by
+  rfl
 
-/-- **Pointwise convergence of `cauchyExpMultiplier` to `1` as `λ → 0⁺` (lines 1002–1004)**:
-for every `c, x : ℝ`, `lim_{λ → 0⁺} φ_{λ, c}(x) = 1`. -/
+/-- Pointwise convergence `cauchyExpMultiplier c lam x → 1` as `lam → 0⁺`
+(`main.tex` lines 1017–1019). -/
 theorem tendsto_cauchyExpMultiplier_one (c x : ℝ) :
     Tendsto (fun lam ↦ cauchyExpMultiplier c lam x) (𝓝[>] 0) (𝓝 1) := by
   by_cases hx : 0 ≤ x
@@ -1273,18 +1306,17 @@ theorem tendsto_cauchyExpMultiplier_one (c x : ℝ) :
 private lemma cauchyPDFReal_zero_one (x : ℝ) :
     cauchyPDFReal 0 1 x = (Real.pi * (1 + x ^ 2))⁻¹ := by rw [cauchyPDFReal_def]; simp; ring
 
-/-- **Integrability against the standard Cauchy distribution (lines 1001–1002)**: for every
-`c : ℝ` and `0 < lam`, `x ↦ φ_{λ, c}(x) * x` is integrable with respect to `cauchyMeasure 0 1`. -/
+/-- **Integrability against the standard Cauchy distribution (`main.tex` lines 1016–1018)**:
+for every `c : ℝ` and `0 < lam`, `x ↦ φ_{λ, c}(x) * x` is `cauchyMeasure 0 1`-integrable. -/
 theorem integrable_cauchyExpMultiplier_cauchy (c : ℝ) {lam : ℝ} (hlam : 0 < lam) :
     Integrable (fun x ↦ cauchyExpMultiplier c lam x * x) (ProbabilityTheory.cauchyMeasure 0 1) := by
   rw [TauCeti.Probability.integrable_cauchyMeasure_iff 0 one_ne_zero]
   simp only [smul_eq_mul]
   have haesm : AEStronglyMeasurable
-      (fun x : ℝ ↦ cauchyPDFReal 0 1 x * (cauchyExpMultiplier c lam x * x)) volume := by
-    have hmeas : Measurable (fun x : ℝ ↦ cauchyPDFReal 0 1 x * (cauchyExpMultiplier c lam x * x)) :=
-      (measurable_cauchyPDFReal 0 1).mul (Measurable.mul
-        (Measurable.ite measurableSet_Ici (by fun_prop) (by fun_prop)) measurable_id)
-    exact hmeas.aestronglyMeasurable
+      (fun x : ℝ ↦ cauchyPDFReal 0 1 x * (cauchyExpMultiplier c lam x * x)) volume :=
+    ((measurable_cauchyPDFReal 0 1).mul (Measurable.mul
+      (Measurable.ite measurableSet_Ici (by fun_prop) (by fun_prop))
+      measurable_id)).aestronglyMeasurable
   rw [← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ))]
   refine IntegrableOn.union ?_ ?_
   · refine ((integrableOn_exp_mul_Iic hlam 0).const_mul (Real.pi⁻¹ + |c| * lam)).mono'
@@ -1294,17 +1326,14 @@ theorem integrable_cauchyExpMultiplier_cauchy (c : ℝ) {lam : ℝ} (hlam : 0 < 
     have hquad_pos : 0 < 1 + x ^ 2 := by positivity
     rw [abs_of_pos (inv_pos.mpr (mul_pos Real.pi_pos hquad_pos))]
     have hx_le_quad : |x| ≤ 1 + x ^ 2 := by nlinarith [sq_abs x, sq_nonneg (|x| - 1)]
-    have hsq_le_quad : x ^ 2 ≤ 1 + x ^ 2 := by linarith
     by_cases hx0 : x = 0
-    · rw [hx0, cauchyExpMultiplier_apply, ite_eq_left le_rfl, mul_zero, abs_zero, mul_zero,
+    · rw [hx0, cauchyExpMultiplier_def, ite_eq_left le_rfl, mul_zero, abs_zero, mul_zero,
         mul_zero]; positivity
-    · have hx_lt : x < 0 := lt_of_le_of_ne hx hx0
-      rw [cauchyExpMultiplier_def, ite_eq_right (not_le_of_gt hx_lt), abs_mul,
-        abs_of_pos (Real.exp_pos _)]
+    · rw [cauchyExpMultiplier_def, ite_eq_right (not_le_of_gt (lt_of_le_of_ne hx hx0)),
+        abs_mul, abs_of_pos (Real.exp_pos _)]
       have hlin : |1 + Real.pi * c * lam * x| ≤ 1 + Real.pi * |c| * lam * |x| := by
-        calc |1 + Real.pi * c * lam * x| ≤ |1| + |Real.pi * c * lam * x| := abs_add_le _ _
-          _ = 1 + Real.pi * |c| * lam * |x| := by
-              rw [abs_one, abs_mul, abs_mul, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos hlam]
+        simpa [abs_mul, abs_of_pos Real.pi_pos, abs_of_pos hlam] using
+          abs_add_le (1 : ℝ) (Real.pi * c * lam * x)
       calc (Real.pi * (1 + x ^ 2))⁻¹ * (Real.exp (lam * x) * |1 + Real.pi * c * lam * x| * |x|)
           ≤ (Real.pi * (1 + x ^ 2))⁻¹ *
               (Real.exp (lam * x) * (1 + Real.pi * |c| * lam * |x|) * |x|) := by gcongr
@@ -1312,32 +1341,27 @@ theorem integrable_cauchyExpMultiplier_cauchy (c : ℝ) {lam : ℝ} (hlam : 0 < 
               (Real.pi⁻¹ * (|x| / (1 + x ^ 2)) + |c| * lam * (x ^ 2 / (1 + x ^ 2))) := by
               rw [← sq_abs x]; field_simp [Real.pi_ne_zero, hquad_pos.ne']
         _ ≤ Real.exp (lam * x) * (Real.pi⁻¹ * 1 + |c| * lam * 1) := by
-              gcongr
-              · exact (div_le_one hquad_pos).mpr hx_le_quad
-              · exact (div_le_one hquad_pos).mpr hsq_le_quad
+              gcongr <;> exact (div_le_one hquad_pos).mpr (by first | exact hx_le_quad | linarith)
         _ = (Real.pi⁻¹ + |c| * lam) * Real.exp (lam * x) := by ring
   · refine ((integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hlam) 0).const_mul Real.pi⁻¹).mono'
       haesm.restrict ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
     rw [Real.norm_eq_abs, cauchyExpMultiplier_def, ite_eq_left hx.le, cauchyPDFReal_zero_one]
     have hquad_pos : 0 < 1 + x ^ 2 := by positivity
-    have hx_le_quad : x ≤ 1 + x ^ 2 := by nlinarith [sq_nonneg (x - 1)]
-    have hpos_val : 0 ≤ (Real.pi * (1 + x ^ 2))⁻¹ * (Real.exp (-lam * x) * x) :=
-      mul_nonneg (inv_nonneg.mpr (mul_nonneg Real.pi_pos.le hquad_pos.le))
-        (mul_nonneg (Real.exp_pos _).le hx.le)
-    rw [abs_of_nonneg hpos_val]
+    rw [abs_of_nonneg (mul_nonneg (inv_nonneg.mpr (by positivity))
+      (mul_nonneg (Real.exp_pos _).le hx.le))]
     calc (Real.pi * (1 + x ^ 2))⁻¹ * (Real.exp (-lam * x) * x)
         = Real.pi⁻¹ * (x / (1 + x ^ 2)) * Real.exp (-lam * x) := by
             field_simp [Real.pi_ne_zero, hquad_pos.ne']
       _ ≤ Real.pi⁻¹ * 1 * Real.exp (-lam * x) := by
-            gcongr; exact (div_le_one hquad_pos).mpr hx_le_quad
+            gcongr; exact (div_le_one hquad_pos).mpr (by nlinarith [sq_nonneg (x - 1)])
       _ = Real.pi⁻¹ * Real.exp (-lam * x) := by ring
 
 private lemma integral_cauchyExpMultiplier_eq (c : ℝ) {lam : ℝ} (hlam : 0 < lam) :
     ∫ x, cauchyExpMultiplier c lam x * x ∂(ProbabilityTheory.cauchyMeasure 0 1) =
       c * ∫ x in Ioi (0 : ℝ), lam * Real.exp (-lam * x) * (x ^ 2 / (1 + x ^ 2)) := by
-  have hint := integrable_cauchyExpMultiplier_cauchy c hlam
-  rw [TauCeti.Probability.integrable_cauchyMeasure_iff 0 one_ne_zero] at hint
+  have hint := (TauCeti.Probability.integrable_cauchyMeasure_iff 0 one_ne_zero).mp
+    (integrable_cauchyExpMultiplier_cauchy c hlam)
   simp only [smul_eq_mul] at hint
   have hpos_congr : Set.EqOn
       (fun x : ℝ ↦ cauchyPDFReal 0 1 x * (cauchyExpMultiplier c lam x * x))
@@ -1351,8 +1375,7 @@ private lemma integral_cauchyExpMultiplier_eq (c : ℝ) {lam : ℝ} (hlam : 0 < 
     field_simp [Real.pi_ne_zero]
   rw [TauCeti.Probability.integral_cauchyMeasure_eq 0 one_ne_zero]
   simp only [smul_eq_mul]
-  rw [← integral_add_compl measurableSet_Iic hint, compl_Iic]
-  rw [integral_Iic_eq_integral_Iio,
+  rw [← integral_add_compl measurableSet_Iic hint, compl_Iic, integral_Iic_eq_integral_Iio,
     setIntegral_congr_fun measurableSet_Iio hneg_congr,
     setIntegral_congr_fun measurableSet_Ioi hpos_congr]
   have hcomp_neg := integral_comp_neg_Ioi (c := (0 : ℝ))
@@ -1367,36 +1390,27 @@ private lemma integral_cauchyExpMultiplier_eq (c : ℝ) {lam : ℝ} (hlam : 0 < 
         c * (lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2)))) (Ioi 0) := fun u _ ↦ by
     dsimp only; rw [show lam * -u = -lam * u by ring, neg_sq u]; ring
   rw [setIntegral_congr_fun measurableSet_Ioi hneg_simp]
-  have hint_pos_piece : IntegrableOn
-      (fun u : ℝ ↦ Real.exp (-lam * u) * (u / (Real.pi * (1 + u ^ 2)))) (Ioi 0) :=
-    hint.integrableOn.congr_fun hpos_congr measurableSet_Ioi
   have hint_sq_piece : IntegrableOn
       (fun u : ℝ ↦ lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2))) (Ioi 0) := by
     refine ((integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hlam) 0).const_mul lam).mono'
       (by fun_prop) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with u _
-    have hquad_pos : 0 < 1 + u ^ 2 := by positivity
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    calc lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2))
-        ≤ lam * Real.exp (-lam * u) * 1 := by
-            gcongr; exact (div_le_one hquad_pos).mpr (by linarith)
-      _ = lam * Real.exp (-lam * u) := mul_one _
-  have hint_neg_piece : IntegrableOn
-      (fun u : ℝ ↦ -(Real.exp (-lam * u) * (u / (Real.pi * (1 + u ^ 2))))) (Ioi 0) :=
-    hint_pos_piece.neg
-  rw [integral_add hint_neg_piece (hint_sq_piece.const_mul c), integral_neg, integral_const_mul]
+    exact mul_le_of_le_one_right (by positivity)
+      ((div_le_one (by positivity : 0 < 1 + u ^ 2)).mpr (by linarith))
+  have hneg_piece : IntegrableOn
+      (fun x ↦ -(Real.exp (-lam * x) * (x / (Real.pi * (1 + x ^ 2))))) (Ioi 0) :=
+    (hint.integrableOn.congr_fun hpos_congr measurableSet_Ioi).neg
+  rw [integral_add hneg_piece (hint_sq_piece.const_mul c), integral_neg, integral_const_mul]
   ring
 
-/-- **Linear scaling in `c` of the Cauchy multiplier integral (lines 1011–1014)**:
-for every `c : ℝ` and `0 < lam`,
-`∫ x, φ_{λ, c}(x) x dP = c * ∫ x, φ_{λ, 1}(x) x dP`. -/
+/-- **Linear scaling in `c` of the Cauchy multiplier integral (`main.tex` lines 1025–1029)**. -/
 theorem cauchyExpMultiplier_integral_eq_mul (c : ℝ) {lam : ℝ} (hlam : 0 < lam) :
     ∫ x, cauchyExpMultiplier c lam x * x ∂(ProbabilityTheory.cauchyMeasure 0 1) =
       c * ∫ x, cauchyExpMultiplier 1 lam x * x ∂(ProbabilityTheory.cauchyMeasure 0 1) := by
   rw [integral_cauchyExpMultiplier_eq c hlam, integral_cauchyExpMultiplier_eq 1 hlam, one_mul]
 
-/-- **Normalization limit `m(λ, 1) → 1` as `λ → 0⁺` (lines 1018–1036)**:
-`lim_{λ → 0⁺} ∫ x, φ_{λ, 1}(x) x d(cauchyMeasure 0 1)(x) = 1`. -/
+/-- **Normalization limit `m(λ, 1) → 1` as `λ → 0⁺` (`main.tex` lines 1033–1051)**. -/
 theorem tendsto_cauchyExpMultiplier_integral_one :
     Tendsto (fun lam ↦ ∫ x, cauchyExpMultiplier 1 lam x * x ∂(ProbabilityTheory.cauchyMeasure 0 1))
       (𝓝[>] 0) (𝓝 1) := by
@@ -1411,32 +1425,27 @@ theorem tendsto_cauchyExpMultiplier_integral_one :
       (𝓝 0) (𝓝 (K ^ 2 / (1 + K ^ 2))) := by
     simpa using ((by fun_prop : Continuous fun lam : ℝ ↦
       (K ^ 2 / (1 + K ^ 2)) * Real.exp (-lam * K)).tendsto 0)
-  rw [Metric.tendsto_nhds] at h_exp_lim
   obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp
-    (h_exp_lim ((K ^ 2 / (1 + K ^ 2)) - (1 - ε / 2)) (sub_pos.mpr hK_frac))
+    ((Metric.tendsto_nhds.mp h_exp_lim) ((K ^ 2 / (1 + K ^ 2)) - (1 - ε / 2))
+      (sub_pos.mpr hK_frac))
   refine ⟨δ, hδ_pos, fun {lam} hlam_pos hlam_dist ↦ ?_⟩
   rw [mem_Ioi] at hlam_pos
   rw [integral_cauchyExpMultiplier_eq 1 hlam_pos, one_mul, Real.dist_eq, abs_lt]
   have hint_exp : IntegrableOn (fun u : ℝ ↦ lam * Real.exp (-lam * u)) (Ioi 0) :=
     (integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hlam_pos) 0).const_mul lam
   have hpt_le : ∀ u : ℝ,
-      lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2)) ≤ lam * Real.exp (-lam * u) := fun u ↦ by
-    calc lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2))
-        ≤ lam * Real.exp (-lam * u) * 1 := by
-            gcongr; exact (div_le_one (by positivity : 0 < 1 + u ^ 2)).mpr (by linarith)
-      _ = lam * Real.exp (-lam * u) := mul_one _
+      lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2)) ≤ lam * Real.exp (-lam * u) := fun u ↦
+    mul_le_of_le_one_right (by positivity)
+      ((div_le_one (by positivity : 0 < 1 + u ^ 2)).mpr (by linarith))
   have hint_main : IntegrableOn
       (fun u : ℝ ↦ lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2))) (Ioi 0) := by
     refine hint_exp.mono' (by fun_prop) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with u _
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]; exact hpt_le u
   have hupper : ∫ u in Ioi (0 : ℝ), lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2)) ≤ 1 := by
-    calc ∫ u in Ioi (0 : ℝ), lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2))
-        ≤ ∫ u in Ioi (0 : ℝ), lam * Real.exp (-lam * u) :=
-            setIntegral_mono_on hint_main hint_exp measurableSet_Ioi fun u _ ↦ hpt_le u
-      _ = 1 := by
-            rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.mpr hlam_pos) 0]
-            simp only [mul_zero, Real.exp_zero]; field_simp [hlam_pos.ne']
+    refine (setIntegral_mono_on hint_main hint_exp measurableSet_Ioi fun u _ ↦ hpt_le u).trans_eq ?_
+    rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.mpr hlam_pos) 0]
+    simp only [mul_zero, Real.exp_zero]; field_simp [hlam_pos.ne']
   have hlower : (K ^ 2 / (1 + K ^ 2)) * Real.exp (-lam * K) ≤
       ∫ u in Ioi (0 : ℝ), lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2)) := by
     calc (K ^ 2 / (1 + K ^ 2)) * Real.exp (-lam * K)
@@ -1446,11 +1455,10 @@ theorem tendsto_cauchyExpMultiplier_integral_one :
       _ ≤ ∫ u in Ioi K, lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2)) := by
             refine setIntegral_mono_on
               ((integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hlam_pos) K).const_mul lam |>.mul_const _)
-              (hint_main.mono_set (Ioi_subset_Ioi hK_pos.le)) measurableSet_Ioi fun u hu ↦ ?_
-            have huK : K < u := hu
-            have hfrac_le : K ^ 2 / (1 + K ^ 2) ≤ u ^ 2 / (1 + u ^ 2) := by
-              rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
-            exact mul_le_mul_of_nonneg_left hfrac_le (by positivity)
+              (hint_main.mono_set (Ioi_subset_Ioi hK_pos.le)) measurableSet_Ioi fun u hu ↦
+              mul_le_mul_of_nonneg_left
+                ((div_le_div_iff₀ (by positivity) (by positivity)).mpr
+                  (by nlinarith [show K < u from hu])) (by positivity)
       _ ≤ ∫ u in Ioi (0 : ℝ), lam * Real.exp (-lam * u) * (u ^ 2 / (1 + u ^ 2)) :=
             setIntegral_mono_set hint_main (ae_of_all _ fun _ ↦ by positivity)
               (Eventually.of_forall (Ioi_subset_Ioi hK_pos.le))
@@ -1458,18 +1466,20 @@ theorem tendsto_cauchyExpMultiplier_integral_one :
   rw [Real.dist_eq, abs_lt] at hdist_exp
   constructor <;> linarith
 
-/-- **Cauchy multiplier pathology (lines 1038–1048)**: for EVERY real constant `c : ℝ`, the
-standard Cauchy distribution `cauchyMeasure 0 1` has multiplier mean equal to `c` with respect to
-`cauchyExpMultiplier c`. Thus, unlike `L(c)` (which is uniquely `0`), multiplier means can be
-tuned to any arbitrary real number by choosing the mollifier's left/right tail weights. -/
+/-- **Cauchy multiplier pathology (`main.tex` lines 1053–1063)**: for EVERY real constant
+`c : ℝ`, the standard Cauchy distribution `cauchyMeasure 0 1` has multiplier mean equal to `c`
+with respect to `cauchyExpMultiplier c`. Thus, unlike `L(c)` (which is uniquely `0`), multiplier
+means can be tuned to any arbitrary real number by choosing the mollifier's left/right tail
+weights. -/
 theorem hasMultiplierMean_cauchyExpMultiplier (c : ℝ) :
     HasMultiplierMean (ProbabilityTheory.cauchyMeasure 0 1) (cauchyExpMultiplier c) c := by
-  refine ⟨Filter.eventually_of_mem self_mem_nhdsWithin fun _ (hlam : 0 < _) ↦
-    integrable_cauchyExpMultiplier_cauchy c hlam, ?_⟩
-  have hlim : Tendsto
-      (fun lam ↦ c * ∫ x, cauchyExpMultiplier 1 lam x * x ∂(ProbabilityTheory.cauchyMeasure 0 1))
-      (𝓝[>] 0) (𝓝 c) := by simpa using tendsto_cauchyExpMultiplier_integral_one.const_mul c
-  refine hlim.congr' ?_
+  refine ⟨ae_of_all _ (tendsto_cauchyExpMultiplier_one c),
+    Filter.eventually_of_mem self_mem_nhdsWithin fun _ (hlam : 0 < _) ↦
+      integrable_cauchyExpMultiplier_cauchy c hlam, ?_⟩
+  refine (by simpa using tendsto_cauchyExpMultiplier_integral_one.const_mul c :
+    Tendsto (fun lam ↦
+      c * ∫ x, cauchyExpMultiplier 1 lam x * x ∂(ProbabilityTheory.cauchyMeasure 0 1))
+      (𝓝[>] 0) (𝓝 c)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
   exact (cauchyExpMultiplier_integral_eq_mul c hlam).symm
 

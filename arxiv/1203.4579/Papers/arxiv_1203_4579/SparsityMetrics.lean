@@ -79,6 +79,7 @@ using canonical `Mathlib` and `TauCeti` carriers (`Metric.Snowflaking`, `PiLp`, 
   `Papers.arxiv_1203_4579.iInter_sparsityClosedBallTwo_of_lt_one`,
   `Papers.arxiv_1203_4579.sparsityClosedBallTwo_ssubset_at_one`,
   `Papers.arxiv_1203_4579.not_mem_iUnion_sparsityClosedBallTwo_at_one`,
+  `Papers.arxiv_1203_4579.not_eventually_mem_sparsityClosedBallTwo_at_one`,
   `Papers.arxiv_1203_4579.sparsityClosedBallTwo_incomparable_of_Ioo_one_two`,
   `Papers.arxiv_1203_4579.eventually_mem_sparsityClosedBallTwo_iff_of_Ioo_one_two`,
   `Papers.arxiv_1203_4579.sparsityClosedBallTwo_ssubset_rev_of_two_le`,
@@ -93,20 +94,22 @@ using canonical `Mathlib` and `TauCeti` carriers (`Metric.Snowflaking`, `PiLp`, 
 - Section 3.2 (`lines 186–190`, Equation (3)): `snowflaking_real_dist_eq`,
   `isMetricFun_rpow_abs_sub`, `isometry_toSnowflaking_one`,
   `not_triangle_rpow_abs_sub_of_one_lt`, `tendsto_rpow_abs_sub_zero`.
-- Section 3.2 (Equation (4), Figure 6): `piLp_real_dist_eq_rpow`, `piLp_real_dist_top_eq_sup'`,
-  `piLp_real_norm_antitone`, `closedBall_piLp_real_mono`, `tendsto_lpNorm_atTop`,
-  `tendsto_lpNorm_nhdsGT_one`, `iInter_closedBall_piLp_real_eq_one`,
+- Section 3.2 (`lines 194–212`, Equation (4), Figure 6): `piLp_real_dist_eq_rpow`,
+  `piLp_real_dist_top_eq_sup'`, `piLp_real_norm_antitone`, `closedBall_piLp_real_mono`,
+  `tendsto_lpNorm_atTop`, `tendsto_lpNorm_nhdsGT_one`, `iInter_closedBall_piLp_real_eq_one`,
   `closure_iUnion_closedBall_piLp_real_eq_top`.
-- Section 3.2 (Equations (5)–(10)): `piLp_snowflaking_real_dist_eq_rpow`,
+- Section 3.2 (`lines 214–254`, Equations (5)–(10)): `piLp_snowflaking_real_dist_eq_rpow`,
   `piLp_snowflaking_one_real_dist_eq`, `piLp_discreteMetric_dist_eq_rpow`,
   `piLp_discreteMetric_one_dist_eq_hammingDist`, `isometry_piLp_discreteMetric_hamming`,
   `tendsto_sparsityMetricDist_zero`.
-- Section 3.2 (`line 256`, Figure 7): `discreteClosedBallTwo_*`, `sparsityClosedBallTwo_*`,
-  `iInter_sparsityClosedBallTwo_of_lt_one`,
+- Section 3.2 (`line 256`, Figure 7, `lines 264–272`): `discreteClosedBallTwo_*`,
+  `sparsityClosedBallTwo_*`, `iInter_sparsityClosedBallTwo_of_lt_one`,
   `eventually_mem_sparsityClosedBallTwo_iff_of_Ioo_one_two`,
   `iUnion_sparsityClosedBallTwo_eq_of_two_lt`.
-- Section 3.2 (Equations (11)–(12), Figure 8): `withLp_discrete_real_dist_eq`,
-  `withLp_one_discrete_real_dist_eq`, `mem_closedBall_zero_withLp_one_discrete_real`.
+- Section 3.2 (`lines 274–295`, Equations (11)–(12), Figure 8): `withLp_discrete_real_dist_eq`,
+  `withLp_one_discrete_real_dist_eq`, `mem_closedBall_zero_withLp_one_discrete_real`,
+  `closedBall_withLp_one_discrete_real_half`, `closedBall_withLp_one_discrete_real_one`,
+  `closedBall_withLp_one_discrete_real_three_halves`.
 
 ## Formalization notes
 
@@ -114,8 +117,9 @@ See `README.md` (`## Formalization Notes`) for two boundary-value notes at `line
 at $r = 1$, $\widetilde{S}_{s'}(\mathbf{0}, 1) \subset \widetilde{S}_s(\mathbf{0}, 1)$ holds
 for $0 < s' < s \le 1$ (`sparsityClosedBallTwo_ssubset_at_one`) and $(2, 0) \in
 \widetilde{S}_0(\mathbf{0}, 1) \setminus \bigcup_{0 < s \le 1} \widetilde{S}_s(\mathbf{0}, 1)$
-(`not_mem_iUnion_sparsityClosedBallTwo_at_one`); at $r = 2$, $(2, 2) \in
-\widetilde{S}_0(\mathbf{0}, 2)$ lies outside $\bigcup_{0 < s \le 1} \widetilde{S}_s(\mathbf{0}, 2)$
+(`not_mem_iUnion_sparsityClosedBallTwo_at_one`, `not_eventually_mem_sparsityClosedBallTwo_at_one`);
+at $r = 2$, $(2, 2) \in \widetilde{S}_0(\mathbf{0}, 2)$ lies outside
+$\bigcup_{0 < s \le 1} \widetilde{S}_s(\mathbf{0}, 2)$
 (`not_iUnion_sparsityClosedBallTwo_eq_at_two`).
 -/
 
@@ -821,6 +825,19 @@ theorem not_mem_iUnion_sparsityClosedBallTwo_at_one :
     simp only [x, Matrix.cons_val_zero, Matrix.cons_val_one, abs_of_pos (zero_lt_two : (0 : ℝ) < 2),
       abs_zero, Real.zero_rpow hs0.ne', add_zero, not_le]
     exact Real.one_lt_rpow one_lt_two hs0
+
+/-- Counterexample to `line 256` at $r = 1$: $(2, 0) \in \widetilde{S}_0(\mathbf{0}, 1)$, yet
+$(2, 0)$ does not lie eventually in $\widetilde{S}_s(\mathbf{0}, 1)$ as $s \to 0^+$. -/
+theorem not_eventually_mem_sparsityClosedBallTwo_at_one :
+    ∃ x ∈ discreteClosedBallTwo 1, ¬ ∀ᶠ s in 𝓝[>] (0 : ℝ), x ∈ sparsityClosedBallTwo s 1 := by
+  obtain ⟨x, hx0, hxU⟩ := not_mem_iUnion_sparsityClosedBallTwo_at_one
+  refine ⟨x, hx0, fun hev ↦ ?_⟩
+  have hev_ioc : ∀ᶠ s in 𝓝[>] (0 : ℝ), s ∈ Set.Ioc (0 : ℝ) 1 ∧ x ∈ sparsityClosedBallTwo s 1 := by
+    filter_upwards [eventually_nhdsWithin_of_forall fun s hs ↦ Set.mem_Ioi.mp hs,
+      nhdsWithin_le_nhds (Iic_mem_nhds one_pos), hev] with s hs0 hs1 hmem
+    exact ⟨⟨hs0, hs1⟩, hmem⟩
+  obtain ⟨s, hs, hmem⟩ := hev_ioc.exists
+  exact hxU (Set.mem_iUnion₂.mpr ⟨s, hs, hmem⟩)
 
 /-- Repaired `line 256` on $1 < r < 2$: for any $0 < s' < s$, $\widetilde{S}_{s'}(\mathbf{0}, r)$
 and $\widetilde{S}_s(\mathbf{0}, r)$ are incomparable under set inclusion. -/

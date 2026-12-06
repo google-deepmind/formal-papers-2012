@@ -12,13 +12,13 @@ module
 -/
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Function
 public import Papers.arxiv_1201_0081.SystemModel
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Topology.Order.IntermediateValue
@@ -71,24 +71,28 @@ in OFDMA Two-Way Relay Networks"* (`arXiv:1201.0081v1`):
 ## Source correspondence
 
 Corresponds to Section III and Section III-A (first half) of
-`tao_WCL2011-0170.tex` (`arXiv:1201.0081v1`):
-- Eq. (6): `dualObjectiveSet`, `dualFunction`.
-- Eq. (7): `lagrangian`, `paperLagrangian`.
-- Eqs. (8)–(9): `pairLagrangian`, `lagrangian_eq_sum_pairLagrangian`.
-- Eq. (10) and unnumbered coefficient display on p. 2: `quarticPoly`, `paperQuarticPoly`,
-  `isMaxOn_pairLagrangian_iff_quartic`, `optPairPower`.
+`tao_WCL2011-0170.tex` (`tao_WCL2011-0170.tex:231-325`, `arXiv:1201.0081v1`):
+- Eq. (6) (`tao_WCL2011-0170.tex:245-250`): `dualObjectiveSet`, `dualFunction`.
+- Eq. (7) (`tao_WCL2011-0170.tex:254-259`): `lagrangian`, `paperLagrangian`,
+  `errata_paperLagrangian_counterexample`.
+- Eqs. (8)–(9) (`tao_WCL2011-0170.tex:278-288`): `pairLagrangian`,
+  `lagrangian_eq_sum_pairLagrangian`.
+- Eq. (10) (`tao_WCL2011-0170.tex:297-299`) and unnumbered coefficient display on p. 2
+  (`tao_WCL2011-0170.tex:306-322`): `quarticPoly`, `paperQuarticPoly`,
+  `isMaxOn_pairLagrangian_iff_quartic`, `optPairPower`, `errata_paperQuartic_counterexample`.
 
 ## Formalization notes
 
-1. In Section III, Eq. (7), the assignment indicators `ρ_{u,k,i,j}` were omitted from the sum over
-   `(u, k, i, j)`.
-2. In Section III-A, Eq. (10) and the unnumbered coefficient display on p. 2, differentiating
-   Eq. (1) omitted the `(1 + p_{u,k,i}|f_{u,k,i}|^2)` and `(1 + p_{b,k,i}|h_{b,k,i}|^2)` factors in
-   the denominators of `dR_{u,k,i,j}/dp`, and omitted the boundary solution `p* = 0` when
+1. In Section III, Eq. (7) (`tao_WCL2011-0170.tex:254-259`), the assignment indicators
+   `ρ_{u,k,i,j}` were omitted from the sum over `(u, k, i, j)`.
+2. In Section III-A, Eq. (10) (`tao_WCL2011-0170.tex:297-299`) and the unnumbered coefficient
+   display on p. 2 (`tao_WCL2011-0170.tex:306-322`), differentiating Eq. (1) omitted the
+   `(1 + p_{u,k,i}|f_{u,k,i}|^2)` and `(1 + p_{b,k,i}|h_{b,k,i}|^2)` factors in the denominators
+   of `dR_{u,k,i,j}/dp`, and omitted the boundary solution `p* = 0` when
    `w_u dR_{u,k,i,j}/dp(0) ≤ λ_k` (equivalently `e ≥ 0`).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology BigOperators
@@ -114,7 +118,7 @@ lemma lagrangian_def (net : TwoWayRelayNetwork M K N)
     (lam : Fin K → ℝ) :
     lagrangian net p ρ lam = weightedSumRate net p ρ +
       ∑ k : Fin K, lam k * (net.relayPowerBudget k - ∑ u : Fin M, ∑ j : Fin N, p k u j) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma lagrangian_apply (net : TwoWayRelayNetwork M K N)
@@ -122,7 +126,7 @@ lemma lagrangian_apply (net : TwoWayRelayNetwork M K N)
     (lam : Fin K → ℝ) :
     lagrangian net p ρ lam = weightedSumRate net p ρ +
       ∑ k : Fin K, lam k * (net.relayPowerBudget k - ∑ u : Fin M, ∑ j : Fin N, p k u j) :=
-  rfl
+  by rfl
 
 /-- Uncorrected Eq. (7) Lagrangian expression from the source paper, omitting `ρ_{u,k,i,j}`. -/
 noncomputable def paperLagrangian (net : TwoWayRelayNetwork M K N)
@@ -137,7 +141,7 @@ lemma paperLagrangian_def (net : TwoWayRelayNetwork M K N)
       (∑ u : Fin M, net.userWeight u *
         ∑ k : Fin K, ∑ i : Fin N, ∑ j : Fin N, pairSumRate net u k i j (p k u j)) +
         ∑ k : Fin K, lam k * (net.relayPowerBudget k - ∑ u : Fin M, ∑ j : Fin N, p k u j) :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma paperLagrangian_apply (net : TwoWayRelayNetwork M K N)
@@ -146,7 +150,7 @@ lemma paperLagrangian_apply (net : TwoWayRelayNetwork M K N)
       (∑ u : Fin M, net.userWeight u *
         ∑ k : Fin K, ∑ i : Fin N, ∑ j : Fin N, pairSumRate net u k i j (p k u j)) +
         ∑ k : Fin K, lam k * (net.relayPowerBudget k - ∑ u : Fin M, ∑ j : Fin N, p k u j) :=
-  rfl
+  by rfl
 
 /-- Per-tuple Lagrangian `L_{u,k,i,j}(p) = w_u R_{u,k,i,j}(p) - λ_k p`. -/
 noncomputable def pairLagrangian (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
@@ -157,19 +161,20 @@ lemma pairLagrangian_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K
     (i j : Fin N) (lam : ℝ) :
     pairLagrangian net u k i j lam = fun p ↦
       net.userWeight u * pairSumRate net u k i j p - lam * p :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma pairLagrangian_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
     (i j : Fin N) (lam p : ℝ) :
     pairLagrangian net u k i j lam p =
       net.userWeight u * pairSumRate net u k i j p - lam * p :=
-  rfl
+  by rfl
 
 lemma pairLagrangian_zero (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
     (i j : Fin N) (lam : ℝ) :
     pairLagrangian net u k i j lam 0 = 0 := by
-  simp [pairLagrangian_apply]
+  rw [pairLagrangian_apply net]
+  simp
 
 /-- Derivative `dL_{u,k,i,j}/dp = w_u dR_{u,k,i,j}/dp - λ_k`. -/
 noncomputable def pairLagrangianDeriv (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
@@ -180,14 +185,14 @@ lemma pairLagrangianDeriv_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : 
     (i j : Fin N) (lam : ℝ) :
     pairLagrangianDeriv net u k i j lam = fun p ↦
       net.userWeight u * pairSumRateDeriv net u k i j p - lam :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma pairLagrangianDeriv_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
     (i j : Fin N) (lam p : ℝ) :
     pairLagrangianDeriv net u k i j lam p =
       net.userWeight u * pairSumRateDeriv net u k i j p - lam :=
-  rfl
+  by rfl
 
 private lemma sum_mac_assignment_mul_power {ρ : Fin M → Fin K → Fin N → Fin N → ℝ}
     {p : Fin K → Fin M → Fin N → ℝ} (hρ : IsSubcarrierAssignment M K N ρ)
@@ -282,14 +287,13 @@ lemma dualObjectiveSet_def (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ
     dualObjectiveSet net lam =
       {v : ℝ | ∃ p ρ, IsSubcarrierAssignment M K N ρ ∧ IsPowerAllocationFor ρ p ∧
         lagrangian net p ρ lam = v} :=
-  rfl
+  by rfl
 
-@[simp, grind =]
 lemma mem_dualObjectiveSet_iff (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ) (v : ℝ) :
     v ∈ dualObjectiveSet net lam ↔
       ∃ p ρ, IsSubcarrierAssignment M K N ρ ∧ IsPowerAllocationFor ρ p ∧
         lagrangian net p ρ lam = v :=
-  Iff.rfl
+  by rfl
 
 /-- Lagrangian dual function `g(λ) = sup_{ρ ∈ T, p ∈ P(ρ)} L(p, ρ, λ)` (Eq. (6)). -/
 noncomputable def dualFunction (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ) : ℝ :=
@@ -297,7 +301,7 @@ noncomputable def dualFunction (net : TwoWayRelayNetwork M K N) (lam : Fin K →
 
 lemma dualFunction_def (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ) :
     dualFunction net lam = sSup (dualObjectiveSet net lam) :=
-  rfl
+  by rfl
 
 /-- Nonemptiness of `dualObjectiveSet net lam` for any `lam`. -/
 lemma dualObjectiveSet_nonempty (net : TwoWayRelayNetwork M K N) (lam : Fin K → ℝ) :
@@ -362,8 +366,9 @@ theorem weightedSumRate_le_dualFunction {net : TwoWayRelayNetwork M K N}
 `λ ≥ 0`. -/
 theorem primalOptimalValue_le_dualFunction {net : TwoWayRelayNetwork M K N}
     (hphys : IsPhysicalNetwork net) {lam : Fin K → ℝ} (hlam : ∀ k, 0 ≤ lam k) :
-    primalOptimalValue net ≤ dualFunction net lam :=
-  csSup_le (primalObjectiveSet_nonempty hphys) fun _ ⟨_, _, hfeas, heq⟩ ↦
+    primalOptimalValue net ≤ dualFunction net lam := by
+  rw [primalOptimalValue_def]
+  exact csSup_le (primalObjectiveSet_nonempty hphys) fun _ ⟨_, _, hfeas, heq⟩ ↦
     heq ▸ weightedSumRate_le_dualFunction hphys hfeas hlam
 
 end Lagrangian
@@ -668,7 +673,7 @@ lemma quarticPoly_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
       quarticA net u k i j lam * p ^ 4 + quarticB net u k i j lam * p ^ 3 +
         quarticC net u k i j lam * p ^ 2 + quarticD net u k i j lam * p +
         quarticE net u k i j lam :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 lemma quarticPoly_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
@@ -677,12 +682,13 @@ lemma quarticPoly_apply (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
       quarticA net u k i j lam * p ^ 4 + quarticB net u k i j lam * p ^ 3 +
         quarticC net u k i j lam * p ^ 2 + quarticD net u k i j lam * p +
         quarticE net u k i j lam :=
-  rfl
+  by rfl
 
 lemma quarticPoly_zero (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin K)
     (i j : Fin N) (lam : ℝ) :
     quarticPoly net u k i j lam 0 = quarticE net u k i j lam := by
-  simp [quarticPoly_apply]
+  rw [quarticPoly_apply net]
+  simp
 
 /-- Uncorrected Eq. (10) quartic polynomial from the unnumbered coefficient display on p. 2,
 which omits the `(1 + p_{u,k,i}|f_{u,k,i}|^2)` and `(1 + p_{b,k,i}|h_{b,k,i}|^2)` factors in the
@@ -719,7 +725,7 @@ lemma paperQuarticPoly_def (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin
         2 * net.userWeight u * m * β * δ * (α + γ)
       let e := 2 * m ^ 3 * Real.log 2 * lam - net.userWeight u * m ^ 2 * (α * β + γ * δ)
       a * p ^ 4 + b * p ^ 3 + c * p ^ 2 + d * p + e :=
-  rfl
+  by rfl
 
 /-- Exact algebraic factorization of `quarticPoly` matching the cleared denominator of
 `w_u dR_{u,k,i,j}/dp - λ_k`. -/
@@ -925,6 +931,8 @@ private lemma continuousOn_pairLagrangianDeriv {net : TwoWayRelayNetwork M K N}
     have h2 : 0 < b * x + macNoisePlusSignal net u k i :=
       add_pos_of_nonneg_of_pos (mul_nonneg hb hx) hm
     exact (mul_pos h1 h2).ne'
+  rw [pairLagrangianDeriv_def]
+  simp_rw [pairSumRateDeriv_def]
   refine ContinuousOn.sub (continuousOn_const.mul (continuousOn_const.mul ?_)) continuousOn_const
   refine ContinuousOn.add
     (ContinuousOn.div continuousOn_const ?_ (hden _ _ hα (Complex.normSq_nonneg _)))
@@ -1015,7 +1023,9 @@ lemma optPairPower_nonneg (net : TwoWayRelayNetwork M K N) (u : Fin M) (k : Fin 
     (i j : Fin N) (lam : ℝ) :
     0 ≤ optPairPower net u k i j lam := by
   classical
-  unfold optPairPower
+  change 0 ≤ if h : IsPhysicalNetwork net ∧ 0 < lam then
+    Classical.choose (existsUnique_isMaxOn_pairLagrangian h.1 u k i j h.2).exists
+  else 0
   split_ifs with h
   · exact (Classical.choose_spec (existsUnique_isMaxOn_pairLagrangian h.1 u k i j h.2).exists).1
   · exact le_rfl

@@ -72,7 +72,7 @@ From `main.tex` (`arXiv:1210.3908v2`, Section 3):
   `symTruncMean_pentachotomy`, `symTruncMean_pentachotomy_exact`.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology ENNReal NNReal
@@ -88,7 +88,7 @@ noncomputable def symTruncIntegral (P : Measure ℝ) (c M : ℝ) : ℝ :=
 
 /-- Unfolding lemma for `symTruncIntegral`. -/
 theorem symTruncIntegral_def (P : Measure ℝ) (c M : ℝ) :
-    symTruncIntegral P c M = ∫ x in Icc (c - M) (c + M), x ∂P :=
+    symTruncIntegral P c M = ∫ x in Icc (c - M) (c + M), x ∂P := by
   rfl
 
 private lemma integrableOn_id_Icc (P : Measure ℝ) [IsLocallyFiniteMeasure P] (a b : ℝ) :
@@ -160,7 +160,7 @@ section SymmetricMean
 
 /-- `HasSymTruncMean P c m` holds when the symmetric truncated integral about `c` converges to
 the finite real number `m` as `M → ∞`. -/
-def HasSymTruncMean (P : Measure ℝ) (c m : ℝ) : Prop :=
+@[expose] def HasSymTruncMean (P : Measure ℝ) (c m : ℝ) : Prop :=
   Tendsto (symTruncIntegral P c) atTop (𝓝 m)
 
 /-- Unfolding lemma for `HasSymTruncMean`. -/
@@ -181,7 +181,7 @@ theorem HasSymTruncMean.unique {P : Measure ℝ} {c m₁ m₂ : ℝ}
 
 /-- `HasExtSymTruncMean P c L` holds when the symmetric truncated integral about `c` converges
 in `EReal` (`[-∞, ∞]`) to `L` as `M → ∞`. -/
-def HasExtSymTruncMean (P : Measure ℝ) (c : ℝ) (L : EReal) : Prop :=
+@[expose] def HasExtSymTruncMean (P : Measure ℝ) (c : ℝ) (L : EReal) : Prop :=
   Tendsto (fun M : ℝ ↦ ((symTruncIntegral P c M : ℝ) : EReal)) atTop (𝓝 L)
 
 /-- Unfolding lemma for `HasExtSymTruncMean`. -/
@@ -405,7 +405,7 @@ section AsymmetricMeans
 
 /-- Asymmetric truncated mean L-1 (Section 3, line 508):
 `lim_{M → ∞} ∫ x in Set.Icc (a - M) (b + M), x ∂P = m`. -/
-def HasAsymTruncMeanOne (P : Measure ℝ) (a b m : ℝ) : Prop :=
+@[expose] def HasAsymTruncMeanOne (P : Measure ℝ) (a b m : ℝ) : Prop :=
   Tendsto (fun M : ℝ ↦ ∫ x in Icc (a - M) (b + M), x ∂P) atTop (𝓝 m)
 
 /-- Unfolding lemma for `HasAsymTruncMeanOne`. -/
@@ -449,7 +449,7 @@ theorem hasAsymTruncMeanOne_iff_hasSymTruncMean_midpoint (P : Measure ℝ) (a b 
 
 /-- Asymmetric truncated mean L-2 (Section 3, line 511):
 `lim_{min {M, K} → ∞} ∫ x in Set.Icc (a - M) (b + K), x ∂P = m`. -/
-def HasAsymTruncMeanTwo (P : Measure ℝ) (a b m : ℝ) : Prop :=
+@[expose] def HasAsymTruncMeanTwo (P : Measure ℝ) (a b m : ℝ) : Prop :=
   Tendsto (fun p : ℝ × ℝ ↦ ∫ x in Icc (a - p.1) (b + p.2), x ∂P) (atTop ×ˢ atTop) (𝓝 m)
 
 /-- Unfolding lemma for `HasAsymTruncMeanTwo`. -/
@@ -931,28 +931,28 @@ section TheoremThreeThree
 
 /-- Theorem 3.3(i) (prose "Theorem 3.1(i)"): `L(c)` does not exist in `[-∞, ∞]` for any real
 number `c`. -/
-def SymTruncMeanNone (P : Measure ℝ) : Prop :=
+@[expose] def SymTruncMeanNone (P : Measure ℝ) : Prop :=
   ∀ c : ℝ, ¬ ∃ L : EReal, HasExtSymTruncMean P c L
 
 /-- Theorem 3.3(ii) (prose "Theorem 3.1(ii)"): `L(c)` exists in `(-∞, ∞)` for a unique real
 number `c`. -/
-def SymTruncMeanUniqueFinite (P : Measure ℝ) : Prop :=
+@[expose] def SymTruncMeanUniqueFinite (P : Measure ℝ) : Prop :=
   ∃! c : ℝ, ∃ m : ℝ, HasSymTruncMean P c m
 
 /-- Theorem 3.3(iii) (prose "Theorem 3.1(iii)"): `L(c)` exists in `[-∞, ∞]` for all `c : ℝ` and is
 independent of `c`. -/
-def SymTruncMeanAllConst (P : Measure ℝ) : Prop :=
+@[expose] def SymTruncMeanAllConst (P : Measure ℝ) : Prop :=
   ∃ L : EReal, ∀ c : ℝ, HasExtSymTruncMean P c L
 
 /-- Theorem 3.3(iv) (prose "Theorem 3.1(iv)"): there is `c₀ : ℝ` such that `L(c) = ∞` for
 `c > c₀` and `L(c)` does not exist for `c < c₀`. -/
-def SymTruncMeanRightPosInfty (P : Measure ℝ) : Prop :=
+@[expose] def SymTruncMeanRightPosInfty (P : Measure ℝ) : Prop :=
   ∃ c₀ : ℝ, (∀ c : ℝ, c₀ < c → HasExtSymTruncMean P c ⊤) ∧
     (∀ c : ℝ, c < c₀ → ¬ ∃ L : EReal, HasExtSymTruncMean P c L)
 
 /-- Theorem 3.3(v) (prose "Theorem 3.1(v)"): there is `c₀ : ℝ` such that `L(c) = -∞` for
 `c < c₀` and `L(c)` does not exist for `c > c₀`. -/
-def SymTruncMeanLeftNegInfty (P : Measure ℝ) : Prop :=
+@[expose] def SymTruncMeanLeftNegInfty (P : Measure ℝ) : Prop :=
   ∃ c₀ : ℝ, (∀ c : ℝ, c < c₀ → HasExtSymTruncMean P c ⊥) ∧
     (∀ c : ℝ, c₀ < c → ¬ ∃ L : EReal, HasExtSymTruncMean P c L)
 

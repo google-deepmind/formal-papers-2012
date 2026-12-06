@@ -23,15 +23,14 @@ This module formalizes the complete biclique classification, biclique-chromatic 
 star-chromatic number of powers of paths $P_n^k$ from Macêdo Filho, Dantas, Machado, and de
 Figueiredo (`arXiv:1203.2543`, `main.tex`):
 
-* **Section 3** (`lem:powerofpathsbicliques`, `main.tex:407-435`): $P_n^k$ is
-  $\{K_{1,3}, C_4\}$-free and its bicliques are precisely $P_2$ bicliques ($n \le k+1$),
-  $P_2$ and $P_3$ bicliques ($k+2 \le n \le 2k$), and $P_3$ bicliques ($n \ge 2k+1$).
-* **Section 4** (`thm:kappabpowerofpathfirstinterval`, `main.tex:504-530`;
-  `thm:kappabpowerofpathsecondinterval`, `main.tex:532-552`; Abstract & Table 1):
-  $\kappa_B(P_n^k) = n$ for $n \le k+1$, $\kappa_B(P_n^k) = 2k + 2 - n$ for $k+2 \le n \le 2k$,
-  and $\kappa_B(P_n^k) = 2$ for $n \ge 2k+1$, with explicit computable optimal colourings.
-* **Section 6** (`main.tex:1105-1108`): $\kappa_S(P_n^k) = \kappa_B(P_n^k)$ for every power of a
-  path $P_n^k$.
+* **Section 3** (Lemma 3, `main.tex:407-435`): $P_n^k$ is $\{K_{1,3}, C_4\}$-free and its
+  bicliques are precisely $P_2$ bicliques ($n \le k+1$), $P_2$ and $P_3$ bicliques
+  ($k+2 \le n \le 2k$), and $P_3$ bicliques ($n \ge 2k+1$).
+* **Section 4** (Theorems 5 and 6, `main.tex:504-552`; Abstract & Table 1): $\kappa_B(P_n^k) = n$
+  for $n \le k+1$, $\kappa_B(P_n^k) = 2k + 2 - n$ for $k+2 \le n \le 2k$, and $\kappa_B(P_n^k) = 2$
+  for $n \ge 2k+1$, with explicit computable optimal colourings.
+* **Section 6** (Theorem 16, `main.tex:1105-1108`): $\kappa_S(P_n^k) = \kappa_B(P_n^k)$ for every
+  power of a path $P_n^k$.
 -/
 
 public section
@@ -119,8 +118,8 @@ theorem isUniversal_pathPower_of_mem_mid {n k : ℕ}
   rw [pathPower_adj_iff, Nat.dist]
   exact ⟨hne, by omega⟩
 
-/-- **Lemma 3 (Case 1, `lem:powerofpathsbicliques`, `main.tex:407-413`)**: When `n ≤ k + 1`,
-the bicliques of `P_n^k` are precisely all `P_2` subgraphs. -/
+/-- **Lemma 3** (Case 1, `main.tex:407-413`): When `n ≤ k + 1`, the bicliques of `P_n^k` are
+precisely all `P_2` subgraphs. -/
 theorem isBiclique_pathPower_iff_le {n k : ℕ} (h : n ≤ k + 1) {B : Set (Fin n)} :
     IsBiclique (pathPower n k) B ↔ IsInducedP2 (pathPower n k) B := by
   rw [pathPower_eq_top_of_le n k h]
@@ -140,9 +139,8 @@ theorem exists_isInducedP2_biclique_pathPower_of_le {n k : ℕ} (hn : 2 ≤ n) (
   have hp2 : IsInducedP2 (pathPower n k) {v0, v1} := isInducedP2_iff.mpr ⟨v0, v1, h01, rfl⟩
   exact ⟨{v0, v1}, (isBiclique_pathPower_iff_le h).mpr hp2, hp2⟩
 
-/-- **Lemma 3 (Case 2, `lem:powerofpathsbicliques`, `main.tex:407-413`)**: When
-`k + 2 ≤ n ≤ 2 * k`, every biclique of `P_n^k` is a `P_2` or a `P_3`, and both a `P_2` biclique
-and a `P_3` biclique exist. -/
+/-- **Lemma 3** (Case 2, `main.tex:407-413`): When `k + 2 ≤ n ≤ 2 * k`, every biclique of
+`P_n^k` is a `P_2` or a `P_3`, and both a `P_2` biclique and a `P_3` biclique exist. -/
 theorem pathPower_bicliques_mid {n k : ℕ} (h1 : k + 2 ≤ n) (h2 : n ≤ 2 * k) :
     (∀ B, IsBiclique (pathPower n k) B →
       IsInducedP2 (pathPower n k) B ∨ IsInducedP3 (pathPower n k) B) ∧
@@ -179,9 +177,8 @@ theorem pathPower_bicliques_mid {n k : ℕ} (h1 : k + 2 ≤ n) (h2 : n ≤ 2 * k
         rintro ⟨_, hle⟩; dsimp [v0, vk1] at hle; omega
     exact ⟨{v0, vk, vk1}, isBiclique_pathPower_of_isInducedP3 hp3, hp3⟩
 
-/-- **Lemma 3 (Case 3, `lem:powerofpathsbicliques`, `main.tex:407-413`)**: When `1 ≤ k` and
-`2 * k + 1 ≤ n`, the bicliques of `P_n^k` are precisely the induced `P_3` subgraphs, and a `P_3`
-biclique exists. -/
+/-- **Lemma 3** (Case 3, `main.tex:407-413`): When `1 ≤ k` and `2 * k + 1 ≤ n`, the bicliques of
+`P_n^k` are precisely the induced `P_3` subgraphs, and a `P_3` biclique exists. -/
 theorem isBiclique_pathPower_iff_ge {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k + 1 ≤ n)
     {B : Set (Fin n)} :
     IsBiclique (pathPower n k) B ↔ IsInducedP3 (pathPower n k) B := by
@@ -356,8 +353,8 @@ theorem isBicliqueColoring_pathPowerMidColoring {n k : ℕ} (h1 : k + 2 ≤ n) (
     refine ⟨hac, ?_⟩
     split_ifs at hval <;> dsimp only at hval <;> omega
 
-/-- **Theorem 5 (`thm:kappabpowerofpathfirstinterval`, `main.tex:504-530`)**: A power of a path
-`P_n^k` with `k + 2 ≤ n ≤ 2 * k` has biclique-chromatic number `2 * k + 2 - n`. -/
+/-- **Theorem 5** (`main.tex:504-530`): A power of a path `P_n^k` with `k + 2 ≤ n ≤ 2 * k` has
+biclique-chromatic number `2 * k + 2 - n`. -/
 theorem bicliqueChromaticNumber_pathPower_mid (n k : ℕ) (h1 : k + 2 ≤ n) (h2 : n ≤ 2 * k) :
     bicliqueChromaticNumber (pathPower n k) = (2 * k + 2 - n : ℕ) := by
   apply le_antisymm
@@ -439,8 +436,8 @@ theorem isBicliqueColoring_pathPowerSparseColoring {n k : ℕ} (hk : 1 ≤ k) (h
   rw [hqac] at ha1
   omega
 
-/-- **Theorem 6 (`thm:kappabpowerofpathsecondinterval`, `main.tex:532-552`)**: A power of a path
-`P_n^k` with `1 ≤ k` and `2 * k + 1 ≤ n` has biclique-chromatic number `2`. -/
+/-- **Theorem 6** (`main.tex:532-552`): A power of a path `P_n^k` with `1 ≤ k` and
+`2 * k + 1 ≤ n` has biclique-chromatic number `2`. -/
 theorem bicliqueChromaticNumber_pathPower_ge (n k : ℕ) (hk : 1 ≤ k) (hn : 2 * k + 1 ≤ n) :
     bicliqueChromaticNumber (pathPower n k) = 2 := by
   apply le_antisymm
@@ -472,7 +469,7 @@ theorem bicliqueChromaticNumber_pathPower (n k : ℕ) (hk : 1 ≤ k) :
         rfl
   · exact bicliqueChromaticNumber_pathPower_of_le n k (by omega)
 
-/-- **Section 6 Theorem (`main.tex:1105-1108`)**: For any power of a path `P_n^k`, the
+/-- **Theorem 16 (Section 6, `main.tex:1105-1108`)**: For any power of a path `P_n^k`, the
 star-chromatic number equals the biclique-chromatic number. -/
 theorem starChromaticNumber_pathPower_eq_bicliqueChromaticNumber (n k : ℕ) :
     starChromaticNumber (pathPower n k) = bicliqueChromaticNumber (pathPower n k) :=

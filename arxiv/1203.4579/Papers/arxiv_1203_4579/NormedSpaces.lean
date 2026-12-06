@@ -103,22 +103,27 @@ using canonical `Mathlib` linear, convex, normed, gauge, and `PiLp` carriers:
 
 ## Source correspondence
 
-- Section 4 (Definitions 7–10): `IsVectorSpaceAxioms`, `isVectorSpaceAxioms_of_module`,
-  `addCommGroupOfVectorSpaceAxioms`, `moduleOfVectorSpaceAxioms`, `convex_iff_forall_mem_Icc`,
-  `not_literal_def8_Icc_zero_one`, `convexOn_iff_forall_mem_Icc`, `concaveOn_iff_forall_mem_Icc`.
-- Section 4 (Definition 11): `convexOn_abs_univ`, `IsNormFun`, `normedAddCommGroupOfIsNormFun`,
-  `normedSpaceOfIsNormFun`, `isMetricFun_sub_of_isNormFun`,
+- Section 4, Definition 7 (`lines 315–329`, vector space): `IsVectorSpaceAxioms`,
+  `isVectorSpaceAxioms_of_module`, `addCommGroupOfVectorSpaceAxioms`,
+  `moduleOfVectorSpaceAxioms`.
+- Section 4, Definition 8 (`lines 331–334`, convex set): `convex_iff_forall_mem_Icc`,
+  `not_literal_def8_Icc_zero_one`, `literal_def8_eq_univ`.
+- Section 4, Definition 9 (`lines 335–339`, convex function): `convexOn_iff_forall_mem_Icc`.
+- Section 4, Definition 10 (`lines 340–344`, concave function): `concaveOn_iff_forall_mem_Icc`.
+- Section 4, Definition 11 (`lines 354–363`, norm; `lines 346–352`, `364`): `convexOn_abs_univ`,
+  `IsNormFun`, `isNormFun_norm`, `normedAddCommGroupOfIsNormFun`, `normedSpaceOfIsNormFun`,
+  `IsNormFun.convexOn_univ`, `isMetricFun_sub_of_isNormFun`,
   `isNormFun_of_isMetricFun_trans_homog`.
-- Section 4 (Equation (13), Figures 9–10): `piLp_norm_eq_rpow`, `piLp_norm_eq_sup'`,
-  `isNormFun_piLp`, `piLp_real_norm_eq_rpow`, `piLp_real_norm_eq_sup'`, `isNormFun_piLp_real`,
-  `lpQuasiNorm_*`, `convexOn_lpQuasiNorm_*`, `concaveOn_lpQuasiNorm_*`,
+- Section 4 (`lines 366–385`, Equation (13), Figures 9–10): `piLp_norm_eq_rpow`,
+  `piLp_norm_eq_sup'`, `isNormFun_piLp`, `piLp_real_norm_eq_rpow`, `piLp_real_norm_eq_sup'`,
+  `isNormFun_piLp_real`, `lpQuasiNorm_*`, `convexOn_lpQuasiNorm_*`, `concaveOn_lpQuasiNorm_*`,
   `not_*_lpQuasiNorm_of_lt_one`, `rpow_abs_sub_add_right`, `not_isNormFun_rpow_abs`,
   `sparsityMetricDist_not_homog`, `not_isNormFun_sparsityMetricDist_zero`,
   `not_isNormFun_piLp_snowflaking_dist_zero`, `convexOn_sparsityMetricDist_zero_univ`,
   `not_convexOn_sparsityMetricDist_zero_of_lt_one`.
-- Section 4 (Remark): `convex_closedBall_normed`, `gauge_two_sided_bounds`, `isNormFun_gauge`,
-  `GaugeSpace`, `GaugeSpace.gaugeContinuousLinearEquiv`, `GaugeSpace.ball_one_eq_image`,
-  `openEllipsoidTwo`, `gauge_openEllipsoidTwo_ne_norm`.
+- Section 4, Remark (`lines 385–387`): `convex_closedBall_normed`, `gauge_two_sided_bounds`,
+  `isNormFun_gauge`, `GaugeSpace`, `GaugeSpace.gaugeContinuousLinearEquiv`,
+  `GaugeSpace.ball_one_eq_image`, `openEllipsoidTwo`, `gauge_openEllipsoidTwo_ne_norm`.
 
 ## Formalization notes
 
@@ -142,7 +147,7 @@ namespace Papers.arxiv_1203_4579
 
 section VectorSpaceAndConvexity
 
-/-- The eight vector-space axioms of Definition 7 over a field `F`. -/
+/-- Definition 7 (`lines 315–329`): the eight vector-space axioms over a field `F`. -/
 @[expose]
 def IsVectorSpaceAxioms {F X : Type*} [Field F] (add : X → X → X) (smul : F → X → X) : Prop :=
   (∀ x y : X, add x y = add y x) ∧
@@ -277,8 +282,8 @@ noncomputable def moduleOfVectorSpaceAxioms {F X : Type*} [Field F] {add : X →
     add_smul := h.2.2.2.2.2.1
     zero_smul := hzero_smul }
 
-/-- Definition 8 (repaired): `A ⊆ X` is `Convex ℝ A` iff `t • x + (1 - t) • y ∈ A`
-for all `x, y ∈ A` and `t ∈ [0, 1]`. -/
+/-- Definition 8 (`lines 331–334`, repaired): `A ⊆ X` is `Convex ℝ A` iff
+`t • x + (1 - t) • y ∈ A` for all `x, y ∈ A` and `t ∈ [0, 1]`. -/
 theorem convex_iff_forall_mem_Icc {X : Type*} [AddCommGroup X] [Module ℝ X] (A : Set X) :
     Convex ℝ A ↔ ∀ x ∈ A, ∀ y ∈ A, ∀ t ∈ Set.Icc (0 : ℝ) 1, t • x + (1 - t) • y ∈ A := by
   rw [convex_iff_forall_pos]
@@ -314,7 +319,7 @@ theorem literal_def8_eq_univ {X : Type*} [AddCommGroup X] [Module ℝ X] {A : Se
   simp only [Set.mem_univ, iff_true]
   simpa using h x 0 1 ⟨zero_le_one, le_rfl⟩
 
-/-- Definition 9: `ConvexOn ℝ A f` in `[0, 1]`-combination form. -/
+/-- Definition 9 (`lines 335–339`): `ConvexOn ℝ A f` in `[0, 1]`-combination form. -/
 theorem convexOn_iff_forall_mem_Icc {X : Type*} [AddCommGroup X] [Module ℝ X] (A : Set X)
     (f : X → ℝ) :
     ConvexOn ℝ A f ↔
@@ -332,7 +337,7 @@ theorem convexOn_iff_forall_mem_Icc {X : Type*} [AddCommGroup X] [Module ℝ X] 
     subst hb_eq
     simpa [smul_eq_mul] using h x hx y hy a ⟨ha.le, by linarith⟩
 
-/-- Definition 10: `ConcaveOn ℝ A f` in `[0, 1]`-combination form. -/
+/-- Definition 10 (`lines 340–344`): `ConcaveOn ℝ A f` in `[0, 1]`-combination form. -/
 theorem concaveOn_iff_forall_mem_Icc {X : Type*} [AddCommGroup X] [Module ℝ X] (A : Set X)
     (f : X → ℝ) :
     ConcaveOn ℝ A f ↔
@@ -356,7 +361,7 @@ end VectorSpaceAndConvexity
 
 section NormsAndCorrespondence
 
-/-- Definition 11: predicate for a norm on a real vector space `X`. -/
+/-- Definition 11 (`lines 354–363`): predicate for a norm on a real vector space `X`. -/
 @[expose]
 def IsNormFun {X : Type*} [AddCommGroup X] [Module ℝ X] (N : X → ℝ) : Prop :=
   (∀ x : X, 0 ≤ N x) ∧ (∀ x : X, N x = 0 ↔ x = 0) ∧

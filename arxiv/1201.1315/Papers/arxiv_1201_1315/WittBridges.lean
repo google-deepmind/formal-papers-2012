@@ -15,8 +15,9 @@ module
 -/
 
 public import Papers.arxiv_1201_1315.FermionicCore
-public import Papers.arxiv_1201_1315.OzdenIdentities
+public import Papers.arxiv_1201_1315.OzdenSeries
 
+import Papers.arxiv_1201_1315.OzdenIdentities
 import Papers.arxiv_1201_1315.ProfiniteDirichlet
 
 /-!
@@ -76,7 +77,7 @@ generating-series (`ultrametricEval` / `HasSum`), and Witt-type moment bridges c
   `multiTwistedOzdenPolyVal_eq_sum_piAntidiag_of_padic`).
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset PadicInt Topology
 open PowerSeries (C X coeff constantCoeff exp mk rescale)
@@ -271,7 +272,8 @@ theorem ultrametricEval_multiTwistedOzdenGenSeries (hp2 : p ≠ 2) (h : ℕ) {w 
 
 /-- Ultrametric generating-series bridge: the scaled $h$-fold iterated fermionic integral of
 `multiTwistedFermionicExpCont` equals
-`PowerSeries.ultrametricEval (multiTwistedOzdenGenSeries h w x k A B) t`. -/
+`PowerSeries.ultrametricEval (multiTwistedOzdenGenSeries h w x k A B) t`
+(Definition 3, Eq. (2.5) / equation 22, `main.tex:951–987`). -/
 theorem iteratedFermionicIntegral_multiTwistedExpCont_eq_ultrametricEval (hp2 : p ≠ 2) (h k : ℕ)
     {w A B x t : K} (hw : IsPPowerRoot p w) (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1)
     (ht : max 1 ‖x‖ * ‖t‖ < Padic.expRadius p) :
@@ -327,7 +329,8 @@ theorem hasSum_fermionicIntegral_twistedExpCont_twistedOzdenPolyVal (hp2 : p ≠
   rw [pow_one, mul_one, iteratedOne_multiTwistedFermionicExpCont] at h1
   exact h1.congr_fun fun n ↦ by rw [twistedOzdenPolyVal_def]
 
-/-- Ultrametric generating-series evaluation for the untwisted fermionic integral at $x = 0$. -/
+/-- Ultrametric generating-series evaluation for the untwisted fermionic integral at $x = 0$
+(Theorem 1, Eq. (1.5) / equation 9, `main.tex:463–501`). -/
 theorem fermionicIntegral_twistedExpCont_eq_ultrametricEval_ozdenGenSeries (hp2 : p ≠ 2) (k : ℕ)
     {A B t : K} (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1)
     (ht0 : max 1 ‖(0 : K)‖ * ‖t‖ < Padic.expRadius p) :
@@ -337,7 +340,8 @@ theorem fermionicIntegral_twistedExpCont_eq_ultrametricEval_ozdenGenSeries (hp2 
   simpa only [ozdenGenSeries_eq_multiTwisted, ← twistedOzdenGenSeries_eq_multiTwisted] using
     fermionicIntegral_twistedExpCont_eq_ultrametricEval hp2 k (IsPPowerRoot.one p) hA hBA ht0
 
-/-- `HasSum` expansion of the untwisted fermionic integral at $x = 0$ in `ozdenNumber`. -/
+/-- `HasSum` expansion of the untwisted fermionic integral at $x = 0$ in `ozdenNumber`
+(Theorem 1, Eq. (1.5) / equation 9, `main.tex:463–501`). -/
 theorem hasSum_fermionicIntegral_twistedExpCont_ozdenNumber (hp2 : p ≠ 2) (k : ℕ)
     {A B t : K} (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1)
     (ht0 : max 1 ‖(0 : K)‖ * ‖t‖ < Padic.expRadius p) :
@@ -418,7 +422,8 @@ private lemma norm_multiTwistedPowCont_apply_le (h : ℕ) (w A B x : K) (hw : Is
   exact (mul_le_of_le_one_left (by positivity) hprod).trans
     (pow_le_pow_left₀ (norm_nonneg _) hsum n)
 
-/-- Witt-type fermionic integral formula for all orders $h \in \mathbb{N}$:
+/-- Witt-type fermionic integral formula for all orders $h \in \mathbb{N}$
+(Theorem 10, Eq. (2.7) / equation 27, `main.tex:1080–1116`):
 $A^{-h} 2^{-k h} \int_{\mathbb{Z}_p^h} \phi_w(\sum x_i) (-(-(B/A))^{\sum x_i}) (-1)^h
 (x + \sum x_i)^n\, d\mu_{-1}(x_1)\cdots d\mu_{-1}(x_h)$ equals
 $y_{n + k h, w, \beta}^{(h)}(x : k, A, B) / ((k h)! \binom{n + k h}{k h})$. -/
@@ -480,7 +485,7 @@ theorem iteratedFermionicIntegral_multiTwistedPowCont_eq (hp2 : p ≠ 2) (h k n 
     Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n + k * h))]
 
 /-- $x = 0$ specialization of `iteratedFermionicIntegral_multiTwistedPowCont_eq` for
-`multiTwistedOzdenNumber`. -/
+`multiTwistedOzdenNumber` (Definition 3, Eq. (2.5) / equation 22, `main.tex:951–987`). -/
 theorem iteratedFermionicIntegral_multiTwistedPowCont_zero_eq (hp2 : p ≠ 2) (h k n : ℕ)
     {w A B : K} (hw : IsPPowerRoot p w) (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1) :
     A⁻¹ ^ h * (2 : K)⁻¹ ^ (k * h) *
@@ -519,7 +524,8 @@ theorem fermionicIntegral_untwistedPowCont_zero_eq (hp2 : p ≠ 2) (k n : ℕ) {
   simpa only [twistedOzdenNumber_def, ozdenNumber_eq_multiTwisted] using
     fermionicIntegral_twistedPowCont_zero_eq hp2 k n (IsPPowerRoot.one p) hA hBA
 
-/-- Untwisted fermionic moment formula:
+/-- Untwisted fermionic moment formula (Theorem 3, Eq. (1.6) / equation 16,
+`main.tex:538–550`):
 $\int_{\mathbb{Z}_p} (-(-(B/A))^y) (x + y)^n\, d\mu_{-1}(y) =
 2^k A \frac{n!}{(n + k)!} y_{n + k, \beta}(x : k, A, B)$. -/
 theorem fermionicIntegral_twistedPowCont_eq (hp2 : p ≠ 2) (k n : ℕ) {A B : K} (x : K)
@@ -541,7 +547,8 @@ theorem fermionicIntegral_twistedPowCont_eq (hp2 : p ≠ 2) (k n : ℕ) {A B : K
     Nat.cast_ne_zero.mpr (Nat.choose_pos (Nat.le_add_left k n)).ne',
     Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n + k))]
 
-/-- Untwisted fermionic moment formula at $x = 0$ (shifted index $n + k$). -/
+/-- Untwisted fermionic moment formula at $x = 0$ (Theorem 2, shifted index $n + k$,
+`main.tex:503–533`). -/
 theorem fermionicIntegral_twistedPowCont_zero_add_eq (hp2 : p ≠ 2) (k n : ℕ) {A B : K}
     (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1) :
     fermionicIntegral p hp2 (K := K) (twistedPowCont 1 A B 0 (IsPPowerRoot.one p) hBA n) =
@@ -549,7 +556,7 @@ theorem fermionicIntegral_twistedPowCont_zero_add_eq (hp2 : p ≠ 2) (k n : ℕ)
         ozdenNumber (n + k) k A B := by
   simpa only [ozdenPolyVal_zero_x] using fermionicIntegral_twistedPowCont_eq hp2 k n (0 : K) hA hBA
 
-/-- Untwisted fermionic moment formula at $x = 0$ for $k \le n$. -/
+/-- Untwisted fermionic moment formula at $x = 0$ for $k \le n$ (Theorem 2, `main.tex:503–533`). -/
 theorem fermionicIntegral_twistedPowCont_zero_sub_eq (hp2 : p ≠ 2) {k n : ℕ} (hnk : k ≤ n)
     {A B : K} (hA : A ≠ 0) (hBA : ‖B / A + 1‖ < 1) :
     fermionicIntegral p hp2 (K := K) (twistedPowCont 1 A B 0 (IsPPowerRoot.one p) hBA (n - k)) =

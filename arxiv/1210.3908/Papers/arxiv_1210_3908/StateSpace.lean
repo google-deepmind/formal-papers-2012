@@ -84,7 +84,7 @@ From `main.tex` (`arXiv:1210.3908v2`, Section 5, lines 1061–1156):
   `liouville_measure_image`, `liouville_schrodingerEvolve_withDensity`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1210_3908
 
@@ -101,11 +101,11 @@ def heisenbergEvolve {τ S : Type*} (T : τ → S → S) (t : τ) (f : S → ℝ
   f ∘ T t
 
 theorem heisenbergEvolve_def {τ S : Type*} (T : τ → S → S) (t : τ) (f : S → ℝ) :
-    heisenbergEvolve T t f = f ∘ T t := rfl
+    heisenbergEvolve T t f = f ∘ T t := by rfl
 
 @[simp, grind =]
 theorem heisenbergEvolve_apply {τ S : Type*} (T : τ → S → S) (t : τ) (f : S → ℝ) (s : S) :
-    heisenbergEvolve T t f s = f (T t s) := rfl
+    heisenbergEvolve T t f s = f (T t s) := by rfl
 
 /-- If `T 0 = id`, then Heisenberg evolution at time `0` fixes every observable. -/
 theorem heisenbergEvolve_zero {τ S : Type*} [Zero τ] {T : τ → S → S}
@@ -132,19 +132,19 @@ theorem heisenbergEvolve_iterate_add {S : Type*} (T₁ : S → S) (m n : ℕ) (f
 /-- Heisenberg evolution preserves constant observables. -/
 @[simp]
 theorem heisenbergEvolve_const {τ S : Type*} (T : τ → S → S) (t : τ) (c : ℝ) :
-    heisenbergEvolve T t (fun _ ↦ c) = fun _ ↦ c := rfl
+    heisenbergEvolve T t (fun _ ↦ c) = fun _ ↦ c := by rfl
 
 /-- Heisenberg evolution is additive in the observable. -/
 theorem heisenbergEvolve_add_fun {τ S : Type*} (T : τ → S → S) (t : τ) (f g : S → ℝ) :
-    heisenbergEvolve T t (f + g) = heisenbergEvolve T t f + heisenbergEvolve T t g := rfl
+    heisenbergEvolve T t (f + g) = heisenbergEvolve T t f + heisenbergEvolve T t g := by rfl
 
 /-- Heisenberg evolution is homogeneous in the observable. -/
 theorem heisenbergEvolve_smul {τ S : Type*} (T : τ → S → S) (t : τ) (c : ℝ) (f : S → ℝ) :
-    heisenbergEvolve T t (c • f) = c • heisenbergEvolve T t f := rfl
+    heisenbergEvolve T t (c • f) = c • heisenbergEvolve T t f := by rfl
 
 /-- Heisenberg evolution is multiplicative in the observable. -/
 theorem heisenbergEvolve_mul {τ S : Type*} (T : τ → S → S) (t : τ) (f g : S → ℝ) :
-    heisenbergEvolve T t (f * g) = heisenbergEvolve T t f * heisenbergEvolve T t g := rfl
+    heisenbergEvolve T t (f * g) = heisenbergEvolve T t f * heisenbergEvolve T t g := by rfl
 
 /-- Two deterministic states are identical if and only if every classical observable assigns them
 the same value. -/
@@ -171,7 +171,7 @@ noncomputable def statExpectation {S : Type*} [MeasurableSpace S]
 
 theorem statExpectation_def {S : Type*} [MeasurableSpace S]
     (P : Measure S) (f : S → ℝ) :
-    statExpectation P f = ∫ s, f s ∂P := rfl
+    statExpectation P f = ∫ s, f s ∂P := by rfl
 
 /-- The `k`-th statistical moment `E_P(f^k)` of an observable `f : S → ℝ` under `P`. -/
 noncomputable def statMoment {S : Type*} [MeasurableSpace S]
@@ -180,7 +180,7 @@ noncomputable def statMoment {S : Type*} [MeasurableSpace S]
 
 theorem statMoment_def {S : Type*} [MeasurableSpace S]
     (P : Measure S) (f : S → ℝ) (k : ℕ) :
-    statMoment P f k = statExpectation P (fun s ↦ f s ^ k) := rfl
+    statMoment P f k = statExpectation P (fun s ↦ f s ^ k) := by rfl
 
 /-- The statistical variance `Var_P(f) = E_P((f - E_P(f))^2)` of an observable `f` under `P`. -/
 noncomputable def statVariance {S : Type*} [MeasurableSpace S]
@@ -189,7 +189,7 @@ noncomputable def statVariance {S : Type*} [MeasurableSpace S]
 
 theorem statVariance_def {S : Type*} [MeasurableSpace S]
     (P : Measure S) (f : S → ℝ) :
-    statVariance P f = statExpectation P (fun s ↦ (f s - statExpectation P f) ^ 2) := rfl
+    statVariance P f = statExpectation P (fun s ↦ (f s - statExpectation P f) ^ 2) := by rfl
 
 /-- Expectation of a constant observable `s ↦ c` under a probability measure `P` equals `c`. -/
 @[simp]
@@ -303,7 +303,7 @@ noncomputable def schrodingerEvolve {τ S : Type*} [MeasurableSpace S]
 
 theorem schrodingerEvolve_def {τ S : Type*} [MeasurableSpace S]
     (T : τ → S → S) (t : τ) (P : Measure S) :
-    schrodingerEvolve T t P = P.map (T t) := rfl
+    schrodingerEvolve T t P = P.map (T t) := by rfl
 
 /-- Evaluation of the evolved measure `P_t` on a measurable event `A`: `P_t(A) = P(T_t⁻¹(A))`. -/
 theorem schrodingerEvolve_apply {τ S : Type*} [MeasurableSpace S]

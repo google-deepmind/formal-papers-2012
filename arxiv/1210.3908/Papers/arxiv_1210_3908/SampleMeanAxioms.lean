@@ -78,7 +78,7 @@ From `main.tex` (`arXiv:1210.3908v2`, Section 2):
   `strong_law_forward`, `strong_law_forward_infinitePi`.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory ProbabilityTheory
 open scoped Topology ENNReal

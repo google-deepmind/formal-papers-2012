@@ -10,10 +10,10 @@ module
    authors is implied. See README.md.
 -/
 
-public import Papers.arxiv_1207_1969.CirculantBaseRows
 public import Papers.arxiv_1207_1969.IntercalatePartition
 public import PaperLib.Combinatorics.LatinSquare.IdempotentMols
 
+import Papers.arxiv_1207_1969.CirculantBaseRows
 import PaperLib.Combinatorics.LatinSquare.MolsExistence
 import PaperLib.Combinatorics.LatinSquare.Orthomorphism
 import PaperLib.Combinatorics.LatinSquare.BitradeExistence
@@ -50,19 +50,19 @@ on canonical `PaperLib.Combinatorics.LatinSquare` carriers.
 ## Source correspondence
 
 In `main.tex` (`arXiv:1207.1969v1`, Section 2):
-- Theorem 2 (`\label{sum}`, lines 305–320): `exists_trade_sum`.
-- Theorem 3 (`\label{k(k+1)}`, lines 322–331): `exists_trade_k_k_add_one_of_mols`.
-- Theorem 4 (`\label{k+1}`, lines 339–341): `exists_trade_three_k_k_add_one`.
-- Theorem 5 (`\label{intercalate}`, lines 343–360): `exists_intercalate_partition` (via
+- Theorem 2 (lines 305–320): `exists_trade_sum`.
+- Theorem 3 (lines 322–331): `exists_trade_k_k_add_one_of_mols`.
+- Theorem 4 (lines 339–341): `exists_trade_three_k_k_add_one`.
+- Theorem 5 (lines 343–360): `exists_intercalate_partition` (via
   `IntercalatePartition`).
-- Corollary 1 (`\label{khom}`, lines 363–366): `exists_trade_mu_mu_m_iff` (via
+- Corollary 1 (lines 363–366): `exists_trade_mu_mu_m_iff` (via
   `IntercalatePartition`).
-- Theorem 6 (`\label{m_1m_2}`, lines 370–392): `exists_trade_kronecker`.
-- Corollary 2 (`\label{4-way}`, lines 394–405): `exists_trade_four_way`.
-- Theorem 7 (`\label{k(rm+sn)}`, lines 407–437): `exists_trade_add`, `exists_trade_mul_add_mul`.
-- Corollary 3 (`\label{k^2}`, lines 440–448): `exists_trade_sq_le_of_mols`.
+- Theorem 6 (lines 370–392): `exists_trade_kronecker`.
+- Corollary 2 (lines 394–405): `exists_trade_four_way`.
+- Theorem 7 (lines 407–437): `exists_trade_add`, `exists_trade_mul_add_mul`.
+- Corollary 3 (lines 440–448): `exists_trade_sq_le_of_mols`.
 - Corollary 4 (lines 454–457): `exists_trade_three_sq_le`.
-- Theorem 8 (`\label{2k-1}`, lines 462–471): `exists_trade_of_range`.
+- Theorem 8 (lines 462–471): `exists_trade_of_range`.
 
 ## Standing conventions
 

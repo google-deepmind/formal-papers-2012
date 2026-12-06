@@ -85,7 +85,7 @@ From `main.tex` (`arXiv:1210.3908v2`, Sections 6 and 7):
   `domain_subset_pos_and_neg_sqrt_domain`, `exists_quantum_finite_mean_infinite_variance`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -132,11 +132,11 @@ def uniformProbVec (S : Type*) [Fintype S] : S → ℝ :=
 
 /-- Definitional unfolding of `uniformProbVec`. -/
 theorem uniformProbVec_def (S : Type*) [Fintype S] :
-    uniformProbVec S = fun _ ↦ (Fintype.card S : ℝ)⁻¹ := rfl
+    uniformProbVec S = fun _ ↦ (Fintype.card S : ℝ)⁻¹ := by rfl
 
 /-- Pointwise evaluation of `uniformProbVec S`. -/
 @[simp, grind =] theorem uniformProbVec_apply (S : Type*) [Fintype S] (i : S) :
-    uniformProbVec S i = (Fintype.card S : ℝ)⁻¹ := rfl
+    uniformProbVec S i = (Fintype.card S : ℝ)⁻¹ := by rfl
 
 /-- `uniformProbVec S` is a probability vector on any finite nonempty type `S`. -/
 theorem isProbVec_uniformProbVec (S : Type*) [Fintype S] [Nonempty S] :
@@ -151,7 +151,7 @@ def finiteExpectation {S : Type*} [Fintype S] (p f : S → ℝ) : ℝ :=
 
 /-- Definitional unfolding of `finiteExpectation`. -/
 theorem finiteExpectation_def {S : Type*} [Fintype S] (p f : S → ℝ) :
-    finiteExpectation p f = ∑ i : S, p i * f i := rfl
+    finiteExpectation p f = ∑ i : S, p i * f i := by rfl
 
 /-- Expectation of a constant observable `c` under a probability vector equals `c`. -/
 theorem finiteExpectation_const_right {S : Type*} [Fintype S] {p : S → ℝ} (hp : IsProbVec p)
@@ -193,7 +193,7 @@ def shannonEntropyVec {S : Type*} [Fintype S] (p : S → ℝ) : ℝ :=
 
 /-- Definitional unfolding of `shannonEntropyVec`. -/
 theorem shannonEntropyVec_def {S : Type*} [Fintype S] (p : S → ℝ) :
-    shannonEntropyVec p = -∑ i : S, p i * Real.log (p i) := rfl
+    shannonEntropyVec p = -∑ i : S, p i * Real.log (p i) := by rfl
 
 /-- `shannonEntropyVec p` rewritten in terms of `Real.negMulLog`. -/
 theorem shannonEntropyVec_eq_sum_negMulLog {S : Type*} [Fintype S] (p : S → ℝ) :
@@ -206,7 +206,7 @@ def shannonEntropyVecBase {S : Type*} [Fintype S] (b : ℝ) (p : S → ℝ) : �
 
 /-- Definitional unfolding of `shannonEntropyVecBase`. -/
 theorem shannonEntropyVecBase_def {S : Type*} [Fintype S] (b : ℝ) (p : S → ℝ) :
-    shannonEntropyVecBase b p = shannonEntropyVec p / Real.log b := rfl
+    shannonEntropyVecBase b p = shannonEntropyVec p / Real.log b := by rfl
 
 /-- Base-`e` Shannon entropy agrees with natural-logarithm Shannon entropy. -/
 @[simp] theorem shannonEntropyVecBase_exp_one {S : Type*} [Fintype S] (p : S → ℝ) :
@@ -219,7 +219,7 @@ def probVecMeasure {S : Type*} [MeasurableSpace S] (p : S → ℝ) : Measure S :
 
 /-- Definitional unfolding of `probVecMeasure`. -/
 theorem probVecMeasure_def {S : Type*} [MeasurableSpace S] (p : S → ℝ) :
-    probVecMeasure p = Measure.sum (fun i : S ↦ ENNReal.ofReal (p i) • Measure.dirac i) := rfl
+    probVecMeasure p = Measure.sum (fun i : S ↦ ENNReal.ofReal (p i) • Measure.dirac i) := by rfl
 
 private lemma probVecMeasure_singleton {S : Type*} [Finite S] [MeasurableSpace S]
     [MeasurableSingletonClass S] (p : S → ℝ) (i : S) :
@@ -395,7 +395,7 @@ def gibbsPartition {S : Type*} [Fintype S] {k : ℕ}
 /-- Definitional unfolding of `gibbsPartition`. -/
 theorem gibbsPartition_def {S : Type*} [Fintype S] {k : ℕ}
     (g : Fin k → S → ℝ) (β : Fin k → ℝ) :
-    gibbsPartition g β = ∑ i : S, Real.exp (-∑ j : Fin k, β j * g j i) := rfl
+    gibbsPartition g β = ∑ i : S, Real.exp (-∑ j : Fin k, β j * g j i) := by rfl
 
 /-- On a nonempty finite state space `S`, `gibbsPartition g β` is strictly positive. -/
 theorem gibbsPartition_pos {S : Type*} [Fintype S] [Nonempty S] {k : ℕ}
@@ -414,12 +414,12 @@ def gibbsProbVec {S : Type*} [Fintype S] {k : ℕ}
 theorem gibbsProbVec_def {S : Type*} [Fintype S] {k : ℕ}
     (g : Fin k → S → ℝ) (β : Fin k → ℝ) :
     gibbsProbVec g β =
-      fun i ↦ Real.exp (-∑ j : Fin k, β j * g j i) / gibbsPartition g β := rfl
+      fun i ↦ Real.exp (-∑ j : Fin k, β j * g j i) / gibbsPartition g β := by rfl
 
 /-- Pointwise evaluation of `gibbsProbVec g β`. -/
 @[simp, grind =] theorem gibbsProbVec_apply {S : Type*} [Fintype S] {k : ℕ}
     (g : Fin k → S → ℝ) (β : Fin k → ℝ) (i : S) :
-    gibbsProbVec g β i = Real.exp (-∑ j : Fin k, β j * g j i) / gibbsPartition g β := rfl
+    gibbsProbVec g β i = Real.exp (-∑ j : Fin k, β j * g j i) / gibbsPartition g β := by rfl
 
 /-- Every entry of `gibbsProbVec g β` is strictly positive. -/
 theorem gibbsProbVec_pos {S : Type*} [Fintype S] [Nonempty S] {k : ℕ}
@@ -593,7 +593,7 @@ def quantumSpectralMeasure (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (ψ : H
 
 /-- Definitional unfolding of `quantumSpectralMeasure`. -/
 theorem quantumSpectralMeasure_def (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (ψ : H) :
-    quantumSpectralMeasure A hA ψ = (A.realSpectralPVM hA).diag ψ := rfl
+    quantumSpectralMeasure A hA ψ = (A.realSpectralPVM hA).diag ψ := by rfl
 
 /-- `quantumSpectralMeasure A hA ψ` is a finite measure for every `ψ : H`. -/
 instance instIsFiniteMeasureQuantumSpectralMeasure (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A)
@@ -639,7 +639,7 @@ def quantumMean (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (ψ : H) : ℝ :=
 
 /-- Definitional unfolding of `quantumMean`. -/
 theorem quantumMean_def (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (ψ : H) :
-    quantumMean A hA ψ = ∫ t : ℝ, t ∂quantumSpectralMeasure A hA ψ := rfl
+    quantumMean A hA ψ = ∫ t : ℝ, t ∂quantumSpectralMeasure A hA ψ := by rfl
 
 /-- Spectral quantum variance `∫ t, (t - quantumMean A hA ψ) ^ 2 ∂μ_{A,ψ}` of `A` in state `ψ`. -/
 def quantumVariance (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (ψ : H) : ℝ :=
@@ -648,7 +648,7 @@ def quantumVariance (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (ψ : H) : ℝ
 /-- Definitional unfolding of `quantumVariance`. -/
 theorem quantumVariance_def (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (ψ : H) :
     quantumVariance A hA ψ =
-      ∫ t : ℝ, (t - quantumMean A hA ψ) ^ 2 ∂quantumSpectralMeasure A hA ψ := rfl
+      ∫ t : ℝ, (t - quantumMean A hA ψ) ^ 2 ∂quantumSpectralMeasure A hA ψ := by rfl
 
 /-- **Quantum mean identity** (Section 7, lines 1334–1338): for `ψ ∈ A.domain`, the spectral
 integral `quantumMean A hA ψ` agrees with `(⟪ψ, A ψ⟫_ℂ).re`. -/

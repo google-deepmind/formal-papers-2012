@@ -68,16 +68,17 @@ network `benchmarkNet : TwoWayRelayNetwork 2 2 2` satisfying both physical nonne
 
 ## Source correspondence
 
-Corresponds to Section IV (benchmark comparison with EPA and RRA, Fig. 2) and Section III
-(quartic KKT water-filling, dual minimization, and primal refinement) of
-`tao_WCL2011-0170.tex` (`arXiv:1201.0081v1`).
+Corresponds to Section IV (`tao_WCL2011-0170.tex:497-545`, EPA/RRA benchmark comparison and
+Fig. 2 at `tao_WCL2011-0170.tex:525-532`) and Section III (`tao_WCL2011-0170.tex:231-494`,
+quartic KKT water-filling, dual minimization, and primal refinement) of `tao_WCL2011-0170.tex`
+(`arXiv:1201.0081v1`).
 
 ## Formalization notes
 
 None.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Optimization
 open scoped Topology BigOperators
@@ -673,7 +674,9 @@ theorem dualFunction_benchmarkNet :
     exact lagrangian_le_dualFunction hphys hfeas.1 hfeas.2.1
       (fun k ↦ (benchmarkLamStar_pos k).le)
   have hupper : dualFunction benchmarkNet benchmarkLamStar ≤ Real.logb 2 (287 / 54 : ℝ) := by
+    rw [dualFunction_def]
     refine csSup_le (dualObjectiveSet_nonempty benchmarkNet benchmarkLamStar) ?_
+    simp_rw [mem_dualObjectiveSet_iff]
     rintro _ ⟨p', ρ', hρ', hp', rfl⟩
     rw [lagrangian_eq_sum_pairLagrangian benchmarkNet hρ' hp' benchmarkLamStar]
     set M0 : ℝ := pairLagrangian benchmarkNet 0 0 0 1 (2855 / (20664 * Real.log 2)) 2
@@ -791,6 +794,7 @@ theorem benchmark_main_theorems_nonvacuous :
     exact hws_eq.symm.le.trans hopt
   have href_feas :
       IsRefinementFeasible benchmarkNet benchmarkCrossAssignment benchmarkJointPower := by
+    rw [isRefinementFeasible_iff]
     refine ⟨hfeas.2.1.1, fun k ↦ ?_⟩
     rw [← sum_maskPowerFor_eq_relayActivePowerSum hfeas.1 benchmarkJointPower k]
     simp_rw [maskPowerFor_eq_of_primal hfeas.1 hfeas.2.1]

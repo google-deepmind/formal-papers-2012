@@ -15,10 +15,11 @@ module
 -/
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
-public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import Mathlib.Topology.Instances.ZMod
-public import Papers.arxiv_1201_1315.FermionicCore
+public import PaperLib.NumberTheory.Padics.DegenerateExp
 
+import Mathlib.NumberTheory.LegendreSymbol.ZModChar
+import Papers.arxiv_1201_1315.FermionicCore
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
@@ -79,7 +80,7 @@ and the Dirichlet-twisted fermionic $p$-adic Riemann sums underlying
   `dirichletFermionicSum_one_Icc_counterexample_padic_three`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset PadicInt Topology
 open scoped Nat
@@ -93,7 +94,7 @@ section ProfiniteDLimit
 /-- The profinite ring $X_d = \varprojlim_N \mathbb{Z} / d p^N \mathbb{Z}$, realized as the
 closed subring of compatible residue sequences in
 $\prod_{N : \mathbb{N}} \mathrm{ZMod}(d \cdot p^N)$. -/
-def profiniteDLimit (p d : ℕ) : Subring (∀ N : ℕ, ZMod (d * p ^ N)) where
+@[expose] def profiniteDLimit (p d : ℕ) : Subring (∀ N : ℕ, ZMod (d * p ^ N)) where
   carrier := {x | ∀ ⦃M N : ℕ⦄ (_ : M ≤ N),
     (ZMod.castHom (Nat.mul_dvd_mul_left d (pow_dvd_pow p ‹M ≤ N›)) (ZMod (d * p ^ M))) (x N) = x M}
   zero_mem' _ _ _ := map_zero _
@@ -132,7 +133,7 @@ namespace profiniteDLimit
 
 /-- Canonical level-$N$ projection $X_d \to \mathbb{Z} / d p^N \mathbb{Z}$ as a ring homomorphism.
 -/
-def proj (p d N : ℕ) : profiniteDLimit p d →+* ZMod (d * p ^ N) :=
+@[expose] def proj (p d N : ℕ) : profiniteDLimit p d →+* ZMod (d * p ^ N) :=
   (Pi.evalRingHom (fun k : ℕ ↦ ZMod (d * p ^ k)) N).comp (profiniteDLimit p d).subtype
 
 @[simp, grind =]
@@ -149,7 +150,7 @@ theorem castHom_comp_proj (p d : ℕ) {M N : ℕ} (h : M ≤ N) :
   ext x; exact x.2 h
 
 /-- Canonical projection $X_d \to \mathbb{Z} / d \mathbb{Z}$ as a ring homomorphism. -/
-def toZModD (p d : ℕ) : profiniteDLimit p d →+* ZMod d :=
+@[expose] def toZModD (p d : ℕ) : profiniteDLimit p d →+* ZMod d :=
   (ZMod.castHom (dvd_mul_right d (p ^ 0)) (ZMod d)).comp (proj p d 0)
 
 @[simp]
@@ -184,7 +185,7 @@ theorem isLocallyConstant_toZModD (p d : ℕ) : IsLocallyConstant (toZModD p d) 
   (IsLocallyConstant.iff_continuous _).mpr (continuous_toZModD p d)
 
 /-- Canonical continuous evaluation of any Dirichlet character $\chi$ modulo $d$ on $X_d$. -/
-def evalDirichletChar (p d : ℕ) {R : Type*} [CommMonoidWithZero R] [TopologicalSpace R]
+@[expose] def evalDirichletChar (p d : ℕ) {R : Type*} [CommMonoidWithZero R] [TopologicalSpace R]
     (χ : DirichletCharacter R d) : C(profiniteDLimit p d, R) :=
   ⟨fun x ↦ χ (toZModD p d x),
     (continuous_of_discreteTopology (f := χ)).comp (continuous_toZModD p d)⟩
@@ -213,7 +214,7 @@ theorem isLocallyConstant_evalDirichletChar (p d : ℕ) {R : Type*} [CommMonoidW
   (isLocallyConstant_toZModD p d).comp χ
 
 /-- Congruence cylinder $a + d p^N \mathbb{Z}_p = \{x \in X_d \mid x \equiv a \pmod{d p^N}\}$. -/
-def congrCylinder (p d N a : ℕ) : Set (profiniteDLimit p d) :=
+@[expose] def congrCylinder (p d N a : ℕ) : Set (profiniteDLimit p d) :=
   {x | proj p d N x = (a : ZMod (d * p ^ N))}
 
 @[simp, grind =]
@@ -226,6 +227,7 @@ theorem isClopen_congrCylinder (p d N a : ℕ) : IsClopen (congrCylinder p d N a
     isOpen_discrete ({(a : ZMod (d * p ^ N))} : Set _) |>.preimage (continuous_proj p d N)⟩
 
 /-- Canonical projection $X_d \to \mathbb{Z}_p$ reducing level-$N$ coordinates modulo $p^N$. -/
+@[expose]
 noncomputable def toPadicInt (p : ℕ) [Fact p.Prime] (d : ℕ) : profiniteDLimit p d →+* ℤ_[p] :=
   PadicInt.lift (f := fun N ↦
       (ZMod.castHom (dvd_mul_left (p ^ N) d) (ZMod (p ^ N))).comp (proj p d N))
@@ -255,7 +257,7 @@ theorem continuous_toPadicInt (p : ℕ) [Fact p.Prime] (d : ℕ) : Continuous (t
 
 /-- The $p$-adic unit locus $X^* \subseteq X_d$, consisting of elements whose image in
 $\mathbb{Z}_p$ is a $p$-adic unit. -/
-def unitLocus (p : ℕ) [Fact p.Prime] (d : ℕ) : Set (profiniteDLimit p d) :=
+@[expose] def unitLocus (p : ℕ) [Fact p.Prime] (d : ℕ) : Set (profiniteDLimit p d) :=
   {x | IsUnit (toPadicInt p d x)}
 
 @[simp, grind =]
@@ -308,7 +310,7 @@ theorem unitLocus_eq_biUnion_congrCylinder (p : ℕ) [hp : Fact p.Prime] {d : �
 end profiniteDLimit
 
 /-- Canonical ring homomorphism $\mathbb{Z}_p \to X_1$. -/
-noncomputable def padicIntToProfiniteDLimitOne (p : ℕ) [Fact p.Prime] :
+@[expose] noncomputable def padicIntToProfiniteDLimitOne (p : ℕ) [Fact p.Prime] :
     ℤ_[p] →+* profiniteDLimit p 1 where
   toFun z := ⟨fun N ↦ (ZMod.ringEquivCongr (one_mul (p ^ N))).symm (PadicInt.toZModPow N z),
     fun M N h ↦ by
@@ -336,7 +338,7 @@ noncomputable def padicIntToProfiniteDLimitOne (p : ℕ) [Fact p.Prime] :
     rw [map_add, map_add]; rfl
 
 /-- Canonical ring isomorphism $X_1 \simeq_{\mathrm{ring}} \mathbb{Z}_p$ ($X_1 = \mathbb{Z}_p$). -/
-noncomputable def profiniteDLimitOneRingEquiv (p : ℕ) [Fact p.Prime] :
+@[expose] noncomputable def profiniteDLimitOneRingEquiv (p : ℕ) [Fact p.Prime] :
     profiniteDLimit p 1 ≃+* ℤ_[p] where
   toFun := profiniteDLimit.toPadicInt p 1
   invFun := padicIntToProfiniteDLimitOne p
@@ -379,7 +381,7 @@ private lemma chineseRemainder_snd {m n : ℕ} (h : m.Coprime n) (z : ZMod (m * 
       (ZMod.castHom (dvd_mul_left n m) (ZMod n))) z
 
 /-- Canonical CRT ring homomorphism $(\mathbb{Z} / d \mathbb{Z}) \times \mathbb{Z}_p \to X_d$. -/
-noncomputable def prodToProfiniteDLimit (p : ℕ) [Fact p.Prime] {d : ℕ}
+@[expose] noncomputable def prodToProfiniteDLimit (p : ℕ) [Fact p.Prime] {d : ℕ}
     (hcop : d.Coprime p) : ZMod d × ℤ_[p] →+* profiniteDLimit p d where
   toFun y := ⟨fun N ↦ (ZMod.chineseRemainder (hcop.pow_right N)).symm
     (y.1, PadicInt.toZModPow N y.2), fun M N h ↦ by
@@ -422,7 +424,7 @@ noncomputable def prodToProfiniteDLimit (p : ℕ) [Fact p.Prime] {d : ℕ}
 /-- Chinese Remainder Theorem ring isomorphism
 $X_d \simeq_{\mathrm{ring}} (\mathbb{Z} / d \mathbb{Z}) \times \mathbb{Z}_p$ when
 $\gcd(d, p) = 1$. -/
-noncomputable def profiniteDLimitRingEquivProd (p : ℕ) [Fact p.Prime] {d : ℕ}
+@[expose] noncomputable def profiniteDLimitRingEquivProd (p : ℕ) [Fact p.Prime] {d : ℕ}
     (hcop : d.Coprime p) : profiniteDLimit p d ≃+* ZMod d × ℤ_[p] where
   toFun x := (profiniteDLimit.toZModD p d x, profiniteDLimit.toPadicInt p d x)
   invFun := prodToProfiniteDLimit p hcop
@@ -462,6 +464,7 @@ section DirichletFermionicSums
 /-- Finite Dirichlet-twisted fermionic Riemann sum at level $N$:
 $S_N(e) = A^e (t / 2)^k \sum_{y=0}^{d p^N - 1} \chi(y) (-1)^{y+1} (B / A)^y \exp((x + y) t)
 (-1)^y$, parameterized by the outer exponent $e \in \mathbb{Z}$ on $A$. -/
+@[expose]
 noncomputable def dirichletFermionicSum (p d : ℕ) {K : Type*} [Field K] [TopologicalSpace K]
     (χ : DirichletCharacter K d) (e : ℤ) (A B x t : K) (k N : ℕ) : K :=
   A ^ e * (t / 2) ^ k *
@@ -500,8 +503,9 @@ theorem norm_pow_div_pow_add_one_lt_one {K : Type*} [NormedField K] [IsUltrametr
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [IsUltrametricDist K]
   [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
-/-- General odd-conductor Dirichlet-twisted fermionic limit: for odd prime $p \ne 2$, odd
-$d \in \mathbb{N}$, $\chi : \mathrm{DirichletCharacter}\; K\; d$, $e \in \mathbb{Z}$, $A \ne 0$,
+/-- General odd-conductor Dirichlet-twisted fermionic limit (Theorem 7, Eq. (1.8) / equation 32,
+`main.tex:723–773`): for odd prime $p \ne 2$, odd $d \in \mathbb{N}$,
+$\chi : \mathrm{DirichletCharacter}\; K\; d$, $e \in \mathbb{Z}$, $A \ne 0$,
 $\lVert B / A + 1 \rVert < 1$, and $\max(1, \lVert x \rVert) \lVert t \rVert < r_p$,
 `dirichletFermionicSum p d χ e A B x t k` converges as $N \to \infty$ to
 $2 A^{e + d} (t / 2)^k \sum_{j=0}^{d-1} \frac{\chi(j) (B / A)^j \exp((x + j) t)}{B^d \exp(d t) -

@@ -56,12 +56,11 @@ definitions and identities without duplication.
 ## Source correspondence
 
 - `main.tex` (`arXiv:1201.1315v1`):
-  - Definition 1, `\label{equation 8}` (Eq. (1.4)) and $x = 0$ specialization (lines 398–453):
+  - Definition 1 (`Eq. (1.4)`) and $x = 0$ specialization (lines 398–453):
     `ozdenGenSeries`, `ozdenPolyVal`, `ozdenNumber`,
     `ozdenPoly`, `ozdenPolyVal_zero_x`,
     `eval_ozdenPoly`.
-  - Section 2, `\label{equation 20}`–`\label{equation 24}` (Eqs. (2.3)–(2.6)), Remarks 1–3, and
-    Section 3 `\label{equation 28}` (Eq. (3.1)):
+  - Section 2 (`Eqs. (2.3)–(2.6)`), Remarks 1–3, and Section 3 (`Eq. (3.1)`):
     `ozdenFactorSeries`, `multiTwistedOzdenGenSeries`,
     `multiTwistedOzdenPolyVal`, `multiTwistedOzdenNumber`,
     `multiTwistedOzdenPoly`, `twistedOzdenNumber`,
@@ -74,7 +73,7 @@ definitions and identities without duplication.
 None (see `OzdenIdentities.lean` for Section 1 and Section 2 algebraic statement discrepancies).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open PowerSeries (C X coeff constantCoeff exp mk rescale)
@@ -163,7 +162,7 @@ variable (K) in
 $\frac{\exp(X) - 1}{X} = \sum_{m=0}^\infty \frac{X^m}{(m + 1)!} \in K\llbracket X \rrbracket$,
 which has constant coefficient $1$ and resolves the removable singularity of the Ozden generating
 factor when $w B = A$ and $k \ge 1$. -/
-noncomputable def bernoulliDenomSeries : K⟦X⟧ := mk fun m ↦ (((m + 1).factorial : K))⁻¹
+@[expose] noncomputable def bernoulliDenomSeries : K⟦X⟧ := mk fun m ↦ (((m + 1).factorial : K))⁻¹
 
 /-- Explicit power-series definition of `bernoulliDenomSeries`. -/
 theorem bernoulliDenomSeries_def :
@@ -227,7 +226,7 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-- Reduced Ozden formal power series: $\frac{2 \cdot 2^{-k}}{w B \exp(X) - A}$ when $w B \ne A$,
 and $A^{-1} \cdot 2 \cdot 2^{-k} \cdot (\mathrm{bernoulliDenomSeries}(K))^{-1}$ when $w B = A$. -/
-noncomputable def ozdenReducedSeries (w : K) (k : ℕ) (A B : K) : K⟦X⟧ := by
+@[expose] noncomputable def ozdenReducedSeries (w : K) (k : ℕ) (A B : K) : K⟦X⟧ := by
   classical
   exact if h : w * B = A then
     C (A⁻¹ * 2 * (2 : K)⁻¹ ^ k) * (bernoulliDenomSeries K).invOfUnit 1
@@ -274,7 +273,7 @@ theorem constantCoeff_ozdenReducedSeries_of_ne {w : K} (k : ℕ) {A B : K} (h : 
 $\frac{2 (X / 2)^k}{w B \exp(X) - A} \in K\llbracket X \rrbracket$,
 handling both the non-singular case $w B \ne A$ (for all $k \ge 0$) and the Bernoulli-type
 removable singularity $w B = A$ with $k \ge 1$. -/
-noncomputable def ozdenFactorSeries (w : K) (k : ℕ) (A B : K) : K⟦X⟧ := by
+@[expose] noncomputable def ozdenFactorSeries (w : K) (k : ℕ) (A B : K) : K⟦X⟧ := by
   classical
   exact if w * B = A then
     if k = 0 then 0 else X ^ (k - 1) * ozdenReducedSeries w k A B
@@ -418,6 +417,7 @@ theorem map_ozdenFactorSeries {L : Type*} [Field L] [CharZero L] (f : K →+* L)
 /-- Formal exponential generating series
 $\left(\frac{2 (X / 2)^k}{w B \exp(X) - A}\right)^h \exp(x X) \in K\llbracket X \rrbracket$
 of the multiple twisted Ozden polynomials of order $h$. -/
+@[expose]
 noncomputable def multiTwistedOzdenGenSeries (h : ℕ) (w : K) (x : K) (k : ℕ) (A B : K) : K⟦X⟧ :=
   ozdenFactorSeries w k A B ^ h * rescale x (exp K)
 
@@ -458,6 +458,7 @@ theorem map_multiTwistedOzdenGenSeries {L : Type*} [Field L] [CharZero L] (f : K
 
 /-- Pointwise evaluation $y_{n,w,\beta}^{(h)}(x : k, a, b) = n! \cdot [X^n] \mathcal{F}^{(h)}(x; X)$
 of the multiple twisted Ozden polynomial at $x \in K$ (with $A = a^b$, $B = \beta^b$). -/
+@[expose]
 noncomputable def multiTwistedOzdenPolyVal (n h : ℕ) (w : K) (x : K) (k : ℕ) (A B : K) : K :=
   (n.factorial : K) * coeff n (multiTwistedOzdenGenSeries h w x k A B)
 
@@ -473,7 +474,7 @@ theorem coeff_multiTwistedOzdenGenSeries (n h : ℕ) (w : K) (x : K) (k : ℕ) (
   rw [multiTwistedOzdenPolyVal_def, mul_div_cancel_left₀ _ (factorial_ne_zero_cast n)]
 
 /-- Multiple twisted Ozden number $y_{n,w,\beta}^{(h)}(k, a, b)$ (evaluation at $x = 0$). -/
-noncomputable def multiTwistedOzdenNumber (n h : ℕ) (w : K) (k : ℕ) (A B : K) : K :=
+@[expose] noncomputable def multiTwistedOzdenNumber (n h : ℕ) (w : K) (k : ℕ) (A B : K) : K :=
   multiTwistedOzdenPolyVal n h w 0 k A B
 
 /-- Definitional formula for `multiTwistedOzdenNumber`. -/
@@ -494,7 +495,7 @@ theorem multiTwistedOzdenPolyVal_eq_sum (n h : ℕ) (w : K) (x : K) (k : ℕ) (A
 
 /-- Genuine polynomial $y_{n,w,\beta}^{(h)}(X : k, a, b) \in K[X]$ of the multiple twisted Ozden
 family. -/
-noncomputable def multiTwistedOzdenPoly (n h : ℕ) (w : K) (k : ℕ) (A B : K) : K[X] :=
+@[expose] noncomputable def multiTwistedOzdenPoly (n h : ℕ) (w : K) (k : ℕ) (A B : K) : K[X] :=
   ∑ m ∈ range (n + 1),
     Polynomial.C ((n.choose m : K) * multiTwistedOzdenNumber m h w k A B) * Polynomial.X ^ (n - m)
 
@@ -559,8 +560,9 @@ theorem multiTwistedOzdenPolyVal_mul_self (h : ℕ) {w : K} (x : K) (k : ℕ) {A
 
 /-! ### Specializations (`h = 1` twisted Ozden and `h = 1, w = 1` single Ozden) -/
 
-/-- Untwisted single Ozden generating series $F_{a,b}(x; X; k, \beta)$ ($h = 1, w = 1$). -/
-noncomputable def ozdenGenSeries (x : K) (k : ℕ) (A B : K) : K⟦X⟧ :=
+/-- Untwisted single Ozden generating series $F_{a,b}(x; X; k, \beta)$ ($h = 1, w = 1$),
+corresponding to Definition 1 (Eq. (1.4) / equation 8, `main.tex:398–446`). -/
+@[expose] noncomputable def ozdenGenSeries (x : K) (k : ℕ) (A B : K) : K⟦X⟧ :=
   multiTwistedOzdenGenSeries 1 1 x k A B
 
 /-- Definitional formula for `ozdenGenSeries`. -/
@@ -573,7 +575,7 @@ theorem ozdenGenSeries_eq_multiTwisted (x : K) (k : ℕ) (A B : K) :
     ozdenGenSeries x k A B = multiTwistedOzdenGenSeries 1 1 x k A B := rfl
 
 /-- Untwisted single Ozden polynomial evaluation $y_{n,\beta}(x : k, a, b)$ ($h = 1, w = 1$). -/
-noncomputable def ozdenPolyVal (n : ℕ) (x : K) (k : ℕ) (A B : K) : K :=
+@[expose] noncomputable def ozdenPolyVal (n : ℕ) (x : K) (k : ℕ) (A B : K) : K :=
   multiTwistedOzdenPolyVal n 1 1 x k A B
 
 /-- Definitional formula for `ozdenPolyVal`. -/
@@ -585,7 +587,7 @@ theorem ozdenPolyVal_eq_multiTwisted (n : ℕ) (x : K) (k : ℕ) (A B : K) :
     ozdenPolyVal n x k A B = multiTwistedOzdenPolyVal n 1 1 x k A B := rfl
 
 /-- Untwisted single Ozden number $y_{n,\beta}(k, a, b)$ ($h = 1, w = 1, x = 0$). -/
-noncomputable def ozdenNumber (n : ℕ) (k : ℕ) (A B : K) : K :=
+@[expose] noncomputable def ozdenNumber (n : ℕ) (k : ℕ) (A B : K) : K :=
   multiTwistedOzdenNumber n 1 1 k A B
 
 /-- Definitional formula for `ozdenNumber`. -/
@@ -602,7 +604,7 @@ theorem ozdenPolyVal_zero_x (n : ℕ) (k : ℕ) (A B : K) :
     ozdenPolyVal n 0 k A B = ozdenNumber n k A B := rfl
 
 /-- Untwisted single Ozden polynomial $y_{n,\beta}(X : k, a, b) \in K[X]$. -/
-noncomputable def ozdenPoly (n : ℕ) (k : ℕ) (A B : K) : K[X] :=
+@[expose] noncomputable def ozdenPoly (n : ℕ) (k : ℕ) (A B : K) : K[X] :=
   multiTwistedOzdenPoly n 1 1 k A B
 
 /-- Definitional formula for `ozdenPoly`. -/
@@ -616,7 +618,7 @@ theorem eval_ozdenPoly (n : ℕ) (x : K) (k : ℕ) (A B : K) :
   eval_multiTwistedOzdenPoly n 1 1 x k A B
 
 /-- Order-$1$ twisted Ozden generating series $\frac{2(X/2)^k}{w B \exp(X) - A} \exp(x X)$. -/
-noncomputable def twistedOzdenGenSeries (w : K) (x : K) (k : ℕ) (A B : K) : K⟦X⟧ :=
+@[expose] noncomputable def twistedOzdenGenSeries (w : K) (x : K) (k : ℕ) (A B : K) : K⟦X⟧ :=
   multiTwistedOzdenGenSeries 1 w x k A B
 
 /-- Definitional formula for `twistedOzdenGenSeries`. -/
@@ -629,6 +631,7 @@ theorem twistedOzdenGenSeries_eq_multiTwisted (w x : K) (k : ℕ) (A B : K) :
     twistedOzdenGenSeries w x k A B = multiTwistedOzdenGenSeries 1 w x k A B := rfl
 
 /-- Order-$1$ twisted Ozden polynomial evaluation $y_{n,w,\beta}(x : k, a, b)$. -/
+@[expose]
 noncomputable def twistedOzdenPolyVal (n : ℕ) (w : K) (x : K) (k : ℕ) (A B : K) : K :=
   multiTwistedOzdenPolyVal n 1 w x k A B
 
@@ -637,7 +640,7 @@ theorem twistedOzdenPolyVal_def (n : ℕ) (w : K) (x : K) (k : ℕ) (A B : K) :
     twistedOzdenPolyVal n w x k A B = multiTwistedOzdenPolyVal n 1 w x k A B := rfl
 
 /-- Order-$1$ twisted Ozden number $y_{n,w,\beta}(k, a, b)$ ($h = 1, x = 0$). -/
-noncomputable def twistedOzdenNumber (n : ℕ) (w : K) (k : ℕ) (A B : K) : K :=
+@[expose] noncomputable def twistedOzdenNumber (n : ℕ) (w : K) (k : ℕ) (A B : K) : K :=
   multiTwistedOzdenNumber n 1 w k A B
 
 /-- Definitional formula for `twistedOzdenNumber`. -/
@@ -645,7 +648,7 @@ theorem twistedOzdenNumber_def (n : ℕ) (w : K) (k : ℕ) (A B : K) :
     twistedOzdenNumber n w k A B = multiTwistedOzdenNumber n 1 w k A B := rfl
 
 /-- Order-$1$ twisted Ozden polynomial $y_{n,w,\beta}(X : k, a, b) \in K[X]$. -/
-noncomputable def twistedOzdenPoly (n : ℕ) (w : K) (k : ℕ) (A B : K) : K[X] :=
+@[expose] noncomputable def twistedOzdenPoly (n : ℕ) (w : K) (k : ℕ) (A B : K) : K[X] :=
   multiTwistedOzdenPoly n 1 w k A B
 
 /-- Definitional formula for `twistedOzdenPoly`. -/

@@ -37,10 +37,10 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 ## Source correspondence
 
 In `main.tex` (`arXiv:1207.1969v1`, Section 2):
-- Theorem 5 (`\label{intercalate}`, lines 343–360):
+- Theorem 5 (lines 343–360):
   `isHomogeneousLatinTrade_hasIntercalatePartition`, `exists_intercalate_partition`,
   `hasIntercalatePartition_figTwoIntercalate`.
-- Corollary 1 (`\label{khom}`, lines 363–366): `exists_trade_mu_mu_m_iff`.
+- Corollary 1 (lines 363–366): `exists_trade_mu_mu_m_iff`.
 
 ## Standing conventions
 

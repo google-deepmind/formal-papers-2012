@@ -14,8 +14,8 @@ module
    See README.md.
 -/
 
-public import Papers.arxiv_1201_1315.ComplexGenerating
 public import Papers.arxiv_1201_1315.FermionicCore
+public import Papers.arxiv_1201_1315.OzdenSeries
 public import Papers.arxiv_1201_1315.PolylogZeta
 
 import Mathlib.Algebra.Order.Antidiag.Pi
@@ -33,7 +33,7 @@ interpolation of `multiTwistedOzdenNumber`, classical bridges, formalization-not
 torsion witness.
 
 ## Source correspondence (`main.tex`, `arXiv:1201.1315v1`)
-- `\label{equation 28}`–`\label{equation 29}` (`Eqs. (3.1)–(3.2)`, `lines 1210–1242`):
+- `Eqs. (3.1)–(3.2)` (`lines 1210–1242`):
   `multiIndexCountPoly`, `card_piAntidiag_univ_fin`,
   `multiTwistedOzdenNumber_eq_tsum_of_norm_lt_one`,
   `multiTwistedOzdenNumber_zero_shift_eq_tsum_of_norm_lt_one`.
@@ -56,7 +56,7 @@ torsion witness.
   `multiTwistedOzdenZeta_zero_nat_ne_number`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1201_1315
 
@@ -67,7 +67,7 @@ open scoped Polynomial PowerSeries Topology
 
 /-- Stars-and-bars polynomial $P_h(X) = \frac{1}{(h - 1)!} \prod_{j=0}^{h-2} (X + j + 1)$ for
 $h \ge 1$ (and $0$ at $h = 0$), counting $h$-tuples in $\mathbb{N}^h$ with prescribed sum. -/
-noncomputable def multiIndexCountPoly (h : ℕ) : Polynomial ℂ :=
+@[expose] noncomputable def multiIndexCountPoly (h : ℕ) : Polynomial ℂ :=
   if h = 0 then 0 else Polynomial.C (((h - 1).factorial : ℂ)⁻¹) *
     ∏ j ∈ Finset.range (h - 1), (Polynomial.X + Polynomial.C ((j + 1 : ℕ) : ℂ))
 /-- Explicit conditional formula for `multiIndexCountPoly`. -/
@@ -141,7 +141,7 @@ private lemma sum_coeff_multiIndexCountPoly_succ {h : ℕ} (hh : 1 ≤ h) (g : �
 
 /-- Globally analytically continued multiple twisted Ozden zeta function of order $h$:
 $2^{h(1-k)} (-1)^h A^{-h} \sum_{r=0}^{h-1} [X^r]P_h(X)\,\mathrm{polylogZeta}(w(B/A), s-r)$. -/
-noncomputable def multiTwistedOzdenZeta (h : ℕ) (w s : ℂ) (k : ℕ) (A B : ℂ) : ℂ :=
+@[expose] noncomputable def multiTwistedOzdenZeta (h : ℕ) (w s : ℂ) (k : ℕ) (A B : ℂ) : ℂ :=
   if h = 0 then 0 else (2 : ℂ) ^ ((h : ℤ) * (1 - (k : ℤ))) * (-1 : ℂ) ^ h * A⁻¹ ^ h *
     ∑ r ∈ Finset.range h, (multiIndexCountPoly h).coeff r * polylogZeta (w * (B / A)) (s - (r : ℂ))
 /-- Definitional formula for `multiTwistedOzdenZeta`. -/
@@ -165,6 +165,7 @@ theorem multiTwistedOzdenZeta_one_h (w s : ℂ) (k : ℕ) (A B : ℂ) :
     Polynomial.coeff_one, ite_eq_left rfl]
   simp only [one_mul, pow_one, Nat.cast_zero, sub_zero]; ring
 /-- Real-power wrapper specializing $A = (a^b : \mathbb{C})$ and $B = \beta^b$. -/
+@[expose]
 noncomputable def multiTwistedOzdenZetaRealPow (h : ℕ) (w s : ℂ) (k : ℕ) (a b : ℝ) (β : ℂ) : ℂ :=
   multiTwistedOzdenZeta h w s k ((a ^ b : ℝ) : ℂ) (β ^ (b : ℂ))
 /-- Definitional formula for `multiTwistedOzdenZetaRealPow`. -/
@@ -475,7 +476,7 @@ private lemma fact_coeff_bernoulliPowerSeries_pow {h : ℕ} (hh : 1 ≤ h) :
     rw [halg, ih hd1 (Nat.succ_pos n), ih hd1 hn, pow_succ (-1 : ℂ) (d + 1), hs]; ring
 
 /-- Negative-integer interpolation of `multiTwistedOzdenZeta` by `multiTwistedOzdenNumber` for
-$1 \le h$, $1 \le n$, $A \ne 0$, and $w B \ne A \lor 1 \le k$. -/
+$1 \le h$, $1 \le n$, $A \ne 0$, and $w B \ne A \lor 1 \le k$ (Theorem 12, `main.tex:1263–1285`). -/
 theorem multiTwistedOzdenZeta_neg_nat {h n : ℕ} (hh : 1 ≤ h) (hn : 1 ≤ n) (w : ℂ) (k : ℕ)
     {A : ℂ} (hA : A ≠ 0) (B : ℂ) (hcond : w * B ≠ A ∨ 1 ≤ k) :
     multiTwistedOzdenZeta h w (-(n : ℂ)) k A B = multiTwistedOzdenNumber (n + k * h) h w k A B /
@@ -506,7 +507,8 @@ theorem multiTwistedOzdenZeta_neg_nat {h n : ℕ} (hh : 1 ≤ h) (hn : 1 ≤ n) 
           ((n.factorial : ℂ) * coeff (n + h) (bernoulliPowerSeries ℂ ^ h)) by ring,
       fact_coeff_bernoulliPowerSeries_pow hh hn]; ring
 
-/-- Real-power negative-integer interpolation for $1 \le h, n, k$ and $0 < a$. -/
+/-- Real-power negative-integer interpolation for $1 \le h, n, k$ and $0 < a$
+(Theorem 12, `main.tex:1263–1285`). -/
 theorem multiTwistedOzdenZetaRealPow_neg_nat {h n k : ℕ} (hh : 1 ≤ h) (hn : 1 ≤ n) (hk : 1 ≤ k)
     (w : ℂ) {a : ℝ} (ha : 0 < a) (b : ℝ) (β : ℂ) :
     multiTwistedOzdenZetaRealPow h w (-(n : ℂ)) k a b β =

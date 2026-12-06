@@ -24,7 +24,7 @@ This module formalizes Lemma 11 and the monochromatic-block / Diophantine decomp
 equivalence of Section 5 of Macêdo Filho, Dantas, Machado, and de Figueiredo (`arXiv:1203.2543`,
 `main.tex`):
 
-* **Lemma 11** (`l:iff`, `main.tex:764-827`):
+* **Lemma 11** (`main.tex:764-827`):
   - Forward direction (`no_mono_P3_of_allBlocksSizeKOrKAddOne`): for all `1 ≤ k` and
     `2 * k + 2 ≤ n`, if every monochromatic block of a `2`-colouring of `C_n^k` has size `k` or
     `k + 1`, then `C_n^k` has no monochromatic induced `P_3`.
@@ -269,8 +269,8 @@ end CyclicShiftHelpers
 
 section Lemma11
 
-/-- **Lemma 11 (Forward direction, `l:iff`, `main.tex:764-786`)**: For `1 ≤ k` and `2 * k + 2 ≤ n`,
-if every monochromatic block of a `2`-colouring `π` of `C_n^k` has size `k` or `k + 1`, then
+/-- **Lemma 11** (Forward direction, `main.tex:764-786`): For `1 ≤ k` and `2 * k + 2 ≤ n`, if
+every monochromatic block of a `2`-colouring `π` of `C_n^k` has size `k` or `k + 1`, then
 `C_n^k` has no monochromatic induced `P_3`. -/
 theorem no_mono_P3_of_allBlocksSizeKOrKAddOne {n k : ℕ} [NeZero n] (hk : 1 ≤ k)
     (hn : 2 * k + 2 ≤ n) {π : Fin n → Fin 2} (hblocks : AllBlocksSizeKOrKAddOne k π) :
@@ -468,10 +468,10 @@ theorem no_mono_P3_of_allBlocksSizeKOrKAddOne {n k : ℕ} [NeZero n] (hk : 1 ≤
         rw [add_assoc, ← Nat.cast_add, Nat.add_sub_cancel' (by omega)]
       rw [h1, harc2 (m - (dc - db)) (by omega), ← hbc_eq, ← hpi_bc]
 
-/-- **Formalization note / Disproof of the literal converse of Lemma 11 at `n = 2 * k + 2`
-(`l:iff`, `main.tex:764-773`)**: For every `k ≥ 2`, `C_{2k+2}^k` admits a `2`-colouring having a
-monochromatic block of size `1 ∉ {k, k + 1}` and yet containing **no** monochromatic induced `P_3`
-(so the converse direction of Lemma 11 requires `n ≥ 2 * k + 3` for `k ≥ 2`). -/
+/-- **Formalization note / Disproof of the literal converse of Lemma 11 at `n = 2 * k + 2`**
+(`main.tex:764-773`): For every `k ≥ 2`, `C_{2k+2}^k` admits a `2`-colouring having a monochromatic
+block of size `1 ∉ {k, k + 1}` and yet containing **no** monochromatic induced `P_3` (so the
+converse direction of Lemma 11 requires `n ≥ 2 * k + 3` for `k ≥ 2`). -/
 theorem lemma_iff_boundary_counterexample (k : ℕ) (hk : 2 ≤ k) :
     ∃ π : Fin (2 * k + 2) → Fin 2,
       ¬AllBlocksSizeKOrKAddOne k π ∧
@@ -534,7 +534,7 @@ theorem lemma_iff_counterexample_C6_2 :
       (∀ S : Set (Fin 6), IsInducedP3 (cyclePower 6 2) S → ∃ u ∈ S, ∃ v ∈ S, π u ≠ π v) :=
   lemma_iff_boundary_counterexample 2 le_rfl
 
-/-- **Lemma 11 (Sharp repaired converse, `l:iff`, `main.tex:764-806`)**: For `1 ≤ k` and
+/-- **Lemma 11** (Sharp repaired converse, `main.tex:764-806`): For `1 ≤ k` and
 `2 * k + 3 ≤ n ∨ (k = 1 ∧ n = 4)`, if not every monochromatic block of `π : Fin n → Fin 2` has
 size `k` or `k + 1`, then `C_n^k` has a monochromatic induced `P_3` with reach `k + 1` or
 `k + 2`. -/
@@ -647,10 +647,10 @@ theorem exists_mono_P3_reach_of_not_allBlocksSizeKOrKAddOne {n k : ℕ} [NeZero 
             rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
               simp only [hc0, hc1, hc2]
 
-/-- **Lemma 11 (Special case `n = 3 * k + 2`, `l:iff`, `main.tex:770-773, 807-827`)**: When
-`1 ≤ k` and `n = 3 * k + 2`, if not every monochromatic block of `π : Fin n → Fin 2` has size
-`k` or `k + 1`, then `C_n^k` has a monochromatic induced `P_3` of reach `k + 1` or a
-monochromatic induced `C_4`. -/
+/-- **Lemma 11** (Special case `n = 3 * k + 2`, `main.tex:770-773, 807-827`): When `1 ≤ k` and
+`n = 3 * k + 2`, if not every monochromatic block of `π : Fin n → Fin 2` has size `k` or `k + 1`,
+then `C_n^k` has a monochromatic induced `P_3` of reach `k + 1` or a monochromatic induced
+`C_4`. -/
 theorem exists_mono_P3_or_C4_of_eq_three_mul_add_two {n k : ℕ} [NeZero n] (hk : 1 ≤ k)
     (hn : n = 3 * k + 2) {π : Fin n → Fin 2} (hnot : ¬AllBlocksSizeKOrKAddOne k π) :
     ∃ S : Set (Fin n),

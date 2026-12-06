@@ -33,8 +33,8 @@ axioms.
 ## Source correspondence
 
 In `main.tex` (`arXiv:1207.1969v1`, Section 3.1):
-- Proposition 2 (`\label{(3,4,6)}`, lines 503–641): `not_exists_trade_three_four_six`.
-- Proposition 3 (`\label{(3,4,7)}`, lines 643–806): `not_exists_trade_three_four_seven` (proved
+- Proposition 2 (lines 503–641): `not_exists_trade_three_four_six`.
+- Proposition 3 (lines 643–806): `not_exists_trade_three_four_seven` (proved
   combinatorially without computer search across both `t = 0` and `t = 1` filled cells on the
   missing-symbol transversal).
 

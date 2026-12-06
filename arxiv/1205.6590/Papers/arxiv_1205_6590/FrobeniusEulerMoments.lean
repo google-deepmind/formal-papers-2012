@@ -67,20 +67,23 @@ $\mathbb{C}_p$), and a parameter $u \in K$ with $\lVert u - 1 \rVert < 1$:
 ## Source correspondence
 
 * `main.tex` (`arXiv:1205.6590v1`, compiled with `\numberwithin{equation}{section}`):
-  - Lemma 1 (`Eq. (1.6)`, lines 234--251): `lemma_one_umbral_recurrence`
-  - `Eq. (2.1)` (lines 261--269): `fermionicIntegral_padicQPow_mul_pow`,
-    `exp_sub_C_mul_momentEGF_eq`
-  - Theorem 1 (`Eq. (2.2)`, lines 274--284):
+  - **Lemma 1** (`Eq. (1.6)`, `main.tex:234-251`, label: `equation 21`):
+    `lemma_one_umbral_recurrence`
+  - `Eq. (2.1)` (`main.tex:261-269`, label: `equation 22`):
+    `fermionicIntegral_padicQPow_mul_pow`, `exp_sub_C_mul_momentEGF_eq`
+  - **Theorem 1** (`Eq. (2.2)`, `main.tex:274-284`, label: `equation 23`):
     `theorem_one_fermionicIntegral_padicQPow_add_pow`
-  - `Eq. (2.3)` (lines 305--308): `eq_twenty_four_frobeniusEuler_inv_neg`
-  - Reflection symmetry (line 316): `frobeniusEuler_inv_neg_one_sub`,
+  - `Eq. (2.3)` (`main.tex:304-308`, label: `equation 24`):
+    `eq_twenty_four_frobeniusEuler_inv_neg`
+  - Reflection symmetry (`main.tex:316-318`): `frobeniusEuler_inv_neg_one_sub`,
     `counterexample_reflection_symmetry_line_316`
-  - `Eq. (2.4)` (lines 326--328): `eq_six_frobeniusEuler_inv_neg_two`,
+  - `Eq. (2.4)` (`main.tex:325-328`, label: `equation 6`): `eq_six_frobeniusEuler_inv_neg_two`,
     `frobeniusEuler_neg_two`
-  - `Eq. (2.5)` & Theorem 2 (`Eq. (2.6)`, lines 331--364):
+  - `Eq. (2.5)` (`main.tex:331-348`, label: `equation 13`) & **Theorem 2** (`Eq. (2.6)`,
+    `main.tex:352-364`, label: `equation 15`):
     `eq_thirteen_fermionicIntegral_padicQPow_one_sub_pow`,
     `theorem_two_fermionicIntegral_padicQPow_one_sub_pow`, `counterexample_theorem_two_eq_15`
-  - `Eq. (2.7)` & Corollary 1 (lines 372--401):
+  - `Eq. (2.7)` (`main.tex:372-381`, label: `equation 8`) & **Corollary 1** (`main.tex:385-401`):
     `eq_eight_corollary_one_fermionicIntegral_padicQPow_one_sub_pow`,
     `counterexample_eq_eight_corollary_one`
 
@@ -90,16 +93,16 @@ See `README.md` (`## Formalization Notes`) for full details and counterexamples:
 1. Line 316 states $H_n(-u^{-1}, 1 - x) = (-1)^n H_n(-u^{-1}, x)$ without inverting the parameter
    $-u^{-1} \mapsto -u$; the true identity is $H_n(-u^{-1}, 1 - x) = (-1)^n H_n(-u, x)$
    (`counterexample_reflection_symmetry_line_316`).
-2. `Eq. (2.5)` and Theorem 2 (`Eq. (2.6)`, lines 346--364) consequently evaluate the integral as
+2. `Eq. (2.5)` and Theorem 2 (`Eq. (2.6)`, `main.tex:346-364`) consequently evaluate the integral as
    $\frac{2}{u + 1} H_n(-u^{-1}, 2)$ instead of $\frac{2}{u + 1} H_n(-u, 2)$
    (`counterexample_theorem_two_eq_15`).
-3. `Eq. (2.7)` and Corollary 1 (lines 378--400) inherit the un-inverted parameter $-u^{-1}$ and
-   factor $u^{-2}$ from `Eq. (2.4)` (with an additional denominator typo $u^3 + u$ vs.
+3. `Eq. (2.7)` and Corollary 1 (`main.tex:378-400`) inherit the un-inverted parameter $-u^{-1}$
+   and factor $u^{-2}$ from `Eq. (2.4)` (with an additional denominator typo $u^3 + u$ vs.
    $u^3 + u^2$) instead of $2 + \frac{2 u^2}{u + 1} H_n(-u)$
    (`counterexample_eq_eight_corollary_one`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1205_6590
 
@@ -110,7 +113,7 @@ open Bernoulli Finset PadicInt Polynomial
 section Integrands
 
 /-- Canonical continuous embedding of $\mathbb{Z}_p$ into a normed $\mathbb{Q}_p$-algebra $K$. -/
-noncomputable def padicEmbedding (p : ℕ) [Fact p.Prime] (K : Type*) [NormedField K]
+@[expose] noncomputable def padicEmbedding (p : ℕ) [Fact p.Prime] (K : Type*) [NormedField K]
     [NormedAlgebra ℚ_[p] K] : C(ℤ_[p], K) :=
   ⟨fun η ↦ TauCeti.padicIntAlgebraMap p K η, TauCeti.continuous_padicIntAlgebraMap⟩
 
@@ -120,7 +123,7 @@ noncomputable def padicEmbedding (p : ℕ) [Fact p.Prime] (K : Type*) [NormedFie
 
 /-- Continuous integrand $\eta \mapsto u^\eta \eta^n$ on $\mathbb{Z}_p$ for
 $\lVert u - 1 \rVert < 1$. -/
-noncomputable def padicQPowMonomial (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
+@[expose] noncomputable def padicQPowMonomial (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (u : K) (hu : ‖u - 1‖ < 1) (n : ℕ) :
     C(ℤ_[p], K) :=
   padicQPow p u hu * (padicEmbedding p K) ^ n
@@ -131,7 +134,7 @@ noncomputable def padicQPowMonomial (p : ℕ) [Fact p.Prime] {K : Type*} [Normed
       padicQPow p u hu η * (TauCeti.padicIntAlgebraMap p K η) ^ n := rfl
 
 /-- Continuous integrand $\eta \mapsto u^\eta (x + \eta)^n$ on $\mathbb{Z}_p$. -/
-noncomputable def padicQPowShiftPow (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
+@[expose] noncomputable def padicQPowShiftPow (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (u : K) (hu : ‖u - 1‖ < 1) (x : K) (n : ℕ) :
     C(ℤ_[p], K) :=
   padicQPow p u hu * (ContinuousMap.const ℤ_[p] x + padicEmbedding p K) ^ n
@@ -143,7 +146,7 @@ noncomputable def padicQPowShiftPow (p : ℕ) [Fact p.Prime] {K : Type*} [Normed
       padicQPow p u hu η * (x + TauCeti.padicIntAlgebraMap p K η) ^ n := rfl
 
 /-- Continuous integrand $\eta \mapsto u^\eta (1 - \eta)^n$ on $\mathbb{Z}_p$. -/
-noncomputable def padicQPowOneSubPow (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
+@[expose] noncomputable def padicQPowOneSubPow (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (u : K) (hu : ‖u - 1‖ < 1) (n : ℕ) :
     C(ℤ_[p], K) :=
   padicQPow p u hu * (1 - padicEmbedding p K) ^ n
@@ -195,7 +198,7 @@ end ParameterHelpers
 
 section MomentsAndTheoremOne
 
-/-- **Lemma 1** (`Eq. (1.6)`, lines 234--251): umbral recurrence
+/-- **Lemma 1** (`Eq. (1.6)`, `main.tex:234-251`, label: `equation 21`): umbral recurrence
 $\sum_{k=0}^n \binom{n}{k} H_k(u) - u H_n(u) = \delta_{n,0}(1 - u)$ for $u \ne 1$. -/
 theorem lemma_one_umbral_recurrence {K : Type*} [Field K] {u : K} (hu : u ≠ 1) (n : ℕ) :
     (∑ k ∈ range (n + 1), (n.choose k : K) * frobeniusEulerNumber u k) -
@@ -206,7 +209,8 @@ theorem lemma_one_umbral_recurrence {K : Type*} [Field K] {u : K} (hu : u ≠ 1)
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [IsUltrametricDist K]
   [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
-/-- **Eq. (2.1)** (lines 261--269): for an odd prime $p \ne 2$ and $\lVert u - 1 \rVert < 1$,
+/-- **Eq. (2.1)** (`main.tex:261-269`, label: `equation 22`): for an odd prime $p \ne 2$ and
+$\lVert u - 1 \rVert < 1$,
 $\int_{\mathbb{Z}_p} u^\eta \eta^n\, d\mu_{-1}(\eta) = \frac{2}{u + 1} H_n(-u^{-1})$. -/
 theorem fermionicIntegral_padicQPow_mul_pow (hp2 : p ≠ 2) {u : K} (hu : ‖u - 1‖ < 1) (n : ℕ) :
     fermionicIntegral p hp2 (K := K) (padicQPowMonomial p u hu n) =
@@ -306,8 +310,8 @@ theorem exp_sub_C_mul_momentEGF_eq (hp2 : p ≠ 2) [Algebra ℚ K] {u : K} (hu :
   congr 1
   ring
 
-/-- **Theorem 1** (`Eq. (2.2)`, lines 274--284): for an odd prime $p \ne 2$,
-$\lVert u - 1 \rVert < 1$, $x \in K$, and $n \in \mathbb{N}$,
+/-- **Theorem 1** (`Eq. (2.2)`, `main.tex:274-284`, label: `equation 23`): for an odd prime
+$p \ne 2$, $\lVert u - 1 \rVert < 1$, $x \in K$, and $n \in \mathbb{N}$,
 $\int_{\mathbb{Z}_p} u^\eta (x + \eta)^n\, d\mu_{-1}(\eta) = \frac{2}{u + 1} H_n(-u^{-1}, x)$. -/
 theorem theorem_one_fermionicIntegral_padicQPow_add_pow (hp2 : p ≠ 2) {u : K} (hu : ‖u - 1‖ < 1)
     (x : K) (n : ℕ) :
@@ -324,7 +328,7 @@ theorem theorem_one_fermionicIntegral_padicQPow_add_pow (hp2 : p ≠ 2) {u : K} 
     eval_frobeniusEulerPoly, Finset.mul_sum]
   refine sum_congr rfl fun k _ ↦ by ring
 
-/-- **Eq. (2.3)** (lines 305--308):
+/-- **Eq. (2.3)** (`main.tex:304-308`, label: `equation 24`):
 $H_n(-u^{-1}, x) = \sum_{k=0}^n \binom{n}{k} x^{n-k} H_k(-u^{-1})$. -/
 theorem eq_twenty_four_frobeniusEuler_inv_neg {L : Type*} [Field L] (u x : L) (n : ℕ) :
     (frobeniusEulerPoly (-u⁻¹) n).eval x =
@@ -338,7 +342,7 @@ end MomentsAndTheoremOne
 
 section ReflectedMoments
 
-/-- Repaired reflection symmetry (source line 316): for $u \notin \{0, -1\}$,
+/-- Repaired reflection symmetry (`main.tex:316-318`): for $u \notin \{0, -1\}$,
 $H_n(-u^{-1}, 1 - x) = (-1)^n H_n(-u, x)$. -/
 theorem frobeniusEuler_inv_neg_one_sub {L : Type*} [Field L] {u : L} (hu0 : u ≠ 0) (hu1 : u ≠ -1)
     (n : ℕ) (x : L) :
@@ -353,7 +357,7 @@ theorem frobeniusEuler_inv_neg_one_sub {L : Type*} [Field L] {u : L} (hu0 : u �
     linear_combination -hmul
   rw [eval_frobeniusEulerPoly_one_sub hinv0 hinv1 n x, inv_neg, inv_inv]
 
-/-- **Eq. (2.4)** (lines 326--328): for $u \notin \{0, -1\}$ and $n \ge 1$,
+/-- **Eq. (2.4)** (`main.tex:325-328`, label: `equation 6`): for $u \notin \{0, -1\}$ and $n \ge 1$,
 $u^2 H_n(-u^{-1}, 2) = u^2 + u + H_n(-u^{-1})$. -/
 theorem eq_six_frobeniusEuler_inv_neg_two {L : Type*} [Field L] {u : L} (hu0 : u ≠ 0)
     (hu1 : u ≠ -1) {n : ℕ} (hn : 1 ≤ n) :
@@ -380,7 +384,7 @@ theorem frobeniusEuler_neg_two {L : Type*} [Field L] {u : L} (hu1 : u ≠ -1) {n
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [IsUltrametricDist K]
   [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
-/-- **Eq. (2.5)** (lines 331--348, repaired):
+/-- **Eq. (2.5)** (`main.tex:331-348`, label: `equation 13`, repaired):
 $\int_{\mathbb{Z}_p} u^\eta (1 - \eta)^n\, d\mu_{-1}(\eta) =
 \frac{2}{u + 1} (-1)^n H_n(-u^{-1}, -1) = \frac{2}{u + 1} H_n(-u, 2)$. -/
 theorem eq_thirteen_fermionicIntegral_padicQPow_one_sub_pow (hp2 : p ≠ 2) {u : K}
@@ -414,8 +418,8 @@ theorem eq_thirteen_fermionicIntegral_padicQPow_one_sub_pow (hp2 : p ≠ 2) {u :
     simp
   rw [hnegone]
 
-/-- **Theorem 2** (`Eq. (2.6)`, lines 352--364, repaired): for an odd prime $p \ne 2$,
-$\lVert u - 1 \rVert < 1$, and $n \in \mathbb{N}$,
+/-- **Theorem 2** (`Eq. (2.6)`, `main.tex:352-364`, label: `equation 15`, repaired): for an odd
+prime $p \ne 2$, $\lVert u - 1 \rVert < 1$, and $n \in \mathbb{N}$,
 $\int_{\mathbb{Z}_p} u^\eta (1 - \eta)^n\, d\mu_{-1}(\eta) = \frac{2}{u + 1} H_n(-u, 2)$. -/
 theorem theorem_two_fermionicIntegral_padicQPow_one_sub_pow (hp2 : p ≠ 2) {u : K}
     (hu : ‖u - 1‖ < 1) (n : ℕ) :
@@ -424,8 +428,9 @@ theorem theorem_two_fermionicIntegral_padicQPow_one_sub_pow (hp2 : p ≠ 2) {u :
   (eq_thirteen_fermionicIntegral_padicQPow_one_sub_pow hp2 hu n).1.trans
     (eq_thirteen_fermionicIntegral_padicQPow_one_sub_pow hp2 hu n).2
 
-/-- **Eq. (2.7) and Corollary 1** (lines 372--401, repaired): for an odd prime $p \ne 2$,
-$\lVert u - 1 \rVert < 1$, and $n \ge 1$,
+/-- **Eq. (2.7)** (`main.tex:372-381`, label: `equation 8`) and **Corollary 1**
+(`main.tex:385-401`, repaired): for an odd prime $p \ne 2$, $\lVert u - 1 \rVert < 1$, and
+$n \ge 1$,
 $\int_{\mathbb{Z}_p} u^\eta (1 - \eta)^n\, d\mu_{-1}(\eta) =
 2 + \frac{2 u^2}{u + 1} H_n(-u) = \frac{2}{u + 1}\bigl(1 + u + u^2 H_n(-u)\bigr)$. -/
 theorem eq_eight_corollary_one_fermionicIntegral_padicQPow_one_sub_pow (hp2 : p ≠ 2) {u : K}

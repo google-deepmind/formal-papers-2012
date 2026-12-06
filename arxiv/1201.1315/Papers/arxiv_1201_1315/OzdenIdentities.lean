@@ -58,7 +58,7 @@ unification over any characteristic-zero field `K`, building on `OzdenSeries.lea
   - Theorem 6 (lines 628–635): `ozdenPolyVal_distribution`,
     `constantCoeff_ozdenDenom_pow_two_euler_eq_zero`,
     `ozdenPolyVal_distribution_counterexample_d_two`.
-  - Definition 2, `\label{equation 17}` (Eq. (1.7)) and Theorem 8 (lines 680–714, 796–857):
+  - Definition 2 (`Eq. (1.7)`) and Theorem 8 (lines 680–714, 796–857):
     `dirichletOzdenGenSeries`, `dirichletOzdenPolyVal`,
     `dirichletOzdenNumber`, `dirichletOzdenPoly`,
     `mul_dirichletOzdenGenSeries`,
@@ -99,7 +99,7 @@ unification over any characteristic-zero field `K`, building on `OzdenSeries.lea
   `multiTwistedOzdenNumber_literal_printed_ne` and `multiTwistedOzdenPolyVal_literal_printed_ne`.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open PowerSeries (C X coeff constantCoeff exp mk rescale)
@@ -241,8 +241,8 @@ theorem multiTwistedOzdenPolyVal_shift_div_choose_eq_sum (n h : ℕ) {w : K} (x 
           ((m.factorial : K) * coeff m (ozdenReducedSeries w k A B ^ h))) * x ^ (n - m) by ring,
     ← hm0]; ring
 
-/-- Shifted binomial expansion for single Ozden polynomials under the non-singular condition
-$B \ne A$:
+/-- Shifted binomial expansion for single Ozden polynomials (Theorem 4, `main.tex:555–583`) under
+the non-singular condition $B \ne A$:
 $\frac{y_{n+k}(x : k, A, B)}{\binom{n+k}{k}} =
   \sum_{m=0}^n \frac{\binom{n}{m}}{\binom{m+k}{k}} y_{m+k}(k, A, B) x^{n-m}$. -/
 theorem ozdenPolyVal_add_div_choose_eq_sum (n : ℕ) (x : K) (k : ℕ) {A B : K} (hne : B ≠ A) :
@@ -338,8 +338,8 @@ theorem rescale_neg_one_ozdenGenSeries_one_sub_inv (x : K) {k : ℕ} {A B : K}
       (PowerSeries.exp_mul_exp_eq_exp_add (1 : K) (x - 1)).trans (by ring_nf)
   rw [mul_assoc (_ * _), hexp, mul_assoc]
 
-/-- Symmetric reflection identity for single Ozden polynomials
-($A, B \ne 0$, $B \ne A \lor 1 \le k$):
+/-- Symmetric reflection identity for single Ozden polynomials (Theorem 5, `main.tex:587–617`;
+$A, B \ne 0$, $B \ne A \lor 1 \le k$):
 $y_n(1 - x : k, A^{-1}, B^{-1}) = (-1)^{k + n + 1} B A \, y_n(x : k, A, B)$. -/
 theorem ozdenPolyVal_one_sub_inv (n : ℕ) (x : K) {k : ℕ} {A B : K}
     (hA : A ≠ 0) (hB : B ≠ 0) (hk : B ≠ A ∨ 1 ≤ k) :
@@ -433,8 +433,8 @@ theorem ozdenGenSeries_distribution {d : ℕ} (hd : 1 ≤ d) (x : K) {k : ℕ} {
   rw [ozdenGenSeries_def, map_mul, PowerSeries.rescale_rescale,
     div_mul_cancel₀ _ hd_ne, ← PowerSeries.exp_mul_exp_eq_exp_add x (j : K)]; ring
 
-/-- Distribution / multiplication formula for single Ozden polynomials
-($1 \le d$, $A \ne 0$, $B^d \ne A^d \lor 1 \le k$):
+/-- Distribution / multiplication formula for single Ozden polynomials (Theorem 6,
+`main.tex:628–673`; $1 \le d$, $A \ne 0$, $B^d \ne A^d \lor 1 \le k$):
 $y_n(x : k, A, B) = A^{d - 1} d^{n - k} \sum_{j=0}^{d-1} (B / A)^j y_n((x + j) / d : k, A^d, B^d)$,
 with exact integer exponent $(d : K)^{(n : \mathbb{Z}) - (k : \mathbb{Z})}$. -/
 theorem ozdenPolyVal_distribution {d : ℕ} (hd : 1 ≤ d) (n : ℕ) (x : K) {k : ℕ} {A B : K}
@@ -495,8 +495,10 @@ theorem ozdenPolyVal_distribution_counterexample_d_two :
 
 /-- Formal exponential generating series
 $\mathcal{F}_{\chi,\beta}(x; X; k, a, b) \in K\llbracket X \rrbracket$ of the Dirichlet-character
-generalized Ozden polynomials of modulus $d$, defined as
+generalized Ozden polynomials of modulus $d$
+(Definition 2, Eq. (1.7) / equation 17, `main.tex:680–714`), defined as
 $d^{-k} \sum_{j=0}^{d-1} \chi(j) (B / A)^j F(0; d X; k, A^d, B^d) \exp((x + j) X)$. -/
+@[expose]
 noncomputable def dirichletOzdenGenSeries {d : ℕ} (χ : DirichletCharacter K d) (x : K) (k : ℕ)
     (A B : K) : K⟦X⟧ :=
   C ((d : K)⁻¹ ^ k) *
@@ -615,6 +617,7 @@ theorem dirichletOzdenGenSeries_Icc_one_ne_range_one (k : ℕ) :
 
 /-- Pointwise evaluation $y_{n,\chi,\beta}(x : k, a, b) = n! \cdot [X^n] \mathcal{F}_{\chi,\beta}$
 of the Dirichlet-character Ozden polynomial at $x \in K$. -/
+@[expose]
 noncomputable def dirichletOzdenPolyVal {d : ℕ} (χ : DirichletCharacter K d) (n : ℕ) (x : K)
     (k : ℕ) (A B : K) : K :=
   (n.factorial : K) * coeff n (dirichletOzdenGenSeries χ x k A B)
@@ -633,6 +636,7 @@ theorem coeff_dirichletOzdenGenSeries {d : ℕ} (χ : DirichletCharacter K d)
   rw [dirichletOzdenPolyVal_def, mul_div_cancel_left₀ _ (factorial_ne_zero_cast n)]
 
 /-- Dirichlet-character Ozden number $y_{n,\chi,\beta}(k, a, b)$ (evaluation at $x = 0$). -/
+@[expose]
 noncomputable def dirichletOzdenNumber {d : ℕ} (χ : DirichletCharacter K d) (n : ℕ) (k : ℕ)
     (A B : K) : K :=
   dirichletOzdenPolyVal χ n 0 k A B
@@ -658,7 +662,7 @@ theorem dirichletOzdenGenSeries_eq_zero_mul_rescale_exp {d : ℕ} (χ : Dirichle
 
 /-- Genuine polynomial $y_{n,\chi,\beta}(X : k, a, b) \in K[X]$ of the Dirichlet-character Ozden
 family. -/
-noncomputable def dirichletOzdenPoly {d : ℕ} (χ : DirichletCharacter K d) (n : ℕ) (k : ℕ)
+@[expose] noncomputable def dirichletOzdenPoly {d : ℕ} (χ : DirichletCharacter K d) (n : ℕ) (k : ℕ)
     (A B : K) : K[X] :=
   ∑ m ∈ range (n + 1),
     Polynomial.C ((n.choose m : K) * dirichletOzdenNumber χ m k A B) * Polynomial.X ^ (n - m)
@@ -711,7 +715,8 @@ theorem map_dirichletOzdenPolyVal {L : Type*} [Field L] [CharZero L]
   rw [PowerSeries.coeff_map] at hc
   rw [dirichletOzdenPolyVal_def, dirichletOzdenPolyVal_def, map_mul, map_natCast, hc]
 
-/-- Distribution formula for Dirichlet-character Ozden polynomials ($1 \le d$):
+/-- Distribution formula for Dirichlet-character Ozden polynomials (Theorem 8, `main.tex:796–857`;
+$1 \le d$):
 $y_{n,\chi,\beta}(x : k, A, B) =
   d^{n - k} \sum_{j=0}^{d-1} \chi(j) (B / A)^j y_n((x + j) / d : k, A^d, B^d)$,
 with exact integer exponent $(d : K)^{(n : \mathbb{Z}) - (k : \mathbb{Z})}$. -/
@@ -741,8 +746,8 @@ theorem dirichletOzdenPolyVal_distribution {d : ℕ} (hd : 1 ≤ d) (χ : Dirich
 
 /-! ### Section 2 repaired multinomial convolutions (Theorems 9 & 11) and counterexamples -/
 
-/-- Repaired multinomial convolution for multiple twisted Ozden numbers (under the non-singular
-condition $w B \ne A$):
+/-- Repaired multinomial convolution for multiple twisted Ozden numbers (Theorem 9,
+`main.tex:999–1067`; under the non-singular condition $w B \ne A$):
 $\frac{y_{n + k h, w}^{(h)}(k, A, B)}{(k h)! \binom{n + k h}{k h}} =
   \sum_{\sum_i l_i = n} \mathrm{multinomial}(l) \prod_{i=0}^{h-1}
     \frac{y_{l_i + k, w}^{(1)}(k, A, B)}{k! \binom{l_i + k}{k}}$. -/
@@ -767,8 +772,9 @@ theorem multiTwistedOzdenNumber_eq_sum_piAntidiag (n h : ℕ) {w : K} (k : ℕ) 
   congr 1; exact prod_congr rfl fun i _ ↦ by simpa [mul_one] using (hnorm (l i) 1).symm
 
 /-- Repaired multinomial convolution for multiple twisted Ozden polynomials of positive order
-$h = m + 1$ (under the non-singular condition $w B \ne A$), factoring $h - 1 = m$ order-$1$ number
-factors and one order-$1$ polynomial factor at `Fin.last m`. -/
+$h = m + 1$ (Theorem 11, `main.tex:1129–1197`; under the non-singular condition $w B \ne A$),
+factoring $h - 1 = m$ order-$1$ number factors and one order-$1$ polynomial factor at
+`Fin.last m`. -/
 theorem multiTwistedOzdenPolyVal_eq_sum_piAntidiag (n m : ℕ) {w : K} (x : K) (k : ℕ) {A B : K}
     (hne : w * B ≠ A) :
     multiTwistedOzdenPolyVal (n + k * (m + 1)) (m + 1) w x k A B /

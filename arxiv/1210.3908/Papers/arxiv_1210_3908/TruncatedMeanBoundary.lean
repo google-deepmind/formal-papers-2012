@@ -19,7 +19,7 @@ import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 # Pentachotomy Boundary Examples 4–5 and Reflection Symmetry
 
 Formalization of Examples 4 and 5 and the reflection symmetry $X \mapsto -X$ in Section 3
-(`main.tex`, lines 779–841) of John E. Gray and Andrew Vogt,
+(`main.tex`, lines 790–852) of John E. Gray and Andrew Vogt,
 *The Mean: Axiomatics, Generalizations, Applications* (`arXiv:1210.3908v2`), realizing Cases (iv)
 and (v) of Theorem 3.3 (informally referred to as Theorem 3.1 in the paper's prose) under standard
 Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
@@ -27,7 +27,7 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 ## Main declarations
 
 - `exampleFourUnnormMeasure`, `exampleFourUnnormMeasure_univ`,
-  `not_isProbabilityMeasure_exampleFourUnnormMeasure`: the unnormalized series from lines 781–784
+  `not_isProbabilityMeasure_exampleFourUnnormMeasure`: the unnormalized series from lines 792–795
   of total mass $1/2$.
 - `exampleFourRepairedMeasure`, `isProbabilityMeasure_exampleFourRepairedMeasure`,
   `hasExtSymTruncMean_exampleFourRepairedMeasure_top`,
@@ -35,9 +35,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `symTruncMeanRightPosInfty_exampleFourRepairedMeasure`: normalized probability measure repair
   realizing Theorem 3.3(iv) with threshold $c_0 = 0$ and $L(0) = \infty$. (See
   `README.md ## Formalization Notes` for details of the Example 4 normalization.)
-- `exampleFiveNormConst`, `exampleFiveNormConst_pos`, `exampleFiveMeasure`,
-  `isProbabilityMeasure_exampleFiveMeasure`, `hasExtSymTruncMean_exampleFiveMeasure_top`,
-  `not_hasExtSymTruncMean_exampleFiveMeasure_zero`,
+- `exampleFiveNormConst`, `exampleFiveNormConst_pos`, `one_third_lt_exampleFiveNormConst`,
+  `exampleFiveMeasure`, `isProbabilityMeasure_exampleFiveMeasure`,
+  `hasExtSymTruncMean_exampleFiveMeasure_top`, `not_hasExtSymTruncMean_exampleFiveMeasure_zero`,
   `not_hasExtSymTruncMean_exampleFiveMeasure_of_lt_zero`,
   `symTruncMeanRightPosInfty_exampleFiveMeasure`: normalized atomic probability measure supported
   on $\{3^n + 1/n, -3^n : n \ge 1\}$ realizing Theorem 3.3(iv) with threshold $c_0 = 0$ and
@@ -51,20 +51,21 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Source correspondence
 
-From `main.tex` (`arXiv:1210.3908v2`, Section 3, lines 779–841):
+From `main.tex` (`arXiv:1210.3908v2`, Section 3, lines 790–852):
 
-- Example 4 (lines 779–810): `exampleFourUnnormMeasure`, `exampleFourUnnormMeasure_univ`,
+- Example 4 (lines 790–821): `exampleFourUnnormMeasure`, `exampleFourUnnormMeasure_univ`,
   `not_isProbabilityMeasure_exampleFourUnnormMeasure`, `exampleFourRepairedMeasure`,
   `isProbabilityMeasure_exampleFourRepairedMeasure`,
   `hasExtSymTruncMean_exampleFourRepairedMeasure_top`,
   `not_hasExtSymTruncMean_exampleFourRepairedMeasure_of_lt_zero`,
   `symTruncMeanRightPosInfty_exampleFourRepairedMeasure`.
-- Example 5 (lines 812–838): `exampleFiveNormConst`, `exampleFiveNormConst_pos`,
-  `exampleFiveMeasure`, `isProbabilityMeasure_exampleFiveMeasure`,
-  `hasExtSymTruncMean_exampleFiveMeasure_top`, `not_hasExtSymTruncMean_exampleFiveMeasure_zero`,
+- Example 5 (lines 823–849): `exampleFiveNormConst`, `exampleFiveNormConst_pos`,
+  `one_third_lt_exampleFiveNormConst`, `exampleFiveMeasure`,
+  `isProbabilityMeasure_exampleFiveMeasure`, `hasExtSymTruncMean_exampleFiveMeasure_top`,
+  `not_hasExtSymTruncMean_exampleFiveMeasure_zero`,
   `not_hasExtSymTruncMean_exampleFiveMeasure_of_lt_zero`,
   `symTruncMeanRightPosInfty_exampleFiveMeasure`.
-- Reflection to Theorem 3.3(v) (lines 840–841): `symTruncIntegral_map_neg`,
+- Reflection to Theorem 3.3(v) (lines 851–852): `symTruncIntegral_map_neg`,
   `hasExtSymTruncMean_map_neg_top_iff`, `hasExtSymTruncMean_map_neg_bot_iff`,
   `hasExtSymTruncMean_exampleThreeMeasure_map_neg_bot`,
   `symTruncMeanAllConst_exampleThreeMeasure_map_neg`, `symTruncMeanLeftNegInfty_map_neg`,
@@ -72,7 +73,7 @@ From `main.tex` (`arXiv:1210.3908v2`, Section 3, lines 779–841):
   `symTruncMeanLeftNegInfty_exampleFiveMeasure_map_neg`.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology ENNReal NNReal
@@ -88,6 +89,14 @@ noncomputable def exampleFourUnnormMeasure : Measure ℝ :=
     ENNReal.ofReal ((2 : ℝ) ^ n / (3 : ℝ) ^ (n + 2)) • Measure.dirac ((3 : ℝ) ^ (n + 1)) +
     ENNReal.ofReal ((2 : ℝ) ^ ((n : ℤ) - 1) / (3 : ℝ) ^ (n + 2)) •
       Measure.dirac (-((3 : ℝ) ^ (n + 1)))
+
+/-- Unfolding lemma for `exampleFourUnnormMeasure`. -/
+theorem exampleFourUnnormMeasure_def :
+    exampleFourUnnormMeasure =
+      Measure.sum fun n : ℕ ↦
+        ENNReal.ofReal ((2 : ℝ) ^ n / (3 : ℝ) ^ (n + 2)) • Measure.dirac ((3 : ℝ) ^ (n + 1)) +
+        ENNReal.ofReal ((2 : ℝ) ^ ((n : ℤ) - 1) / (3 : ℝ) ^ (n + 2)) •
+          Measure.dirac (-((3 : ℝ) ^ (n + 1))) := by rfl
 
 /-- **Unnormalized series total mass witness**: the unnormalized series
 `exampleFourUnnormMeasure` has total mass `1 / 2` rather than `1`. -/
@@ -134,6 +143,15 @@ noncomputable def exampleFourRepairedMeasure : Measure ℝ :=
       Measure.dirac ((3 : ℝ) ^ (n + 1)) +
     ((2 : ℝ≥0) ^ n / (3 : ℝ≥0) ^ (n + 2) : ℝ≥0∞) •
       Measure.dirac (-((3 : ℝ) ^ (n + 1)))
+
+/-- Unfolding lemma for `exampleFourRepairedMeasure`. -/
+theorem exampleFourRepairedMeasure_def :
+    exampleFourRepairedMeasure =
+      Measure.sum fun n : ℕ ↦
+        ((2 : ℝ≥0) ^ (n + 1) / (3 : ℝ≥0) ^ (n + 2) : ℝ≥0∞) •
+          Measure.dirac ((3 : ℝ) ^ (n + 1)) +
+        ((2 : ℝ≥0) ^ n / (3 : ℝ≥0) ^ (n + 2) : ℝ≥0∞) •
+          Measure.dirac (-((3 : ℝ) ^ (n + 1))) := by rfl
 
 private lemma exampleFourRepairedMeasure_eq_twoSidedDirac :
     exampleFourRepairedMeasure =
@@ -301,9 +319,18 @@ section ExampleFive
 noncomputable def exampleFivePosLoc (n : ℕ) : ℝ :=
   (3 : ℝ) ^ (n + 1) + 1 / ((n : ℝ) + 1)
 
+/-- Unfolding lemma for `exampleFivePosLoc`. -/
+theorem exampleFivePosLoc_def (n : ℕ) :
+    exampleFivePosLoc n = (3 : ℝ) ^ (n + 1) + 1 / ((n : ℝ) + 1) := by rfl
+
 /-- Unnormalized total atom weight at index `n` for Example 5. -/
 noncomputable def exampleFiveUnnormWeight (n : ℕ) : ℝ :=
   (2 : ℝ) ^ (n + 1) / exampleFivePosLoc n + (2 : ℝ) ^ n / (3 : ℝ) ^ (n + 1)
+
+/-- Unfolding lemma for `exampleFiveUnnormWeight`. -/
+theorem exampleFiveUnnormWeight_def (n : ℕ) :
+    exampleFiveUnnormWeight n =
+      (2 : ℝ) ^ (n + 1) / exampleFivePosLoc n + (2 : ℝ) ^ n / (3 : ℝ) ^ (n + 1) := by rfl
 
 private lemma exampleFivePosLoc_pos (n : ℕ) : 0 < exampleFivePosLoc n := by
   dsimp [exampleFivePosLoc]
@@ -350,6 +377,10 @@ private lemma summable_exampleFiveUnnormWeight : Summable exampleFiveUnnormWeigh
 noncomputable def exampleFiveNormConst : ℝ :=
   (∑' n : ℕ, exampleFiveUnnormWeight n)⁻¹
 
+/-- Unfolding lemma for `exampleFiveNormConst`. -/
+theorem exampleFiveNormConst_def :
+    exampleFiveNormConst = (∑' n : ℕ, exampleFiveUnnormWeight n)⁻¹ := by rfl
+
 /-- The normalization constant `exampleFiveNormConst` is positive. -/
 theorem exampleFiveNormConst_pos : 0 < exampleFiveNormConst := by
   have hpos : 0 < ∑' n : ℕ, exampleFiveUnnormWeight n :=
@@ -362,6 +393,37 @@ theorem exampleFiveNormConst_pos : 0 < exampleFiveNormConst := by
       positivity)
   exact inv_pos.mpr hpos
 
+/-- The normalization constant `K = exampleFiveNormConst` satisfies `1 / 3 < K` (in contrast to
+the informal prose remark at `main.tex` lines 831–832 stating `K < 1 / 3`, since
+`∑_{n=1}^∞ (2^n / (3^n + 1/n) + 2^{n-1} / 3^n) < ∑_{n=1}^∞ (2^n / 3^n + 2^{n-1} / 3^n) = 3`). -/
+theorem one_third_lt_exampleFiveNormConst : 1 / 3 < exampleFiveNormConst := by
+  have hgeom : Summable fun n : ℕ ↦ (2 / 3 : ℝ) ^ n :=
+    summable_geometric_of_lt_one (by norm_num) (by norm_num)
+  have hle : ∀ n : ℕ, exampleFiveUnnormWeight n ≤ (2 / 3 : ℝ) ^ n := fun n ↦ by
+    dsimp [exampleFiveUnnormWeight]
+    have hloc_ge : (3 : ℝ) ^ (n + 1) ≤ exampleFivePosLoc n := by
+      dsimp [exampleFivePosLoc]
+      linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity]
+    have h1 : (2 : ℝ) ^ (n + 1) / exampleFivePosLoc n ≤ (2 : ℝ) ^ (n + 1) / (3 : ℝ) ^ (n + 1) :=
+      div_le_div_of_nonneg_left (by positivity) (by positivity) hloc_ge
+    have h2 : (2 : ℝ) ^ (n + 1) / (3 : ℝ) ^ (n + 1) + (2 : ℝ) ^ n / (3 : ℝ) ^ (n + 1) =
+        (2 / 3 : ℝ) ^ n := by
+      rw [pow_succ (2 : ℝ), pow_succ (3 : ℝ), div_pow]
+      ring
+    linarith
+  have h0 : exampleFiveUnnormWeight 0 < (2 / 3 : ℝ) ^ 0 := by
+    dsimp [exampleFiveUnnormWeight, exampleFivePosLoc]
+    norm_num
+  have hsum_lt : ∑' n : ℕ, exampleFiveUnnormWeight n < 3 := by
+    have hlt := summable_exampleFiveUnnormWeight.tsum_lt_tsum hle h0 hgeom
+    have hgeom_sum : ∑' n : ℕ, (2 / 3 : ℝ) ^ n = 3 := by
+      rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+      norm_num
+    linarith
+  have hsum_pos : 0 < ∑' n : ℕ, exampleFiveUnnormWeight n := inv_pos.mp exampleFiveNormConst_pos
+  rw [exampleFiveNormConst, one_div, inv_lt_inv₀ (by norm_num) hsum_pos]
+  exact hsum_lt
+
 /-- Probability measure of Example 5:
 `P = K ∑_{n=0}^∞ ((2^{n+1} / (3^{n+1} + 1/(n+1))) δ_{3^{n+1} + 1/(n+1)} +`
 `(2^n / 3^{n+1}) δ_{-3^{n+1}})`. -/
@@ -371,6 +433,15 @@ noncomputable def exampleFiveMeasure : Measure ℝ :=
       Measure.dirac (exampleFivePosLoc n) +
     ENNReal.ofReal (exampleFiveNormConst * (2 : ℝ) ^ n / (3 : ℝ) ^ (n + 1)) •
       Measure.dirac (-((3 : ℝ) ^ (n + 1)))
+
+/-- Unfolding lemma for `exampleFiveMeasure`. -/
+theorem exampleFiveMeasure_def :
+    exampleFiveMeasure =
+      Measure.sum fun n : ℕ ↦
+        ENNReal.ofReal (exampleFiveNormConst * (2 : ℝ) ^ (n + 1) / exampleFivePosLoc n) •
+          Measure.dirac (exampleFivePosLoc n) +
+        ENNReal.ofReal (exampleFiveNormConst * (2 : ℝ) ^ n / (3 : ℝ) ^ (n + 1)) •
+          Measure.dirac (-((3 : ℝ) ^ (n + 1))) := by rfl
 
 private noncomputable def exampleFivePosWeightNN (n : ℕ) : ℝ≥0 :=
   ⟨exampleFiveNormConst * (2 : ℝ) ^ (n + 1) / exampleFivePosLoc n, by

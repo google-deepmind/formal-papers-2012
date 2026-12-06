@@ -109,22 +109,23 @@ variable {p : ℕ} [hp : Fact p.Prime]
 
 section LogSeriesIdentities
 
-/-- For `‖x‖ < 1`, the derivative of `z ↦ (1 + z) * logOneAdd z` at `x` equals
+/-- **Eq. (1.10)** (repaired, `main.tex:408-423`): for `‖x‖ < 1`, the derivative of
+`z ↦ (1 + z) * logOneAdd z` at `x` equals
 `1 + logOneAdd x = 1 + ∑' n : ℕ, (-1)^n * x^(n + 1) / (n + 1)`. -/
 theorem hasDerivAt_one_add_mul_logOneAdd_eq_tsum {x : ℂ_[p]} (hx : ‖x‖ < 1) :
     HasDerivAt (fun z : ℂ_[p] ↦ (1 + z) * logOneAdd z)
       (1 + ∑' n : ℕ, (-1 : ℂ_[p]) ^ n * x ^ (n + 1) / ((n + 1 : ℕ) : ℂ_[p])) x := by
   simpa only [← logOneAdd_def] using hasDerivAt_one_add_mul_logOneAdd hx
 
-/-- On the open unit disc `‖x‖ < 1`,
+/-- **Eqs. (1.11)–(1.12)** (`main.tex:425-437`): on the open unit disc `‖x‖ < 1`,
 `(1 + x) * logOneAdd x = (∑' n : ℕ, (-1)^n / ((n + 1) * (n + 2)) * x^(n + 2)) + x`. -/
 theorem one_add_mul_logOneAdd_eq_tsum_add_const {x : ℂ_[p]} (hx : ‖x‖ < 1) :
     (1 + x) * logOneAdd x =
       (∑' n : ℕ, (-1 : ℂ_[p]) ^ n / (((n + 1) * (n + 2) : ℕ) : ℂ_[p]) * x ^ (n + 2)) + x := by
   rw [one_add_mul_logOneAdd_eq_tsum hx, add_comm]
 
-/-- Determination of the additive integration constant `c = 0` for `(1 + x) * logOneAdd x` by
-evaluating at `x = 0`. -/
+/-- **Eqs. (1.11)–(1.12)** (`main.tex:425-437`): determination of the additive integration
+constant `c = 0` for `(1 + x) * logOneAdd x` by evaluating at `x = 0`. -/
 theorem eq_zero_of_one_add_mul_logOneAdd_add_const {c : ℂ_[p]}
     (hc : ∀ x : ℂ_[p], ‖x‖ < 1 → (1 + x) * logOneAdd x =
       (∑' n : ℕ, (-1 : ℂ_[p]) ^ n / (((n + 1) * (n + 2) : ℕ) : ℂ_[p]) * x ^ (n + 2)) + x + c) :
@@ -205,7 +206,7 @@ on $\mathbb{C}_p \setminus \mathbb{Z}_p$ (extended by `0` on $\mathbb{Z}_p$). -/
               (by simp [Padic.expRadius_pos]) (by simp [Padic.expRadius_pos]) hx⟩)
     (fun _ ↦ 0)
 
-/-- Kim's $q$-analogue of the $p$-adic $\log\Gamma$ function
+/-- **Eq. (1.13)** (`main.tex:451-460`): Kim's $q$-analogue of the $p$-adic $\log\Gamma$ function
 $G_{p,q}(x) = \int_{\mathbb{Z}_p} [x + \xi]_q (\log_p [x + \xi]_q - 1)\, d\mu_{-q}(\xi)$
 on $\mathbb{C}_p \setminus \mathbb{Z}_p$ inside `‖q - 1‖ < r_p`, `‖x‖ * ‖q - 1‖ < r_p` (extended
 by `0` outside). -/
@@ -220,8 +221,8 @@ by `0` outside). -/
           continuous_qBracket_add_mul_iwasawaLog_sub_one h.1 h.2.1 h.2.2⟩)
     (fun _ ↦ 0)
 
-/-- Weight-$\alpha$ $q$-analogue of the $p$-adic $\log\Gamma$ function
-$G_{p,q}^{(\alpha)}(x) = \int_{\mathbb{Z}_p} [x + \xi]_{q^\alpha}
+/-- **Eq. (1.14)** (`main.tex:474-486`): weight-$\alpha$ $q$-analogue of the $p$-adic $\log\Gamma$
+function $G_{p,q}^{(\alpha)}(x) = \int_{\mathbb{Z}_p} [x + \xi]_{q^\alpha}
 (\log_p [x + \xi]_{q^\alpha} - 1)\, d\mu_{-q}(\xi)$ on $\mathbb{C}_p \setminus \mathbb{Z}_p$
 inside `‖q - 1‖ < r_p`, `‖α‖ * ‖q - 1‖ < r_p`, `‖x‖ * (‖α‖ * ‖q - 1‖) < r_p` (extended by `0`
 outside). -/
@@ -241,7 +242,8 @@ outside). -/
           continuous_qBracket_add_mul_iwasawaLog_sub_one huα hxuα h.2.2.2⟩)
     (fun _ ↦ 0)
 
-/-- Modified $q$-analogue of the $p$-adic $\log\Gamma$ function with weights $\alpha$ and $\beta$,
+/-- **Eq. (1.15)** (`main.tex:500-509`): modified $q$-analogue of the $p$-adic $\log\Gamma$
+function with weights $\alpha$ and $\beta$,
 $G_{p,q}^{(\alpha,\beta)}(x) = \int_{\mathbb{Z}_p} q^{-\beta \xi} [x + \xi]_{q^\alpha}
 (\log_p [x + \xi]_{q^\alpha} - 1)\, d\mu_{-q^\beta}(\xi)$,
 on $\mathbb{C}_p \setminus \mathbb{Z}_p$ inside the $q$-power convergence disc (extended by `0`
@@ -523,9 +525,9 @@ end LogGammaDefs
 
 section Theorem1
 
-/-- Functional difference equation for the modified $q$-analogue of the $p$-adic $\log\Gamma$
-function: for odd prime `p ≠ 2`, `x ∈ ℂ_[p] \ ℤ_[p]`, and `q, α, β ∈ ℂ_[p]` in the $q$-power
-convergence disc,
+/-- **Theorem 1** (`main.tex:514-522`): functional difference equation for the modified
+$q$-analogue of the $p$-adic $\log\Gamma$ function: for odd prime `p ≠ 2`,
+`x ∈ ℂ_[p] \ ℤ_[p]`, and `q, α, β ∈ ℂ_[p]` in the $q$-power convergence disc,
 $G_{p,q}^{(\alpha,\beta)}(x + 1) + G_{p,q}^{(\alpha,\beta)}(x) =
 [2]_{q^\beta} [x]_{q^\alpha} (\log_p [x]_{q^\alpha} - 1)$. -/
 theorem modQLogGamma_add_one_add (hp2 : p ≠ 2) {q α β x : ℂ_[p]}
@@ -595,9 +597,9 @@ private lemma tendsto_quad_mul_pow_zero {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) 
     exact h.congr fun n ↦ by push_cast; rw [pow_succ]; ring
   exact hcomb.tendsto_atTop_zero
 
-/-- Asymptotic series expansion of $[x + \xi]_{q^\alpha} (\log_p [x + \xi]_{q^\alpha} - 1)$
-for `1 < ‖x‖`, `‖q - 1‖ < r_p`, `‖α‖ * ‖q - 1‖ < r_p`, `‖x‖ * (‖α‖ * ‖q - 1‖) < r_p`, and
-`ξ : ℤ_[p]`:
+/-- **Eq. (1.17)** (`main.tex:539-546`): asymptotic series expansion of
+$[x + \xi]_{q^\alpha} (\log_p [x + \xi]_{q^\alpha} - 1)$ for `1 < ‖x‖`, `‖q - 1‖ < r_p`,
+`‖α‖ * ‖q - 1‖ < r_p`, `‖x‖ * (‖α‖ * ‖q - 1‖) < r_p`, and `ξ : ℤ_[p]`:
 $[x + \xi]_{q^\alpha} (\log_p [x + \xi]_{q^\alpha} - 1) =
 ([x]_{q^\alpha} + q^{\alpha x} [\xi]_{q^\alpha}) \log_p [x]_{q^\alpha} +
 \sum_{n=0}^{\infty} \frac{(-q^{\alpha x})^{n+2}}{(n+1)(n+2)}
@@ -650,9 +652,9 @@ theorem qBracket_add_mul_log_sub_one_eq_tsum {q α x : ℂ_[p]}
   rw [hadd, hlog]
   linear_combination hmul17
 
-/-- Stirling-type series expansion of $G_{p,q}^{(\alpha,\beta)}(x)$ in terms of modified
-$q$-Genocchi numbers: for odd prime `p ≠ 2`, `1 < ‖x‖`, and `q, α, β ∈ ℂ_[p]` in the $q$-power
-convergence disc,
+/-- **Theorem 2** / **Eq. (1.18)** (repaired, `main.tex:554-576`): Stirling-type series
+expansion of $G_{p,q}^{(\alpha,\beta)}(x)$ in terms of modified $q$-Genocchi numbers: for odd
+prime `p ≠ 2`, `1 < ‖x‖`, and `q, α, β ∈ ℂ_[p]` in the $q$-power convergence disc,
 $G_{p,q}^{(\alpha,\beta)}(x) =
 \left(\frac{[2]_{q^\beta}}{2} [x]_{q^\alpha} +
 q^{\alpha x} \frac{g_{2,q}^{(\alpha,\beta)}}{2}\right)
@@ -770,8 +772,8 @@ theorem modQLogGamma_eq_tsum_modQGenocchi (hp2 : p ≠ 2) {q α β x : ℂ_[p]}
     simp only [Nat.cast_mul]; ring
   rw [hc_int, hl_int, hs_int]; ring
 
-/-- Classical Genocchi-number Stirling-type expansion of $G_{p,1}(x)$ for odd prime `p ≠ 2` and
-`1 < ‖x‖`:
+/-- **Corollary 1** (repaired, `main.tex:578-586`): classical Genocchi-number Stirling-type
+expansion of $G_{p,1}(x)$ for odd prime `p ≠ 2` and `1 < ‖x‖`:
 $G_{p,1}(x) = \left(x + \frac{G_2}{2}\right) \log_p x +
 \sum_{n=0}^{\infty} \frac{(-1)^{n+2}}{(n+1)(n+2)(n+3)} \frac{G_{n+3}}{x^{n+1}} - x$. -/
 theorem modQLogGamma_one_eq_tsum_genocchi (hp2 : p ≠ 2) {x : ℂ_[p]} (hx1 : 1 < ‖x‖) :
@@ -789,8 +791,9 @@ theorem modQLogGamma_one_eq_tsum_genocchi (hp2 : p ≠ 2) {x : ℂ_[p]} (hx1 : 1
     modQGenocchi_one_eq_genocchiNumber] at h
   exact h
 
-/-- Limit $q \to 1$ of $G_{p,q}^{(\alpha,\beta)}(x)$ to the classical Genocchi-number expansion of
-$G_{p,1}(x)$ for odd prime `p ≠ 2`, any weights `α, β ∈ ℂ_[p]`, and `1 < ‖x‖`. -/
+/-- **Corollary 1** (limit form, `main.tex:578-586`): limit $q \to 1$ of
+$G_{p,q}^{(\alpha,\beta)}(x)$ to the classical Genocchi-number expansion of $G_{p,1}(x)$ for odd
+prime `p ≠ 2`, any weights `α, β ∈ ℂ_[p]`, and `1 < ‖x‖`. -/
 theorem tendsto_modQLogGamma_one_eq_tsum_genocchi (hp2 : p ≠ 2) (α β : ℂ_[p]) {x : ℂ_[p]}
     (hx1 : 1 < ‖x‖) :
     Tendsto (fun q : ℂ_[p] ↦ modQLogGamma hp2 q α β x) (𝓝 1)
@@ -801,8 +804,9 @@ theorem tendsto_modQLogGamma_one_eq_tsum_genocchi (hp2 : p ≠ 2) (α β : ℂ_[
   rw [← modQLogGamma_one_eq_tsum_genocchi hp2 hx1]
   exact tendsto_modQLogGamma_one hp2 α β (not_mem_range_padicInt_of_one_lt_norm hx1)
 
-/-- Stirling-type series expansion of $G_{p,q}^{(\alpha,1)}(x)$ in terms of modified $q$-Euler
-numbers: for odd prime `p ≠ 2`, `1 < ‖x‖`, and `q, α ∈ ℂ_[p]` in the $q$-power convergence disc,
+/-- **Theorem 3** / **Eq. (1.19)** (repaired, `main.tex:588-600`): Stirling-type series
+expansion of $G_{p,q}^{(\alpha,1)}(x)$ in terms of modified $q$-Euler numbers: for odd prime
+`p ≠ 2`, `1 < ‖x‖`, and `q, α ∈ ℂ_[p]` in the $q$-power convergence disc,
 $G_{p,q}^{(\alpha,1)}(x) =
 \left(\frac{[2]_q}{2} [x]_{q^\alpha} + q^{\alpha x} \widetilde{\xi}_{1,q}^{(\alpha)}\right)
 \log_p [x]_{q^\alpha} +
@@ -834,8 +838,8 @@ theorem modQLogGamma_one_beta_eq_tsum_modQEuler (hp2 : p ≠ 2) {q α x : ℂ_[p
     rw [modQEuler_eq_modQGenocchi_div hp2 hq hα (n + 2), Nat.cast_mul]; ring
   rw [h, he1, htsum]; ring
 
-/-- Classical Euler-number Stirling-type expansion of $G_{p,1}(x)$ for odd prime `p ≠ 2` and
-`1 < ‖x‖`:
+/-- **Corollary 2** (repaired, `main.tex:602-611`): classical Euler-number Stirling-type
+expansion of $G_{p,1}(x)$ for odd prime `p ≠ 2` and `1 < ‖x‖`:
 $G_{p,1}(x) = (x + E_1(0)) \log_p x +
 \sum_{n=0}^{\infty} \frac{(-1)^{n+2}}{(n+1)(n+2)} \frac{E_{n+2}(0)}{x^{n+1}} - x$. -/
 theorem modQLogGamma_one_eq_tsum_eulerZero (hp2 : p ≠ 2) {x : ℂ_[p]} (hx1 : 1 < ‖x‖) :
@@ -852,8 +856,9 @@ theorem modQLogGamma_one_eq_tsum_eulerZero (hp2 : p ≠ 2) {x : ℂ_[p]} (hx1 : 
     modQEuler_one_eq_eulerZero] at h
   exact h
 
-/-- Limit $q \to 1$ of $G_{p,q}^{(\alpha,\beta)}(x)$ to the classical Euler-number expansion of
-$G_{p,1}(x)$ for odd prime `p ≠ 2`, any weights `α, β ∈ ℂ_[p]`, and `1 < ‖x‖`. -/
+/-- **Corollary 2** (limit form, `main.tex:602-611`): limit $q \to 1$ of
+$G_{p,q}^{(\alpha,\beta)}(x)$ to the classical Euler-number expansion of $G_{p,1}(x)$ for odd
+prime `p ≠ 2`, any weights `α, β ∈ ℂ_[p]`, and `1 < ‖x‖`. -/
 theorem tendsto_modQLogGamma_one_eq_tsum_eulerZero (hp2 : p ≠ 2) (α β : ℂ_[p]) {x : ℂ_[p]}
     (hx1 : 1 < ‖x‖) :
     Tendsto (fun q : ℂ_[p] ↦ modQLogGamma hp2 q α β x) (𝓝 1)

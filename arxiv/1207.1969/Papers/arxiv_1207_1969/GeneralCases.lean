@@ -11,11 +11,11 @@ module
 -/
 
 public import Papers.arxiv_1207_1969.GeneralConstructions
-public import Papers.arxiv_1207_1969.NonExistenceFourSixSeven
 public import Papers.arxiv_1207_1969.SmallEvenOrders
 public import Papers.arxiv_1207_1969.SmallOddOrders
 public import PaperLib.Combinatorics.LatinSquare.LatinTrade
 
+import Papers.arxiv_1207_1969.NonExistenceFourSixSeven
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.FinCases
@@ -45,20 +45,20 @@ Bagheri Gh., Donovan, and Mahmoodian, *On the existence of 3-way k-homogeneous L
 ## Source correspondence
 
 In `main.tex` (`arXiv:1207.1969v1`):
-- Theorem 1 (`\label{main}`, lines 282–300): `main_theorem`, together with errata counterexamples
+- Theorem 1 (lines 282–300): `main_theorem`, together with errata counterexamples
   `not_exists_trade_three_three_five` and `not_exists_trade_three_three_seven`.
-- Theorem 12 (`\label{m-2}`, lines 1019–1034): `exists_trade_three_sub_two`.
+- Theorem 12 (lines 1019–1034): `exists_trade_three_sub_two`.
 - Example 1 (lines 1037–1044): `exOneBaseRow`, `exists_trade_three_eleven_thirteen_ex`.
-- Theorem 13 (`\label{5m}`, lines 1047–1089): `exists_trade_three_five_mul`.
-- Theorem 14 (`\label{7m}`, lines 1093–1142): `exists_trade_three_seven_mul`.
+- Theorem 13 (lines 1047–1089): `exists_trade_three_five_mul`.
+- Theorem 14 (lines 1093–1142): `exists_trade_three_seven_mul`.
 
 ## Formalization Notes
 
-- **Theorem 1 (`\label{main}`, lines 294–297)**: Under the ambient assumption `m ≥ k ≥ 3`, the
+- **Theorem 1 (lines 294–297)**: Under the ambient assumption `m ≥ k ≥ 3`, the
   final two itemized clauses state existence for "`m` a multiple of `5`, except possibly for
   `m = 30`" and "`m` a multiple of `7`, except possibly for `m = 42` and `(3, 4, 7)`", omitting
   the divisibility requirement at the boundary `k = 3` (whereas Theorem 13 requires `4 ≤ k` and
-  Theorem 14 requires `5 ≤ k`). When `k = 3`, Corollary 1 (`\label{khom}`,
+  Theorem 14 requires `5 ≤ k`). When `k = 3`, Corollary 1 (lines 363–366,
   `exists_trade_mu_mu_m_iff`) shows that a `(3, 3, m)` homogeneous Latin trade exists if and only
   if `3 ∣ m`; in particular, neither `(3, 3, 5)` nor `(3, 3, 7)` exists
   (`not_exists_trade_three_three_five`, `not_exists_trade_three_three_seven`). In `main_theorem`,
@@ -509,7 +509,8 @@ end SubTwoModSix
 section ExampleElevenThirteen
 
 /-- Explicit `11`-element `3`-way circulant base row `(a₁, a₂, a₃, c)` of order `13`. -/
-@[expose] def exOneBaseRow : List (ℕ × ℕ × ℕ × ℕ) :=
+@[expose, nolint defsWithUnderscore]
+def exOneBaseRow : List (ℕ × ℕ × ℕ × ℕ) :=
   [ (1, 2, 3, 1), (3, 4, 2, 2), (5, 3, 4, 3), (7, 8, 9, 4),
     (9, 11, 8, 5), (11, 9, 13, 6), (13, 1, 11, 7), (2, 13, 1, 8),
     (4, 5, 6, 9), (6, 7, 5, 10), (8, 6, 7, 11) ]

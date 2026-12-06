@@ -34,9 +34,9 @@ complete existence of `(3, k, m)` homogeneous Latin trades for `k ∈ {5, 7, 9, 
 
 In `main.tex` (`arXiv:1207.1969v1`, Section 3, Subsection
 "Small odd $k$", lines 917–1013):
-- Proposition 4 (`\label{5}`, lines 919–947): `exists_trade_three_five`.
-- Theorem 10 (`\label{7,9,11,13}`, lines 948–989): `exists_trade_three_odd_small`.
-- Theorem 11 (`\label{15}`, lines 991–1013): `exists_trade_three_fifteen`.
+- Proposition 4 (lines 919–947): `exists_trade_three_five`.
+- Theorem 10 (lines 948–989): `exists_trade_three_odd_small`.
+- Theorem 11 (lines 991–1013): `exists_trade_three_fifteen`.
 
 ## Formalization Notes
 

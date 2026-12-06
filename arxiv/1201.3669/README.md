@@ -99,7 +99,7 @@ Six mathematical discrepancies in the source preprint—concerning $p$-adic conv
 | Source Reference (`main.tex`) | Lean Module | Key Declarations (`Papers.arxiv_1201_3669.*`) |
 |:--- |:--- |:--- |
 | Section 1, Eq. (1.1) (lines 216–226) | [GenocchiDefs.lean](Papers/arxiv_1201_3669/GenocchiDefs.lean) | `inv_qInt_neg_prime_pow`, `fermionicQSum_eq_inv_qInt` |
-| Section 1, Eq. (1.2) & $q \to 1$ limit (lines 235–245) | [GenocchiDefs.lean](Papers/arxiv_1201_3669/GenocchiDefs.lean) | `weightedQBernsteinReal`, `weightedQBernsteinReal_one_left`, `tendsto_weightedQBernsteinReal_one` |
+| Section 1, Eq. (1.2) & $q \to 1$ limit (lines 235–251) | [GenocchiDefs.lean](Papers/arxiv_1201_3669/GenocchiDefs.lean) | `weightedQBernsteinReal`, `weightedQBernsteinReal_one_left`, `tendsto_weightedQBernsteinReal_one` |
 | Section 1, Eq. (1.3) (lines 260–278) | [GenocchiDefs.lean](Papers/arxiv_1201_3669/GenocchiDefs.lean) | `modifiedQGenocchiPoly`, `modifiedQGenocchi`, `fermionicQIntegral_padicQPow_neg_mul_eq`, `modifiedQGenocchiPoly_succ_eq_sum`, `modifiedQGenocchiPoly_one_left` |
 | Section 1, Eq. (1.4) (lines 292–297) | [GenocchiDefs.lean](Papers/arxiv_1201_3669/GenocchiDefs.lean) | `modifiedQGenocchi_zero`, `modifiedQGenocchiPoly_one_add_zero` |
 | Section 2, Theorem 1 & Eqs. (2.1), (2.2) (lines 339–359) | [GenocchiIdentities.lean](Papers/arxiv_1201_3669/GenocchiIdentities.lean) | `modifiedQGenocchiUmbralEval`, `modifiedQGenocchiPoly_eq_sum`, `modifiedQGenocchiPoly_eq_umbral` |

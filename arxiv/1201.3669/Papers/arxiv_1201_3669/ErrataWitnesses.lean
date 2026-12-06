@@ -84,7 +84,7 @@ See `README.md` (`## Formalization Notes`) for detailed mathematical explanation
 statements.
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 
