@@ -1,13 +1,15 @@
-# Existence of Optical Vortices (`arXiv:1209.1449v1`)
+# Existence of Optical Vortices (`arXiv:1209.1449v2`)
 
-Lean 4 (`v4.36.0`) formalization of Yisong Yang and Ruifeng Zhang, *Existence of Optical Vortices*, `arXiv:1209.1449v1`.
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
+Lean 4 (`v4.36.0`) formalization of Yisong Yang and Ruifeng Zhang, *Existence of Optical Vortices*, `arXiv:1209.1449v2`.
 
 ## Source & Attribution
 
 - **Title**: *Existence of Optical Vortices*
 - **Author(s)**: Yisong Yang, Ruifeng Zhang
 - **Copyright**: Copyright © 2012 Yisong Yang, Ruifeng Zhang (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1209.1449 (`arXiv:1209.1449v1`); arXiv math-ph (2012)
+- **Source**: https://arxiv.org/abs/1209.1449 (`arXiv:1209.1449v2`); arXiv math-ph (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion [Formalization Notes](#formalization-notes) files are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
@@ -54,4 +56,4 @@ lake exe axioms --module Papers.arxiv_1209_1449
 
 ## Formalization Notes
 
-Source formalized: Yisong Yang and Ruifeng Zhang, *Existence of Optical Vortices*, `arXiv:1209.1449v1` (`main.tex`, compiled portion lines 1–939 ending at `\end{document}`).
+Source formalized: Yisong Yang and Ruifeng Zhang, *Existence of Optical Vortices*, `arXiv:1209.1449v2` (`main.tex`, compiled portion lines 1–939 ending at `\end{document}`).

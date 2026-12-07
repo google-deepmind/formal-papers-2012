@@ -1,20 +1,22 @@
 # Perturbation Analysis of $A_{T,S}^{(2)}$ on Hilbert Spaces
 
-Formalization in Lean 4 of **Fapeng Du and Yifeng Xue**, *"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces"*, `arXiv:1209.1767v1` (2012).
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
+Formalization in Lean 4 of **Fapeng Du and Yifeng Xue**, *"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces"*, `arXiv:1209.1767v2` (2012).
 
 ## Source & Attribution
 
 - **Title**: Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces
 - **Authors**: Fapeng Du (School of Mathematical & Physical Sciences, Xuzhou Institute of Technology) and Yifeng Xue (Department of Mathematics, East China Normal University)
 - **Copyright**: Copyright © 2012 Fapeng Du and Yifeng Xue (retained under the source license)
-- **Source**: https://arxiv.org/abs/1209.1767 (`arXiv:1209.1767v1`, submitted September 2012)
+- **Source**: https://arxiv.org/abs/1209.1767 (`arXiv:1209.1767v2`, submitted September 2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (`CC BY 3.0`), https://creativecommons.org/licenses/by/3.0/ (full legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: The original work is licensed without warranties of any kind (see Sections 5–6 of the CC BY 3.0 legal code at https://creativecommons.org/licenses/by/3.0/legalcode).
-- **Modifications / Adaptation Notice**: The Lean 4 modules (`Papers/arxiv_1209_1767.lean` and `Papers/arxiv_1209_1767/*.lean`) and companion documentation (`Papers/arxiv_1209_1767/README.md`) are an AI-generated formalization adapted from `arXiv:1209.1767v1`, translating and verifying its mathematical definitions, propositions, lemmas, and theorems in Lean 4. No endorsement by or affiliation with the original authors or copyright holders is implied.
+- **Modifications / Adaptation Notice**: The Lean 4 modules (`Papers/arxiv_1209_1767.lean` and `Papers/arxiv_1209_1767/*.lean`) and companion documentation (`Papers/arxiv_1209_1767/README.md`) are an AI-generated formalization adapted from `arXiv:1209.1767v2`, translating and verifying its mathematical definitions, propositions, lemmas, and theorems in Lean 4. No endorsement by or affiliation with the original authors or copyright holders is implied.
 
 ## Mathematical Scope & Verification
 
-All definitions, propositions, lemmas, and theorems in Sections 1–3 of `arXiv:1209.1767v1` are formalized unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) on general complex Hilbert spaces (`[NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]` and `[NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]`), with all paper-specific declarations placed in `namespace Papers.arxiv_1209_1767`:
+All definitions, propositions, lemmas, and theorems in Sections 1–3 of `arXiv:1209.1767v2` are formalized unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) on general complex Hilbert spaces (`[NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]` and `[NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]`), with all paper-specific declarations placed in `namespace Papers.arxiv_1209_1767`:
 
 - Zero custom axioms, zero megatheorems, and zero unproven conjecture hypotheses are used.
 - Every cited external result in Section 2 — Kato's properties of the directed and symmetric subspace gaps (Proposition 2.1), the three-way characterization and Wedin golden-ratio error bound for stable perturbations of closed-range operators (Lemma 2.2), the Moore–Penrose projection formula from a reflexive generalized inverse (Lemma 2.3), the Moore–Penrose representation $A_{T,S}^{(2)} = (P_{S^\perp} A P_T)^+$ (Lemma 2.4), and Müller's gap-stability of subspace complementation (Lemma 2.5) — is proved from first principles over `Mathlib`, `TauCeti.Analysis.InnerProductSpace.Projection.Gap`, and `PaperLib.Analysis.InnerProductSpace.MoorePenrose`.
@@ -23,7 +25,7 @@ All definitions, propositions, lemmas, and theorems in Sections 1–3 of `arXiv:
 
 ## Section-to-Module Mapping
 
-| Source section (`arXiv:1209.1767v1`) | Lean module | Main formalized results (`namespace Papers.arxiv_1209_1767`) |
+| Source section (`arXiv:1209.1767v2`) | Lean module | Main formalized results (`namespace Papers.arxiv_1209_1767`) |
 |:--- |:--- |:--- |
 | §1 Introduction (Eqs. (1.1)–(1.2)) & §2 Preliminaries (Proposition 2.1, Eq. (2.1)) | `Papers/arxiv_1209_1767/Defs.lean` | Hilbert orthogonal projection `hilbertProj`; unit-sphere directed gap `directedSphereGap` ($\delta(M,N)$) and symmetric gap `sphereGap` ($\hat\delta(M,N)$), bridges to `Submodule.directedProjectionGap` / `Submodule.projectionGap`, and Kato's five gap properties (`sphereGap_properties`); reflexive generalized inverses (`IsReflexiveInverse`), Moore–Penrose operator `moorePenroseOp` ($A^+$), closed-range equivalence (`isMoorePenroseInvertible_iff_isClosed_range`), and stable perturbation (`IsStablePerturbation`); outer generalized inverse $A_{T,S}^{(2)}$ (`IsOuterInverseWith`, `HasOuterInverseWith`, `outerInverseWith`), uniqueness, and direct-sum characterization $N(A) \cap T = \{0\} \land A T \oplus S = Y$ (`hasOuterInverseWith_iff`). |
 | §2 Preliminaries (Lemmas 2.2–2.5, Eqs. (2.2)–(2.3)) | `Papers/arxiv_1209_1767/Preliminaries.lean` | Moore–Penrose projection formula $A^+ = P_{N(A)^\perp} Z P_{R(A)}$ (`moorePenroseOp_eq_hilbertProj_comp_of_isReflexiveInverse`); three-way `List.TFAE` equivalence (`stablePerturbation_tfae`), closedness of $R(\bar A)$, explicit formula, and Wedin's golden-ratio perturbation bound $\frac{1+\sqrt{5}}{2}\|\bar A^+\|\|A^+\|\|\delta A\|$ (`IsStablePerturbation.isClosed_range_and_bounds`); representation $A_{T,S}^{(2)} = (P_{S^\perp} A P_T)^+$ (`outerInverseWith_eq_moorePenroseOp`); stability of subspace complementation $H = R(I - P) \oplus M'$ under $\hat\delta(M, M') < (1 + \|P\|)^{-1}$ (`isCompl_range_one_sub_of_sphereGap_lt`). |

@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1211.6403`
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Formalization in Lean 4 of Alessandro Soranzo and Emanuela Epure, *"Practical Explicitly Invertible
 Approximation to 4 Decimals of Normal Cumulative Distribution Function Modifying Winitzki's
 Approximation of erf"* (`arXiv:1211.6403`, November 2012), proved completely under standard Lean
@@ -10,7 +12,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - **Title**: *Practical Explicitly Invertible Approximation to 4 Decimals of Normal Cumulative Distribution Function Modifying Winitzki's Approximation of erf*
 - **Author(s)**: Alessandro Soranzo, Emanuela Epure
 - **Copyright**: Dedicated to the public domain under Creative Commons Public Domain Dedication and Certification.
-- **Source**: https://arxiv.org/abs/1211.6403 (`arXiv:1211.6403`, `WiniArxSecondSent.tex`); arXiv math.ST (2012)
+- **Source**: https://arxiv.org/abs/1211.6403 (`arXiv:1211.6403v1`, `WiniArxSecondSent.tex`); arXiv math.ST (2012)
 - **Source Paper License**: Creative Commons Public Domain Dedication and Certification (https://creativecommons.org/licenses/publicdomain/)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (see https://creativecommons.org/licenses/publicdomain/).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

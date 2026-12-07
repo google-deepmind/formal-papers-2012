@@ -1,5 +1,7 @@
 # Iterative Decoding of Generalized Parallel Concatenated Block Codes Using Cyclic Permutations
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 (`v4.36.0`) formalization of the mathematical constructions, analytical derivations, complexity bounds, and iterative decoding properties in Hamid Allouch, Idriss Chana, and Mostafa Belkasmi, *Iterative decoding of Generalized Parallel Concatenated Block codes using cyclic permutations* (`arXiv:1211.2960`).
 
 ## Source & Attribution
@@ -7,7 +9,7 @@ Lean 4 (`v4.36.0`) formalization of the mathematical constructions, analytical d
 - **Title**: *Iterative decoding of Generalized Parallel Concatenated Block codes using cyclic permutations*
 - **Author(s)**: Hamid Allouch, Idriss Chana, Mostafa Belkasmi
 - **Copyright**: Copyright © 2012 Hamid Allouch, Idriss Chana, Mostafa Belkasmi (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1211.2960 (`arXiv:1211.2960`)
+- **Source**: https://arxiv.org/abs/1211.2960 (`arXiv:1211.2960v1`)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

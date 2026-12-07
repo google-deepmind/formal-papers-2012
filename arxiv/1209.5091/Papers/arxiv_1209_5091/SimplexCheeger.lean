@@ -562,8 +562,8 @@ theorem reducedCoboundaryCheeger_standardSimplex_ge {n k : ℕ} (hkn : k < n) :
   · rw [reducedCoboundaryCheeger_succ]
     exact coboundaryCheeger_standardSimplex_ge (by omega) hkn
 
-/-- Coboundary Cheeger lower bound $h^k(\Sigma^{m - 1}) \ge m / (k + 2)$ for $1 \le k$ and
-$k + 1 < m$. -/
+/-- **Lemma 2.6(1)** (`Comb_Boundary_Cheeger_Inequality.tex`, lines 302–307): coboundary Cheeger
+lower bound $h^k(\Sigma^{m - 1}) \ge m / (k + 2)$ for $1 \le k$ and $k + 1 < m$. -/
 theorem coboundaryCheeger_standardSimplex_pred_ge {m k : ℕ} (hk1 : 1 ≤ k) (hkm : k + 1 < m) :
     (m : ℝ) / (k + 2 : ℝ) ≤ coboundaryCheeger (standardSimplex (m - 1)) k := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
@@ -764,7 +764,8 @@ theorem reducedBoundaryCheeger_standardSimplex_ge {n k : ℕ} (hkn : k ≤ n) :
   · rw [reducedBoundaryCheeger_succ]
     exact boundaryCheeger_standardSimplex_ge (by omega) hkn
 
-/-- Boundary Cheeger lower bound $h_k(\Sigma^{m - 1}) \ge m / (m - k)$ for $1 \le k < m$. -/
+/-- **Lemma 2.6(2)** (`Comb_Boundary_Cheeger_Inequality.tex`, lines 302–307): boundary Cheeger
+lower bound $h_k(\Sigma^{m - 1}) \ge m / (m - k)$ for $1 \le k < m$. -/
 theorem boundaryCheeger_standardSimplex_pred_ge {m k : ℕ} (hk1 : 1 ≤ k) (hkm : k < m) :
     (m : ℝ) / ((m - k : ℕ) : ℝ) ≤ boundaryCheeger (standardSimplex (m - 1)) k := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)

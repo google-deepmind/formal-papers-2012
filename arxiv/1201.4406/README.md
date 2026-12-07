@@ -1,5 +1,7 @@
 # Fundamental Solution of the Laplacian in the Hyperboloid Model of Hyperbolic Geometry
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Howard S. Cohl and Ernie G. Kalnins, *"Fundamental solution of the
 Laplacian in the hyperboloid model of hyperbolic geometry"* (`arXiv:1201.4406v1`).
 

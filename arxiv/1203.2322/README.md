@@ -1,5 +1,7 @@
 # Cauchy's Residue Theorem for a Class of Real Valued Functions (`arXiv:1203.2322v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 (`v4.36.0`, `module` system) formalization of Branko Sarić,
 *Cauchy's residue theorem for a class of real valued functions*
 (`arXiv:1203.2322v1`), proved under standard Lean axioms

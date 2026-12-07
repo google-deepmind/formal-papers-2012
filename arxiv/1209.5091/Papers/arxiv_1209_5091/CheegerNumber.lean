@@ -48,7 +48,7 @@ proper-submodule non-emptiness guards on simplicial $m$-complexes.
 None.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -79,7 +79,7 @@ variable {ι : Type u} {K : AbstractSimplicialComplex ι}
 
 /-- Hamming norm $\lVert\phi\rVert$ of an ordered $k$-chain $\phi \in C_k(K; \mathbb{Z}_2)$, equal
 to the cardinality of its support in $\mathcal{C}_k(K)$. -/
-def chainHammingNorm {k : ℕ} (ϕ : TauCeti.OrderedSimplicialChain K (ZMod 2) k) : ℕ :=
+@[expose] def chainHammingNorm {k : ℕ} (ϕ : TauCeti.OrderedSimplicialChain K (ZMod 2) k) : ℕ :=
   ϕ.support.card
 
 /-- Definitional equation for `chainHammingNorm`. -/
@@ -163,7 +163,7 @@ theorem chainHammingNorm_sum_le {α : Type*} {k : ℕ} (s : Finset α)
 
 /-- Hamming norm on the predecessor chain carrier `K.OrderedPrevChain (ZMod 2) k`, equal to the
 support cardinality ($0$ in degree $0$ and `chainHammingNorm` in degree $n + 1$). -/
-def prevChainHammingNorm {k : ℕ} (ϕ : K.OrderedPrevChain (ZMod 2) k) : ℕ :=
+@[expose] def prevChainHammingNorm {k : ℕ} (ϕ : K.OrderedPrevChain (ZMod 2) k) : ℕ :=
   ϕ.support.card
 
 /-- Definitional equation for `prevChainHammingNorm`. -/
@@ -198,15 +198,18 @@ section CochainHammingNorm
 
 variable {ι : Type u} {K : AbstractSimplicialComplex ι}
 
-/-- Hamming norm $\lVert\phi\rVert$ of a $k$-cochain $\phi \in C^k(K; \mathbb{Z}_2)$, defined as
-`(Function.support ϕ).ncard`. -/
-def cochainHammingNorm {k : ℕ} (ϕ : SimplicialCochain K (ZMod 2) k) : ℕ :=
-  (Function.support ϕ).ncard
+/-- Hamming norm $\lVert\phi\rVert$ of a $k$-cochain $\phi \in C^k(K; \mathbb{Z}_2)$ on a finite
+simplicial complex, defined as `(Function.support ϕ).ncard`. -/
+@[expose] def cochainHammingNorm [Finite (TauCeti.SetLike.Face K)] {k : ℕ}
+    (ϕ : SimplicialCochain K (ZMod 2) k) : ℕ :=
+  (Set.toFinite (Function.support ϕ)).toFinset.card
+
+variable [Finite (TauCeti.SetLike.Face K)]
 
 /-- Definitional equation for `cochainHammingNorm`. -/
 theorem cochainHammingNorm_def {k : ℕ} (ϕ : SimplicialCochain K (ZMod 2) k) :
     cochainHammingNorm ϕ = (Function.support ϕ).ncard :=
-  rfl
+  (Set.ncard_eq_toFinset_card _ (Set.toFinite _)).symm
 
 @[simp, grind =]
 theorem cochainHammingNorm_zero {k : ℕ} :
@@ -217,8 +220,6 @@ theorem cochainHammingNorm_zero {k : ℕ} :
 theorem cochainHammingNorm_neg {k : ℕ} (ϕ : SimplicialCochain K (ZMod 2) k) :
     cochainHammingNorm (-ϕ) = cochainHammingNorm ϕ := by
   simp [cochainHammingNorm_def]
-
-variable [Finite (TauCeti.SetLike.Face K)]
 
 @[simp]
 theorem cochainHammingNorm_eq_zero_iff {k : ℕ} {ϕ : SimplicialCochain K (ZMod 2) k} :
@@ -287,36 +288,38 @@ variable {ι : Type u} [LinearOrder ι]
 
 /-- Coset Hamming distance $\min_{\psi \in \mathrm{im}\,\delta^{\mathrm{in}}_k} \lVert\phi +
 \psi\rVert$ from a $k$-cochain $\phi \in C^k(K; \mathbb{Z}_2)$ to the submodule of incoming
-$k$-coboundaries. -/
-def cochainCosetDist (K : AbstractSimplicialComplex ι) (k : ℕ)
-    (ϕ : SimplicialCochain K (ZMod 2) k) : ℕ :=
+$k$-coboundaries on a finite simplicial complex. -/
+@[expose] def cochainCosetDist (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (k : ℕ) (ϕ : SimplicialCochain K (ZMod 2) k) : ℕ :=
   sInf ((fun ψ ↦ cochainHammingNorm (ϕ + ψ)) '' Set.range (inCoboundaryMap K (ZMod 2) k))
 
 /-- Definitional equation for `cochainCosetDist`. -/
-theorem cochainCosetDist_def (K : AbstractSimplicialComplex ι) (k : ℕ)
-    (ϕ : SimplicialCochain K (ZMod 2) k) :
+theorem cochainCosetDist_def (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (k : ℕ) (ϕ : SimplicialCochain K (ZMod 2) k) :
     cochainCosetDist K k ϕ =
       sInf ((fun ψ ↦ cochainHammingNorm (ϕ + ψ)) '' Set.range (inCoboundaryMap K (ZMod 2) k)) :=
   rfl
 
 /-- `cochainCosetDist K k ϕ` is bounded above by `cochainHammingNorm (ϕ + ψ)` for every incoming
 $k$-coboundary $\psi$. -/
-theorem cochainCosetDist_le_add_of_mem {K : AbstractSimplicialComplex ι} {k : ℕ}
-    (ϕ : SimplicialCochain K (ZMod 2) k) {ψ : SimplicialCochain K (ZMod 2) k}
+theorem cochainCosetDist_le_add_of_mem {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {k : ℕ} (ϕ : SimplicialCochain K (ZMod 2) k)
+    {ψ : SimplicialCochain K (ZMod 2) k}
     (hψ : ψ ∈ LinearMap.range (inCoboundaryMap K (ZMod 2) k)) :
     cochainCosetDist K k ϕ ≤ cochainHammingNorm (ϕ + ψ) :=
   Nat.sInf_le ⟨ψ, hψ, rfl⟩
 
 /-- `cochainCosetDist K k ϕ` does not exceed the Hamming norm of $\phi$ itself. -/
-theorem cochainCosetDist_le_self (K : AbstractSimplicialComplex ι) (k : ℕ)
-    (ϕ : SimplicialCochain K (ZMod 2) k) :
+theorem cochainCosetDist_le_self (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (k : ℕ) (ϕ : SimplicialCochain K (ZMod 2) k) :
     cochainCosetDist K k ϕ ≤ cochainHammingNorm ϕ := by
   simpa using cochainCosetDist_le_add_of_mem ϕ (Submodule.zero_mem _)
 
 /-- Invariance of `cochainCosetDist` under translation by an incoming coboundary. -/
 @[simp, grind =]
-theorem cochainCosetDist_add_inCoboundaryMap (K : AbstractSimplicialComplex ι) (k : ℕ)
-    (ϕ : SimplicialCochain K (ZMod 2) k) (χ : PrevSimplicialCochain K (ZMod 2) k) :
+theorem cochainCosetDist_add_inCoboundaryMap (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (k : ℕ) (ϕ : SimplicialCochain K (ZMod 2) k)
+    (χ : PrevSimplicialCochain K (ZMod 2) k) :
     cochainCosetDist K k (ϕ + inCoboundaryMap K (ZMod 2) k χ) = cochainCosetDist K k ϕ := by
   rw [cochainCosetDist_def, cochainCosetDist_def]
   congr 1
@@ -346,7 +349,8 @@ theorem cochainCosetDist_pos_iff (K : AbstractSimplicialComplex ι)
 
 /-- When $H^k(K; \mathbb{Z}_2)$ vanishes, `cochainCosetDist K k ϕ` equals the minimum Hamming norm
 over all $k$-cochains having the same coboundary as $\phi$. -/
-theorem cochainCosetDist_eq_sInf_coboundaryMap_eq {K : AbstractSimplicialComplex ι} {k : ℕ}
+theorem cochainCosetDist_eq_sInf_coboundaryMap_eq {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {k : ℕ}
     (hH : Subsingleton (SimplicialCohomology K (ZMod 2) k))
     (ϕ : SimplicialCochain K (ZMod 2) k) :
     cochainCosetDist K k ϕ =
@@ -369,17 +373,19 @@ theorem cochainCosetDist_eq_sInf_coboundaryMap_eq {K : AbstractSimplicialComplex
     exact hmem
   · rw [add_sub_cancel, hn]
 
-/-- The $k$-th coboundary Cheeger number
-$h^k(K) = \inf_{\phi \notin \mathrm{im}\,\delta^{\mathrm{in}}_k}
+/-- **Definition 2.1** (`Comb_Boundary_Cheeger_Inequality.tex`, lines 210–213): the $k$-th
+coboundary Cheeger number $h^k(K) = \inf_{\phi \notin \mathrm{im}\,\delta^{\mathrm{in}}_k}
 \lVert\delta^k \phi\rVert / \min_{\psi \in \mathrm{im}\,\delta^{\mathrm{in}}_k}
-\lVert\phi + \psi\rVert$ of $K$ over $\mathbb{Z}_2$. -/
-def coboundaryCheeger (K : AbstractSimplicialComplex ι) (k : ℕ) : ℝ :=
+\lVert\phi + \psi\rVert$ of a finite simplicial complex $K$ over $\mathbb{Z}_2$. -/
+@[expose] def coboundaryCheeger (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (k : ℕ) : ℝ :=
   sInf ((fun ϕ : SimplicialCochain K (ZMod 2) k ↦
     (cochainHammingNorm (coboundaryMap K (ZMod 2) k ϕ) : ℝ) / (cochainCosetDist K k ϕ : ℝ)) ''
     {ϕ | ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) k)})
 
 /-- Definitional equation for `coboundaryCheeger`. -/
-theorem coboundaryCheeger_def (K : AbstractSimplicialComplex ι) (k : ℕ) :
+theorem coboundaryCheeger_def (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (k : ℕ) :
     coboundaryCheeger K k =
       sInf ((fun ϕ : SimplicialCochain K (ZMod 2) k ↦
         (cochainHammingNorm (coboundaryMap K (ZMod 2) k ϕ) : ℝ) / (cochainCosetDist K k ϕ : ℝ)) ''
@@ -388,7 +394,7 @@ theorem coboundaryCheeger_def (K : AbstractSimplicialComplex ι) (k : ℕ) :
 
 /-- Coset Hamming distance $\min_{\psi \in \mathrm{im}\,\partial_k} \lVert\phi + \psi\rVert$ from an
 ordered $k$-chain $\phi \in C_k(K; \mathbb{Z}_2)$ to the submodule of $k$-boundaries. -/
-def chainCosetDist (K : AbstractSimplicialComplex ι) (k : ℕ)
+@[expose] def chainCosetDist (K : AbstractSimplicialComplex ι) (k : ℕ)
     (ϕ : TauCeti.OrderedSimplicialChain K (ZMod 2) k) : ℕ :=
   sInf ((fun ψ ↦ chainHammingNorm (ϕ + ψ)) ''
     Set.range (TauCeti.OrderedSimplicialChain.boundary (ZMod 2) k))
@@ -477,11 +483,11 @@ theorem chainCosetDist_eq_sInf_orderedOutBoundary_eq {K : AbstractSimplicialComp
     exact hmem
   · rw [add_sub_cancel, hn]
 
-/-- The $k$-th boundary Cheeger number
-$h_k(K) = \inf_{\phi \notin \mathrm{im}\,\partial_k}
+/-- **Definition 2.2** (`Comb_Boundary_Cheeger_Inequality.tex`, lines 216–222): the $k$-th
+boundary Cheeger number $h_k(K) = \inf_{\phi \notin \mathrm{im}\,\partial_k}
 \lVert\partial^{\mathrm{out}}_k \phi\rVert / \min_{\psi \in \mathrm{im}\,\partial_k}
 \lVert\phi + \psi\rVert$ of $K$ over $\mathbb{Z}_2$. -/
-def boundaryCheeger (K : AbstractSimplicialComplex ι) (k : ℕ) : ℝ :=
+@[expose] def boundaryCheeger (K : AbstractSimplicialComplex ι) (k : ℕ) : ℝ :=
   sInf ((fun ϕ : TauCeti.OrderedSimplicialChain K (ZMod 2) k ↦
     (prevChainHammingNorm (K.orderedOutBoundary (ZMod 2) k ϕ) : ℝ) / (chainCosetDist K k ϕ : ℝ)) ''
     {ϕ | ϕ ∉ LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (ZMod 2) k)})
@@ -504,7 +510,8 @@ section BoundsAndTopDim
 variable {ι : Type u} [LinearOrder ι]
 
 /-- Nonnegativity of the coboundary Cheeger number `coboundaryCheeger K k`. -/
-theorem coboundaryCheeger_nonneg (K : AbstractSimplicialComplex ι) (k : ℕ) :
+theorem coboundaryCheeger_nonneg (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (k : ℕ) :
     0 ≤ coboundaryCheeger K k := by
   rw [coboundaryCheeger_def]
   refine Real.sInf_nonneg ?_
@@ -521,8 +528,8 @@ theorem boundaryCheeger_nonneg (K : AbstractSimplicialComplex ι) (k : ℕ) :
 
 /-- Every $k$-cochain $\phi \notin \mathrm{im}\,\delta^{\mathrm{in}}_k$ gives an upper bound on
 `coboundaryCheeger K k` via its coboundary-to-coset-distance ratio. -/
-theorem coboundaryCheeger_le_quotient {K : AbstractSimplicialComplex ι} {k : ℕ}
-    {ϕ : SimplicialCochain K (ZMod 2) k}
+theorem coboundaryCheeger_le_quotient {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {k : ℕ} {ϕ : SimplicialCochain K (ZMod 2) k}
     (hϕ : ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) k)) :
     coboundaryCheeger K k ≤
       (cochainHammingNorm (coboundaryMap K (ZMod 2) k ϕ) : ℝ) / (cochainCosetDist K k ϕ : ℝ) := by
@@ -546,8 +553,8 @@ theorem boundaryCheeger_le_quotient {K : AbstractSimplicialComplex ι} {k : ℕ}
 
 /-- Lower-bound criterion for `coboundaryCheeger K k` when
 $\mathrm{im}\,\delta^{\mathrm{in}}_k \neq C^k(K; \mathbb{Z}_2)$. -/
-theorem le_coboundaryCheeger {K : AbstractSimplicialComplex ι} {k : ℕ}
-    (hne : LinearMap.range (inCoboundaryMap K (ZMod 2) k) ≠ ⊤) {c : ℝ}
+theorem le_coboundaryCheeger {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)]
+    {k : ℕ} (hne : LinearMap.range (inCoboundaryMap K (ZMod 2) k) ≠ ⊤) {c : ℝ}
     (hc : ∀ ϕ : SimplicialCochain K (ZMod 2) k,
       ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) k) →
         c ≤ (cochainHammingNorm (coboundaryMap K (ZMod 2) k ϕ) : ℝ) /

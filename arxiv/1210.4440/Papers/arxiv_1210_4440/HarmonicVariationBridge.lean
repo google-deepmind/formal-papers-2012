@@ -40,18 +40,18 @@ open scoped ENNReal
 
 /-! ## Remark 1 and Theorem A(1) -/
 
-/-- **Remark 1** (total variation index count, `main.tex`, lines 207–209):
+/-- **Remark 1** (total variation index count, `main.tex:207-209`):
 the number of nonempty coordinate subsets $\alpha \subseteq \{1, \ldots, d\}$ is $2^d - 1$. -/
 theorem remark_1_totalVariation_count (d : ℕ) : (nonemptyIndexSets d).card = 2 ^ d - 1 :=
   card_nonemptyIndexSets_eq d
 
-/-- **Remark 1** (partial variation index count, `main.tex`, lines 207–209):
+/-- **Remark 1** (partial variation index count, `main.tex:207-209`):
 the number of singleton coordinate subsets $\{i\} \subseteq \{1, \ldots, d\}$ is $d$. -/
 theorem remark_1_partialVariation_count (d : ℕ) :
     ((Finset.univ : Finset (Fin d)).image (fun i : Fin d ↦ ({i} : Finset (Fin d)))).card = d :=
   card_singleton_indexSets_eq d
 
-/-- **Theorem A(1)** (Dragoshanskiĭ, `main.tex`, lines 215–216):
+/-- **Theorem A(1)** (Dragoshanskiĭ, `main.tex:214-216`):
 in dimension $d = 2$, $BV_H = CV_H$. -/
 theorem theorem_A_1 : BVH 2 = CVH 2 :=
   MultipleFourier.dragoshanskii_bvH_eq_cvH_two
@@ -379,7 +379,7 @@ theorem cvH_subset_iUnion_bvLambda_isLittleOHarmonic (d : ℕ) :
   exact lt_of_le_of_lt (iSup₂_le hslice_le) (ENNReal.add_lt_top.mpr
     ⟨hf_bvh, ENNReal.mul_lt_top (ENNReal.natCast_lt_top d) ENNReal.ofReal_lt_top⟩)
 
-/-- **Theorem A(2)** (Bakhvalov's characterization, `main.tex`, lines 218–220):
+/-- **Theorem A(2)** (Bakhvalov's characterization, `main.tex:218-220`):
 for every dimension $d \in \mathbb{N}$,
 $CV_H = \bigcup_{\gamma_n = o(n)} BV_\Gamma$. -/
 theorem theorem_A_2 (d : ℕ) :
@@ -1017,7 +1017,7 @@ private theorem theorem_1_perm_sum_le {d : ℕ} {Λ A : ℕ → ℝ}
   rw [hpow_eq]
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hT_sum (by positivity))
 
-/-- **Theorem 1** (`main.tex`, lines 236–247):
+/-- **Theorem 1** (`main.tex:236-247`):
 for $d \ge 2$, if $\Lambda = \{\lambda_n\}_{n=1}^\infty$ is a proper weight sequence with
 $\lambda_n / n \downarrow 0$ and $\sum_{n=1}^\infty \lambda_n \log^{d-2} n / n^2 < \infty$, then
 there exists a positive sequence $\Gamma = \{\gamma_n\}_{n=1}^\infty$ with $\gamma_n = o(n)$ such
@@ -1094,7 +1094,7 @@ theorem theorem_1 {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperLam
     rw [LambdaVariation.indexSetVariation_def]
     exact lt_of_le_of_lt (iSup₂_le hslice) ENNReal.ofReal_lt_top
 
-/-- **Corollary 1** (`main.tex`, lines 312–315):
+/-- **Corollary 1** (`main.tex:312-315`):
 for $d \ge 2$, if $\Lambda = \{\lambda_n\}_{n=1}^\infty$ is a proper weight sequence with
 $\lambda_n / n \downarrow 0$ and $\sum_{n=1}^\infty \lambda_n \log^{d-2} n / n^2 < \infty$, then
 $PBV_\Lambda \subseteq CV_H$. -/
@@ -1108,7 +1108,7 @@ theorem corollary_1 {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperL
   exact fun _ hf ↦ iUnion_bvLambda_isLittleOHarmonic_subset_cvH d
     (Set.mem_iUnion.mpr ⟨Γ, Set.mem_iUnion.mpr ⟨hΓ, hsub hf⟩⟩)
 
-/-- **Theorem A(3)** (Goginava–Sahakian, `main.tex`, lines 222–227):
+/-- **Theorem A(3)** (Goginava–Sahakian, `main.tex:222-227`):
 in dimension $d = 2$, if $\Lambda = \{\lambda_n\}_{n=1}^\infty$ is a proper weight sequence with
 $\lambda_n / n \downarrow 0$ and $\sum_{n=1}^\infty \lambda_n / n^2 < \infty$, then
 $PBV_\Lambda \subseteq BV_H$. -/

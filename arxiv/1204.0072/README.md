@@ -1,10 +1,12 @@
-# Formalization of *Generalized fuzzy rough sets based on fuzzy coverings* (`arXiv:1204.0072v1`)
+# Formalization of *Generalized fuzzy rough sets based on fuzzy coverings* (`arXiv:1204.0072v2`)
+
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
 ## Formalization Notes
 
 The notes below record mathematical discrepancies identified during the formalization of
 *Generalized fuzzy rough sets based on fuzzy coverings* by Guangming Lang, Qingguo Li, and Lankun Guo
-(`arXiv:1204.0072v1`, `main.tex`), together with the corresponding
+(`arXiv:1204.0072v2`, `main.tex`), together with the corresponding
 compiling counterexamples and amended statements in `Papers/arxiv_1204_0072/`.
 
 ### 1. Substantive Statement Discrepancies (with Compiling Counterexamples and Repairs)
@@ -127,14 +129,14 @@ compiling counterexamples and amended statements in `Papers/arxiv_1204_0072/`.
 - **Title**: *Generalized fuzzy rough sets based on fuzzy coverings*
 - **Author(s)**: Guangming Lang, Qingguo Li, Lankun Guo
 - **Copyright**: Copyright © 2012 Guangming Lang, Qingguo Li, Lankun Guo (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1204.0072 (`arXiv:1204.0072v1`); arXiv cs.IT (2012)
+- **Source**: https://arxiv.org/abs/1204.0072 (`arXiv:1204.0072v2`); arXiv cs.IT (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
 
 ## Scope
 
-This formalization covers **every compiled definition, proposition, theorem, corollary, algorithm, remark, and concrete example/table** in `main.tex` (`arXiv:1204.0072v1`, lines 1–2945 up to `\end{document}`), formalized strictly under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero `sorry`s and zero external axioms. Seven mathematical claims in the paper do not hold as stated; for each of these, the formalization supplies a compiling counterexample under all standing paper assumptions together with proved adjusted formulations, documented in `## Formalization Notes`.
+This formalization covers **every compiled definition, proposition, theorem, corollary, algorithm, remark, and concrete example/table** in `main.tex` (`arXiv:1204.0072v2`, lines 1–2945 up to `\end{document}`), formalized strictly under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero `sorry`s and zero external axioms. Seven mathematical claims in the paper do not hold as stated; for each of these, the formalization supplies a compiling counterexample under all standing paper assumptions together with proved adjusted formulations, documented in `## Formalization Notes`.
 
 ### Canonical Shared Carriers
 
@@ -144,7 +146,7 @@ This formalization covers **every compiled definition, proposition, theorem, cor
 
 ## Module Map
 
-| File | Scope (`main.tex` / `arXiv:1204.0072v1`) | Key Declarations |
+| File | Scope (`main.tex` / `arXiv:1204.0072v2`) | Key Declarations |
 |:--- |:--- |:--- |
 | `PaperLib/Logic/ManyValued/FuzzyCovering.lean` | Paper-independent classical & fuzzy coverings, neighborhoods, induced coverings, fuzzy relation classes | `FuzzySet.ClassicalCovering`, `FuzzySet.FuzzyCovering`, `FuzzySet.FuzzyCovering.neighborhood`, `FuzzySet.FuzzyCovering.inducedCovering`, `FuzzySet.IsFuzzyEquivalence`, `FuzzySet.FuzzyCovering.ofAlphaReflexive` |
 | `Papers/arxiv_1204_0072/Basic.lean` | Paper-specific operators across §§2–5 | `familyNeighborhood`, `familyInducedCovering`, `lowerApprox`, `upperApprox`, `fuzzySubcoverings`, `IsReducibleElem`, `IsIntersectionalElem`, `coveringUnion`, `coveringInter`, `coveringCoarser`, `roughnessMeasure`, `alphaBetaRoughness`, `IsConsistent`, `fuzzyPushforward`, `fuzzyPullback`, `IsHomomorphism`, `IsReduct`, `systemCore`, `coveringSetoid`, `systemSetoid` |

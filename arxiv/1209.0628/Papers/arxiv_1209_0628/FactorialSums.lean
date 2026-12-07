@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen,
    "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-   polynomials", arXiv:1209.0628 (v1), https://arxiv.org/abs/1209.0628, DOI:
+   polynomials", arXiv:1209.0628 (v2), https://arxiv.org/abs/1209.0628, DOI:
    https://doi.org/10.1155/2014/760613. Original paper copyright (c) 2012 the author(s),
    licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
    warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -22,7 +22,7 @@ $k$-th derivative formula (Equation (26)), its Genocchi-basis expansion (Theorem
 Bernoulli-basis expansion (Theorem 2.6, Equation (28)), and the two corollaries expressing the
 coefficients via Euler numbers $E_m(0)$ and via $\frac{1}{n!} G_n(2 X)$ (Corollaries 2.7 and 2.8)
 from Serkan Araci, Mehmet Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and
-Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`).
+Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v2`).
 
 ## Main declarations
 
@@ -36,7 +36,7 @@ Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`).
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1209.0628v1`):
+- `main.tex` (`arXiv:1209.0628v2`):
   - Eqs. (25), (26): `genocchiFactorialPoly`, `iteratedDerivative_genocchiFactorialPoly`
   - Theorem 2.5 (lines 423–461, Eq. (27)): `theorem_2_5_genocchi_expansion` (repaired)
   - Theorem 2.6 (Eq. (28), Eqs. (29)–(31)): `theorem_2_6_bernoulli_expansion` (repaired)

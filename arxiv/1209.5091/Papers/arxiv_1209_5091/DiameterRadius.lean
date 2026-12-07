@@ -45,10 +45,10 @@ codimension-one coboundary Cheeger number $h^{m - 1}(K) = 1 / \mathrm{rad}(K)$.
   *A Cheeger-type inequality on simplicial complexes* by John Steenbergen, Caroline Klivans, and
   Sayan Mukherjee:
   - Section 2.5 (lines 237–262): simplicial distance $\mathrm{dist}(v_1, v_2)$, geodesics,
-    $\mathrm{diam}(X)$, and Lemma 2.3 (`\label{diam}`, $h_1 = 2 / \mathrm{diam}(X)$).
+    $\mathrm{diam}(X)$, and Lemma 2.3 ($h_1 = 2 / \mathrm{diam}(X)$).
   - Section 2.5 (lines 264–299): simplex star $\mathrm{st}(s)$, $\mathrm{depth}(\sigma)$,
     depth-attaining cochains, $\mathrm{rad}(X)$, Lemma 2.4, and Lemma 2.5
-    (`\label{lem: X_k}`, $h^{m - 1} = 1 / \mathrm{rad}(X)$).
+    ($h^{m - 1} = 1 / \mathrm{rad}(X)$).
 
 ## Formalization Notes
 
@@ -616,8 +616,9 @@ theorem exists_geodesic_attainsBoundaryCheeger_one {K : AbstractSimplicialComple
   rw [prevChainHammingNorm_orderedOutBoundary_one, hb0, chainHammingNorm_single_pair hne0]
   simpa using heq_cheeger
 
-/-- On a simplicial $m$-complex $K$ with $1 \le m$ and $H_1(K; \mathbb{Z}_2) = 0$, the first
-boundary Cheeger number equals $2 / \mathrm{diam}(K)$. -/
+/-- **Lemma 2.3** (label: `diam`, `Comb_Boundary_Cheeger_Inequality.tex`, lines 246–249): on a
+simplicial $m$-complex $K$ with $1 \le m$ and $H_1(K; \mathbb{Z}_2) = 0$, the first boundary Cheeger
+number equals $2 / \mathrm{diam}(K)$. -/
 theorem boundaryCheeger_one_eq_two_div_simplicialDiam {K : AbstractSimplicialComplex ι} {m : ℕ}
     (hm : 1 ≤ m) (hK : IsSimplicialMComplex K m)
     (hH : Subsingleton (K.SimplicialHomology (ZMod 2) 1)) :
@@ -681,14 +682,16 @@ theorem mem_simplexStar_iff_exists_face {K : AbstractSimplicialComplex ι} {k : 
 /-- Depth $\mathrm{depth}(\sigma)$ of an $m$-cell $\sigma$ in $K$: for $m = q + 1$, the minimum
 Hamming norm among $q$-cochains $\phi \in C^q(K; \mathbb{Z}_2)$ satisfying
 $\delta^q \phi = \mathbf{1}_{\{\sigma\}}$ (and $0$ in degree $0$ or when no such cochain exists). -/
-def simplexDepth (K : AbstractSimplicialComplex ι) : (m : ℕ) → K.RealizationCell m → ℕ
+def simplexDepth (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)] :
+    (m : ℕ) → K.RealizationCell m → ℕ
   | 0, _ => 0
   | q + 1, σ =>
     sInf (cochainHammingNorm '' {ϕ : SimplicialCochain K (ZMod 2) q |
       coboundaryMap K (ZMod 2) q ϕ = Pi.single σ 1})
 
 /-- Definitional equation for `simplexDepth`. -/
-theorem simplexDepth_def (K : AbstractSimplicialComplex ι) (m : ℕ) (σ : K.RealizationCell m) :
+theorem simplexDepth_def (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (m : ℕ) (σ : K.RealizationCell m) :
     simplexDepth K m σ =
       match m, σ with
       | 0, _ => 0
@@ -697,19 +700,21 @@ theorem simplexDepth_def (K : AbstractSimplicialComplex ι) (m : ℕ) (σ : K.Re
           coboundaryMap K (ZMod 2) q ϕ = Pi.single σ 1}) := by cases m <;> rfl
 
 @[simp, grind =]
-theorem simplexDepth_zero (K : AbstractSimplicialComplex ι) (σ : K.RealizationCell 0) :
+theorem simplexDepth_zero (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (σ : K.RealizationCell 0) :
     simplexDepth K 0 σ = 0 := by rfl
 
 /-- Explicit formula for `simplexDepth` in positive degree $q + 1$. -/
-theorem simplexDepth_succ (K : AbstractSimplicialComplex ι) (q : ℕ)
-    (σ : K.RealizationCell (q + 1)) :
+theorem simplexDepth_succ (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (q : ℕ) (σ : K.RealizationCell (q + 1)) :
     simplexDepth K (q + 1) σ =
       sInf (cochainHammingNorm '' {ϕ : SimplicialCochain K (ZMod 2) q |
         coboundaryMap K (ZMod 2) q ϕ = Pi.single σ 1}) := by rfl
 
 /-- Upper bound on `simplexDepth K (q + 1) σ` from any $q$-cochain whose coboundary is
 `Pi.single σ 1`. -/
-theorem simplexDepth_le_of_coboundaryMap_eq {K : AbstractSimplicialComplex ι} {q : ℕ}
+theorem simplexDepth_le_of_coboundaryMap_eq {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
     {σ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q}
     (hϕ : coboundaryMap K (ZMod 2) q ϕ = Pi.single σ 1) :
     simplexDepth K (q + 1) σ ≤ cochainHammingNorm ϕ :=
@@ -719,7 +724,7 @@ theorem simplexDepth_le_of_coboundaryMap_eq {K : AbstractSimplicialComplex ι} {
 cochain for an $m$-cell $\sigma$: in positive degree $m = q + 1$,
 $\delta^q \phi = \mathbf{1}_{\{\sigma\}}$ and $\lVert\phi\rVert = \mathrm{depth}(\sigma)$ (and
 `False` in degree $0$). -/
-def IsDepthAttainingCochain (K : AbstractSimplicialComplex ι) :
+def IsDepthAttainingCochain (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)] :
     (m : ℕ) → K.RealizationCell m → SimplicialCochain K (ZMod 2) (m - 1) → Prop
   | 0, _, _ => False
   | q + 1, σ, ϕ =>
@@ -727,7 +732,8 @@ def IsDepthAttainingCochain (K : AbstractSimplicialComplex ι) :
       cochainHammingNorm ϕ = simplexDepth K (q + 1) σ
 
 /-- Definitional characterization of `IsDepthAttainingCochain`. -/
-theorem isDepthAttainingCochain_def (K : AbstractSimplicialComplex ι) (m : ℕ)
+theorem isDepthAttainingCochain_def (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (m : ℕ)
     (σ : K.RealizationCell m) (ϕ : SimplicialCochain K (ZMod 2) (m - 1)) :
     IsDepthAttainingCochain K m σ ϕ ↔
       match m, σ, ϕ with
@@ -738,25 +744,29 @@ theorem isDepthAttainingCochain_def (K : AbstractSimplicialComplex ι) (m : ℕ)
 
 @[simp]
 theorem not_isDepthAttainingCochain_zero {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)]
     (σ : K.RealizationCell 0) (ϕ : SimplicialCochain K (ZMod 2) 0) :
     ¬ IsDepthAttainingCochain K 0 σ ϕ := by rw [isDepthAttainingCochain_def]; exact id
 
 @[simp, grind =]
-theorem isDepthAttainingCochain_succ_iff {K : AbstractSimplicialComplex ι} {q : ℕ}
+theorem isDepthAttainingCochain_succ_iff {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
     {σ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q} :
     IsDepthAttainingCochain K (q + 1) σ ϕ ↔
       coboundaryMap K (ZMod 2) q ϕ = Pi.single σ 1 ∧
         cochainHammingNorm ϕ = simplexDepth K (q + 1) σ := by rfl
 
 /-- Every depth-attaining cochain forces $1 \le m$. -/
-theorem IsDepthAttainingCochain.one_le {K : AbstractSimplicialComplex ι} {m : ℕ}
+theorem IsDepthAttainingCochain.one_le {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
     {σ : K.RealizationCell m} {ϕ : SimplicialCochain K (ZMod 2) (m - 1)}
     (h : IsDepthAttainingCochain K m σ ϕ) : 1 ≤ m := by
   cases m with
   | zero => exact (not_isDepthAttainingCochain_zero σ ϕ h).elim
   | succ q => omega
 
-private theorem notMem_range_inCoboundaryMap_succ {K : AbstractSimplicialComplex ι} {q : ℕ}
+private theorem notMem_range_inCoboundaryMap_succ {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
     {σ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q}
     (h : IsDepthAttainingCochain K (q + 1) σ ϕ) :
     ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) q) := by
@@ -768,6 +778,7 @@ private theorem notMem_range_inCoboundaryMap_succ {K : AbstractSimplicialComplex
 
 /-- Every depth-attaining cochain lies outside the submodule of incoming $(m - 1)$-coboundaries. -/
 theorem IsDepthAttainingCochain.notMem_range_inCoboundaryMap {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)]
     {m : ℕ} {σ : K.RealizationCell m} {ϕ : SimplicialCochain K (ZMod 2) (m - 1)}
     (h : IsDepthAttainingCochain K m σ ϕ) :
     ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) (m - 1)) := by
@@ -775,7 +786,8 @@ theorem IsDepthAttainingCochain.notMem_range_inCoboundaryMap {K : AbstractSimpli
   | zero => exact (not_isDepthAttainingCochain_zero σ ϕ h).elim
   | succ q => exact notMem_range_inCoboundaryMap_succ h
 
-private theorem cochainCosetDist_eq_succ {K : AbstractSimplicialComplex ι} {q : ℕ}
+private theorem cochainCosetDist_eq_succ {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
     {σ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q}
     (h : IsDepthAttainingCochain K (q + 1) σ ϕ) :
     cochainCosetDist K q ϕ = cochainHammingNorm ϕ := by
@@ -791,6 +803,7 @@ private theorem cochainCosetDist_eq_succ {K : AbstractSimplicialComplex ι} {q :
 
 /-- Every depth-attaining cochain minimizes Hamming norm across its incoming coboundary coset. -/
 theorem IsDepthAttainingCochain.cochainCosetDist_eq {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)]
     {m : ℕ} {σ : K.RealizationCell m} {ϕ : SimplicialCochain K (ZMod 2) (m - 1)}
     (h : IsDepthAttainingCochain K m σ ϕ) :
     cochainCosetDist K (m - 1) ϕ = cochainHammingNorm ϕ := by
@@ -807,8 +820,8 @@ theorem IsDepthAttainingCochain.cochainHammingNorm_pos {K : AbstractSimplicialCo
   rw [← h.cochainCosetDist_eq]
   exact (cochainCosetDist_pos_iff K (m - 1) ϕ).mpr h.notMem_range_inCoboundaryMap
 
-private theorem cochainHammingNorm_pi_single_one {K : AbstractSimplicialComplex ι} {k : ℕ}
-    (σ : K.RealizationCell k) :
+private theorem cochainHammingNorm_pi_single_one {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {k : ℕ} (σ : K.RealizationCell k) :
     cochainHammingNorm (Pi.single σ (1 : ZMod 2) : SimplicialCochain K (ZMod 2) k) = 1 := by
   rw [cochainHammingNorm_def]
   have hsupp : Function.support (Pi.single σ (1 : ZMod 2) : SimplicialCochain K (ZMod 2) k) =
@@ -818,8 +831,9 @@ private theorem cochainHammingNorm_pi_single_one {K : AbstractSimplicialComplex 
 /-- For any depth-attaining cochain $\phi \in C^q(K; \mathbb{Z}_2)$ of a $(q + 1)$-cell $\sigma$,
 `coboundaryCheeger K q ≤ 1 / cochainHammingNorm ϕ`. -/
 theorem coboundaryCheeger_le_one_div_of_isDepthAttainingCochain
-    {K : AbstractSimplicialComplex ι} {q : ℕ} {σ : K.RealizationCell (q + 1)}
-    {ϕ : SimplicialCochain K (ZMod 2) q} (h : IsDepthAttainingCochain K (q + 1) σ ϕ) :
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
+    {σ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q}
+    (h : IsDepthAttainingCochain K (q + 1) σ ϕ) :
     coboundaryCheeger K q ≤ 1 / (cochainHammingNorm ϕ : ℝ) := by
   have hle := coboundaryCheeger_le_quotient (notMem_range_inCoboundaryMap_succ h)
   rw [(isDepthAttainingCochain_succ_iff.mp h).1, cochainHammingNorm_pi_single_one σ,
@@ -829,8 +843,9 @@ theorem coboundaryCheeger_le_one_div_of_isDepthAttainingCochain
 /-- For any depth-attaining cochain $\phi$ of an $m$-cell $\sigma$ in $K$, the $(m - 1)$-th
 coboundary Cheeger number satisfies $h^{m - 1}(K) \le 1 / \lVert\phi\rVert$. -/
 theorem coboundaryCheeger_pred_le_one_div_of_isDepthAttainingCochain
-    {K : AbstractSimplicialComplex ι} {m : ℕ} {σ : K.RealizationCell m}
-    {ϕ : SimplicialCochain K (ZMod 2) (m - 1)} (h : IsDepthAttainingCochain K m σ ϕ) :
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
+    {σ : K.RealizationCell m} {ϕ : SimplicialCochain K (ZMod 2) (m - 1)}
+    (h : IsDepthAttainingCochain K m σ ϕ) :
     coboundaryCheeger K (m - 1) ≤ 1 / (cochainHammingNorm ϕ : ℝ) := by
   cases m with
   | zero => exact (not_isDepthAttainingCochain_zero σ ϕ h).elim
@@ -856,7 +871,8 @@ theorem one_le_of_isSimplicialMComplex_of_subsingleton_homology {K : AbstractSim
 
 /-- On a simplicial $(q + 1)$-complex $K$ with $H_{q + 1}(K; \mathbb{Z}_2) = 0$, every
 $(q + 1)$-cell $\sigma$ admits a depth-attaining cochain. -/
-theorem exists_isDepthAttainingCochain {K : AbstractSimplicialComplex ι} {q : ℕ}
+theorem exists_isDepthAttainingCochain {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
     (hK : IsSimplicialMComplex K (q + 1))
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) (q + 1)))
     (σ : K.RealizationCell (q + 1)) :
@@ -877,7 +893,7 @@ theorem exists_isDepthAttainingCochain {K : AbstractSimplicialComplex ι} {q : �
 /-- On a simplicial $m$-complex $K$ with $H_m(K; \mathbb{Z}_2) = 0$, every $m$-cell $\sigma$
 admits a depth-attaining cochain. -/
 theorem exists_isDepthAttainingCochain_of_isSimplicialMComplex {K : AbstractSimplicialComplex ι}
-    {m : ℕ} (hK : IsSimplicialMComplex K m)
+    [Finite (TauCeti.SetLike.Face K)] {m : ℕ} (hK : IsSimplicialMComplex K m)
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) m)) (σ : K.RealizationCell m) :
     ∃ ϕ : SimplicialCochain K (ZMod 2) (m - 1), IsDepthAttainingCochain K m σ ϕ := by
   have hm := one_le_of_isSimplicialMComplex_of_subsingleton_homology hK hHm
@@ -886,12 +902,14 @@ theorem exists_isDepthAttainingCochain_of_isSimplicialMComplex {K : AbstractSimp
   | succ q => exact exists_isDepthAttainingCochain hK hHm σ
 
 /-- Radius $\mathrm{rad}(K) = \sup_{\sigma \in \mathcal{C}_m(K)} \mathrm{depth}(\sigma)$ of a
-simplicial $m$-complex $K$. -/
-def simplicialRadius (K : AbstractSimplicialComplex ι) (m : ℕ) : ℕ :=
+finite simplicial $m$-complex $K$. -/
+def simplicialRadius (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (m : ℕ) : ℕ :=
   sSup (Set.range fun σ : K.RealizationCell m ↦ simplexDepth K m σ)
 
 /-- Definitional equation for `simplicialRadius`. -/
-theorem simplicialRadius_def (K : AbstractSimplicialComplex ι) (m : ℕ) :
+theorem simplicialRadius_def (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+    (m : ℕ) :
     simplicialRadius K m = sSup (Set.range fun σ : K.RealizationCell m ↦ simplexDepth K m σ) := by
   rfl
 
@@ -905,12 +923,12 @@ theorem simplexDepth_le_simplicialRadius {K : AbstractSimplicialComplex ι}
 /-- On a simplicial $(q + 1)$-complex $K$ with $H_{q + 1}(K; \mathbb{Z}_2) = 0$,
 `simplicialRadius K (q + 1)` is attained by the Hamming norm of a depth-attaining cochain. -/
 theorem exists_isDepthAttainingCochain_cochainHammingNorm_eq_simplicialRadius_succ
-    {K : AbstractSimplicialComplex ι} {q : ℕ} (hK : IsSimplicialMComplex K (q + 1))
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
+    (hK : IsSimplicialMComplex K (q + 1))
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) (q + 1))) :
     ∃ (σ : K.RealizationCell (q + 1)) (ϕ : SimplicialCochain K (ZMod 2) q),
       IsDepthAttainingCochain K (q + 1) σ ϕ ∧
         cochainHammingNorm ϕ = simplicialRadius K (q + 1) := by
-  have _ : Finite (TauCeti.SetLike.Face K) := hK.finite_face
   obtain ⟨σ₀⟩ := hK.2.1
   let R := Set.range fun σ : K.RealizationCell (q + 1) ↦ simplexDepth K (q + 1) σ
   obtain ⟨σ, hσ⟩ := Set.Nonempty.csSup_mem (s := R) ⟨_, σ₀, rfl⟩ (Set.toFinite R)
@@ -921,7 +939,8 @@ theorem exists_isDepthAttainingCochain_cochainHammingNorm_eq_simplicialRadius_su
 /-- On a simplicial $m$-complex $K$ with $H_m(K; \mathbb{Z}_2) = 0$, `simplicialRadius K m` is
 strictly positive and attained by the Hamming norm of a depth-attaining cochain. -/
 theorem exists_isDepthAttainingCochain_cochainHammingNorm_eq_simplicialRadius
-    {K : AbstractSimplicialComplex ι} {m : ℕ} (hK : IsSimplicialMComplex K m)
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
+    (hK : IsSimplicialMComplex K m)
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) m)) :
     ∃ (σ : K.RealizationCell m) (ϕ : SimplicialCochain K (ZMod 2) (m - 1)),
       IsDepthAttainingCochain K m σ ϕ ∧ cochainHammingNorm ϕ = simplicialRadius K m := by
@@ -933,10 +952,10 @@ theorem exists_isDepthAttainingCochain_cochainHammingNorm_eq_simplicialRadius
 
 /-- On a simplicial $m$-complex $K$ with $H_m(K; \mathbb{Z}_2) = 0$, `simplicialRadius K m` is
 strictly positive. -/
-theorem simplicialRadius_pos_of_isSimplicialMComplex {K : AbstractSimplicialComplex ι} {m : ℕ}
+theorem simplicialRadius_pos_of_isSimplicialMComplex {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
     (hK : IsSimplicialMComplex K m) (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) m)) :
     0 < simplicialRadius K m := by
-  have _ : Finite (TauCeti.SetLike.Face K) := hK.finite_face
   obtain ⟨_, ϕ, hϕ, heq⟩ :=
     exists_isDepthAttainingCochain_cochainHammingNorm_eq_simplicialRadius hK hHm
   exact heq ▸ hϕ.cochainHammingNorm_pos
@@ -1041,14 +1060,16 @@ private theorem sum_pi_single_apply_eq_zero {α : Type*} [DecidableEq α] {ι' :
   refine Finset.sum_eq_zero fun i hi ↦ ?_
   have hsne := ht i hi; simp [hsne.symm]
 
-/-- Linear non-intersecting structure of depth-attaining cochains on a non-branching simplicial
-$(q + 1)$-complex $K$: for every $(q + 1)$-cell $\sigma$ of depth $d$ and every depth-attaining
-cochain $\phi \in C^q(K; \mathbb{Z}_2)$ for $\sigma$, $1 \le d$ and there exist injective sequences
-$s : \mathrm{Fin}\, d \to \mathcal{C}_q(K)$ and $\tau : \mathrm{Fin}\, d \to \mathcal{C}_{q + 1}(K)$
-starting at $\tau_0 = \sigma$ such that $\phi = \sum_i \mathbf{1}_{\{s_i\}}$,
-$\mathrm{st}(s_i) = \{\tau_i, \tau_{i + 1}\}$ for $i + 1 < d$, and
-$\mathrm{st}(s_{d - 1}) = \{\tau_{d - 1}\}$. -/
-theorem exists_chain_of_isDepthAttainingCochain {K : AbstractSimplicialComplex ι} {q : ℕ}
+/-- **Lemma 2.4** (label: `lem: depth-attaining cochains`, `Comb_Boundary_Cheeger_Inequality.tex`,
+lines 271–278): linear non-intersecting structure of depth-attaining cochains on a non-branching
+simplicial $(q + 1)$-complex $K$: for every $(q + 1)$-cell $\sigma$ of depth $d$ and every
+depth-attaining cochain $\phi \in C^q(K; \mathbb{Z}_2)$ for $\sigma$, $1 \le d$ and there exist
+injective sequences $s : \mathrm{Fin}\, d \to \mathcal{C}_q(K)$ and
+$\tau : \mathrm{Fin}\, d \to \mathcal{C}_{q + 1}(K)$ starting at $\tau_0 = \sigma$ such that
+$\phi = \sum_i \mathbf{1}_{\{s_i\}}$, $\mathrm{st}(s_i) = \{\tau_i, \tau_{i + 1}\}$ for
+$i + 1 < d$, and $\mathrm{st}(s_{d - 1}) = \{\tau_{d - 1}\}$. -/
+theorem exists_chain_of_isDepthAttainingCochain {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
     (hK : IsSimplicialMComplex K (q + 1)) (hnb : IsNonBranching K (q + 1))
     {σ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q}
     (hϕ : IsDepthAttainingCochain K (q + 1) σ ϕ) :
@@ -1063,7 +1084,7 @@ theorem exists_chain_of_isDepthAttainingCochain {K : AbstractSimplicialComplex �
         simplexStar K (s i) = {τ i, τ ⟨i.1 + 1, hi⟩}) ∧
       simplexStar K (s ⟨simplexDepth K (q + 1) σ - 1, Nat.sub_lt hd zero_lt_one⟩) =
         {τ ⟨simplexDepth K (q + 1) σ - 1, Nat.sub_lt hd zero_lt_one⟩} := by
-  have _ : Finite (TauCeti.SetLike.Face K) := hK.finite_face
+  have _ := hK
   have hpos0 := hϕ.cochainHammingNorm_pos
   obtain ⟨hδϕ, hnormϕ⟩ := isDepthAttainingCochain_succ_iff.mp hϕ
   generalize hd_def : simplexDepth K (q + 1) σ = d at hnormϕ ⊢
@@ -1313,7 +1334,8 @@ theorem exists_chain_of_isDepthAttainingCochain {K : AbstractSimplicialComplex �
 
 /-- Dimension-$m$ formulation of `exists_chain_of_isDepthAttainingCochain` for any non-branching
 simplicial $m$-complex $K$. -/
-theorem exists_chain_of_isDepthAttainingCochain_of_one_le {K : AbstractSimplicialComplex ι} {m : ℕ}
+theorem exists_chain_of_isDepthAttainingCochain_of_one_le {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
     (hK : IsSimplicialMComplex K m) (hnb : IsNonBranching K m)
     {σ : K.RealizationCell m} {ϕ : SimplicialCochain K (ZMod 2) (m - 1)}
     (hϕ : IsDepthAttainingCochain K m σ ϕ) :
@@ -1352,12 +1374,11 @@ variable {ι : Type u} [LinearOrder ι]
 $H_{q + 1}(K; \mathbb{Z}_2) = 0$, the $q$-th coboundary Cheeger number $h^q(K)$ is attained by a
 depth-attaining cochain. -/
 theorem exists_depthAttaining_attainsCoboundaryCheeger_succ {K : AbstractSimplicialComplex ι}
-    {q : ℕ} (hK : IsSimplicialMComplex K (q + 1))
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ} (hK : IsSimplicialMComplex K (q + 1))
     (hHco : Subsingleton (SimplicialCohomology K (ZMod 2) q))
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) (q + 1))) :
     ∃ (σ : K.RealizationCell (q + 1)) (ϕ : SimplicialCochain K (ZMod 2) q),
       IsDepthAttainingCochain K (q + 1) σ ϕ ∧ AttainsCoboundaryCheeger K q ϕ := by
-  have _ : Finite (TauCeti.SetLike.Face K) := hK.finite_face
   let _ := Fintype.ofFinite (K.RealizationCell (q + 1))
   have hne : LinearMap.range (inCoboundaryMap K (ZMod 2) q) ≠ ⊤ :=
     range_inCoboundaryMap_pred_ne_top_of_isSimplicialMComplex (ZMod 2) (m := q + 1) (by omega) hK
@@ -1411,7 +1432,8 @@ theorem exists_depthAttaining_attainsCoboundaryCheeger_succ {K : AbstractSimplic
 /-- On a simplicial $m$-complex $K$ with $H^{m - 1}(K; \mathbb{Z}_2) = 0$ and
 $H_m(K; \mathbb{Z}_2) = 0$, the $(m - 1)$-th coboundary Cheeger number $h^{m - 1}(K)$ is attained
 by a depth-attaining cochain. -/
-theorem exists_depthAttaining_attainsCoboundaryCheeger {K : AbstractSimplicialComplex ι} {m : ℕ}
+theorem exists_depthAttaining_attainsCoboundaryCheeger {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
     (hK : IsSimplicialMComplex K m)
     (hHco : Subsingleton (SimplicialCohomology K (ZMod 2) (m - 1)))
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) m)) :
@@ -1425,11 +1447,10 @@ theorem exists_depthAttaining_attainsCoboundaryCheeger {K : AbstractSimplicialCo
 /-- On a simplicial $(q + 1)$-complex $K$ with $H^q(K; \mathbb{Z}_2) = 0$ and
 $H_{q + 1}(K; \mathbb{Z}_2) = 0$, `coboundaryCheeger K q = 1 / simplicialRadius K (q + 1)`. -/
 theorem coboundaryCheeger_eq_one_div_simplicialRadius_succ {K : AbstractSimplicialComplex ι}
-    {q : ℕ} (hK : IsSimplicialMComplex K (q + 1))
+    [Finite (TauCeti.SetLike.Face K)] {q : ℕ} (hK : IsSimplicialMComplex K (q + 1))
     (hHco : Subsingleton (SimplicialCohomology K (ZMod 2) q))
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) (q + 1))) :
     coboundaryCheeger K q = 1 / (simplicialRadius K (q + 1) : ℝ) := by
-  have _ : Finite (TauCeti.SetLike.Face K) := hK.finite_face
   obtain ⟨_, φmax, hφmax, hmax_eq⟩ :=
     exists_isDepthAttainingCochain_cochainHammingNorm_eq_simplicialRadius_succ hK hHm
   have hupper : coboundaryCheeger K q ≤ 1 / (simplicialRadius K (q + 1) : ℝ) := by
@@ -1448,11 +1469,11 @@ theorem coboundaryCheeger_eq_one_div_simplicialRadius_succ {K : AbstractSimplici
       (Nat.cast_pos (α := ℝ).mpr hϕ.cochainHammingNorm_pos) (by exact_mod_cast hle_rad)
   exact le_antisymm hupper hlower
 
-/-- On a simplicial $m$-complex $K$ with $H^{m - 1}(K; \mathbb{Z}_2) = 0$ and
-$H_m(K; \mathbb{Z}_2) = 0$, the $(m - 1)$-th coboundary Cheeger number equals
-$1 / \mathrm{rad}(K)$. -/
+/-- **Lemma 2.5** (label: `lem: X_k`, `Comb_Boundary_Cheeger_Inequality.tex`, lines 286–289): on
+a simplicial $m$-complex $K$ with $H^{m - 1}(K; \mathbb{Z}_2) = 0$ and $H_m(K; \mathbb{Z}_2) = 0$,
+the $(m - 1)$-th coboundary Cheeger number equals $1 / \mathrm{rad}(K)$. -/
 theorem coboundaryCheeger_pred_eq_one_div_simplicialRadius {K : AbstractSimplicialComplex ι}
-    {m : ℕ} (hK : IsSimplicialMComplex K m)
+    [Finite (TauCeti.SetLike.Face K)] {m : ℕ} (hK : IsSimplicialMComplex K m)
     (hHco : Subsingleton (SimplicialCohomology K (ZMod 2) (m - 1)))
     (hHm : Subsingleton (K.SimplicialHomology (ZMod 2) m)) :
     coboundaryCheeger K (m - 1) = 1 / (simplicialRadius K m : ℝ) := by

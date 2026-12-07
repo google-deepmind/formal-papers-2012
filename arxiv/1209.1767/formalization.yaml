@@ -24,7 +24,7 @@ sources:
     url: "https://arxiv.org/abs/1209.1767"
     source_category: "arxiv"
     arxiv: "1209.1767"
-    arxiv_version: "v1"
+    arxiv_version: "v2"
     submitted_date: "2012-09-19"
     updated_date: "2012-09-19"
     note: "source_tarball_sha256=736996485125b9cafdc4966a1e6a44c1c27e48e125eb88e6911f9db87911a0ab"

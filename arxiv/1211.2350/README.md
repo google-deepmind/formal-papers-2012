@@ -1,5 +1,7 @@
 # $q$-Dedekind-Type Daehee–Changhee Sums with Weight $\alpha$ (`arXiv:1211.2350v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Formalization in Lean 4 (`v4.36.0`) of Serkan Araci, Mehmet Acikgoz, and Ayhan Esi, *"A note on the $q$-Dedekind-type Daehee-Changhee sums with weight $\alpha$ arising from modified $q$-Genocchi polynomials with weight $\alpha$"* (`arXiv:1211.2350v1`), strictly inside `namespace Papers.arxiv_1211_2350` and exported through [`Papers/arxiv_1211_2350.lean`](Papers/arxiv_1211_2350/).
 
 ## Source & Attribution

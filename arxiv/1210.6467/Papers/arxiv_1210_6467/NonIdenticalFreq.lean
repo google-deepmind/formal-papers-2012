@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: J. Borresen, D. Broomhead, "Desynchronizing
-   Networks Using Phase Resetting", arXiv:1210.6467 (v1), https://arxiv.org/abs/1210.6467v1.
+   Networks Using Phase Resetting", arXiv:1210.6467 (v2), https://arxiv.org/abs/1210.6467v2.
    Original paper copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -21,7 +21,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 # Section 3: Systems with Non-Identical Frequencies
 
 Formalization of Section 3 (`sec:NIF`, `PLASub.tex:370-420`, `fig:Overtake2`) of Borresen and
-Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v1`), covering:
+Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v2`), covering:
 
 1. **Overtaking strip and hitting-time criteria** (`fig:Overtake2`):
    `left_edge_non_overtaking_iff`, `left_edge_mem_overtakingStrip_iff`,

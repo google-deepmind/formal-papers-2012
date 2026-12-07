@@ -11,7 +11,7 @@ module
 public import Papers.arxiv_1209_5091.FamilyYBase
 
 /-!
-# Boundary Faces, Exact Facet Counts, and Erratum Witness for Family $Y_k$
+# Boundary Faces, Exact Facet Counts, and Discrepancy Witness for Family $Y_k$
 
 Boundary-face classification and exact counts for the recursive inner-facet stellar-subdivision
 family $Y_k$ (`familyY m k`) from Section 2.6 of `arXiv:1209.5091` (*A Cheeger-type inequality on
@@ -22,7 +22,7 @@ simplicial complexes* by John Steenbergen, Caroline Klivans, and Sayan Mukherjee
 3. the exact total $m$-simplex count $|S_m(Y_k)| = (m + 1) \sum_{j = 0}^{k - 1} m^j$
    (`facetCount_familyY_eq`), and
 4. the concrete `m = 2, k = 2` (`9 ≠ 6`) witness (`facetCount_familyY_two_two_eq_nine`) for the
-   Lemma 2.17 proof erratum.
+   Lemma 2.17 proof facet-count discrepancy.
 
 ## Main declarations
 
@@ -30,7 +30,7 @@ simplicial complexes* by John Steenbergen, Caroline Klivans, and Sayan Mukherjee
   `freshVertex_gt_centralVertex`, `freshVertex_ne_centralVertex`, `facet_familyY_one_iff`,
   `familyYPre_isBoundaryRidge_iff`, `isBoundaryFace_familyY_iff`,
   `ncard_isBoundaryFace_familyY_eq`.
-- **Exact facet counts and erratum witness** (`Papers.arxiv_1209_5091`):
+- **Exact facet counts and discrepancy witness** (`Papers.arxiv_1209_5091`):
   `innerFacetCount_familyY`, `outerFacetCount_familyY`, `facetCount_familyY_eq`,
   `facetCount_familyY_two_two_eq_nine`.
 
@@ -58,7 +58,7 @@ namespace Papers.arxiv_1209_5091
 
 open AbstractSimplicialComplex PreAbstractSimplicialComplex
 
-/-! ### 1. Boundary faces, exact facet counts, and $m = 2, k = 2$ erratum witness -/
+/-! ### 1. Boundary faces, exact facet counts, and $m = 2, k = 2$ discrepancy witness -/
 
 section FacetCountsAndBoundary
 
@@ -445,9 +445,9 @@ theorem facetCount_familyY_eq {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k) :
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
   rw [Nat.succ_sub_one, ← mul_add, add_comm (m ^ r), Finset.sum_range_succ]
 
-/-- Concrete $m = 2, k = 2$ errata witness (`Comb_Boundary_Cheeger_Inequality.tex`, lines 558–563):
-$|S_2(Y_2)| = 9 \neq 6 = (2 + 1) \cdot 2^{2 - 1}$, witnessing that the paper omitted the
-$3$ outer $2$-simplices preserved from $Y_1$ in its facet-count summation. -/
+/-- Concrete $m = 2, k = 2$ facet-count witness (`Comb_Boundary_Cheeger_Inequality.tex`,
+lines 558–563): $|S_2(Y_2)| = 9 \neq 6 = (2 + 1) \cdot 2^{2 - 1}$, witnessing that the paper
+omitted the $3$ outer $2$-simplices preserved from $Y_1$ in its facet-count summation. -/
 theorem facetCount_familyY_two_two_eq_nine :
     Nat.card ((familyY 2 2).RealizationCell 2) = 9 ∧
       9 ≠ (2 + 1) * 2 ^ (2 - 1) := by

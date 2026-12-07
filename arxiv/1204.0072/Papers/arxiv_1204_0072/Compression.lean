@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Guangming Lang, Qingguo Li, Lankun Guo,
-   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v1),
+   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v2),
    https://arxiv.org/abs/1204.0072. Original paper copyright (c) 2012 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -21,7 +21,7 @@ import Mathlib.Tactic.FinCases
 # Data Compression of Fuzzy Covering Information Systems
 
 Formalizes the core theory of Section 5.1 (`main.tex`, lines
-2180–2367 and Table 2 at lines 2828–2844) of `arXiv:1204.0072v1` (*Generalized fuzzy rough sets
+2180–2367 and Table 2 at lines 2828–2844) of `arXiv:1204.0072v2` (*Generalized fuzzy rough sets
 based on fuzzy coverings*, by Guangming Lang, Qingguo Li, and Lankun Guo). Example 5.8 (Table 3)
 and dynamic compression (Section 5.2, Tables 4–5) live in
 `Papers/arxiv_1204_0072/CompressionExamples.lean` and
@@ -41,7 +41,7 @@ and dynamic compression (Section 5.2, Tables 4–5) live in
 ## Source correspondence and formalization notes
 
 Section 5.1 (`main.tex:2180–2367`) and Table 2 (`main.tex:2828–2844`) of
-`main.tex` (`arXiv:1204.0072v1`).
+`main.tex` (`arXiv:1204.0072v2`).
 
 - **Algorithm 5.7 (`main.tex:2331–2358`)**: Quotienting by `U₁ / Δ₁` (`systemSetoid`, equality of
   coverings' point neighborhoods) does not guarantee `IsHomomorphism q Δ₁` and can break reduct

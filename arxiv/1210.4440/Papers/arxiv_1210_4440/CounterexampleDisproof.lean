@@ -47,8 +47,8 @@ namespace Papers.arxiv_1210_4440
 open Set Filter Topology Asymptotics
 
 /-- Non-vacuity witness showing that the standing dimension, proper-sequence, ratio-growth, and
-series-divergence hypotheses are jointly satisfiable at `d = 2`, `Λ = counterexampleLambda`, and
-`δ = 2`. -/
+series-divergence hypotheses of **Theorem 3(b)** (`main.tex:541-552`) are
+jointly satisfiable at `d = 2`, `Λ = counterexampleLambda`, and `δ = 2`. -/
 theorem nonvacuity_theorem_3_b_literal :
     ∃ (d : ℕ) (Λ : ℕ → ℝ) (δ : ℝ),
       2 ≤ d ∧
@@ -62,10 +62,11 @@ theorem nonvacuity_theorem_3_b_literal :
   ⟨2, counterexampleLambda, 2, le_rfl, isProperLambdaSeq_counterexampleLambda, one_lt_two,
     counterexampleLambda_bigO_sq, not_summable_counterexampleLambda_div_sq⟩
 
-/-- Disproof of the literal multidimensional Pringsheim divergence claim: without an additional
-monotonicity hypothesis on `λ_n / n`, `counterexampleLambda` satisfies all stated hypotheses at
-`d = 2` and `δ = 2`, yet every `f ∈ C(T^2) ∩ PBV_Λ` belongs to `BV_Γ` for
-`γ_n = n / log^2(n + 20)` and has rectangular Fourier partial sums converging to `f 0` at `0`. -/
+/-- Disproof of the literal **Theorem 3(b)** (`main.tex:541-552`) Pringsheim
+divergence claim: without an additional monotonicity hypothesis on `λ_n / n`,
+`counterexampleLambda` satisfies all stated hypotheses at `d = 2` and `δ = 2`, yet every
+`f ∈ C(T^2) ∩ PBV_Λ` belongs to `BV_Γ` for `γ_n = n / log^2(n + 20)` and has rectangular Fourier
+partial sums converging to `f 0` at `0`. -/
 theorem not_theorem_3_b_literal :
     ¬ ∀ (d : ℕ) (Λ : ℕ → ℝ) (δ : ℝ),
       2 ≤ d →
@@ -89,10 +90,10 @@ theorem not_theorem_3_b_literal :
     pbvLambda_counterexampleLambda_subset_bvLambda_gammaLog20 hf_pbv
   exact hf_div (tendsto_rectFourierPartialSum_zero_of_mem_bvGamma_two hf_cp hf_bv)
 
-/-- Disproof of the literal unbounded cubic partial sum divergence claim: at `d = 2`,
-`Λ = counterexampleLambda`, and `δ = 2`, every `f ∈ C(T^2) ∩ PBV_Λ` has Pringsheim-convergent
-rectangular partial sums at `0`, so the diagonal sequence `N ↦ |S_{N,N}(f; 0)|` converges and is
-bounded above. -/
+/-- Disproof of the literal **Theorem 3(b)** (`main.tex:541-552`) unbounded
+cubic partial sum divergence claim: at `d = 2`, `Λ = counterexampleLambda`, and `δ = 2`, every
+`f ∈ C(T^2) ∩ PBV_Λ` has Pringsheim-convergent rectangular partial sums at `0`, so the diagonal
+sequence `N ↦ |S_{N,N}(f; 0)|` converges and is bounded above. -/
 theorem not_theorem_3_b_literal_unbounded :
     ¬ ∀ (d : ℕ) (Λ : ℕ → ℝ) (δ : ℝ),
       2 ≤ d →
@@ -136,8 +137,8 @@ theorem not_theorem_3_b_literal_unbounded :
   · have hge : N₀ ≤ N := Nat.le_of_not_lt hlt
     linarith [hN₀ N hge]
 
-/-- Disproof of the literal harmonic-variation non-inclusion claim (Corollary 3, `main.tex`,
-lines 690–694): at `d = 2`, `Λ = counterexampleLambda`, and `δ = 2`, the mean harmonic weight
+/-- Disproof of the literal harmonic-variation non-inclusion claim (**Corollary 3**,
+`main.tex:690-694`): at `d = 2`, `Λ = counterexampleLambda`, and `δ = 2`, the mean harmonic weight
 majorant series `∑ μ_m log(m + 1) / (m + 1)^2` converges, hence `PBV_Λ ⊆ CV_H` in dimension `2`. -/
 theorem not_corollary_3_literal :
     ¬ ∀ (d : ℕ) (Λ : ℕ → ℝ) (δ : ℝ),

@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen,
    "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-   polynomials", arXiv:1209.0628 (v1), https://arxiv.org/abs/1209.0628, DOI:
+   polynomials", arXiv:1209.0628 (v2), https://arxiv.org/abs/1209.0628, DOI:
    https://doi.org/10.1155/2014/760613. Original paper copyright (c) 2012 the author(s),
    licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
    warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -23,7 +23,7 @@ $C_k$, its harmonic-number evaluations (repaired Equation (36) and $C_{n-1} = (n
 the repaired $k$-th derivative formula (repaired Equation (34)), and the Genocchi-basis and
 Euler-basis expansions (repaired Theorem 2.9 and Corollary 2.10) from Serkan Araci, Mehmet
 Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and Polynomials involving
-Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`).
+Bernoulli and Euler polynomials* (`arXiv:1209.0628v2`).
 
 ## Main declarations
 
@@ -37,7 +37,7 @@ Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`).
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1209.0628v1`):
+- `main.tex` (`arXiv:1209.0628v2`):
   - Theorem 2.9 (lines 556–638):
     - lines 572–573: `genocchiRecipPoly`
     - lines 584–586, 596–601: `harmonicCoeff`, `harmonicCoeff_eq_harmonic_sub`, `harmonicCoeff_top`
@@ -331,7 +331,7 @@ private lemma derivative_recip_sum {n k : ℕ} (hk : k + 1 < n) :
 $p_n(X) = \sum_{j=1}^{n-1} \frac{1}{j(n - j)} G_j(X) X^{n-j}$ equals
 $p_n^{(k)}(X) = C_k G_{n - k}(X) + \frac{(n - 1)!}{(n - 1 - k)!}
 \sum_{l=k+1}^{n-1} \frac{G_{l - k}(X) X^{n - l}}{(n - l)(l - k)}$
-(without the extraneous $C_k X^{n-k}$ term printed in `arXiv:1209.0628v1`). -/
+(without the extraneous $C_k X^{n-k}$ term printed in `arXiv:1209.0628v2`). -/
 theorem iteratedDerivative_genocchiRecipPoly {n k : ℕ} (hk : k < n) :
     Polynomial.derivative^[k] (genocchiRecipPoly n) =
       C (harmonicCoeff n k) * Polynomial.genocchi (n - k) +

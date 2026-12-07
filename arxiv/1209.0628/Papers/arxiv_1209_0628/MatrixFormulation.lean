@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen,
    "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-   polynomials", arXiv:1209.0628 (v1), https://arxiv.org/abs/1209.0628, DOI:
+   polynomials", arXiv:1209.0628 (v2), https://arxiv.org/abs/1209.0628, DOI:
    https://doi.org/10.1155/2014/760613. Original paper copyright (c) 2012 the author(s),
    licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
    warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -22,7 +22,7 @@ import Mathlib.LinearAlgebra.Matrix.Block
 
 This module formalizes Section 3 (*Further Remarks*) of Serkan Araci, Mehmet Acikgoz, and
 Erdoğan Şen, *Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-polynomials* (`arXiv:1209.0628v1`):
+polynomials* (`arXiv:1209.0628v2`):
 
 * the upper-triangular $(n + 1) \times (n + 1)$ change-of-basis matrix `genocchiMatrix n` from the
   Genocchi basis $\{G_1(X), \dots, G_{n+1}(X)\}$ to the monomial power basis $\{1, X, \dots, X^n\}$
@@ -49,7 +49,7 @@ polynomials* (`arXiv:1209.0628v1`):
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1209.0628v1`):
+- `main.tex` (`arXiv:1209.0628v2`):
   - Section 3, Eq. (37) and matrix factorization (lines 661–710):
     `genocchiMatrix`, `genocchiMatrix_upperTriangular`, `det_genocchiMatrix`,
     `aeval_genocchi_eq_powerRow_mul_genocchiMatrix`,
@@ -197,7 +197,7 @@ theorem genocchi_three : Polynomial.genocchi 3 = 3 * X ^ 2 - 3 * X := by
   ring
 
 /-- The fourth Genocchi polynomial is $G_4(X) = 4 X^3 - 6 X^2 + 1$ (repairing the sign of the
-constant term printed in Section 3 of `arXiv:1209.0628v1`). -/
+constant term printed in Section 3 of `arXiv:1209.0628v2`). -/
 theorem genocchi_four : Polynomial.genocchi 4 = 4 * X ^ 3 - 6 * X ^ 2 + 1 := by
   apply Polynomial.funext
   intro x

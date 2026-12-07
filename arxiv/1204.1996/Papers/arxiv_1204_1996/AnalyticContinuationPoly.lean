@@ -26,7 +26,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 # Analytic Continuation of Weighted $q$-Genocchi Polynomials
 
 This module formalizes Section 4 of Serkan Araci, Mehmet Acikgoz, and Aynur Gursul,
-"Analytic Continuation of weighted $q$-Genocchi numbers and polynomials" (`arXiv:1204.1996v1`,
+"Analytic Continuation of weighted $q$-Genocchi numbers and polynomials" (`arXiv:1204.1996v2`,
 lines 428–482), defining the piecewise-analytic extension
 $\widetilde{G}_q(s, w : \alpha)$ of weighted $q$-Genocchi polynomials for $s \in \mathbb{R}$ and
 $w \in \mathbb{C}$, establishing its index-shifted form, characterizing its values at natural
@@ -71,7 +71,7 @@ $[1, 2] \times [-1/2, 1/2]$.
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1204.1996v1`, Section 4, lines 428–482):
+- `main.tex` (`arXiv:1204.1996v2`, Section 4, lines 428–482):
   - Lines 431–459: `weightedQGenocchiCont_ne_weightedQGenocchiZeta_neg`
   - Lines 460–466: `weightedQGenocchiPolyCont`
   - Lines 467–473: `weightedQGenocchiPolyCont_eq_shifted`

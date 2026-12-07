@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1209.5572v1`
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of:
 
 > **Ahmedou Yahya ould Mohameden and Mohamed Vall Ould Moustapha**,
@@ -27,7 +29,7 @@ Every counterexample and disproof theorem below lives in `namespace Papers.arxiv
 * **Formal disproof & non-vacuity**:
   - `Papers.arxiv_1209_5572.proposition_3_2_disproof` (`DiracKernels.lean`): refutes `∀ t X X', 0 < t → X ≠ X' → ∂_t² W(t, X, X') = ∂_X W(t, X, X')` at `(t, X, X') = (1, 0, 1)`.
   - `Papers.arxiv_1209_5572.proposition_3_2_standingHypotheses_nonvacuous` (`DiracKernels.lean`): witnesses non-vacuity of the standing hypotheses `0 < t ∧ X ≠ X'`.
-* **Downstream results not formalized**: Theorem 4.1 `(4.2)` (general `(WD)` wave propagator formula, `main.tex:194`), Theorem 4.4 (`(4.9)`, `main.tex:223-226`), and Corollary 4.5 wave kernel `\widetilde{w}_a` (`main.tex:239`).
+* **Downstream results not formalized**: Theorem 4.1 `(4.2)` (general `(WD)` wave propagator formula, `main.tex:194`; only the ground-state Hermite wave mode check `Papers.arxiv_1209_5572.intertwiningT_wave_groundState` is formalized), Theorem 4.4 (`(4.9)`, `main.tex:223-226`), and Corollary 4.5 wave kernel `\widetilde{w}_a` (`main.tex:239`).
 
 ---
 
@@ -38,7 +40,7 @@ Every counterexample and disproof theorem below lives in `namespace Papers.arxiv
 * **Formal disproof & non-vacuity**:
   - `Papers.arxiv_1209_5572.theorem_3_3_disproof` (`DiracKernels.lean`): refutes `∀ V₀, ContDiff ℝ ∞ V₀ → HasCompactSupport V₀ → IsWaveDiracSol V₀ (diracWaveIntegral V₀)` via a smooth compactly supported `ContDiffBump` function equal to `1` on `[-1, 1]`.
   - `Papers.arxiv_1209_5572.theorem_3_3_standingHypotheses_nonvacuous` (`DiracKernels.lean`): constructs the explicit `C₀^∞(ℝ)` witness satisfying all standing hypotheses with `V₀ 0 ≠ 0`.
-* **Downstream results not formalized**: Theorem 4.1 `(4.2)` (general `(WD)` wave propagator formula, `main.tex:194`), Theorem 4.4 (`(4.9)`, `main.tex:223-226`), and Corollary 4.5 wave kernel `\widetilde{w}_a` (`main.tex:239`).
+* **Downstream results not formalized**: Theorem 4.1 `(4.2)` (general `(WD)` wave propagator formula, `main.tex:194`; only the ground-state Hermite wave mode check `Papers.arxiv_1209_5572.intertwiningT_wave_groundState` is formalized), Theorem 4.4 (`(4.9)`, `main.tex:223-226`), and Corollary 4.5 wave kernel `\widetilde{w}_a` (`main.tex:239`).
 
 ---
 
@@ -77,13 +79,6 @@ The compiled source scope is `main.tex:1-291` (stopping at `\end{document}` on l
 - **Sound sections and heat-kernel theory**: Sections 1–2 (`(1.1)`–`(1.10)`, `𝒮_a(ℝ)`, Definition 2.1, Lemma 2.2, Proposition 2.3, left inverse `T⁻¹ T = id`), Proposition 3.1 (`(HD)`), Theorem 4.1 `(4.1)`, and Remark 4.3 (`(1.3)`) are formalized faithfully.
 - **Repaired discrepancies**: Theorem 4.2 formula `(4.4)` and Corollary 4.5 heat kernel `\widetilde{H}_a` contain typographical sign/prefactor discrepancies in the literal display `(4.4)` (`main.tex:207`). Both literal formulas are shown not to hold as stated by formal counterexamples, and the repaired Mehler-based formulas (`mehlerHeatKernel` `(1.3)` and `grushinHeatKernelReal` with `K_{|a|}`) are proved to solve `(HLᵃ)` (with `L²`-energy uniqueness) and the Grushin heat Cauchy problem (`IsHeatGrushinSol`), respectively.
 - **Refuted Dirac wave results and omitted dependent wave results**: Proposition 3.2 (wave PDE for `W(t, X, X')` across `X ≠ X'`) and Theorem 3.3 (wave Cauchy solution `V(t, X)` for `(WD)`) are refuted under their stated hypotheses, and the three downstream wave results depending directly on `(WD)` / `(3.2)`–`(3.5)` are omitted.
-
-## Refuted Key Results
-
-* **Proposition 3.2** (`main.tex:145-162`, `arXiv:1209.5572v1`): while `(3.2)` equals `(3.2)'` (`Papers.arxiv_1209_5572.proposition_3_2_eq_erfc`) and solves `∂_t² W = ∂_X W` on `X > X'` (`Papers.arxiv_1209_5572.proposition_3_2_pde_right`), on `X < X'` the absolute value `|X - X'|` flips the spatial derivative sign (`Papers.arxiv_1209_5572.proposition_3_2_pde_left_neg`), refuting the global `X ≠ X'` PDE claim in `Papers.arxiv_1209_5572.proposition_3_2_disproof` (with standing-hypothesis non-vacuity `Papers.arxiv_1209_5572.proposition_3_2_standingHypotheses_nonvacuous`). See [Formalization Notes](#formalization-notes).
-* **Theorem 3.3** (`main.tex:164-180`, `arXiv:1209.5572v1`): the integral `V(t, X)` in `(3.5)` satisfies `V(t, X) → 0` (`Papers.arxiv_1209_5572.theorem_3_3_tendsto_zero`) and `V(t, X) / t → V₀(X)` (`Papers.arxiv_1209_5572.theorem_3_3_tendsto_div_t`) as `t → 0⁺`, yet fails `∂_t² V = ∂_X V` even for `V₀ ∈ C₀^∞(ℝ)` in `Papers.arxiv_1209_5572.theorem_3_3_disproof` (with `C₀^∞(ℝ)` witness `Papers.arxiv_1209_5572.theorem_3_3_standingHypotheses_nonvacuous`). See [Formalization Notes](#formalization-notes).
-
-Downstream results not formalized (depend on refuted Proposition 3.2 and Theorem 3.3): Theorem 4.1 `(4.2)` general `(WD)` wave propagator formula (`main.tex:194`; only the ground-state Hermite wave mode check `Papers.arxiv_1209_5572.intertwiningT_wave_groundState` is formalized), Theorem 4.4 (`(4.9)`, `main.tex:223-226`), and Corollary 4.5 wave kernel `\widetilde{w}_a` (`main.tex:239`).
 
 ## Repaired Key Results
 

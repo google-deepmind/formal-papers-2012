@@ -387,7 +387,7 @@ theorem isNonsingularPoint_def (F : MvPolynomial (Fin 3) K) (p : ℙ K (Fin 3 �
     IsNonsingularPoint F p = (p ∈ curveZeroLocus F ∧ gradPoly F p.rep ≠ 0) := rfl
 
 /-- Equivalence unfolding `IsNonsingularPoint`. -/
-@[simp, grind =]
+@[grind =]
 theorem isNonsingularPoint_iff {F : MvPolynomial (Fin 3) K} {p : ℙ K (Fin 3 → K)} :
     IsNonsingularPoint F p ↔ p ∈ curveZeroLocus F ∧ gradPoly F p.rep ≠ 0 := Iff.rfl
 
@@ -681,7 +681,7 @@ theorem isTangentResidual_def (F : MvPolynomial (Fin 3) K) (p q : ℙ K (Fin 3 �
       ∃ hp : IsNonsingularPoint F p, IsLineIntersections (tangentLine F p hp) F ![p, p, q] := rfl
 
 /-- Equivalence unfolding `IsTangentResidual`. -/
-@[simp, grind =]
+@[grind =]
 theorem isTangentResidual_iff {F : MvPolynomial (Fin 3) K} {p q : ℙ K (Fin 3 → K)} :
     IsTangentResidual F p q ↔
       ∃ hp : IsNonsingularPoint F p, IsLineIntersections (tangentLine F p hp) F ![p, p, q] :=
@@ -761,7 +761,7 @@ theorem areCurvesTangentAt_def (F G : MvPolynomial (Fin 3) K) (p : ℙ K (Fin 3 
         tangentLine F p hF = tangentLine G p hG := rfl
 
 /-- Equivalence unfolding `AreCurvesTangentAt`. -/
-@[simp, grind =]
+@[grind =]
 theorem areCurvesTangentAt_iff {F G : MvPolynomial (Fin 3) K} {p : ℙ K (Fin 3 → K)} :
     AreCurvesTangentAt F G p ↔
       ∃ (hF : IsNonsingularPoint F p) (hG : IsNonsingularPoint G p),

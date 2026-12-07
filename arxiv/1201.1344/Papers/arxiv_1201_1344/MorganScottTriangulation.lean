@@ -30,7 +30,7 @@ extraction helpers, the Morgan-Scott 7-triangle conformal triangulation $\Delta_
   `exists_const_cofactor_tri`, `exists_const_cofactor_tri_symm`, `C_mul_pow_eq_iff`,
   `line_ne_zero_of_signedArea`, `C_mul_affineToMvPoly_pow_mem`, `mem_segment_zero_lineFunctional`,
   `polygonalSplineSpaceEquivComp`, `HasChain`, `chain_of_mem_list`, `step1_chain`, `symm_chain`,
-  `homogeneousSplineEquiv_of_polyMap`, `extract_fan_cofactors`, `PairConf`, `pairConf_symm`.
+  `homogeneousSplineEquivOfPolyMap`, `extract_fan_cofactors`, `PairConf`, `pairConf_symm`.
 - Morgan-Scott triangulation $\Delta_{MS}$: `MorganScottConfig`, `MorganScottConfig.rot`,
   `MorganScottConfig.outerTriangle`, `MorganScottConfig.triangles`,
   `MorganScottConfig.isConformalTriangulation`, `MorganScottConfig.triDomain_eq`,
@@ -495,7 +495,7 @@ theorem symm_chain {ι : Type*} {μ : ℕ} {P : ι → MvPolynomial (Fin 2) ℝ}
 
 /-- General isomorphism criterion identifying `homogeneousPolygonalSplineSpace K (μ + 1) μ t₀`
 with a parameter vector space `V` via piecewise polynomial assignment `polyOf`. -/
-noncomputable def homogeneousSplineEquiv_of_polyMap {ι V : Type*}
+noncomputable def homogeneousSplineEquivOfPolyMap {ι V : Type*}
     [AddCommGroup V] [Module ℝ V] {K : ι → Set (EuclideanSpace ℝ (Fin 2))} {μ : ℕ} {t₀ : ι}
     (hKint : ∀ t, (interior (K t)).Nonempty) (polyOf : V → ι → MvPolynomial (Fin 2) ℝ)
     (h0 : ∀ v, polyOf v t₀ = 0)
@@ -1325,7 +1325,7 @@ noncomputable def fourCellsHomogeneousEquivMsConformality :
     Δ.rot.rot.fourCells_inter_3_1 x (by
       rw [Δ.rot.fourCells_rot 3, Δ.rot.fourCells_rot 1]
       change x ∈ Δ.rot.fourCells 1 ∩ Δ.rot.fourCells 2; rwa [Δ.fourCells_rot 1, Δ.fourCells_rot 2])
-  refine homogeneousSplineEquiv_of_polyMap Δ.interior_fourCells_nonempty polyOf (fun _ ↦ rfl)
+  refine homogeneousSplineEquivOfPolyMap Δ.interior_fourCells_nonempty polyOf (fun _ ↦ rfl)
     (fun _ _ i ↦ by
       match i with
       | 0 => simp [polyOf]

@@ -23,6 +23,7 @@ sources:
     url: "https://arxiv.org/abs/1208.2385"
     source_category: "arxiv"
     arxiv: "1208.2385"
+    arxiv_version: "v2"
     venue: "arXiv math.RA (2012)"
     note: "No specific arXiv version tag is recorded in local source metadata; cited as unversioned arXiv:1208.2385."
 

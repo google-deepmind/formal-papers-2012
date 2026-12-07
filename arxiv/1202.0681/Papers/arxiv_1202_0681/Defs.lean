@@ -1,8 +1,8 @@
 module
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Petros A. Petrosyan,
-"On maximum matchings in almost regular graphs", arXiv:1202.0681 (v1),
-https://arxiv.org/abs/1202.0681v1. Original paper copyright (c) 2012 Petros A. Petrosyan,
+"On maximum matchings in almost regular graphs", arXiv:1202.0681 (v2),
+https://arxiv.org/abs/1202.0681v2. Original paper copyright (c) 2012 Petros A. Petrosyan,
 licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
 warranties (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode).
 Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -18,7 +18,7 @@ import TauCeti.Combinatorics.Graph.Matching.OrdinaryHall
 # Extremal Degrees, Maximum Matchings, and Structural Lemmas on Multigraphs
 
 This module develops the foundational definitions and shared matching lemmas for the formalization
-of Petros A. Petrosyan, *"On maximum matchings in almost regular graphs"* (`arXiv:1202.0681v1`).
+of Petros A. Petrosyan, *"On maximum matchings in almost regular graphs"* (`arXiv:1202.0681v2`).
 All graphs in the paper are finite, undirected, loopless multigraphs modeled directly on
 `Graph α β`.
 
@@ -42,7 +42,7 @@ In `namespace Papers.arxiv_1202_0681`:
 
 ## Source correspondence
 
-Source file: `Newnote.tex` (`arXiv:1202.0681v1`):
+Source file: `Newnote.tex` (`arXiv:1202.0681v2`):
 
 * Section 1 (`Newnote.tex`, lines 118–128): `Papers.arxiv_1202_0681.maxDegree`,
   `Papers.arxiv_1202_0681.minDegree`, `Papers.arxiv_1202_0681.IsBiregularWith`,

@@ -120,22 +120,24 @@ theorem dirichletEdgeBoundary_univ (G : SimpleGraph V) :
 
 /-- Unnormalized Dirichlet graph Cheeger number
 $h_S(G) = \inf_{\emptyset \neq A \subseteq V \setminus S} \lvert \partial_G A \rvert / \lvert A
-\rvert$ of a graph $G$ with prescribed boundary vertex set $S \subseteq V$. -/
-def dirichletGraphCheeger (G : SimpleGraph V) (S : Set V) : ℝ :=
-  sInf ((fun A : Set V ↦ ((dirichletEdgeBoundary G A).ncard : ℝ) / (A.ncard : ℝ)) ''
+\rvert$ of a finite graph $G$ with prescribed boundary vertex set $S \subseteq V$. -/
+def dirichletGraphCheeger (G : SimpleGraph V) [Finite V] (S : Set V) : ℝ :=
+  sInf ((fun A : Set V ↦
+      ((Set.toFinite (dirichletEdgeBoundary G A)).toFinset.card : ℝ) /
+        ((Set.toFinite A).toFinset.card : ℝ)) ''
     {A : Set V | A.Nonempty ∧ Disjoint A S})
 
 /-- Definitional equation for `dirichletGraphCheeger`. -/
-theorem dirichletGraphCheeger_def (G : SimpleGraph V) (S : Set V) :
+theorem dirichletGraphCheeger_def (G : SimpleGraph V) [Finite V] (S : Set V) :
     dirichletGraphCheeger G S =
       sInf ((fun A : Set V ↦ ((dirichletEdgeBoundary G A).ncard : ℝ) / (A.ncard : ℝ)) ''
         {A : Set V | A.Nonempty ∧ Disjoint A S}) := by
-  rfl
+  simp only [dirichletGraphCheeger, ← Set.ncard_eq_toFinset_card]
 
 /-- Equivalence between the subset-cut definition of `dirichletGraphCheeger G S` and the minimum of
 $\lVert \delta \phi \rVert / \lVert \phi \rVert$ over nonzero $\mathbb{Z}_2$-valued $0$-cochains
 $\phi : V \to \mathbb{Z}_2$ vanishing on the boundary vertex set $S$. -/
-theorem dirichletGraphCheeger_eq_sInf_zmod2 (G : SimpleGraph V) (S : Set V) :
+theorem dirichletGraphCheeger_eq_sInf_zmod2 (G : SimpleGraph V) [Finite V] (S : Set V) :
     dirichletGraphCheeger G S =
       sInf ((fun ϕ : V → ZMod 2 ↦
         ({e ∈ G.edgeSet | ∃ u v, e = s(u, v) ∧ ϕ u + ϕ v ≠ 0}.ncard : ℝ) /
@@ -175,7 +177,7 @@ theorem dirichletGraphCheeger_eq_sInf_zmod2 (G : SimpleGraph V) (S : Set V) :
     exact Set.disjoint_left.mpr fun v hv hvS ↦ hv (hϕS v hvS)
 
 /-- Nonnegativity of `dirichletGraphCheeger G S`. -/
-theorem dirichletGraphCheeger_nonneg (G : SimpleGraph V) (S : Set V) :
+theorem dirichletGraphCheeger_nonneg (G : SimpleGraph V) [Finite V] (S : Set V) :
     0 ≤ dirichletGraphCheeger G S := by
   rw [dirichletGraphCheeger_def]
   refine Real.sInf_nonneg ?_
@@ -184,7 +186,7 @@ theorem dirichletGraphCheeger_nonneg (G : SimpleGraph V) (S : Set V) :
 
 /-- Upper bound on `dirichletGraphCheeger G S` by any nonempty vertex subset $A$ disjoint from
 $S$. -/
-theorem dirichletGraphCheeger_le_div {G : SimpleGraph V} {S A : Set V} (hA : A.Nonempty)
+theorem dirichletGraphCheeger_le_div {G : SimpleGraph V} [Finite V] {S A : Set V} (hA : A.Nonempty)
     (hdisj : Disjoint A S) :
     dirichletGraphCheeger G S ≤ ((dirichletEdgeBoundary G A).ncard : ℝ) / (A.ncard : ℝ) := by
   rw [dirichletGraphCheeger_def]
@@ -193,7 +195,8 @@ theorem dirichletGraphCheeger_le_div {G : SimpleGraph V} {S A : Set V} (hA : A.N
   exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 /-- Lower-bound criterion for `dirichletGraphCheeger G S` when $V \setminus S$ is nonempty. -/
-theorem le_dirichletGraphCheeger {G : SimpleGraph V} {S : Set V} (hS : ∃ v : V, v ∉ S) {c : ℝ}
+theorem le_dirichletGraphCheeger {G : SimpleGraph V} [Finite V] {S : Set V} (hS : ∃ v : V, v ∉ S)
+    {c : ℝ}
     (hc : ∀ A : Set V, A.Nonempty → Disjoint A S →
       c ≤ ((dirichletEdgeBoundary G A).ncard : ℝ) / (A.ncard : ℝ)) :
     c ≤ dirichletGraphCheeger G S := by
@@ -217,7 +220,7 @@ theorem exists_attains_dirichletGraphCheeger (G : SimpleGraph V) [Finite V] (S :
     ⟨q {v₀}, {v₀}, ⟨Set.singleton_nonempty v₀, Set.disjoint_singleton_left.mpr hv₀⟩, rfl⟩
   have hfin : (q '' D).Finite := (Set.toFinite D).image q
   obtain ⟨A, ⟨hA, hdisj⟩, hq⟩ := Set.Nonempty.csInf_mem hne hfin
-  exact ⟨A, hA, hdisj, hq.symm⟩
+  exact ⟨A, hA, hdisj, (dirichletGraphCheeger_def G S).trans hq.symm⟩
 
 end DirichletCheeger
 
@@ -952,16 +955,14 @@ private theorem coarea_dirichlet_lower_bound (G : SimpleGraph V) [Fintype V]
   linarith
 
 /-- Lower bound $h_S(G)^2 / (2 d) \le \lambda_S(G)$ of the unnormalized Fan Chung Dirichlet
-Cheeger inequality on a finite graph $G$ with $V \setminus S \neq \emptyset$ and vertex degrees
-`(G.neighborSet v).ncard ≤ d`. -/
+Cheeger inequality on a finite graph $G$ with $V \setminus S \neq \emptyset$, $0 < d$, and vertex
+degrees `(G.neighborSet v).ncard ≤ d`. -/
 theorem dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard (G : SimpleGraph V)
-    [Finite V] {S : Set V} {d : ℕ} (hS : ∃ v : V, v ∉ S)
+    [Finite V] {S : Set V} {d : ℕ} (hd : 0 < d) (hS : ∃ v : V, v ∉ S)
     (hdeg : ∀ v : V, (G.neighborSet v).ncard ≤ d) :
     dirichletGraphCheeger G S ^ 2 / (2 * (d : ℝ)) ≤ dirichletGraphSpectralGap G S := by
   classical
   let _ := Fintype.ofFinite V
-  rcases Nat.eq_zero_or_pos d with rfl | hd_pos
-  · simp [dirichletGraphSpectralGap_nonneg]
   refine le_dirichletGraphSpectralGap hS fun f hf0 ↦ ?_
   let g : V → ℝ := fun v ↦ |dirichletExtend S f v|
   have hg_nonneg : ∀ v, 0 ≤ g v := fun v ↦ abs_nonneg _
@@ -1038,17 +1039,17 @@ theorem dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard (G : 
       8 * (d : ℝ) * ⟪f, dirichletGraphLaplacian G S f⟫_ℝ * ‖f‖ ^ 2 := by
     nlinarith [hsq_coarea, hcs, hprod]
   have hfn_pos : 0 < ‖f‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hf0)
-  have hd_real_pos : 0 < 2 * (d : ℝ) := by positivity
+  have hd_real_pos : 0 < 2 * (d : ℝ) := mul_pos (by norm_num) (Nat.cast_pos.mpr hd)
   rw [div_le_div_iff₀ hd_real_pos hfn_pos]
   nlinarith
 
 /-- Lower bound $h_S(G)^2 / (2 d) \le \lambda_S(G)$ of the unnormalized Fan Chung Dirichlet
-Cheeger inequality in terms of `SimpleGraph.degree`. -/
+Cheeger inequality in terms of `SimpleGraph.degree` ($0 < d$). -/
 theorem dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap (G : SimpleGraph V) [Fintype V]
-    [DecidableRel G.Adj] {S : Set V} {d : ℕ} (hS : ∃ v : V, v ∉ S)
+    [DecidableRel G.Adj] {S : Set V} {d : ℕ} (hd : 0 < d) (hS : ∃ v : V, v ∉ S)
     (hdeg : ∀ v : V, G.degree v ≤ d) :
     dirichletGraphCheeger G S ^ 2 / (2 * (d : ℝ)) ≤ dirichletGraphSpectralGap G S :=
-  dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard G hS fun v ↦ by
+  dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard G hd hS fun v ↦ by
     simpa using hdeg v
 
 /-- Unnormalized Fan Chung Dirichlet Cheeger theorem under `Set.ncard` neighbor bounds on any
@@ -1060,7 +1061,8 @@ theorem fan_chung_unnormalized_dirichlet_cheeger_of_ncard (G : SimpleGraph V) [F
       dirichletGraphCheeger G S ^ 2 / (2 * ((m : ℝ) + 1)) ≤ dirichletGraphSpectralGap G S :=
   ⟨dirichletGraphSpectralGap_le_dirichletGraphCheeger G hS,
     by simpa [Nat.cast_add, Nat.cast_one] using
-      dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard G hS hdeg⟩
+      dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard
+        G (Nat.succ_pos m) hS hdeg⟩
 
 /-- Unnormalized Fan Chung Dirichlet Cheeger theorem (Appendix A, lines 655–657): on any finite
 simple graph $G$ with prescribed boundary vertex set $S$, $V \setminus S \neq \emptyset$, and

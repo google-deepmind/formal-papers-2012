@@ -58,7 +58,7 @@ complexes* by John Steenbergen, Caroline Klivans, and Sayan Mukherjee):
 ## Source correspondence
 
 - `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:1209.5091`):
-  Appendix A (lines 658–670, Figure `\ref{RP2_Comp_Graph}`).
+  Appendix A (lines 658–670, Figure 8).
 
 ## Formalization Notes
 
@@ -738,8 +738,8 @@ private theorem boundary_zmod2_apply_of_unique {K : AbstractSimplicialComplex ι
 for every non-branching simplicial $m$-complex $K$ with $1 \le m$, $h_m(K) = h_S(G)$, where $G$ is
 `dualDirichletGraph K m` and $S$ is `dualBorderSet K m`. -/
 theorem boundaryCheeger_top_eq_dirichletGraphCheeger [LinearOrder ι]
-    {K : AbstractSimplicialComplex ι} {m : ℕ} (hm : 1 ≤ m) (hK : IsSimplicialMComplex K m)
-    (hnb : IsNonBranching K m) :
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {m : ℕ} (hm : 1 ≤ m)
+    (hK : IsSimplicialMComplex K m) (hnb : IsNonBranching K m) :
     boundaryCheeger K m = dirichletGraphCheeger (dualDirichletGraph K m) (dualBorderSet K m) := by
   classical
   cases m with

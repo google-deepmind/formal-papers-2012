@@ -120,7 +120,7 @@ theorem inCubicSubspacePBar3_def (F : MvPolynomial (Fin 3) ℝ) :
   rfl
 
 /-- Characterization of `InCubicSubspacePBar3`. -/
-@[simp, grind =]
+@[grind =]
 theorem inCubicSubspacePBar3_iff {F : MvPolynomial (Fin 3) ℝ} :
     InCubicSubspacePBar3 F ↔
       F.IsHomogeneous 3 ∧ ∃ m : Fin 3 →₀ ℕ, m.degree = 3 ∧ F.coeff m = 0 :=
@@ -852,11 +852,6 @@ theorem triangleCharacteristicProduct_dualRayPoints :
     intro r; fin_cases r <;>
       exact hmem (G.lB _) (G.lB_linear_ne_zero _) G.base.b
         (by rw [G.lB_def, lineFunctional_apply]; exact signedArea_self_outer _ _)
-  rw [← triangleCharacteristicProduct_eq_of_reps G.base.not_isConcurrent_innerPts
-      (affineLineVec_ne_zero G.base.u_linear_ne_zero)
-      (affineLineVec_ne_zero G.base.v_linear_ne_zero)
-      (affineLineVec_ne_zero G.base.w_linear_ne_zero)
-      hu_mem hv_mem hw_mem hincC hincA hincB]
   have hne := pairwise_ne_of_not_isConcurrent G.base.not_isConcurrent_dualInnerLines
   have huv : Projectivization.mk ℝ (affineLineVec G.base.u)
         (affineLineVec_ne_zero G.base.u_linear_ne_zero) ≠
@@ -873,6 +868,86 @@ theorem triangleCharacteristicProduct_dualRayPoints :
       Projectivization.mk ℝ (affineLineVec G.base.u)
         (affineLineVec_ne_zero G.base.u_linear_ne_zero) := by
     simpa [MorganScottConfig.dualInnerLines_def, affineLineProj_def] using hne.2.2
+  have hoff {p q : Fin 3 → ℝ} (hp : p ≠ 0) (hq : q ≠ 0)
+      (hpq : Projectivization.mk ℝ p hp ≠ Projectivization.mk ℝ q hq)
+      {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) {r : Fin 3 → ℝ} (hr : r ≠ 0)
+      (heq : r = a • p + b • q) :
+      Projectivization.mk ℝ r hr ≠ Projectivization.mk ℝ p hp ∧
+      Projectivization.mk ℝ r hr ≠ Projectivization.mk ℝ q hq := by
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' ℝ _ _ hr hp).mp h
+      apply hpq; rw [eq_comm, Projectivization.mk_eq_mk_iff']
+      refine ⟨(t - a) * b⁻¹, ?_⟩
+      ext j; have := congrFun ht j
+      simp only [heq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
+      simp only [Pi.smul_apply, smul_eq_mul]; field_simp [hb]; linarith
+    · obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' ℝ _ _ hr hq).mp h
+      apply hpq; rw [Projectivization.mk_eq_mk_iff']
+      refine ⟨(t - b) * a⁻¹, ?_⟩
+      ext j; have := congrFun ht j
+      simp only [heq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
+      simp only [Pi.smul_apply, smul_eq_mul]; field_simp [ha]; linarith
+  have hC : ∀ i : Fin 3,
+      Projectivization.mk ℝ (G.dualRayVec ⟨i.1, by omega⟩) (G.dualRayVec_ne_zero _) ≠
+        Projectivization.mk ℝ (affineLineVec G.base.u)
+          (affineLineVec_ne_zero G.base.u_linear_ne_zero) ∧
+      Projectivization.mk ℝ (G.dualRayVec ⟨i.1, by omega⟩) (G.dualRayVec_ne_zero _) ≠
+        Projectivization.mk ℝ (affineLineVec G.base.v)
+          (affineLineVec_ne_zero G.base.v_linear_ne_zero) := by
+    intro i; fin_cases i
+    · exact hoff _ _ huv (G.aC_ne_zero 0) (G.bC_ne_zero 0)
+        (G.dualRayVec_ne_zero 0) (by simp [dualRayVec, G.lC_eq])
+    · exact hoff _ _ huv (G.aC_ne_zero 1) (G.bC_ne_zero 1)
+        (G.dualRayVec_ne_zero 1) (by simp [dualRayVec, G.lC_eq])
+    · exact hoff _ _ huv (G.aC_ne_zero 2) (G.bC_ne_zero 2)
+        (G.dualRayVec_ne_zero 2) (by simp [dualRayVec, G.lC_eq])
+  have hA : ∀ j : Fin 3,
+      Projectivization.mk ℝ (G.dualRayVec ⟨j.1 + 3, by omega⟩) (G.dualRayVec_ne_zero _) ≠
+        Projectivization.mk ℝ (affineLineVec G.base.v)
+          (affineLineVec_ne_zero G.base.v_linear_ne_zero) ∧
+      Projectivization.mk ℝ (G.dualRayVec ⟨j.1 + 3, by omega⟩) (G.dualRayVec_ne_zero _) ≠
+        Projectivization.mk ℝ (affineLineVec G.base.w)
+          (affineLineVec_ne_zero G.base.w_linear_ne_zero) := by
+    intro j; fin_cases j
+    · exact hoff _ _ hvw (G.aA_ne_zero 0) (G.bA_ne_zero 0)
+        (G.dualRayVec_ne_zero 3) (by simp [dualRayVec, G.lA_eq])
+    · exact hoff _ _ hvw (G.aA_ne_zero 1) (G.bA_ne_zero 1)
+        (G.dualRayVec_ne_zero 4) (by simp [dualRayVec, G.lA_eq])
+    · exact hoff _ _ hvw (G.aA_ne_zero 2) (G.bA_ne_zero 2)
+        (G.dualRayVec_ne_zero 5) (by simp [dualRayVec, G.lA_eq])
+  have hB : ∀ r : Fin 3,
+      Projectivization.mk ℝ (G.dualRayVec ⟨r.1 + 6, by omega⟩) (G.dualRayVec_ne_zero _) ≠
+        Projectivization.mk ℝ (affineLineVec G.base.w)
+          (affineLineVec_ne_zero G.base.w_linear_ne_zero) ∧
+      Projectivization.mk ℝ (G.dualRayVec ⟨r.1 + 6, by omega⟩) (G.dualRayVec_ne_zero _) ≠
+        Projectivization.mk ℝ (affineLineVec G.base.u)
+          (affineLineVec_ne_zero G.base.u_linear_ne_zero) := by
+    intro r; fin_cases r
+    · exact hoff _ _ hwu (G.aB_ne_zero 0) (G.bB_ne_zero 0)
+        (G.dualRayVec_ne_zero 6) (by simp [dualRayVec, G.lB_eq])
+    · exact hoff _ _ hwu (G.aB_ne_zero 1) (G.bB_ne_zero 1)
+        (G.dualRayVec_ne_zero 7) (by simp [dualRayVec, G.lB_eq])
+    · exact hoff _ _ hwu (G.aB_ne_zero 2) (G.bB_ne_zero 2)
+        (G.dualRayVec_ne_zero 8) (by simp [dualRayVec, G.lB_eq])
+  have hm0 := hm.1; have hm1 := hm.2.1; have hm2 := hm.2.2
+  simp only [MorganScottConfig.dualInnerLines_def, affineLineProj_def] at hm0 hm1 hm2
+  rw [← triangleCharacteristicProduct_eq_of_reps G.base.not_isConcurrent_innerPts
+      (affineLineVec_ne_zero G.base.u_linear_ne_zero)
+      (affineLineVec_ne_zero G.base.v_linear_ne_zero)
+      (affineLineVec_ne_zero G.base.w_linear_ne_zero)
+      hu_mem hv_mem hw_mem hincC hincA hincB
+      (fun i ↦ by fin_cases i <;> [exact hm0 ▸ (hC 0).1; exact hm0 ▸ (hC 1).1;
+        exact hm0 ▸ (hC 2).1])
+      (fun i ↦ by fin_cases i <;> [exact hm1 ▸ (hC 0).2; exact hm1 ▸ (hC 1).2;
+        exact hm1 ▸ (hC 2).2])
+      (fun j ↦ by fin_cases j <;> [exact hm1 ▸ (hA 0).1; exact hm1 ▸ (hA 1).1;
+        exact hm1 ▸ (hA 2).1])
+      (fun j ↦ by fin_cases j <;> [exact hm2 ▸ (hA 0).2; exact hm2 ▸ (hA 1).2;
+        exact hm2 ▸ (hA 2).2])
+      (fun r ↦ by fin_cases r <;> [exact hm2 ▸ (hB 0).1; exact hm2 ▸ (hB 1).1;
+        exact hm2 ▸ (hB 2).1])
+      (fun r ↦ by fin_cases r <;> [exact hm0 ▸ (hB 0).2; exact hm0 ▸ (hB 1).2;
+        exact hm0 ▸ (hB 2).2])]
   have hmk {p q : Fin 3 → ℝ} (hp : p ≠ 0) (hq : q ≠ 0)
       (hpq : Projectivization.mk ℝ p hp ≠ Projectivization.mk ℝ q hq)
       {v : Fin 3 → ℝ} (hv : v ≠ 0) {α β : ℝ} (heq : v = α • p + β • q) :

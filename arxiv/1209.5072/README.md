@@ -1,5 +1,7 @@
 # arXiv:1209.5072 — The Real and Complex Techniques in Harmonic Analysis from the Point of View of Covariant Transform
 
+> This formalization is of v4 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic Analysis
 from the Point of View of Covariant Transform*, *Eurasian Mathematical Journal*, vol. 5, no. 1,
 pp. 95–121, 2014 (`arXiv:1209.5072`).
@@ -9,7 +11,7 @@ pp. 95–121, 2014 (`arXiv:1209.5072`).
 - **Title**: *The Real and Complex Techniques in Harmonic Analysis from the Point of View of Covariant Transform*
 - **Author(s)**: Vladimir V. Kisil
 - **Copyright**: Copyright © 2012 Vladimir V. Kisil (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1209.5072 (`arXiv:1209.5072`); Eurasian Math. J., v.5, no.1, pp.95--121, 2014
+- **Source**: https://arxiv.org/abs/1209.5072 (`arXiv:1209.5072v4`); Eurasian Math. J., v.5, no.1, pp.95--121, 2014
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion [Formalization Notes](#formalization-notes) files are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

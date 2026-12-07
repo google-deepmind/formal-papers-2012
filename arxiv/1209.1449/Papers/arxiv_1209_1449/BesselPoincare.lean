@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Yisong Yang, Ruifeng Zhang, "Existence of
-   Optical Vortices", arXiv:1209.1449 (v1), https://arxiv.org/abs/1209.1449. Original paper
+   Optical Vortices", arXiv:1209.1449 (v2), https://arxiv.org/abs/1209.1449. Original paper
    copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -44,7 +44,7 @@ $r_0 = \mathrm{Real.besselJZero}\ 1 \approx 2.404825$ is the first positive zero
 ## Source correspondence
 
 Formalizes the Poincaré inequality `(4.4)` and its weighted rearrangement used in `(4.5)` of
-`arXiv:1209.1449v1` (`main.tex`), Section 4, proved under standard Lean axioms.
+`arXiv:1209.1449v2` (`main.tex`), Section 4, proved under standard Lean axioms.
 -/
 
 public section

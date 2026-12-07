@@ -1,5 +1,7 @@
 # A New Approach to Modified $q$-Bernstein Polynomials for Functions of Two Variables with Their Generating and Interpolation Functions
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Mehmet Acikgoz and Serkan Araci, *A new approach to modified $q$-Bernstein polynomials for functions of two variables with their generating and interpolation functions* (`arXiv:1205.4192v1`, May 18, 2012; published in *Turkish Journal of Analysis and Number Theory*, Vol. 1, No. 1, 2013, pp. 36–42).
 
 ## Formalization Notes

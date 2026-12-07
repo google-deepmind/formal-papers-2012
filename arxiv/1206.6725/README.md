@@ -1,5 +1,7 @@
 # Formalization of *A Note on the Norm and Spectrum of a Foguel Operator* (`arXiv:1206.6725`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 This directory contains a complete, `sorry`-free Lean 4 formalization of Mrinal Raghupathi's paper *"A Note on the Norm and Spectrum of a Foguel Operator"* (`arXiv:1206.6725`), proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Formalization Notes
@@ -32,7 +34,7 @@ The notes below record minor statement hypotheses and display-formula notes iden
 - **Title**: *A Note on the Norm and Spectrum of a Foguel Operator*
 - **Author(s)**: Mrinal Raghupathi
 - **Copyright**: Dedicated to the public domain under Creative Commons Public Domain Dedication and Certification.
-- **Source**: https://arxiv.org/abs/1206.6725 (`arXiv:1206.6725`); arXiv math.FA (2012)
+- **Source**: https://arxiv.org/abs/1206.6725 (`arXiv:1206.6725v1`); arXiv math.FA (2012)
 - **Source Paper License**: Creative Commons Public Domain Dedication and Certification (https://creativecommons.org/licenses/publicdomain/)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (see https://creativecommons.org/licenses/publicdomain/).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

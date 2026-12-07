@@ -582,7 +582,7 @@ private theorem shell_weight_mul_eq {p : ℕ} (hp : 1 ≤ p) (B : ℕ → ℝ) (
     _ = B s * (v ^ (1 / (p : ℝ)) / ((2 : ℝ) ^ s) ^ (1 / (p : ℝ))) := by
         rw [hpow_eq, ← div_eq_inv_mul]
 
-/-- **Theorem 2** (`main.tex`, lines 330–341):
+/-- **Theorem 2** (`main.tex:330-341`):
 For every dimension $d \ge 1$, if $f : \mathbb{R}^d \to \mathbb{R}$ satisfies
 $\sum_{j=1}^\infty v_i(2^j, f)^{1/d} / 2^{j/d} < \infty$ for every coordinate $i \in \{1, \ldots,
 d\}$,
@@ -736,7 +736,7 @@ private theorem isClassOfConvergence_mono {d : ℕ} {V W : Set ((Fin d → ℝ) 
   rw [isClassOfConvergence_def] at hW ⊢
   exact fun f hf ↦ hW f (hVW hf)
 
-/-- **Theorem 4** (`main.tex`, lines 698–705):
+/-- **Theorem 4** (`main.tex:698-705`):
 For every $d \ge 1$, `ModulusConvergenceClass d` is a class of convergence on $T^d$. -/
 theorem theorem_4 {d : ℕ} (hd : 1 ≤ d) :
     IsClassOfConvergence (ModulusConvergenceClass d) := by
@@ -749,8 +749,7 @@ theorem theorem_4 {d : ℕ} (hd : 1 ≤ d) :
   simp only [Set.mem_iUnion]; exact ⟨Δ, hΔ, hfΔ⟩
 
 /-- The class of measurable coordinatewise $2\pi$-periodic functions on $\mathbb{R}^d$ satisfying
-$v_i(n, f) = O(n^\alpha)$ as $n \to \infty$ for every coordinate $i$ (`main.tex`,
-lines 708–713). -/
+$v_i(n, f) = O(n^\alpha)$ as $n \to \infty$ for every coordinate $i$ (`main.tex:708-713`). -/
 def ModulusBigOClass (d : ℕ) (α : ℝ) : Set ((Fin d → ℝ) → ℝ) :=
   {f | IsTorusFunction f ∧
     (∀ (i : Fin d) (n : ℕ), partialModulusOfVariation i n f < ⊤) ∧
@@ -766,7 +765,7 @@ theorem mem_modulusBigOClass_iff {d : ℕ} {α : ℝ} {f : (Fin d → ℝ) → �
         (fun n : ℕ ↦ (n : ℝ) ^ α)) :=
   Iff.rfl
 
-/-- **Corollary 4** (`main.tex`, lines 707–714):
+/-- **Corollary 4** (`main.tex:707-714`):
 For every dimension $d \ge 1$ and every $\alpha \in (0, 1)$, `ModulusBigOClass d α` is a class
 of convergence on $T^d$. -/
 theorem corollary_4 {d : ℕ} (hd : 1 ≤ d) {α : ℝ} (hα : α ∈ Set.Ioo (0 : ℝ) 1) :

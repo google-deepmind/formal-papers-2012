@@ -27,7 +27,7 @@ import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 
 This module formalizes the classical Genocchi polynomial generating function, the Hurwitz-type
 Genocchi-Zeta function $\zeta_G(s, x)$, and the classical Genocchi-Zeta function $\zeta_G(s)$
-from Section 3 of Araci, Acikgoz, and Gursul (`arXiv:1204.1996v1`, lines 251–292), together with
+from Section 3 of Araci, Acikgoz, and Gursul (`arXiv:1204.1996v2`, lines 251–292), together with
 the $s = 0$ evaluation of Mathlib's `HurwitzZeta.hurwitzZeta` on $(0, 1]$ and compiling
 counterexamples witnessing the normalization discrepancies in the unscaled Eq. (3.3) and at $n = 0$.
 
@@ -72,7 +72,7 @@ counterexamples witnessing the normalization discrepancies in the unscaled Eq. (
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1204.1996v1`, Section 3, lines 251–292):
+- `main.tex` (`arXiv:1204.1996v2`, Section 3, lines 251–292):
   - Eq. (3.1) (lines 253–258): `genocchi_succ_eq_mul_euler`,
     `aeval_genocchi_eq_two_pow_mul_bernoulli_sub`, `hasSum_genocchi_generating`
   - Eq. (3.2) and unnumbered interpolation display (lines 260–274, 288–291):

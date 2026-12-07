@@ -47,7 +47,7 @@ fundamental chains (orientability).
 ## Source correspondence
 
 - `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:1209.5091`):
-  - Section 2.6, Definition 2.15 (`\label{def: Y_k}`, lines 518–523): stellar subdivision
+  - Section 2.6, Definition 2.15 (lines 518–523): stellar subdivision
     along a top-dimensional simplex $\sigma$ and iterated stellar subdivision along pairwise
     distinct facets.
   - Section 2.6 (lines 525, 567): preservation of simplicial $m$-balls, non-branching, and
@@ -399,8 +399,9 @@ section IteratedStellar
 
 variable {ι : Type u} [DecidableEq ι]
 
-/-- Iterated stellar subdivision (**Definition 2.15**, lines 521–523) folding
-`PreAbstractSimplicialComplex.stellarSubdivision` across a list of `(σ, w)` facet-vertex pairs. -/
+/-- **Definition 2.15** (label: `def: Y_k`, `Comb_Boundary_Cheeger_Inequality.tex`, lines 518–523):
+iterated stellar subdivision folding `PreAbstractSimplicialComplex.stellarSubdivision` across a
+list of `(σ, w)` facet-vertex pairs. -/
 def iteratedStellarSubdivision (P : PreAbstractSimplicialComplex ι)
     (pairs : List (Finset ι × ι)) : PreAbstractSimplicialComplex ι :=
   pairs.foldl (fun Q p ↦ PreAbstractSimplicialComplex.stellarSubdivision Q p.1 p.2) P

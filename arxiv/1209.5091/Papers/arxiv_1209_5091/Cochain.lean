@@ -52,7 +52,7 @@ Mukherjee).
 None.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -88,7 +88,7 @@ variable {ι : Type u}
 
 /-- Canonical $F$-linear isomorphism $C^k(K; F) \simeq_F (C_k(K; F))^*$ identifying $k$-cochains
 with linear functionals on `TauCeti.OrderedSimplicialChain K F k` via `Finsupp.lsum`. -/
-def cochainDualEquiv (K : AbstractSimplicialComplex ι) (F : Type v) [CommRing F] (k : ℕ) :
+@[expose] def cochainDualEquiv (K : AbstractSimplicialComplex ι) (F : Type v) [CommRing F] (k : ℕ) :
     SimplicialCochain K F k ≃ₗ[F] Module.Dual F (TauCeti.OrderedSimplicialChain K F k) :=
   (LinearEquiv.piCongrRight fun _ ↦ (LinearMap.ringLmapEquivSelf F F F).symm).trans
     (Finsupp.lsum F)
@@ -123,7 +123,7 @@ variable {ι : Type u} [LinearOrder ι]
 /-- Alternating simplicial coboundary map $\delta^k : C^k(K; F) \to_F C^{k + 1}(K; F)$ over an
 arbitrary ring $F$, sending $\varphi \mapsto (\tau \mapsto \sum_{j = 0}^{k + 1} (-1)^j
 \varphi(\partial_j \tau))$. -/
-def coboundaryMap (K : AbstractSimplicialComplex ι) (F : Type v) [Ring F] (k : ℕ) :
+@[expose] def coboundaryMap (K : AbstractSimplicialComplex ι) (F : Type v) [Ring F] (k : ℕ) :
     SimplicialCochain K F k →ₗ[F] SimplicialCochain K F (k + 1) where
   toFun φ τ := ∑ j : Fin (k + 2), (-1 : F) ^ (j : ℕ) * φ (τ.face j)
   map_add' φ ψ := funext fun τ ↦ by simp [mul_add, Finset.sum_add_distrib]
@@ -184,7 +184,7 @@ theorem coboundaryMap_comp_coboundaryMap (K : AbstractSimplicialComplex ι) (F :
 
 /-- Incoming coboundary map $\delta^{\mathrm{in}}_k : C^{k - 1}(K; F) \to_F C^k(K; F)$: equal to
 $0$ in degree $0$ and `coboundaryMap K F n` in degree $n + 1$. -/
-def inCoboundaryMap (K : AbstractSimplicialComplex ι) (F : Type v) [Ring F] :
+@[expose] def inCoboundaryMap (K : AbstractSimplicialComplex ι) (F : Type v) [Ring F] :
     (k : ℕ) → PrevSimplicialCochain K F k →ₗ[F] SimplicialCochain K F k
   | 0 => 0
   | n + 1 => coboundaryMap K F n
@@ -324,6 +324,7 @@ private theorem mem_range_inCoboundaryMap_iff_ker_le (K : AbstractSimplicialComp
 
 /-- Universal Coefficient Theorem duality over a field $F$: canonical $F$-linear isomorphism
 $H^k(K; F) \simeq_F (H_k(K; F))^*$ induced by evaluating cocycles on cycles. -/
+@[expose]
 def cohomologyDualHomologyEquiv (K : AbstractSimplicialComplex ι) (F : Type v) [Field F] (k : ℕ) :
     SimplicialCohomology K F k ≃ₗ[F] Module.Dual F (K.SimplicialHomology F k) :=
   let Zsub : Submodule F (TauCeti.OrderedSimplicialChain K F k) :=
@@ -417,7 +418,7 @@ variable {ι : Type u}
 
 /-- Constant-cochain map $F \to_F C^0(K; F)$ sending $c \mapsto (\_ \mapsto c)$ over a semiring
 $F$. -/
-def constantCochainMap (K : AbstractSimplicialComplex ι) (F : Type v) [Semiring F] :
+@[expose] def constantCochainMap (K : AbstractSimplicialComplex ι) (F : Type v) [Semiring F] :
     F →ₗ[F] SimplicialCochain K F 0 :=
   LinearMap.pi fun _ ↦ LinearMap.id
 
@@ -436,7 +437,7 @@ variable [LinearOrder ι]
 
 /-- Augmentation map $\varepsilon : C_0(K; F) \to_F F$ summing the coefficients of a $0$-chain over
 a semiring $F$. -/
-def augmentationMap (K : AbstractSimplicialComplex ι) (F : Type v) [Semiring F] :
+@[expose] def augmentationMap (K : AbstractSimplicialComplex ι) (F : Type v) [Semiring F] :
     TauCeti.OrderedSimplicialChain K F 0 →ₗ[F] F :=
   Finsupp.linearCombination F fun _ ↦ (1 : F)
 

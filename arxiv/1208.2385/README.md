@@ -1,8 +1,10 @@
 # A proof of the main theorem on Bezoutians
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 - **Authors**: Branko Ćurgus, Aad Dijksma
 - **Title**: *A proof of the main theorem on Bezoutians*
-- **Source**: `arXiv:1208.2385` (https://arxiv.org/abs/1208.2385)
+- **Source**: `arXiv:1208.2385v2` (https://arxiv.org/abs/1208.2385)
 
 ## Overview & Scope
 
@@ -36,9 +38,9 @@ follows Ćurgus and Dijksma's exact four-section argument and Section 5 remarks:
 
 | Module | Sections | Key Declarations |
 | --- | --- | --- |
-| `Papers/arxiv-1208.2385/NotationAndMatrices.lean` | Sections 1–2 | `reverseIdentity`, `nilpotentJordan`, `hankelMatrix`, `toeplitzMatrix`, `toeplitzMatrix_transpose`, `toeplitzMatrix_mul_comm`, `hankelMatrix_mul_reverseIdentity_mul_comm`, `vandermondeVec`, `resultantBlockMatrix`, `resultantMatrix`, `resultantMatrix_mulVec_vandermonde`, `bezoutianBilinear`, `resultantBlockMatrix_symplectic_eq_bezoutian`, `resultantMatrix_symplectic_eq_bezoutian`, `bezoutianMatrix_eq_hankel_mul_toeplitz_sub_and_transpose` |
-| `Papers/arxiv-1208.2385/NullityAndMainTheorem.lean` | Sections 3–4 | `matrixNullity`, `eqaad_block_factorization`, `isUnit_hankelMatrix`, `matrixNullity_resultant_eq_bezoutian`, `multiplicationOp`, `mem_ker_multiplicationOp_iff`, `finrank_ker_multiplicationOp`, `toMatrix_multiplicationOp`, `main_theorem_bezoutian`, `main_theorem_bezoutian_complex` |
-| `Papers/arxiv-1208.2385/GeneralizedAndHomogenization.lean` | Section 5 | `bezoutianMatrix_eq_pad_zero`, `matrixNullity_bezoutian_shift`, `matrixNullity_resultant_shift`, `generalized_main_theorem_bezoutian`, `zero_at_infinity_multiplicity`, `homogenize_gcd_isGreatestCommonDivisor`, `generalized_main_theorem_homogenization`, `generalized_main_theorem_homogenization_gcd`, `generalized_main_theorem_bezoutian_complex`, `complex_quadratic_nonvacuity_witness`, `complex_unequal_degree_nonvacuity_witness` |
+| `Papers/arxiv_1208_2385/NotationAndMatrices.lean` | Sections 1–2 | `reverseIdentity`, `nilpotentJordan`, `hankelMatrix`, `toeplitzMatrix`, `toeplitzMatrix_transpose`, `toeplitzMatrix_mul_comm`, `hankelMatrix_mul_reverseIdentity_mul_comm`, `vandermondeVec`, `resultantBlockMatrix`, `resultantMatrix`, `resultantMatrix_mulVec_vandermonde`, `bezoutianBilinear`, `resultantBlockMatrix_symplectic_eq_bezoutian`, `resultantMatrix_symplectic_eq_bezoutian`, `bezoutianMatrix_eq_hankel_mul_toeplitz_sub_and_transpose` |
+| `Papers/arxiv_1208_2385/NullityAndMainTheorem.lean` | Sections 3–4 | `matrixNullity`, `eqaad_block_factorization`, `isUnit_hankelMatrix`, `matrixNullity_resultant_eq_bezoutian`, `multiplicationOp`, `mem_ker_multiplicationOp_iff`, `finrank_ker_multiplicationOp`, `toMatrix_multiplicationOp`, `main_theorem_bezoutian`, `main_theorem_bezoutian_complex` |
+| `Papers/arxiv_1208_2385/GeneralizedAndHomogenization.lean` | Section 5 | `bezoutianMatrix_eq_pad_zero`, `matrixNullity_bezoutian_shift`, `matrixNullity_resultant_shift`, `generalized_main_theorem_bezoutian`, `zero_at_infinity_multiplicity`, `homogenize_gcd_isGreatestCommonDivisor`, `generalized_main_theorem_homogenization`, `generalized_main_theorem_homogenization_gcd`, `generalized_main_theorem_bezoutian_complex`, `complex_quadratic_nonvacuity_witness`, `complex_unequal_degree_nonvacuity_witness` |
 | `Papers/arxiv-1208.2385.lean` | Umbrella | Re-exports all three submodules |
 
 ## Source Correspondence

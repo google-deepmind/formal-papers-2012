@@ -1,5 +1,7 @@
 # An Invariant of Algebraic Curves from the Pascal Theorem (`arXiv:1201.1344v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Complete Lean 4 formalization under **standard Lean axioms** (`propext`, `Classical.choice`,
 `Quot.sound`; zero `sorry`, zero custom axioms, zero megatheorems) of Zhongxuan Luo,
 *"An Invariant of Algebraic Curves from the Pascal Theorem"* (`arXiv:1201.1344v1`, submitted
@@ -36,7 +38,8 @@ Modules under `Papers/arxiv_1201_1344/`:
 | `PascalTheorem.lean` | Definition 3.10 (`pascalHexagonMeets`, `pascalMap`), classical Pascal theorem and Theorem 3.11 (+ alternative-vertex remark), Theorem 4.3 (cubic Pascal-type theorem), and repaired Theorem 4.5 for all $n \ge 3$. |
 | `PascalExamples.lean` | Verification of Luo's worked real cubic example (`luoExample_cubic_pascal`) and real counterexample to the literal unguarded statement of Theorem 4.5 (`pascal_type_theorem_literal_counterexample`). |
 | `CubicTangents.lean` | Formal gradients (`gradPoly`), projective transformations (`projAction`), `IsNonsingularPoint`, `tangentLine`, `IsTangentResidual`, `IsCubicFlex`, `AreCurvesTangentAt`. |
-| `CubicTangentTheorems.lean` | Theorems 4.6, 4.7, and 4.8 (both Luo's characteristic-number proofs and unconditional algebraic proofs) plus concrete smooth real cubic witnesses. |
+| `CubicTangentTheorems.lean` | Theorems 4.6, 4.7, and 4.8 (both Luo's characteristic-number proofs and unconditional algebraic proofs). |
+| `CubicTangentWitnesses.lean` | Concrete smooth real cubic witnesses for `IsCubicFlex`, `IsTangentResidual`, `AreCurvesTangentAt`, and Theorems 4.6–4.8. |
 | `BivariateSplines.lean` | Definition 5.1 (`polygonalSplineSpace`, `bivariateSplineSpace`), Theorem 5.2 (Wang's smoothing-cofactor characterization and dimension formula), `msConformalitySpace`, `msGlobalSyzygySpace`, and their isomorphism and `finrank` dichotomy. |
 | `MorganScottTriangulation.lean` | Planar `MorganScottConfig` ($\Delta_{MS}$), conformality and domain coverage, 4-cell partition and Remark 5.6 ($S_1^0(\Delta)$ singularity criterion). |
 | `GeneralizedMorganScott.lean` | `GeneralizedMorganScottConfig` ($\Delta_{MS}^\mu$ with $3\mu + 4$ triangles for all $\mu \ge 1$), conformality, and domain coverage. |
@@ -48,33 +51,38 @@ Modules under `Papers/arxiv_1201_1344/`:
 
 | Paper Item (`Invariant_Luo_Final.tex`) | Primary Lean Declarations (`Papers.arxiv_1201_1344`) |
 |---|---|
-| Def. 2.1 (lines 229–234) | `PlanarFigure`, `PlanarFigure.dual`, `PlanarFigure.incident_dual_iff` |
-| Prop. 3.1 (lines 277–304) | `line_coordRatio_mul_eq_neg_one`, `isCollinear_on_triangle_iff_coordRatio_mul_eq_neg_one` |
-| Thm. 3.2 (lines 333–353) | `conic_characteristicNumber_eq_one`, `conic_characteristicRatio_mul_eq_one`, `MorganScottConfig.conic_characteristicNumber_eq_one_via_S21` |
-| Prop. 3.3 (lines 361–364) | `exists_conic_through_six_iff_triangleCharacteristicProduct_eq_one`, `exists_conic_through_six_iff_characteristicRatio_mul_eq_one` |
-| Pascal proof (lines 368–391) | `pascal_theorem_iff` |
-| Def. 3.4 & Rem. 3.5 (lines 397–413) | `coordRatio`, `characteristicRatio`, `projectiveCrossRatio` |
-| Def. 3.6 (lines 414–426) | `characteristicMap`, `characteristicMap_characteristicMap`, `characteristicMap_affineToProj` |
-| Cor. 3.7 (lines 431–435) | `isCollinear_iff_isCollinear_characteristicMap` |
-| Cor. 3.8 (lines 437–442) | `exists_conic_iff_exists_conic_characteristicMap`, `exists_conic_iff_exists_conic_characteristicMap_of_noThreeCollinear` |
-| Def. 3.9 & reducibility (lines 450–472) | `characteristicNumber`, `characteristicNumber_mul`, `characteristicNumber_mul_typo_counterexample` |
-| Def. 3.10 & Thm. 3.11 (lines 474–518) | `pascalHexagonMeets`, `pascalMap`, `pascalMap_collinear_iff`, `pascal_theorem_via_pascalMap`, `altPascalMap_collinear_iff` |
-| Thm. 4.1 & App. 5.2 (lines 529–535, 1142–1182) | `cubic_characteristicNumber_eq_neg_one`, `GeneralizedMorganScottConfig.cubic_characteristicNumber_eq_neg_one_via_S32`, `cubic_characteristicNumber_eq_neg_one_via_splineDuality` |
-| Prop. 4.2 (lines 566–574) | `exists_cubic_differs_from_triangle_iff`, `exists_cubic_differs_from_triangle_iff_characteristicRatio_mul` |
-| Thm. 4.3 & worked example (lines 577–656) | `cubic_pascal_theorem`, `cubic_pascal_theorem_ordered`, `luoExample_cubic_pascal` |
-| Thm. 4.4 (lines 661–664) | `characteristicNumber_eq_neg_one_pow`, `characteristicRatio_mul_eq_neg_one_pow` |
-| Thm. 4.5 (lines 668–680) | `pascal_type_theorem_repaired`, `pascal_type_theorem_isLineIntersections`, `pascal_type_theorem_literal_counterexample` |
-| Thm. 4.6 (lines 685–705) | `cubic_tangent_residuals_collinear_via_characteristicNumber`, `cubic_tangent_residuals_collinear` |
-| Thm. 4.7 (lines 706–718) | `existsUnique_third_flex_on_line_joining_two_flexes`, `third_intersection_isCubicFlex_of_two_flexes`, `real_three_flexes_collinear` |
-| Thm. 4.8 (lines 722–726) | `cubic_tangent_residuals_collinear_of_tangent_conic_via_characteristicNumber`, `cubic_tangent_residuals_collinear_of_tangent_conic` |
-| Def. 5.1 (lines 741–750) | `polygonalSplineSpace`, `bivariateSplineSpace` |
-| Thm. 5.2 (lines 754–784) | `existsUnique_edge_cofactor_of_shared_edge`, `sum_edge_cofactors_cycle_eq_zero`, `mem_polygonalSplineSpace_of_edge_cofactors`, `finrank_bivariateSplineSpace_eq_choose_add` |
-| Thm. 5.3 (lines 846–850) | `MorganScottConfig.finrank_S21_eq_seven_iff_isConcurrent`, `MorganScottConfig.finrank_S21_eq_six_iff_not_isConcurrent` |
-| Thm. 5.4 & Pascal duality (lines 851–859) | `MorganScottConfig.finrank_S21_eq_seven_iff_exists_conic`, `MorganScottConfig.exists_conic_dualRayPoints_iff_isConcurrent_via_pascal` |
-| Thm. 5.5 (lines 884–891) | `MorganScottConfig.finrank_S21_eq_seven_iff`, `MorganScottConfig.finrank_S21_eq_six_iff` |
-| Rem. 5.6 (lines 900–909) | `MorganScottConfig.finrank_fourCells_S10_eq_four_iff`, `MorganScottConfig.finrank_fourCells_S10_eq_three_iff` |
-| Thm. 5.7 (lines 926–936) | `GeneralizedMorganScottConfig.finrank_S_eq_choose_add_one_iff`, `GeneralizedMorganScottConfig.finrank_S_eq_choose_iff` |
-| Thm. 5.8 & Rem. 5.9 (lines 963–1140) | `GeneralizedMorganScottConfig.finrank_S32_eq_eleven_iff_rank_veronese_eq_eight`, `GeneralizedMorganScottConfig.finrank_S32_eq_eleven_iff_exists_pBar3_cubic`, `GeneralizedMorganScottConfig.finrank_S32_eq_eleven_iff_exists_cubic` |
+| Definition 2.1 (Duality of planar figure) (lines 229–234) | `PlanarFigure`, `PlanarFigure.dual`, `PlanarFigure.incident_dual_iff` |
+| Proposition 3.1 (lines 277–304) | `line_coordRatio_mul_eq_neg_one`, `isCollinear_on_triangle_iff_coordRatio_mul_eq_neg_one` |
+| Theorem 3.2 (lines 333–353) | `conic_characteristicNumber_eq_one`, `conic_characteristicRatio_mul_eq_one`, `MorganScottConfig.conic_characteristicNumber_eq_one_via_S21` |
+| Proposition 3.3 (lines 361–364) | `exists_conic_through_six_iff_triangleCharacteristicProduct_eq_one`, `exists_conic_through_six_iff_characteristicRatio_mul_eq_one` |
+| Proof of Pascal theorem (lines 368–391) | `pascal_theorem_iff` |
+| Definition 3.4 (Characteristic ratio) (lines 397–407) | `coordRatio`, `characteristicRatio`, `characteristicRatio_of_isLineIntersections` |
+| Remark 3.5 (lines 408–413) | `projectiveCrossRatio`, `projectiveCrossRatio_mk` |
+| Definition 3.6 (Characteristic mapping) (lines 414–426) | `characteristicMap`, `characteristicMap_characteristicMap`, `characteristicMap_affineToProj` |
+| Corollary 3.7 (lines 431–435) | `isCollinear_iff_isCollinear_characteristicMap` |
+| Corollary 3.8 (lines 437–442) | `exists_conic_iff_exists_conic_characteristicMap`, `exists_conic_iff_exists_conic_characteristicMap_of_noThreeCollinear` |
+| Definition 3.9 (Characteristic number) (lines 450–472) | `characteristicNumber`, `characteristicNumber_mul`, `characteristicNumber_mul_typo_counterexample` |
+| Definition 3.10 (Pascal mapping) (lines 474–496) | `pascalHexagonMeets`, `pascalMap`, `altPascalMap` |
+| Theorem 3.11 (Pascal theorem) (lines 514–518) | `pascalMap_collinear_iff`, `pascal_theorem_via_pascalMap`, `altPascalMap_collinear_iff` |
+| Theorem 4.1 (lines 529–535) | `cubic_characteristicNumber_eq_neg_one`, `GeneralizedMorganScottConfig.cubic_characteristicNumber_eq_neg_one_via_S32` |
+| Proposition 4.2 (lines 566–574) | `exists_cubic_differs_from_triangle_iff`, `exists_cubic_differs_from_triangle_iff_characteristicRatio_mul` |
+| Theorem 4.3 (lines 577–616) | `cubic_pascal_theorem`, `cubic_pascal_theorem_ordered` |
+| Worked cubic Pascal example (lines 630–656) | `luoExampleCubic`, `luoExampleConic`, `luoExample_cubic_pascal` |
+| Theorem 4.4 (lines 661–664) | `characteristicNumber_eq_neg_one_pow`, `characteristicRatio_mul_eq_neg_one_pow` |
+| Theorem 4.5 (Pascal type Theorem) (lines 668–680) | `pascal_type_theorem_repaired`, `pascal_type_theorem_isLineIntersections`, `pascal_type_theorem_literal_counterexample` |
+| Theorem 4.6 (lines 685–705) | `cubic_tangent_residuals_collinear_via_characteristicNumber`, `cubic_tangent_residuals_collinear`, `real_cubic_tangent_residuals_witness` |
+| Theorem 4.7 (lines 706–718) | `existsUnique_third_flex_on_line_joining_two_flexes`, `third_intersection_isCubicFlex_of_two_flexes`, `real_three_flexes_collinear`, `real_cubic_three_flexes_witness` |
+| Theorem 4.8 (lines 722–726) | `cubic_tangent_residuals_collinear_of_tangent_conic_via_characteristicNumber`, `cubic_tangent_residuals_collinear_of_tangent_conic`, `real_cubic_tangent_conic_witness` |
+| Definition 5.1 (lines 741–750) | `polygonalSplineSpace`, `bivariateSplineSpace` |
+| Theorem 5.2 (lines 754–784) | `existsUnique_edge_cofactor_of_shared_edge`, `sum_edge_cofactors_cycle_eq_zero`, `mem_polygonalSplineSpace_of_edge_cofactors`, `finrank_bivariateSplineSpace_eq_choose_add` |
+| Theorem 5.3 (lines 846–850) | `MorganScottConfig.finrank_S21_eq_seven_iff_isConcurrent`, `MorganScottConfig.finrank_S21_eq_six_iff_not_isConcurrent` |
+| Theorem 5.4 (lines 851–859) | `MorganScottConfig.finrank_S21_eq_seven_iff_exists_conic`, `MorganScottConfig.exists_conic_dualRayPoints_iff_isConcurrent_via_pascal` |
+| Theorem 5.5 (lines 884–891) | `MorganScottConfig.finrank_S21_eq_seven_iff`, `MorganScottConfig.finrank_S21_eq_six_iff` |
+| Remark 5.6 (lines 900–909) | `MorganScottConfig.finrank_fourCells_S10_eq_four_iff`, `MorganScottConfig.finrank_fourCells_S10_eq_three_iff` |
+| Theorem 5.7 (lines 926–936) | `GeneralizedMorganScottConfig.finrank_S_eq_choose_add_one_iff`, `GeneralizedMorganScottConfig.finrank_S_eq_choose_iff` |
+| Theorem 5.8 (lines 963–1132) | `GeneralizedMorganScottConfig.finrank_S32_eq_eleven_iff_rank_veronese_eq_eight`, `GeneralizedMorganScottConfig.finrank_S32_eq_eleven_iff_exists_pBar3_cubic` |
+| Remark 5.9 (lines 1133–1140) | `GeneralizedMorganScottConfig.finrank_S32_eq_eleven_iff_exists_cubic` |
+| Appendix 5.2 Proof of Theorem 4.1 (lines 1142–1182) | `cubic_characteristicNumber_eq_neg_one_via_splineDuality` |
 
 ## Formalization Notes
 

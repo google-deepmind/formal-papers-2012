@@ -1,8 +1,8 @@
 module
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Petros A. Petrosyan,
-"On maximum matchings in almost regular graphs", arXiv:1202.0681 (v1),
-https://arxiv.org/abs/1202.0681v1. Original paper copyright (c) 2012 Petros A. Petrosyan,
+"On maximum matchings in almost regular graphs", arXiv:1202.0681 (v2),
+https://arxiv.org/abs/1202.0681v2. Original paper copyright (c) 2012 Petros A. Petrosyan,
 licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
 warranties (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode).
 Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -14,7 +14,7 @@ public import Papers.arxiv_1202_0681.Defs
 # Even-Regular Counterexamples to the Mkrtchyan–Petrosyan–Vardanyan Conjecture
 
 This module formalizes the even-regular counterexamples from Section 2 of Petros A. Petrosyan,
-*"On maximum matchings in almost regular graphs"* (`arXiv:1202.0681v1`): the `28`-vertex
+*"On maximum matchings in almost regular graphs"* (`arXiv:1202.0681v2`): the `28`-vertex
 `8`-regular multigraph and the infinite family of `(2 * r)`-regular multigraphs `F_{2r}`
 (`r ≥ 5`) on `3 * r + 3` vertices.
 
@@ -39,7 +39,7 @@ In `namespace Papers.arxiv_1202_0681`:
 
 ## Source correspondence
 
-Source file: `Newnote.tex` (`arXiv:1202.0681v1`):
+Source file: `Newnote.tex` (`arXiv:1202.0681v2`):
 
 * `\label{8-regular graph}` (`Newnote.tex`, lines 169–170, 293–305):
   `Papers.arxiv_1202_0681.EightRegularVert`, `Papers.arxiv_1202_0681.EightRegularEdge`,

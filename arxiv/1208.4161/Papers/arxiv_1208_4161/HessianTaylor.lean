@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Xiaojing Shen, Pramod K. Varshney, Yunmin
    Zhu, "Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data",
-   arXiv:1208.4161 (v1), https://arxiv.org/abs/1208.4161v1. Original paper copyright (c) 2012 the
+   arXiv:1208.4161 (v3), https://arxiv.org/abs/1208.4161v3. Original paper copyright (c) 2012 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -20,7 +20,7 @@ import Mathlib.Tactic.FieldSimp
 # Hessian Weak Law of Large Numbers and Second-Order Score Taylor Remainder
 
 This module formalizes the remaining two asymptotic ingredients in the proof of Theorem 1 of
-Shen, Varshney, and Zhu (`arXiv:1208.4161v1`):
+Shen, Varshney, and Zhu (`arXiv:1208.4161v3`):
 
 1. **Hessian weak law of large numbers (Eqs. (30)–(31))**:
    `avgMultiHessian_tendstoInProbability`, proving $\frac{1}{N_m} \nabla^2_\theta l(\theta^*) \to_p
@@ -36,7 +36,7 @@ Shen, Varshney, and Zhu (`arXiv:1208.4161v1`):
 
 ## Source correspondence
 
-- `Auto_single_MLE.tex` (`arXiv:1208.4161v1`):
+- `Auto_single_MLE.tex` (`arXiv:1208.4161v3`):
   - Theorem 1 (Eqs. (19)–(20), lines 1038–1077, 1144–1173):
     Eqs. (21), (27), and (30)–(32).
 

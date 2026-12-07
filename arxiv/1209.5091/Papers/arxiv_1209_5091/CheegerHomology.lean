@@ -44,7 +44,7 @@ classical graph edge-expansion cut constant.
 None.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -80,16 +80,16 @@ variable {ι : Type u} [LinearOrder ι]
 Cheeger number $h^k(K)$: $\phi$ lies outside $\mathrm{im}\,\delta^{\mathrm{in}}_k$, has minimal
 Hamming norm in its coset modulo $\mathrm{im}\,\delta^{\mathrm{in}}_k$, and satisfies
 $h^k(K) = \lVert\delta^k \phi\rVert / \lVert\phi\rVert$. -/
-def AttainsCoboundaryCheeger (K : AbstractSimplicialComplex ι) (k : ℕ)
-    (ϕ : SimplicialCochain K (ZMod 2) k) : Prop :=
+@[expose] def AttainsCoboundaryCheeger (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (k : ℕ) (ϕ : SimplicialCochain K (ZMod 2) k) : Prop :=
   ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) k) ∧
     cochainHammingNorm ϕ = cochainCosetDist K k ϕ ∧
     coboundaryCheeger K k =
       (cochainHammingNorm (coboundaryMap K (ZMod 2) k ϕ) : ℝ) / (cochainHammingNorm ϕ : ℝ)
 
 /-- Definitional characterization of `AttainsCoboundaryCheeger`. -/
-theorem attainsCoboundaryCheeger_def (K : AbstractSimplicialComplex ι) (k : ℕ)
-    (ϕ : SimplicialCochain K (ZMod 2) k) :
+theorem attainsCoboundaryCheeger_def (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (k : ℕ) (ϕ : SimplicialCochain K (ZMod 2) k) :
     AttainsCoboundaryCheeger K k ϕ ↔
       ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) k) ∧
         cochainHammingNorm ϕ = cochainCosetDist K k ϕ ∧
@@ -98,8 +98,8 @@ theorem attainsCoboundaryCheeger_def (K : AbstractSimplicialComplex ι) (k : ℕ
   Iff.rfl
 
 @[simp, grind =]
-theorem attainsCoboundaryCheeger_iff {K : AbstractSimplicialComplex ι} {k : ℕ}
-    {ϕ : SimplicialCochain K (ZMod 2) k} :
+theorem attainsCoboundaryCheeger_iff {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {k : ℕ} {ϕ : SimplicialCochain K (ZMod 2) k} :
     AttainsCoboundaryCheeger K k ϕ ↔
       ϕ ∉ LinearMap.range (inCoboundaryMap K (ZMod 2) k) ∧
         cochainHammingNorm ϕ = cochainCosetDist K k ϕ ∧
@@ -111,7 +111,7 @@ theorem attainsCoboundaryCheeger_iff {K : AbstractSimplicialComplex ι} {k : ℕ
 Cheeger number $h_k(K)$: $\phi$ lies outside $\mathrm{im}\,\partial_k$, has minimal Hamming norm in
 its coset modulo $\mathrm{im}\,\partial_k$, and satisfies
 $h_k(K) = \lVert\partial^{\mathrm{out}}_k \phi\rVert / \lVert\phi\rVert$. -/
-def AttainsBoundaryCheeger (K : AbstractSimplicialComplex ι) (k : ℕ)
+@[expose] def AttainsBoundaryCheeger (K : AbstractSimplicialComplex ι) (k : ℕ)
     (ϕ : TauCeti.OrderedSimplicialChain K (ZMod 2) k) : Prop :=
   ϕ ∉ LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (ZMod 2) k) ∧
     chainHammingNorm ϕ = chainCosetDist K k ϕ ∧
@@ -293,10 +293,10 @@ theorem coboundaryCheeger_eq_zero_iff {K : AbstractSimplicialComplex ι}
 
 /-- On a simplicial $m$-complex $K$ with $1 \le m$, the $(m - 1)$-th coboundary Cheeger number
 $h^{m - 1}(K)$ vanishes if and only if $H^{m - 1}(K; \mathbb{Z}_2)$ is nontrivial. -/
-theorem coboundaryCheeger_pred_eq_zero_iff {K : AbstractSimplicialComplex ι} {m : ℕ}
+theorem coboundaryCheeger_pred_eq_zero_iff {K : AbstractSimplicialComplex ι}
+    [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
     (hm : 1 ≤ m) (hK : IsSimplicialMComplex K m) :
     coboundaryCheeger K (m - 1) = 0 ↔ Nontrivial (SimplicialCohomology K (ZMod 2) (m - 1)) := by
-  have _ : Finite (TauCeti.SetLike.Face K) := hK.finite_face
   exact coboundaryCheeger_eq_zero_iff
     (range_inCoboundaryMap_pred_ne_top_of_isSimplicialMComplex (ZMod 2) hm hK)
 
@@ -309,7 +309,8 @@ variable {ι : Type u} [LinearOrder ι]
 /-- Reduced $k$-th coboundary Cheeger number $\widetilde{h}^k(K)$ over $\mathbb{Z}_2$: in degree $0$
 it quotients $C^0(K; \mathbb{Z}_2)$ by constant cochains, and in positive degrees $n + 1$ it agrees
 definitionally with `coboundaryCheeger K (n + 1)`. -/
-def reducedCoboundaryCheeger (K : AbstractSimplicialComplex ι) : ℕ → ℝ
+@[expose] def reducedCoboundaryCheeger (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] : ℕ → ℝ
   | 0 =>
     sInf ((fun ϕ : SimplicialCochain K (ZMod 2) 0 ↦
       (cochainHammingNorm (coboundaryMap K (ZMod 2) 0 ϕ) : ℝ) /
@@ -319,7 +320,8 @@ def reducedCoboundaryCheeger (K : AbstractSimplicialComplex ι) : ℕ → ℝ
   | n + 1 => coboundaryCheeger K (n + 1)
 
 /-- Definitional equation for `reducedCoboundaryCheeger`. -/
-theorem reducedCoboundaryCheeger_def (K : AbstractSimplicialComplex ι) (k : ℕ) :
+theorem reducedCoboundaryCheeger_def (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (k : ℕ) :
     reducedCoboundaryCheeger K k =
       match k with
       | 0 =>
@@ -332,7 +334,8 @@ theorem reducedCoboundaryCheeger_def (K : AbstractSimplicialComplex ι) (k : ℕ
   cases k <;> rfl
 
 /-- Degree-$0$ formula for `reducedCoboundaryCheeger K 0`. -/
-theorem reducedCoboundaryCheeger_zero (K : AbstractSimplicialComplex ι) :
+theorem reducedCoboundaryCheeger_zero (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] :
     reducedCoboundaryCheeger K 0 =
       sInf ((fun ϕ : SimplicialCochain K (ZMod 2) 0 ↦
         (cochainHammingNorm (coboundaryMap K (ZMod 2) 0 ϕ) : ℝ) /
@@ -342,12 +345,14 @@ theorem reducedCoboundaryCheeger_zero (K : AbstractSimplicialComplex ι) :
   rfl
 
 @[simp, grind =]
-theorem reducedCoboundaryCheeger_succ (K : AbstractSimplicialComplex ι) (n : ℕ) :
+theorem reducedCoboundaryCheeger_succ (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] (n : ℕ) :
     reducedCoboundaryCheeger K (n + 1) = coboundaryCheeger K (n + 1) :=
   rfl
 
 /-- Nonnegativity of `reducedCoboundaryCheeger K k` in every degree $k$. -/
-theorem reducedCoboundaryCheeger_nonneg (K : AbstractSimplicialComplex ι) :
+theorem reducedCoboundaryCheeger_nonneg (K : AbstractSimplicialComplex ι)
+    [Finite (TauCeti.SetLike.Face K)] :
     (k : ℕ) → 0 ≤ reducedCoboundaryCheeger K k
   | 0 => by
     rw [reducedCoboundaryCheeger_zero]
@@ -360,7 +365,7 @@ theorem reducedCoboundaryCheeger_nonneg (K : AbstractSimplicialComplex ι) :
 it replaces the outgoing boundary norm by the Hamming norm ($0$ or $1$) of `augmentationMap K
 (ZMod 2) ϕ`, and in positive degrees $n + 1$ it agrees definitionally with
 `boundaryCheeger K (n + 1)`. -/
-def reducedBoundaryCheeger (K : AbstractSimplicialComplex ι) : ℕ → ℝ
+@[expose] def reducedBoundaryCheeger (K : AbstractSimplicialComplex ι) : ℕ → ℝ
   | 0 =>
     sInf ((fun ϕ : TauCeti.OrderedSimplicialChain K (ZMod 2) 0 ↦
       ((if augmentationMap K (ZMod 2) ϕ = 0 then (0 : ℕ) else 1 : ℕ) : ℝ) /

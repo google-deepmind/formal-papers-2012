@@ -398,6 +398,24 @@ private theorem familyYPreAux_properties (m : ℕ) (hm : 1 ≤ m) :
       isNonBranchingPre_iteratedStellarSubdivision hm hnb hvalid,
       isOrientablePseudomanifold_activeComplex_iteratedStellarSubdivision hm hvalid horient⟩
 
+private theorem finite_familyYPreAux (m : ℕ) : ∀ r : ℕ, (familyYPreAux m r).faces.Finite
+  | 0 => PreAbstractSimplicialComplex.finite_faces_stellarSubdivision
+      (PreAbstractSimplicialComplex.finite_faces_simplex _)
+  | r + 1 => finite_faces_iteratedStellarSubdivision (finite_familyYPreAux m r) _
+
+/-- `familyYPre m k` has finitely many faces for all `m` and `k`. -/
+theorem finite_familyYPre (m k : ℕ) : (familyYPre m k).faces.Finite :=
+  finite_familyYPreAux m (k - 1)
+
+/-- `familyY m k` has finitely many bundled faces for all `m` and `k`. -/
+instance instFiniteFaceFamilyY (m k : ℕ) : Finite (TauCeti.SetLike.Face (familyY m k)) := by
+  have hfin : (familyY m k).faces.Finite :=
+    finite_faces_activeComplex_iff.mpr (finite_familyYPre m k)
+  have _ : Finite (familyY m k).faces := hfin.to_subtype
+  exact Finite.of_injective
+    (fun σ : TauCeti.SetLike.Face (familyY m k) ↦ (⟨σ.1, σ.2⟩ : (familyY m k).faces))
+    fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h)
+
 /-- Finiteness of the face set of `familyYPre m k` for $1 \le m$. -/
 theorem familyYPre_finite {m k : ℕ} (hm : 1 ≤ m) : (familyYPre m k).faces.Finite :=
   (familyYPreAux_properties m hm (k - 1)).1

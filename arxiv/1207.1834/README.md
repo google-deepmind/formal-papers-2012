@@ -1,5 +1,7 @@
 # On the Dirichlet's type of Eulerian polynomials (`arXiv:1207.1834v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Serkan Araci, Mehmet Acikgoz, and Deyao Gao, *On the Dirichlet's type of Eulerian polynomials* (`arXiv:1207.1834v1`), covering all mathematical definitions, generating functions, $p$-adic fermionic $q$-integral shift and distribution identities, Witt formulas, weight-zero $q$-Euler and $q$-Genocchi expansions, Mellin transforms, and Eulerian $L$-function interpolations from Sections 1–3 of `main.tex`.
 
 Every theorem and definition in this formalization lives inside `namespace Papers.arxiv_1207_1834` and is verified under **standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`), with zero `sorry`s and zero additional axioms. Where the source preprint contains typographical or regime discrepancies (such as $q^{d - l + 1}$ in place of $q^{d - 1 - l}$, the formal EGF sign $e^{t(1-x)}$ in place of $e^{t(x-1)}$, the $q^{-m}/q^{m-1}$ denominator typo, and the cross-regime Corollary 2.4 statement), both the repaired mathematical statements and explicit compiling counterexamples on $\mathbb{Q}_3$ and $\mathbb{C}$ (alongside the $q^2$-scaled printed variants where well-defined) are formalized; see [Formalization Notes](#formalization-notes).

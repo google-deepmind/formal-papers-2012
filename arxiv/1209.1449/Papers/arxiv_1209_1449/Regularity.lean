@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Yisong Yang, Ruifeng Zhang, "Existence of
-   Optical Vortices", arXiv:1209.1449 (v1), https://arxiv.org/abs/1209.1449. Original paper
+   Optical Vortices", arXiv:1209.1449 (v2), https://arxiv.org/abs/1209.1449. Original paper
    copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -37,7 +37,7 @@ the Pohozaev/virial identity `(2.25)`, and strict interior positivity via ODE un
 ## Source correspondence
 
 Formalizes the boundary behavior, classical regularity, Pohozaev/virial identity, and strict
-positivity arguments of `arXiv:1209.1449v1` (`main.tex`),
+positivity arguments of `arXiv:1209.1449v2` (`main.tex`),
 Sections 2–3 (`(2.27)`, `(2.30)`, `(2.31)`, and Theorem 2.1(i) positivity), proved under
 standard Lean axioms.
 -/

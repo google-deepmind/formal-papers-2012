@@ -395,7 +395,7 @@ theorem primalInnerFigure_def :
 theorem primalInnerFigure_dual :
     Δ.primalInnerFigure.dual.points = Set.range Δ.dualRayPoint ∧
       Δ.primalInnerFigure.dual.lines = {ptProj Δ.c, ptProj Δ.a, ptProj Δ.b} := by
-  exact ⟨rfl, rfl⟩
+  exact ⟨PlanarFigure.dual_points _, PlanarFigure.dual_lines _⟩
 
 /-- Incidence in the dual figure `Δ.primalInnerFigure.dual` coincides with primal point-on-ray
 incidence via `PlanarFigure.incident_dual_iff`. -/
@@ -488,13 +488,62 @@ theorem triangleCharacteristicProduct_dualRayPoints :
       (meetPoint (pairwise_ne_of_not_isConcurrent Δ.not_isConcurrent_innerPts).2.1).submodule := by
     rw [hm.2.2, dualInnerLines_def]; simp [affineLineProj_def, Projectivization.submodule_mk]
   have hinc := Δ.dualRayPoint_mem_dualLine
+  have hne := pairwise_ne_of_not_isConcurrent Δ.not_isConcurrent_dualInnerLines
+  have huv : Projectivization.mk ℝ (affineLineVec Δ.u) (affineLineVec_ne_zero Δ.u_linear_ne_zero) ≠
+      Projectivization.mk ℝ (affineLineVec Δ.v) (affineLineVec_ne_zero Δ.v_linear_ne_zero) :=
+    hne.1
+  have hvw : Projectivization.mk ℝ (affineLineVec Δ.v) (affineLineVec_ne_zero Δ.v_linear_ne_zero) ≠
+      Projectivization.mk ℝ (affineLineVec Δ.w) (affineLineVec_ne_zero Δ.w_linear_ne_zero) :=
+    hne.2.1
+  have hwu : Projectivization.mk ℝ (affineLineVec Δ.w) (affineLineVec_ne_zero Δ.w_linear_ne_zero) ≠
+      Projectivization.mk ℝ (affineLineVec Δ.u) (affineLineVec_ne_zero Δ.u_linear_ne_zero) :=
+    hne.2.2
+  have hoff {p q : Fin 3 → ℝ} (hp : p ≠ 0) (hq : q ≠ 0)
+      (hpq : Projectivization.mk ℝ p hp ≠ Projectivization.mk ℝ q hq)
+      {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) {r : Fin 3 → ℝ} (hr : r ≠ 0)
+      (heq : r = a • p + b • q) :
+      Projectivization.mk ℝ r hr ≠ Projectivization.mk ℝ p hp ∧
+      Projectivization.mk ℝ r hr ≠ Projectivization.mk ℝ q hq := by
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' ℝ _ _ hr hp).mp h
+      apply hpq; rw [eq_comm, Projectivization.mk_eq_mk_iff']
+      refine ⟨(t - a) * b⁻¹, ?_⟩
+      ext j; have := congrFun ht j
+      simp only [heq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
+      simp only [Pi.smul_apply, smul_eq_mul]; field_simp [hb]; linarith
+    · obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' ℝ _ _ hr hq).mp h
+      apply hpq; rw [Projectivization.mk_eq_mk_iff']
+      refine ⟨(t - b) * a⁻¹, ?_⟩
+      ext j; have := congrFun ht j
+      simp only [heq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
+      simp only [Pi.smul_apply, smul_eq_mul]; field_simp [ha]; linarith
+  have h0 := hoff _ _ huv Δ.a₁_ne_zero Δ.b₁_ne_zero (Δ.dualRayVec_ne_zero 0)
+    (by simp [dualRayVec, Δ.l₁_eq])
+  have h1 := hoff _ _ huv Δ.a₂_ne_zero Δ.b₂_ne_zero (Δ.dualRayVec_ne_zero 1)
+    (by simp [dualRayVec, Δ.l₂_eq])
+  have h2 := hoff _ _ hvw Δ.a₃_ne_zero Δ.b₃_ne_zero (Δ.dualRayVec_ne_zero 2)
+    (by simp [dualRayVec, Δ.l₃_eq])
+  have h3 := hoff _ _ hvw Δ.a₄_ne_zero Δ.b₄_ne_zero (Δ.dualRayVec_ne_zero 3)
+    (by simp [dualRayVec, Δ.l₄_eq])
+  have h4 := hoff _ _ hwu Δ.a₅_ne_zero Δ.b₅_ne_zero (Δ.dualRayVec_ne_zero 4)
+    (by simp [dualRayVec, Δ.l₅_eq])
+  have h5 := hoff _ _ hwu Δ.a₆_ne_zero Δ.b₆_ne_zero (Δ.dualRayVec_ne_zero 5)
+    (by simp [dualRayVec, Δ.l₆_eq])
+  have hm0 := hm.1; have hm1 := hm.2.1; have hm2 := hm.2.2
+  simp only [dualInnerLines_def, affineLineProj_def] at hm0 hm1 hm2
   rw [← triangleCharacteristicProduct_eq_of_reps Δ.not_isConcurrent_innerPts
       (affineLineVec_ne_zero Δ.u_linear_ne_zero)
       (affineLineVec_ne_zero Δ.v_linear_ne_zero)
       (affineLineVec_ne_zero Δ.w_linear_ne_zero) hu_mem hv_mem hw_mem
       (fun i ↦ by fin_cases i <;> [exact hinc.1; exact hinc.2.1])
       (fun i ↦ by fin_cases i <;> [exact hinc.2.2.1; exact hinc.2.2.2.1])
-      (fun i ↦ by fin_cases i <;> [exact hinc.2.2.2.2.1; exact hinc.2.2.2.2.2])]
+      (fun i ↦ by fin_cases i <;> [exact hinc.2.2.2.2.1; exact hinc.2.2.2.2.2])
+      (fun i ↦ by fin_cases i <;> [exact hm0 ▸ h0.1; exact hm0 ▸ h1.1])
+      (fun i ↦ by fin_cases i <;> [exact hm1 ▸ h0.2; exact hm1 ▸ h1.2])
+      (fun i ↦ by fin_cases i <;> [exact hm1 ▸ h2.1; exact hm1 ▸ h3.1])
+      (fun i ↦ by fin_cases i <;> [exact hm2 ▸ h2.2; exact hm2 ▸ h3.2])
+      (fun i ↦ by fin_cases i <;> [exact hm2 ▸ h4.1; exact hm2 ▸ h5.1])
+      (fun i ↦ by fin_cases i <;> [exact hm0 ▸ h4.2; exact hm0 ▸ h5.2])]
   have hr := Δ.coordRatio_dualRayPoint
   simp only [characteristicRatio_def, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2]

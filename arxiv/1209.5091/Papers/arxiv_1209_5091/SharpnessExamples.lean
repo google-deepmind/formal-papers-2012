@@ -15,7 +15,7 @@ import Mathlib.Algebra.Field.ZMod
 # Barbell / Double-Star Sharpness Family ($G_k$) and Graph Buser Inequality
 
 Section 1.1 / 2.6 graph Buser inequality $\widetilde{\lambda}^0(K) \le 2 \widetilde{h}^0(K)$ and
-Example 2.9 (`\label{graph}`, lines 345–353) from `arXiv:1209.5091` (*A Cheeger-type inequality
+Example 2.9 (lines 345–353) from `arXiv:1209.5091` (*A Cheeger-type inequality
 on simplicial complexes* by John Steenbergen, Caroline Klivans, and Sayan Mukherjee), using
 Example 2.8 and the line-433 cohomology torsion remark from
 `NonOrientableExample`.
@@ -39,9 +39,9 @@ Example 2.8 and the line-433 cohomology torsion remark from
 - `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:1209.5091`):
   - Section 1.1 (lines 112–116): graph Buser inequality
     $\widetilde{\lambda}^0 \le 2 \widetilde{h}^0$.
-  - Section 2.6, Example 2.8 (`\label{RP2Example}`, lines 335–343) and line 433 remark (imported
+  - Section 2.6, Example 2.8 (lines 335–343) and line 433 remark (imported
     from `Papers.arxiv_1209_5091.NonOrientableExample`).
-  - Section 2.6, Example 2.9 (`\label{graph}`, lines 345–353): double-star/barbell graph family
+  - Section 2.6, Example 2.9 (lines 345–353): double-star/barbell graph family
     $G_k$, $\widetilde{h}^0(G_k) = 1/(k + 1)$, $h_1(G_k) = 2/3$ via Lemma 2.3,
     $\lambda_1(G_k) = \widetilde{\lambda}^0(G_k) \le 2/(k + 1) \to 0$, and irreducibility of
     the non-branching hypothesis in Theorem 2.7(2).
@@ -983,10 +983,10 @@ theorem tendsto_downSpectralGap_barbellTree_one :
   have hk := downSpectralGap_barbellTree_one_le (k := k + 1) (by omega)
   rwa [show ((k + 1 : ℕ) : ℝ) + 1 = (k : ℝ) + 2 by push_cast; ring] at hk
 
-/-- **Example 2.9** (Violation of Theorem 2.7(2) without non-branching): for every $k \ge 19$,
-$h_1(G_k) = 2/3$ stays bounded away from $0$ while $\lambda_1(G_k) \le 2/(k + 1) < 1/9 =
-h_1(G_k)^2 / (2(1 + 1))$, showing the non-branching hypothesis in Theorem 2.7(2) cannot be
-removed. -/
+/-- **Example 2.9** (label: `graph`, `Comb_Boundary_Cheeger_Inequality.tex`, lines 345–353,
+violation of Theorem 2.7(2) without non-branching): for every $k \ge 19$, $h_1(G_k) = 2/3$ stays
+bounded away from $0$ while $\lambda_1(G_k) \le 2/(k + 1) < 1/9 = h_1(G_k)^2 / (2(1 + 1))$, showing
+the non-branching hypothesis in Theorem 2.7(2) cannot be removed. -/
 theorem downSpectralGap_lt_cheeger_bound_barbellTree {k : ℕ} (hk : 19 ≤ k) :
     downSpectralGap (barbellTree k) 1 <
       (boundaryCheeger (barbellTree k) 1) ^ 2 / (2 * (1 + 1 : ℝ)) := by

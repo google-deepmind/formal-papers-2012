@@ -53,8 +53,9 @@ non-vacuity witness.
   bridge, and isospectrality theorems.
 * `Papers.arxiv_1208_1243.coulombS3W30Closed_zero_eq_coulombS1W10Zero`,
   `Papers.arxiv_1208_1243.coulombS3W30Closed_eq_coulombS2W20`,
-  `Papers.arxiv_1208_1243.coulomb_chain_nonvacuity_witness`: regeneration of $\hat{W}_{10}$ at
-  $C_{31} = 0$, 2-parameter collapse, and joint non-vacuity witness on `(0, ∞)`.
+  `Papers.arxiv_1208_1243.coulomb_chain_nonvacuity_witness`,
+  `Papers.arxiv_1208_1243.coulomb_chain_nontrivial_witness`: regeneration of $\hat{W}_{10}$ at
+  $C_{31} = 0$, 2-parameter collapse, and joint non-vacuity and nontriviality witnesses on `(0, ∞)`.
 
 ## Source correspondence
 
@@ -477,6 +478,14 @@ def coulombS3ChainConsts (x₀ C₂₁ C₂₂ C₃₁ C₃₂ : ℝ) : ℕ → 
         (C₂₂ * (C₂₁ * (x₀ ^ 2 + 2 * x₀ + 2) + C₂₂ * Real.exp x₀)),
       C₃₂ * (Real.exp (-x₀) * x₀ ^ 2))
 
+/-- Defining formula for `coulombS3ChainConsts`. -/
+theorem coulombS3ChainConsts_def (x₀ C₂₁ C₂₂ C₃₁ C₃₂ : ℝ) :
+    coulombS3ChainConsts x₀ C₂₁ C₂₂ C₃₁ C₃₂ =
+      Function.update (coulombS2ChainConsts x₀ C₂₁ C₂₂) 3
+        (C₃₁ - C₃₂ * (x₀ ^ 2 + 2 * x₀ + 2) /
+            (C₂₂ * (C₂₁ * (x₀ ^ 2 + 2 * x₀ + 2) + C₂₂ * Real.exp x₀)),
+          C₃₂ * (Real.exp (-x₀) * x₀ ^ 2)) := by rfl
+
 private lemma polyChain_sState_update3_le2 {x₀ C₂₁ C₂₂ C₃₁ C₃₂ : ℝ} (x : ℝ) :
     ∀ k ≤ 2, polyChain (coulombW 1 0) x₀ (coulombS3ChainConsts x₀ C₂₁ C₂₂ C₃₁ C₃₂) k x =
       polyChain (coulombW 1 0) x₀ (coulombS2ChainConsts x₀ C₂₁ C₂₂) k x := by
@@ -853,6 +862,87 @@ theorem coulomb_chain_nonvacuity_witness :
     (isIsospectralOn_coulombS2W20 isOpen_Ioi (fun _ (hx : 0 < _) ↦ hx.ne') 1 1 hD2).1,
     isIsospectralOn_coulombS3W30Closed isOpen_Ioi (fun _ (hx : 0 < _) ↦ hx.ne')
       one_ne_zero 1 1 hD2 hD3⟩
+
+/-- Non-degenerate nontrivial third-iteration witness on `Ioi 0` away from the identity locus:
+at `C₂₁ = 1, C₂₂ = 1, C₃₁ = 2, C₃₂ = 1`, all denominators are strictly positive on `Ioi 0`,
+`coulombS3W30Closed 1 1 2 1` is isospectral to `coulombW 1 0` on `Ioi 0`, and it is pointwise
+distinct from `coulombW 1 0`, `coulombS1W10Zero`, and `coulombS2W20 1 1` on `Ioi 0`. -/
+theorem coulomb_chain_nontrivial_witness :
+    (∀ x ∈ Ioi (0 : ℝ), 0 < 1 * (x ^ 2 + 2 * x + 2) + 1 * Real.exp x) ∧
+      (∀ x ∈ Ioi (0 : ℝ), 0 < coulombS3ClosedDenom 1 1 2 1 x) ∧
+      IsIsospectralOn (Ioi 0) (coulombW 1 0) (coulombS3W30Closed 1 1 2 1) ∧
+      (∀ x ∈ Ioi (0 : ℝ), coulombS3W30Closed 1 1 2 1 x ≠ coulombW 1 0 x) ∧
+      (∀ x ∈ Ioi (0 : ℝ), coulombS3W30Closed 1 1 2 1 x ≠ coulombS1W10Zero x) ∧
+      (∀ x ∈ Ioi (0 : ℝ), coulombS3W30Closed 1 1 2 1 x ≠ coulombS2W20 1 1 x) := by
+  have hD2_pos : ∀ x ∈ Ioi (0 : ℝ), 0 < 1 * (x ^ 2 + 2 * x + 2) + 1 * Real.exp x := fun x _ ↦
+    add_pos (by simpa using sq_add_two_mul_add_two_pos x) (by simpa using Real.exp_pos x)
+  have hD2 : ∀ x ∈ Ioi (0 : ℝ), 1 * (x ^ 2 + 2 * x + 2) + 1 * Real.exp x ≠ 0 := fun x hx ↦
+    (hD2_pos x hx).ne'
+  have hD3_pos : ∀ x ∈ Ioi (0 : ℝ), 0 < coulombS3ClosedDenom 1 1 2 1 x := fun x _ ↦ by
+    simp only [coulombS3ClosedDenom_apply, one_mul]
+    have hp := sq_add_two_mul_add_two_pos x
+    have hexp := Real.exp_pos x
+    have hlt : (x ^ 2 + 2 * x + 2) / (x ^ 2 + 2 * x + 2 + Real.exp x) < 1 :=
+      (div_lt_one (add_pos hp hexp)).mpr (by linarith)
+    linarith
+  have hD3 : ∀ x ∈ Ioi (0 : ℝ), coulombS3ClosedDenom 1 1 2 1 x ≠ 0 := fun x hx ↦
+    (hD3_pos x hx).ne'
+  have hEq2 : ∀ x ∈ Ioi (0 : ℝ),
+      coulombS3W30Closed 1 1 2 1 x = coulombS2W20 1 2 x := fun x hx ↦ by
+    have h := coulombS3W30Closed_eq_coulombS2W20 (C₂₁ := 1) (C₂₂ := 1) (C₃₁ := 2) (C₃₂ := 1)
+      one_ne_zero (hD2 x hx) (hD3 x hx)
+    rwa [show (2 : ℝ) * 1 - 1 / 1 = 1 by norm_num, show (2 : ℝ) * 1 = 2 by norm_num] at h
+  refine ⟨hD2_pos, hD3_pos,
+    isIsospectralOn_coulombS3W30Closed isOpen_Ioi (fun _ (hx : 0 < _) ↦ hx.ne')
+      one_ne_zero 2 1 hD2 hD3, ?_, ?_, ?_⟩
+  · intro x hx
+    rw [hEq2 x hx]
+    have hx_pos : 0 < x := hx
+    have hp := sq_add_two_mul_add_two_pos x
+    have hexp := Real.exp_pos x
+    have hdenom : 0 < (x ^ 2 + 2 * x + 2) + 2 * Real.exp x := by linarith
+    intro heq
+    simp only [coulombS2W20_apply, coulombS2Denom_apply, coulombS1W10Zero_apply,
+      coulombW_apply, one_mul] at heq
+    have hsub := sub_eq_zero.mpr heq
+    have hdiff : -(x ^ 2 / ((x ^ 2 + 2 * x + 2) + 2 * Real.exp x)) = 0 := by
+      rw [← hsub]
+      field_simp [hp.ne', hdenom.ne']
+      ring
+    exact (neg_ne_zero.mpr (div_pos (sq_pos_of_pos hx_pos) hdenom).ne') hdiff
+  · intro x hx
+    rw [hEq2 x hx]
+    have hx_pos : 0 < x := hx
+    have hp := sq_add_two_mul_add_two_pos x
+    have hexp := Real.exp_pos x
+    have hd2 : 0 < (x ^ 2 + 2 * x + 2) + 2 * Real.exp x := by linarith
+    have hdenom : 0 < (x ^ 2 + 2 * x + 2) * ((x ^ 2 + 2 * x + 2) + 2 * Real.exp x) :=
+      mul_pos hp hd2
+    intro heq
+    simp only [coulombS2W20_apply, coulombS2Denom_apply, coulombS1W10Zero_apply, one_mul] at heq
+    have hsub := sub_eq_zero.mpr heq
+    have hnum : 2 * x ^ 2 * Real.exp x /
+        ((x ^ 2 + 2 * x + 2) * ((x ^ 2 + 2 * x + 2) + 2 * Real.exp x)) = 0 := by
+      rw [← hsub]
+      field_simp [hp.ne', hd2.ne']
+      ring
+    exact (div_pos (mul_pos (mul_pos two_pos (sq_pos_of_pos hx_pos)) hexp) hdenom).ne' hnum
+  · intro x hx
+    rw [hEq2 x hx]
+    have hx_pos : 0 < x := hx
+    have hp := sq_add_two_mul_add_two_pos x
+    have hexp := Real.exp_pos x
+    have hd1 : 0 < (x ^ 2 + 2 * x + 2) + Real.exp x := by linarith
+    have hd2 : 0 < (x ^ 2 + 2 * x + 2) + 2 * Real.exp x := by linarith
+    intro heq
+    simp only [coulombS2W20_apply, coulombS2Denom_apply, coulombS1W10Zero_apply, one_mul] at heq
+    have hsub := sub_eq_zero.mpr heq
+    have hdiff : x ^ 2 * Real.exp x /
+        (((x ^ 2 + 2 * x + 2) + Real.exp x) * ((x ^ 2 + 2 * x + 2) + 2 * Real.exp x)) = 0 := by
+      rw [← hsub]
+      field_simp [hp.ne', hd1.ne', hd2.ne']
+      ring
+    exact (div_pos (mul_pos (sq_pos_of_pos hx_pos) hexp) (mul_pos hd1 hd2)).ne' hdiff
 
 end Papers.arxiv_1208_1243
 

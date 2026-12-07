@@ -21,7 +21,8 @@ sources:
     year: 2012
     url: "https://arxiv.org/abs/1210.5312v1"
     source_category: "arxiv"
-    arxiv: "1210.5312v1"
+    arxiv: "1210.5312"
+    arxiv_version: "v1"
     venue: "arXiv math.AG (2012)"
 
 related_formalizations:

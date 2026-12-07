@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Fapeng Du and Yifeng Xue,
-"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces", arXiv:1209.1767 (v1),
+"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces", arXiv:1209.1767 (v2),
 https://arxiv.org/abs/1209.1767. Original paper copyright (c) 2012 Fapeng Du and Yifeng Xue,
 licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
 warranties (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode).
@@ -20,7 +20,7 @@ import Mathlib.Analysis.Normed.Ring.Units
 Foundational definitions, algebraic-analytic characterizations, and operator APIs for the
 perturbation analysis of the outer generalized inverse $A_{T,S}^{(2)}$ on complex Hilbert spaces,
 following Sections 1 and 2 of Fapeng Du and Yifeng Xue, *Perturbation analysis of $A_{T,S}^{(2)}$
-on Hilbert spaces* (`arXiv:1209.1767v1`), built over
+on Hilbert spaces* (`arXiv:1209.1767v2`), built over
 `TauCeti.Analysis.InnerProductSpace.Projection.Gap` and
 `PaperLib.Analysis.InnerProductSpace.MoorePenrose`.
 
@@ -74,7 +74,7 @@ All paper-specific declarations live in `namespace Papers.arxiv_1209_1767`.
 
 ## Source correspondence
 
-Source file: `main.tex` (`arXiv:1209.1767v1`):
+Source file: `main.tex` (`arXiv:1209.1767v2`):
 * Section 1: `Papers.arxiv_1209_1767.IsOuterInverseWith`,
   `Papers.arxiv_1209_1767.HasOuterInverseWith`,
   `Papers.arxiv_1209_1767.IsOuterInverseWith.unique`,

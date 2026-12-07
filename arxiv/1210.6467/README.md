@@ -1,7 +1,9 @@
-# Desynchronizing Networks Using Phase Resetting (`arXiv:1210.6467v1`)
+# Desynchronizing Networks Using Phase Resetting (`arXiv:1210.6467v2`)
+
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
 Lean 4 formalization of Jon Borresen and David Broomhead, *"Desynchronizing Networks Using Phase
-Resetting"* (`arXiv:1210.6467v1`, `PLASub.tex`).
+Resetting"* (`arXiv:1210.6467v2`, `PLASub.tex`).
 
 ## Scope & Verification
 
@@ -36,13 +38,13 @@ in `## Formalization Notes`.
 ## Formalization Notes
 
 The notes below record mathematical discrepancies identified in the compiled LaTeX source
-`PLASub.tex` (`arXiv:1210.6467v1`, Jon Borresen and David Broomhead,
+`PLASub.tex` (`arXiv:1210.6467v2`, Jon Borresen and David Broomhead,
 *"Desynchronizing Networks Using Phase Resetting"*), together with the corresponding counterexamples
 and repairs formalized in `Papers/arxiv_1210_6467/`.
 
 ### 1. Missing Reciprocal Frequency Ratio in the Alternating Return Map (`PLASub.tex:401`, Section 3)
 
-- **Compiled statement** (`PLASub.tex:400-405`, `arXiv:1210.6467v1`):
+- **Compiled statement** (`PLASub.tex:400-405`, `arXiv:1210.6467v2`):
   The paper states that for two oscillators with frequencies $\omega_1, \omega_2$ and ratio
   $\rho = \omega_1 / \omega_2$, the non-overtaking limit cycle satisfies
   $x_i = f(\rho(1 - f(\rho(1 - x_i))))$ for all $x_i$, and that for $f$ from Eq. (1) this limit
@@ -70,7 +72,7 @@ and repairs formalized in `Papers/arxiv_1210_6467/`.
 
 ### 2. Constant Term of the Time-Delayed Shifted-Cubic Map (`PLASub.tex:449`, Section 4, Eq. (3))
 
-- **Compiled statement** (`PLASub.tex:444-455`, `fig:Delay`, `arXiv:1210.6467v1`):
+- **Compiled statement** (`PLASub.tex:444-455`, `fig:Delay`, `arXiv:1210.6467v2`):
   The paper writes Eq. (3) as
   $f(x) = a(\tau, \beta) x^3 + b(\tau, \beta) x^2 + c(\tau, \beta) x - \tau \pmod 1$,
   accompanied by Figure 5 (`DelayA.eps` for $\tau = 0.1, \beta = 0.5$ and `DelayB.eps` for
@@ -107,7 +109,7 @@ and repairs formalized in `Papers/arxiv_1210_6467/`.
 - **Title**: *Desynchronizing Networks Using Phase Resetting*
 - **Author(s)**: J. Borresen, D. Broomhead
 - **Copyright**: Copyright © 2012 J. Borresen, D. Broomhead (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1210.6467 (`arXiv:1210.6467v1`); arXiv math-ph (2012)
+- **Source**: https://arxiv.org/abs/1210.6467 (`arXiv:1210.6467v2`); arXiv math-ph (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen,
    "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-   polynomials", arXiv:1209.0628 (v1), https://arxiv.org/abs/1209.0628, DOI:
+   polynomials", arXiv:1209.0628 (v2), https://arxiv.org/abs/1209.0628, DOI:
    https://doi.org/10.1155/2014/760613. Original paper copyright (c) 2012 the author(s),
    licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
    warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -16,13 +16,13 @@ public import Papers.arxiv_1209_0628.HarmonicSums
 public import Papers.arxiv_1209_0628.MatrixFormulation
 
 /-!
-# Counterexamples to Printed Formulas in `arXiv:1209.0628v1`
+# Counterexamples to Printed Formulas in `arXiv:1209.0628v2`
 
 This module provides compiling Lean 4 counterexamples on canonical `Mathlib` and `PaperLib`
 carriers (`Polynomial.genocchi`, `genocchiNumber`, `Polynomial.bernoulli`, `Polynomial.euler`,
 `harmonic`, and the paper's polynomial families and matrix) for every printed formula in
 Serkan Araci, Mehmet Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and
-Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`) that disagrees with
+Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v2`) that disagrees with
 its mathematical left-hand side under the paper's standing assumptions ($n \ge 1$).
 
 Every counterexample below uses positive indices $n \ge 1$ and avoids division by zero and
@@ -120,7 +120,7 @@ noncomputable def printedTheorem21RHS_two_zero : ℚ :=
         (2 - genocchiNumber (l + 1 - k) - genocchiNumber (2 + 1 - k))) *
       (Polynomial.bernoulli k).eval 0
 
-/-- Counterexample to printed Theorem 2.1 (`arXiv:1209.0628v1`, lines 300–311):
+/-- Counterexample to printed Theorem 2.1 (`arXiv:1209.0628v2`, lines 300–311):
 at $n = 2, x = 0$, the left-hand side is $-1$ while the printed right-hand side is $-3/4$. -/
 theorem counterexample_theorem_2_1 :
     (genocchiPowerPoly 2).eval 0 ≠ printedTheorem21RHS_two_zero := by
@@ -139,7 +139,7 @@ theorem counterexample_theorem_2_1 :
   rw [h]
   norm_num
 
-/-- Counterexample to printed Equation (23) (`arXiv:1209.0628v1`, lines 331–334) at $n = 2$:
+/-- Counterexample to printed Equation (23) (`arXiv:1209.0628v2`, lines 331–334) at $n = 2$:
 $\int_0^1 p_2(x)\,\mathrm{d}x = 1/2$, while the printed formula for $a_0$ evaluates to $3/2$. -/
 theorem counterexample_eq_23_a0 :
     Polynomial.uniformUmbralEval (genocchiPowerPoly 2) ≠
@@ -177,7 +177,7 @@ theorem counterexample_eq_23_a0 :
   rw [hlhs, hrhs]
   norm_num
 
-/-- Counterexample to printed Equation (24) (`arXiv:1209.0628v1`, lines 342–343) at $n = 2, k = 1$:
+/-- Counterexample to printed Equation (24) (`arXiv:1209.0628v2`, lines 342–343) at $n = 2, k = 1$:
 $(p_2(1) - p_2(0))/1! = 3$, whereas the printed coefficient evaluates to $5$. -/
 theorem counterexample_eq_24_a1 :
     ((genocchiPowerPoly 2).eval 1 - (genocchiPowerPoly 2).eval 0) / (Nat.factorial 1 : ℚ) ≠
@@ -196,7 +196,7 @@ theorem counterexample_eq_24_a1 :
   rw [hlhs, hrhs]
   norm_num
 
-/-- Counterexample to printed Corollary 2.2 (`arXiv:1209.0628v1`, lines 353–369) at $n = 2, x = 0$:
+/-- Counterexample to printed Corollary 2.2 (`arXiv:1209.0628v2`, lines 353–369) at $n = 2, x = 0$:
 for *every* rational value `eNeg1` assigned to the out-of-range symbol $E_{-1}$ at $l = k - 1$, the
 printed right-hand side evaluates to $-3/4 \ne -1$. -/
 theorem counterexample_corollary_2_2 (eNeg1 : ℚ) :
@@ -226,7 +226,7 @@ theorem counterexample_corollary_2_2 (eNeg1 : ℚ) :
   norm_num [h3, h4, h1, hc42, eval_euler_zero_zero, eval_euler_one_zero, eval_euler_two_zero,
     eval_bernoulli_one_zero, eval_bernoulli_two_zero]
 
-/-- Counterexample to printed Theorem 2.3 (`arXiv:1209.0628v1`, lines 371–379):
+/-- Counterexample to printed Theorem 2.3 (`arXiv:1209.0628v2`, lines 371–379):
 at $n = 2, x = 0$, the left-hand side is $-1$ while the printed right-hand side is $-9/4$. -/
 theorem counterexample_theorem_2_3 :
     (genocchiPowerPoly 2).eval 0 ≠
@@ -245,7 +245,7 @@ theorem counterexample_theorem_2_3 :
   norm_num [genocchiNumber_zero, genocchiNumber_one, genocchiNumber_two,
     eval_euler_zero_zero, eval_euler_one_zero, eval_euler_two_zero]
 
-/-- Counterexample to printed Corollary 2.4 (`arXiv:1209.0628v1`, lines 405–418) at $n = 2, x = 0$:
+/-- Counterexample to printed Corollary 2.4 (`arXiv:1209.0628v2`, lines 405–418) at $n = 2, x = 0$:
 for *every* rational value `eNeg1` assigned to $E_{-1}$ at $l = k$, the printed right-hand side
 evaluates to $-9/4 \ne -1$. -/
 theorem counterexample_corollary_2_4 (eNeg1 : ℚ) :
@@ -271,7 +271,7 @@ end MomentsAndPowerSumErrata
 
 section FactorialSumErrata
 
-/-- Counterexample to printed Theorem 2.5 (`arXiv:1209.0628v1`, lines 423–432) at $n = 1, x = 0$
+/-- Counterexample to printed Theorem 2.5 (`arXiv:1209.0628v2`, lines 423–432) at $n = 1, x = 0$
 with the literal index $G_{l - j + 1}$ (here $l = 1$ and $j \in \{0, 1\}$, so $l - j + 1 \in
 \{2, 1\}$ is positive): LHS $= 1$, printed RHS $= 5/2$. -/
 theorem counterexample_theorem_2_5_literal :
@@ -291,7 +291,7 @@ theorem counterexample_theorem_2_5_literal :
   simp only [Nat.sub_self, h01, Finset.sum_pair (by decide : (0 : ℕ) ≠ 1)]
   norm_num [Polynomial.genocchi_one, genocchiNumber_one, genocchiNumber_two]
 
-/-- Counterexample to Theorem 2.5 (`arXiv:1209.0628v1`, lines 423–432) at $n = 1, x = 0$ even
+/-- Counterexample to Theorem 2.5 (`arXiv:1209.0628v2`, lines 423–432) at $n = 1, x = 0$ even
 after correcting the transposed index $G_{l - j + 1}$ to $G_{j - l + 1}$: LHS $= 1$, RHS $= 2$. -/
 theorem counterexample_theorem_2_5_reindexed :
     (genocchiFactorialPoly 1).eval 0 ≠
@@ -328,7 +328,7 @@ noncomputable def printedTheorem26RHS_two_zero : ℚ :=
         genocchiNumber (2 + 1 - k)) *
       (Polynomial.bernoulli k).eval 0
 
-/-- Counterexample to printed Theorem 2.6 (Equation (28), `arXiv:1209.0628v1`,
+/-- Counterexample to printed Theorem 2.6 (Equation (28), `arXiv:1209.0628v2`,
 lines 463–477): at $n = 2, x = 0$, LHS $= -1/2$ while the printed RHS is $-7/6$. -/
 theorem counterexample_theorem_2_6 :
     (genocchiFactorialPoly 2).eval 0 ≠ printedTheorem26RHS_two_zero := by
@@ -346,7 +346,7 @@ theorem counterexample_theorem_2_6 :
   rw [h]
   norm_num
 
-/-- Counterexample to printed Equation (30) (`arXiv:1209.0628v1`, lines 492–495) for $a_0$ at
+/-- Counterexample to printed Equation (30) (`arXiv:1209.0628v2`, lines 492–495) for $a_0$ at
 $n = 3$: $\int_0^1 q_3(x)\,\mathrm{d}x = 1/6$, whereas the printed formula evaluates to $-1/4$. -/
 theorem counterexample_eq_30_a0 :
     Polynomial.uniformUmbralEval (genocchiFactorialPoly 3) ≠
@@ -388,7 +388,7 @@ theorem counterexample_eq_30_a0 :
   rw [hlhs, hrhs]
   norm_num
 
-/-- Counterexample to printed Corollary 2.7 (`arXiv:1209.0628v1`, lines 516–532) at $n = 2, x = 0$:
+/-- Counterexample to printed Corollary 2.7 (`arXiv:1209.0628v2`, lines 516–532) at $n = 2, x = 0$:
 the printed inner sum starts at $l = k - 1$ (which divides by $l - k + 1 = 0$ and evaluates
 $(-1)!$ and $E_{-1}$); even after omitting that singular $l = k - 1$ summand (starting at $l = k$),
 the right-hand side evaluates to $-1 \ne -1/2$. -/
@@ -419,7 +419,7 @@ theorem counterexample_corollary_2_7_omitting_singular :
   norm_num [h3, h2, h22, eval_euler_zero_zero, eval_euler_one_zero, eval_euler_two_zero,
     eval_bernoulli_one_zero, eval_bernoulli_two_zero]
 
-/-- Counterexample to printed Corollary 2.8 (`arXiv:1209.0628v1`, lines 549–554) at $n = 2, x = 0$:
+/-- Counterexample to printed Corollary 2.8 (`arXiv:1209.0628v2`, lines 549–554) at $n = 2, x = 0$:
 $\frac{1}{2!} G_2(0) = -1/2$, while the printed right-hand side of Equation (28) / Theorem 2.6
 (cited via the typo "Theorem 2.4" on line 552) evaluates to $-7/6$. -/
 theorem counterexample_corollary_2_8 :
@@ -436,7 +436,7 @@ end FactorialSumErrata
 
 section HarmonicSumAndMatrixErrata
 
-/-- Counterexample to printed Equation (34) (`arXiv:1209.0628v1`, lines 576–581) at
+/-- Counterexample to printed Equation (34) (`arXiv:1209.0628v2`, lines 576–581) at
 $n = 2, k = 1, x = 1$: for $p_2(X) = X$, $p_2'(1) = 1$, whereas the printed right-hand side
 $C_1 (1^1 + G_1(1))$ equals $2$. -/
 theorem counterexample_eq_34_derivative :
@@ -450,7 +450,7 @@ theorem counterexample_eq_34_derivative :
   simp [Polynomial.genocchi_one]
 
 /-- Counterexample to the printed claim $p_n^{(n)}(x) = C_{n-1} = (n - 1)! H_{n - 1}$
-(`arXiv:1209.0628v1`, lines 590–597) at $n = 2$: $\deg p_2 = 1$, so
+(`arXiv:1209.0628v2`, lines 590–597) at $n = 2$: $\deg p_2 = 1$, so
 $p_2^{(2)}(X) = 0 \ne 1 = C_1$. -/
 theorem counterexample_p_nth_derivative :
     Polynomial.derivative^[2] (genocchiRecipPoly 2) ≠ C (harmonicCoeff 2 1) := by
@@ -463,7 +463,7 @@ theorem counterexample_p_nth_derivative :
   have hev := congr_arg (Polynomial.eval 0) h
   simp at hev
 
-/-- Counterexample to printed Equation (36) (`arXiv:1209.0628v1`, lines 632–635) at $n = 2, k = 2$:
+/-- Counterexample to printed Equation (36) (`arXiv:1209.0628v2`, lines 632–635) at $n = 2, k = 2$:
 $C_1 / 2! = 1/2$, whereas the printed right-hand side $\frac{\binom{2}{2}}{2 - 2 + 1}(H_1 - H_0)$
 equals $1$ (missing the factor $1/n$). -/
 theorem counterexample_eq_36_harmonic_coeff :
@@ -472,7 +472,7 @@ theorem counterexample_eq_36_harmonic_coeff :
   rw [harmonicCoeff_eq_harmonic_sub (by omega : 1 < 2)]
   simp [harmonic]
 
-/-- Counterexample to printed Theorem 2.9 (`arXiv:1209.0628v1`, lines 556–566)
+/-- Counterexample to printed Theorem 2.9 (`arXiv:1209.0628v2`, lines 556–566)
 at $n = 2, x = 0$: LHS $= 0$ while the printed RHS evaluates to $-1$. -/
 theorem counterexample_theorem_2_9 :
     (genocchiRecipPoly 2).eval 0 ≠
@@ -492,7 +492,7 @@ theorem counterexample_theorem_2_9 :
     zero_add]
   norm_num [Polynomial.genocchi_one, Polynomial.genocchi_two, genocchiNumber_one, harmonic]
 
-/-- Counterexample to printed Corollary 2.10 (`arXiv:1209.0628v1`, lines 642–651) at $n = 2, x = 0$:
+/-- Counterexample to printed Corollary 2.10 (`arXiv:1209.0628v2`, lines 642–651) at $n = 2, x = 0$:
 LHS $= 0$ while the printed RHS evaluates to $-1$. -/
 theorem counterexample_corollary_2_10 :
     (genocchiRecipPoly 2).eval 0 ≠
@@ -512,7 +512,7 @@ theorem counterexample_corollary_2_10 :
   norm_num [eval_euler_zero_zero, eval_euler_one_zero, harmonic]
 
 /-- Counterexample to the printed Section 3 formula $G_4(x) = 4 x^3 - 6 x^2 - 1$
-(`arXiv:1209.0628v1`, line 715): the constant term is $G_4(0) = G_4 = +1$, not $-1$. -/
+(`arXiv:1209.0628v2`, line 715): the constant term is $G_4(0) = G_4 = +1$, not $-1$. -/
 theorem counterexample_sec3_genocchi_four :
     Polynomial.genocchi 4 ≠ 4 * X ^ 3 - 6 * X ^ 2 - 1 := by
   rw [genocchi_four]
@@ -521,7 +521,7 @@ theorem counterexample_sec3_genocchi_four :
   norm_num at hev
 
 /-- Counterexample to the printed entry $g_{1,4} = -1$ of the cubic transition matrix in Section 3
-(`arXiv:1209.0628v1`, line 747): `genocchiMatrix 3 0 3 = 1 ≠ -1`. -/
+(`arXiv:1209.0628v2`, line 747): `genocchiMatrix 3 0 3 = 1 ≠ -1`. -/
 theorem counterexample_sec3_cubic_matrix :
     genocchiMatrix 3 0 3 ≠ -1 := by
   rw [genocchiMatrix_eq_coeff]

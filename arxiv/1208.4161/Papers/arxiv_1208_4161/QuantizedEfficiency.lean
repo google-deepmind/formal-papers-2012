@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Xiaojing Shen, Pramod K. Varshney, Yunmin
    Zhu, "Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data",
-   arXiv:1208.4161 (v1), https://arxiv.org/abs/1208.4161v1. Original paper copyright (c) 2012 the
+   arXiv:1208.4161 (v3), https://arxiv.org/abs/1208.4161v3. Original paper copyright (c) 2012 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -17,7 +17,7 @@ public import Papers.arxiv_1208_4161.AsymptoticNormality
 
 This module formalizes Lemma 1 (Eq. (15), lines 562–607) and the end-to-end quantized-sensor
 `quantizedPmf` specializations of Lemma 1 and Theorem 1 (Eqs. (19)–(20), lines 983–1196) of Shen,
-Varshney, and Zhu (`arXiv:1208.4161v1`).
+Varshney, and Zhu (`arXiv:1208.4161v3`).
 
 ## Main declarations
 
@@ -40,7 +40,7 @@ Varshney, and Zhu (`arXiv:1208.4161v1`).
 
 ## Source correspondence
 
-- `Auto_single_MLE.tex` (`arXiv:1208.4161v1`):
+- `Auto_single_MLE.tex` (`arXiv:1208.4161v3`):
   - Lemma 1 (Eq. (15), lines 562–607):
     `singleQuantizerMLE_tendstoInProbability`, `singleQuantizerMLE_asymptoticNormality`,
     `exists_asymptoticallyNormal_singleQuantizerMLE`,

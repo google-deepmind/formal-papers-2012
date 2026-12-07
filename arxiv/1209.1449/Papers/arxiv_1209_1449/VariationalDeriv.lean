@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Yisong Yang, Ruifeng Zhang, "Existence of
-   Optical Vortices", arXiv:1209.1449 (v1), https://arxiv.org/abs/1209.1449. Original paper
+   Optical Vortices", arXiv:1209.1449 (v2), https://arxiv.org/abs/1209.1449. Original paper
    copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -46,7 +46,7 @@ Du Bois--Reymond weak-to-classical regularity for the two-point boundary value p
 ## Source correspondence
 
 Formalizes the variational differentiability, critical-point equation, Lagrange-multiplier rule,
-and Du Bois--Reymond elliptic ODE regularity of `arXiv:1209.1449v1`
+and Du Bois--Reymond elliptic ODE regularity of `arXiv:1209.1449v2`
 (`main.tex`), Sections 2–3 (`(3.8)` and Theorem 2.1(i)),
 proved under standard Lean axioms.
 -/

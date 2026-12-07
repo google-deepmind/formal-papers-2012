@@ -1,5 +1,7 @@
 # Formalization of *A Cheeger-Type Inequality on Simplicial Complexes* (`arXiv:1209.5091`)
 
+> This formalization is of v3 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of *A Cheeger-Type Inequality on Simplicial Complexes* (`arXiv:1209.5091`, `Comb_Boundary_Cheeger_Inequality.tex`), built on canonical simplicial complex, combinatorial manifold, stellar subdivision, simple graph, and simplicial Hodge/pseudomanifold carriers in `Mathlib`, `TauCeti`, and `PaperLib`.
 
 All declarations reside strictly in `namespace Papers.arxiv_1209_5091` and rely solely on standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). Two minor source discrepancies (in the $k = 0$ range of Lemma 2.6 and in the facet count in the proof of Lemma 2.17) are witnessed by counterexamples and proved in sharp amended form alongside all downstream theorems; see [Formalization Notes](#formalization-notes).
@@ -29,7 +31,7 @@ All formalizations are against `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:12
 - **Title**: *A Cheeger-Type Inequality on Simplicial Complexes*
 - **Author(s)**: John Steenbergen, Caroline Klivans, Sayan Mukherjee
 - **Copyright**: Dedicated to the public domain under Creative Commons Public Domain Dedication and Certification.
-- **Source**: https://arxiv.org/abs/1209.5091 (`arXiv:1209.5091`); arXiv math.CO
+- **Source**: https://arxiv.org/abs/1209.5091 (`arXiv:1209.5091v3`); arXiv math.CO
 - **Source Paper License**: Creative Commons Public Domain Dedication and Certification (https://creativecommons.org/licenses/publicdomain/)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (see https://creativecommons.org/licenses/publicdomain/).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
@@ -77,8 +79,8 @@ All formalizations are against `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:12
 | Sec. 2.5, Lemma 2.6: $\Sigma^{m-1}$ Cheeger lower bounds (see [Formalization Notes](#formalization-notes) for $k = 0$) | `coboundaryCheeger_standardSimplex_pred_ge`, `boundaryCheeger_standardSimplex_pred_ge`, `reducedCoboundaryCheeger_standardSimplex_pred_ge`, `reducedBoundaryCheeger_standardSimplex_pred_ge`, `not_coboundaryCheeger_standardSimplex_one_zero_ge`, `not_boundaryCheeger_standardSimplex_one_zero_ge` |
 | Sec. 2.5 (line 308): Standard simplex Laplacian spectrum $L_k(\Sigma^{m-1}) = m\cdot\mathrm{id}$ | `laplacian_standardSimplex_succ`, `hasEigenvalue_laplacian_standardSimplex_succ`, `reducedUpSpectralGapZero_standardSimplex` |
 | Sec. 2.6, Theorem 2.7, Part (1) & Part (2) (w/ Figure `Phantom_Simplices_Example`) | `IsOrientationAssignment`, `CanSimilarlyOrient`, `downSpectralGap_top_le_boundaryCheeger`, `borderFacetExtension`, `coarea_borderFacetExtension`, `boundaryCheeger_sq_div_le_downSpectralGap_top` |
-| Sec. 2.6, Example 2.8 (`\label{RP2Example}`, Figures `RP2_Triang` & `RP2_Fund_Poly`) & cohomology torsion remark | `boundaryCheeger_lt_downSpectralGap_of_not_isOrientablePseudomanifold`, `boundaryCheeger_lt_downSpectralGap_rp2Six_two`, `nontrivial_simplicialCohomology_rp2Six_zmod2_one`, `upSpectralGap_rp2Six_one_pos` |
-| Sec. 2.6, Example 2.9 (`\label{graph}`, Figure `Graph_Family_Gl`) | `barbellTree`, `simplicialDiam_barbellTree`, `boundaryCheeger_barbellTree_one`, `reducedCoboundaryCheeger_barbellTree_zero`, `downSpectralGap_barbellTree_one_le`, `downSpectralGap_lt_cheeger_bound_barbellTree` |
+| Sec. 2.6, Example 2.8 (Figures `RP2_Triang` & `RP2_Fund_Poly`) & cohomology torsion remark | `boundaryCheeger_lt_downSpectralGap_of_not_isOrientablePseudomanifold`, `boundaryCheeger_lt_downSpectralGap_rp2Six_two`, `nontrivial_simplicialCohomology_rp2Six_zmod2_one`, `upSpectralGap_rp2Six_one_pos` |
+| Sec. 2.6, Example 2.9 (Figure `Graph_Family_Gl`) | `barbellTree`, `simplicialDiam_barbellTree`, `boundaryCheeger_barbellTree_one`, `reducedCoboundaryCheeger_barbellTree_zero`, `downSpectralGap_barbellTree_one_le`, `downSpectralGap_lt_cheeger_bound_barbellTree` |
 | Sec. 2.6, Proposition 2.10 & Figures `SimpComp_Family_Xl`, `SimpComp_Family_Yl` | `proposition_cochain`, `not_exists_cheeger_upper_bound_familyX`, `not_exists_cheeger_lower_bound_familyY` |
 | Sec. 2.6, Lemmas 2.11–2.14: family $X_k$ construction, properties, $h^{m-1}(X_k) = 1/k$, $h_m(X_k) \ge m-1$ | `familyX`, `isConstructible_familyX`, `isNonBranching_familyX`, `isSimplicialBall_familyX`, `coboundaryCheeger_familyX`, `boundaryCheeger_familyX_ge`, `upSpectralGap_familyX_ge` |
 | Sec. 2.6, Definition 2.15 & Lemmas 2.16–2.17 (see [Formalization Notes](#formalization-notes) for Lemma 2.17 proof facet count) | `iteratedStellarSubdivision`, `familyY`, `isSimplicialBall_familyY`, `isOrientableMComplex_familyY`, `coboundaryCheeger_familyY_ge`, `facetCount_familyY_eq`, `facetCount_familyY_two_two_eq_nine`, `boundaryCheeger_familyY_le_sharp`, `boundaryCheeger_familyY_le`, `upSpectralGap_familyY_le` |

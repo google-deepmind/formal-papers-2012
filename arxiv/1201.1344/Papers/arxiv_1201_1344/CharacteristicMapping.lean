@@ -214,24 +214,28 @@ theorem characteristicMap_swap {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     characteristicMap_mk hv hu huv.symm b a hne1 hne1', Projectivization.mk_eq_mk_iff']
   exact ⟨1, by rw [one_smul, add_comm]⟩
 
-/-- The coordinate ratio of `χ_{(u, v)}(p)` is the reciprocal of the coordinate ratio of `p`. -/
+/-- The coordinate ratio of `χ_{(u, v)}(p)` is the reciprocal of the coordinate ratio of `p`, for
+`p ∈ dualLine (joinLine huv)` distinct from `[u]` and `[v]`. -/
 theorem coordRatio_characteristicMap {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv)
-    {p : ℙ K (Fin 3 → K)} (hp : p ∈ dualLine (joinLine huv)) :
+    {p : ℙ K (Fin 3 → K)} (hp : p ∈ dualLine (joinLine huv))
+    (hpu : p ≠ Projectivization.mk K u hu) (hpv : p ≠ Projectivization.mk K v hv) :
     coordRatio u v (characteristicMap u v p) = (coordRatio u v p)⁻¹ := by
   obtain ⟨a, b, hne, hne', rfl⟩ := exists_mk_dualLine_coords hu hv huv hp
   rw [characteristicMap_mk hu hv huv a b hne hne',
     coordRatio_mk hu hv huv b a hne', coordRatio_mk hu hv huv a b hne, inv_div]
 
 /-- The characteristic ratio of a family transformed by `χ_{(u, v)}` is the reciprocal of the
-original characteristic ratio. -/
+original characteristic ratio, when every point avoids `[u]` and `[v]`. -/
 theorem characteristicRatio_characteristicMap {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv) {k : ℕ}
-    {p : Fin k → ℙ K (Fin 3 → K)} (hp : ∀ i, p i ∈ dualLine (joinLine huv)) :
+    {p : Fin k → ℙ K (Fin 3 → K)} (hp : ∀ i, p i ∈ dualLine (joinLine huv))
+    (hpu : ∀ i, p i ≠ Projectivization.mk K u hu)
+    (hpv : ∀ i, p i ≠ Projectivization.mk K v hv) :
     characteristicRatio u v (fun i ↦ characteristicMap u v (p i)) =
       (characteristicRatio u v p)⁻¹ := by
-  simp only [characteristicRatio_def, coordRatio_characteristicMap hu hv huv (hp _),
-    Finset.prod_inv_distrib]
+  simp only [characteristicRatio_def,
+    coordRatio_characteristicMap hu hv huv (hp _) (hpu _) (hpv _), Finset.prod_inv_distrib]
 
 /-- Defining equation of the characteristic mapping: `[u, v; p, χ_{(u, v)}(p)] = 1` for `p` on
 `(u, v)` distinct from `[u]` and `[v]`. -/
@@ -241,7 +245,8 @@ theorem characteristicRatio_characteristicMap_pair {u v : Fin 3 → K} (hu : u �
     (hpu : p ≠ Projectivization.mk K u hu) (hpv : p ≠ Projectivization.mk K v hv) :
     characteristicRatio u v ![p, characteristicMap u v p] = 1 := by
   rw [characteristicRatio_def, Fin.prod_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, coordRatio_characteristicMap hu hv huv hp]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
+    coordRatio_characteristicMap hu hv huv hp hpu hpv]
   exact mul_inv_cancel₀ (coordRatio_ne_zero hu hv huv hp hpu hpv)
 
 /-- Affine midpoint symmetry: for normalized affine representatives `u = ![x₁, y₁, 1]` and
@@ -276,11 +281,12 @@ theorem characteristicMap_affineToProj {x₁ y₁ x₂ y₂ : K}
   exact ⟨1, by rw [one_smul, hvec2]⟩
 
 /-- Scaling representatives `u ↦ c₁ • u`, `v ↦ c₂ • v` scales the coordinate ratio of the
-characteristic map image by `(c₂ / c₁)^2`. -/
+characteristic map image by `(c₂ / c₁)^2` away from `[u]` and `[v]`. -/
 theorem coordRatio_characteristicMap_smul {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv)
     {c₁ c₂ : K} (hc₁ : c₁ ≠ 0) (hc₂ : c₂ ≠ 0)
-    {p : ℙ K (Fin 3 → K)} (hp : p ∈ dualLine (joinLine huv)) :
+    {p : ℙ K (Fin 3 → K)} (hp : p ∈ dualLine (joinLine huv))
+    (hpu : p ≠ Projectivization.mk K u hu) (hpv : p ≠ Projectivization.mk K v hv) :
     coordRatio u v (characteristicMap (c₁ • u) (c₂ • v) p) =
       (c₂ / c₁) ^ 2 * (coordRatio u v p)⁻¹ := by
   have hu' : c₁ • u ≠ 0 := smul_ne_zero hc₁ hu
@@ -293,10 +299,14 @@ theorem coordRatio_characteristicMap_smul {u v : Fin 3 → K} (hu : u ≠ 0) (hv
     rwa [heq_u, heq_v]
   have hjoin : joinLine huv' = joinLine huv := eq_joinLine_of_mem huv
     (heq_u ▸ left_mem_dualLine_joinLine huv') (heq_v ▸ right_mem_dualLine_joinLine huv')
+  have hpu' : p ≠ Projectivization.mk K (c₁ • u) hu' := heq_u.symm ▸ hpu
+  have hpv' : p ≠ Projectivization.mk K (c₂ • v) hv' := heq_v.symm ▸ hpv
+  have hchi_ne : characteristicMap (c₁ • u) (c₂ • v) p ≠ Projectivization.mk K v hv :=
+    heq_v ▸ characteristicMap_ne_right hu' hv' huv' (hjoin.symm ▸ hp) hpu'
   have h1 := coordRatio_smul hu hv huv hc₁ hc₂
-    (hjoin ▸ characteristicMap_mem_dualLine hu' hv' huv' (hjoin.symm ▸ hp))
-  rw [coordRatio_characteristicMap hu' hv' huv' (hjoin.symm ▸ hp),
-    coordRatio_smul hu hv huv hc₁ hc₂ hp] at h1
+    (hjoin ▸ characteristicMap_mem_dualLine hu' hv' huv' (hjoin.symm ▸ hp)) hchi_ne
+  rw [coordRatio_characteristicMap hu' hv' huv' (hjoin.symm ▸ hp) hpu' hpv',
+    coordRatio_smul hu hv huv hc₁ hc₂ hp hpv] at h1
   have hmul := congrArg ((c₂ / c₁) * ·) h1
   rw [show (c₂ / c₁) * ((c₁ / c₂) * coordRatio u v (characteristicMap (c₁ • u) (c₂ • v) p)) =
       coordRatio u v (characteristicMap (c₁ • u) (c₂ • v) p) by
@@ -335,19 +345,20 @@ theorem isCollinear_iff_isCollinear_characteristicMap {a b c : ℙ K (Fin 3 → 
           characteristicMap w₀ u₀ R} : Set (ℙ K (Fin 3 → K))) := by
   obtain ⟨huv, hvw, hwu, ha, hb, hc⟩ :=
     triangle_rep_mk_ne hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
-  have hP' := chi_side_props hu₀ hv₀ huv ha (mk_eq_of_mem_submodule hu₀ hu₀_mem)
-    (mk_eq_of_mem_submodule hv₀ hv₀_mem) hPa hPu hPv
-  have hQ' := chi_side_props hv₀ hw₀ hvw hb (mk_eq_of_mem_submodule hv₀ hv₀_mem)
-    (mk_eq_of_mem_submodule hw₀ hw₀_mem) hQb hQv hQw
-  have hR' := chi_side_props hw₀ hu₀ hwu hc (mk_eq_of_mem_submodule hw₀ hw₀_mem)
-    (mk_eq_of_mem_submodule hu₀ hu₀_mem) hRc hRw hRu
+  have hu := mk_eq_of_mem_submodule hu₀ hu₀_mem
+  have hv := mk_eq_of_mem_submodule hv₀ hv₀_mem
+  have hw := mk_eq_of_mem_submodule hw₀ hw₀_mem
+  have hP' := chi_side_props hu₀ hv₀ huv ha hu hv hPa hPu hPv
+  have hQ' := chi_side_props hv₀ hw₀ hvw hb hv hw hQb hQv hQw
+  have hR' := chi_side_props hw₀ hu₀ hwu hc hw hu hRc hRw hRu
   rw [isCollinear_on_triangle_iff_coordRatio_mul_eq_neg_one hnc hu₀ hv₀ hw₀
       hu₀_mem hv₀_mem hw₀_mem hPa hQb hRc hPv hQw hRu,
     isCollinear_on_triangle_iff_coordRatio_mul_eq_neg_one hnc hu₀ hv₀ hw₀
       hu₀_mem hv₀_mem hw₀_mem hP'.1 hQ'.1 hR'.1 hP'.2.2 hQ'.2.2 hR'.2.2,
-    coordRatio_characteristicMap hu₀ hv₀ huv (ha ▸ hPa),
-    coordRatio_characteristicMap hv₀ hw₀ hvw (hb ▸ hQb),
-    coordRatio_characteristicMap hw₀ hu₀ hwu (hc ▸ hRc), ← mul_inv, ← mul_inv]
+    coordRatio_characteristicMap hu₀ hv₀ huv (ha ▸ hPa) (hu ▸ hPu) (hv ▸ hPv),
+    coordRatio_characteristicMap hv₀ hw₀ hvw (hb ▸ hQb) (hv ▸ hQv) (hw ▸ hQw),
+    coordRatio_characteristicMap hw₀ hu₀ hwu (hc ▸ hRc) (hw ▸ hRw) (hu ▸ hRu),
+    ← mul_inv, ← mul_inv]
   exact ⟨fun h ↦ by rw [h]; norm_num, fun h ↦ by simpa using congrArg Inv.inv h⟩
 
 private lemma characteristicMap_inj_on_dualLine {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
@@ -406,11 +417,16 @@ theorem exists_conic_iff_exists_conic_characteristicMap {a b c : ℙ K (Fin 3 �
   have hcr2 : ∀ {u v : Fin 3 → K} (hu' : u ≠ 0) (hv' : v ≠ 0)
       (huv' : Projectivization.mk K u hu' ≠ Projectivization.mk K v hv') (x y : ℙ K (Fin 3 → K)),
       x ∈ dualLine (joinLine huv') → y ∈ dualLine (joinLine huv') →
+      x ≠ Projectivization.mk K u hu' → y ≠ Projectivization.mk K u hu' →
+      x ≠ Projectivization.mk K v hv' → y ≠ Projectivization.mk K v hv' →
       characteristicRatio u v ![characteristicMap u v x, characteristicMap u v y] =
-        (characteristicRatio u v ![x, y])⁻¹ := fun hu' hv' huv' x y hx hy ↦ by
-    rw [show (![characteristicMap _ _ x, characteristicMap _ _ y] : Fin 2 → ℙ K (Fin 3 → K)) =
-        fun i ↦ characteristicMap _ _ (![x, y] i) by ext i; fin_cases i <;> rfl]
-    exact characteristicRatio_characteristicMap hu' hv' huv' (fun i ↦ by fin_cases i <;> assumption)
+        (characteristicRatio u v ![x, y])⁻¹ :=
+    fun hu' hv' huv' x y hx hy hxu hyu hxv hyv ↦ by
+      rw [show (![characteristicMap _ _ x, characteristicMap _ _ y] : Fin 2 → ℙ K (Fin 3 → K)) =
+          fun i ↦ characteristicMap _ _ (![x, y] i) by ext i; fin_cases i <;> rfl]
+      exact characteristicRatio_characteristicMap hu' hv' huv'
+        (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+        (fun i ↦ by fin_cases i <;> assumption)
   rw [exists_conic_through_six_on_triangle_iff hnc hp0 hp1 hp2 hp3 hp4 hp5 hp01 hp23 hp45
       hp0u hp0v hp1u hp1v hp2v hp2w hp3v hp3w hp4w hp4u hp5w hp5u,
     exists_conic_through_six_on_triangle_iff hnc hq0 hq1 hq2 hq3 hq4 hq5
@@ -420,16 +436,24 @@ theorem exists_conic_iff_exists_conic_characteristicMap {a b c : ℙ K (Fin 3 �
       hq0u hq0v hq1u hq1v hq2v hq2w hq3v hq3w hq4w hq4u hq5w hq5u,
     ← triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
       (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+      (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+      (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+      (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
       (fun i ↦ by fin_cases i <;> assumption),
     ← triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
+      (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+      (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+      (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
       (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
       (fun i ↦ by fin_cases i <;> assumption)]
   change (_ = 1) ↔ (characteristicRatio u₀ v₀ ![characteristicMap u₀ v₀ (p 0),
       characteristicMap u₀ v₀ (p 1)] *
     characteristicRatio v₀ w₀ ![characteristicMap v₀ w₀ (p 2), characteristicMap v₀ w₀ (p 3)] *
     characteristicRatio w₀ u₀ ![characteristicMap w₀ u₀ (p 4), characteristicMap w₀ u₀ (p 5)] = 1)
-  rw [hcr2 hu₀ hv₀ huv _ _ (ha ▸ hp0) (ha ▸ hp1), hcr2 hv₀ hw₀ hvw _ _ (hb ▸ hp2) (hb ▸ hp3),
-    hcr2 hw₀ hu₀ hwu _ _ (hc ▸ hp4) (hc ▸ hp5), ← mul_inv, ← mul_inv]
+  rw [hcr2 hu₀ hv₀ huv _ _ (ha ▸ hp0) (ha ▸ hp1) (hu ▸ hp0u) (hu ▸ hp1u) (hv ▸ hp0v) (hv ▸ hp1v),
+    hcr2 hv₀ hw₀ hvw _ _ (hb ▸ hp2) (hb ▸ hp3) (hv ▸ hp2v) (hv ▸ hp3v) (hw ▸ hp2w) (hw ▸ hp3w),
+    hcr2 hw₀ hu₀ hwu _ _ (hc ▸ hp4) (hc ▸ hp5) (hw ▸ hp4w) (hw ▸ hp5w) (hu ▸ hp4u) (hu ▸ hp5u),
+    ← mul_inv, ← mul_inv]
   exact ⟨fun h ↦ by rw [h]; norm_num, fun h ↦ by simpa using congrArg Inv.inv h⟩
 
 private lemma set_triple_perms {α : Type*} (x y z : α) :

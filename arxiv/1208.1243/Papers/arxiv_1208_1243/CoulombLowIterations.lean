@@ -506,6 +506,14 @@ def coulombS2ChainConsts (x₀ C₂₁ C₂₂ : ℝ) : ℕ → ℝ × ℝ
       C₂₂ * (Real.exp (-x₀) * x₀ ^ 2))
   | _ => (0, 0)
 
+/-- Defining formula for `coulombS2ChainConsts`. -/
+theorem coulombS2ChainConsts_def (x₀ C₂₁ C₂₂ : ℝ) (n : ℕ) :
+    coulombS2ChainConsts x₀ C₂₁ C₂₂ n = match n with
+      | 1 => ((x₀ ^ 2 + 2 * x₀ + 2) * Real.exp (-x₀), -(Real.exp (-x₀) * x₀ ^ 2))
+      | 2 => (C₂₁ + C₂₂ * Real.exp x₀ / (x₀ ^ 2 + 2 * x₀ + 2),
+          C₂₂ * (Real.exp (-x₀) * x₀ ^ 2))
+      | _ => (0, 0) := by cases n <;> rfl
+
 private lemma coulombS2ChainConsts_one_eq (x₀ C₂₁ C₂₂ : ℝ) :
     coulombS2ChainConsts x₀ C₂₁ C₂₂ 1 =
       ((x₀ ^ 2 + 2 * x₀ + 2) * Real.exp (-x₀), -(Real.exp (-x₀) * x₀ ^ 2)) := rfl

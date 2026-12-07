@@ -30,7 +30,8 @@ and the $Q_m$ discrepancy, counterexample, sharp repair, and corrected reciproca
 
 ## Source correspondence
 * `main.tex:110-141` (Eqs. (13)–(17)): `sumDeform`, `IsSumRiccatiStepOn`,
-  `isSumRiccatiHierarchy_iff_isospectral`, `not_isSumRiccatiStepOn_succ_one`,
+  `isIsospectralOn_sumDeform_of_isSumRiccatiHierarchy`, `isSumRiccatiHierarchy_iff_isospectral`,
+  `not_isSumRiccatiStepOn_succ_one`, `isSumRiccatiStepOn_succ_one_degenerate_witness`,
   `IsSumSecondOrderSolOn`, `isSumRiccatiStepOn_schrodingerSubstitution_iff`, `linearStepFactor`.
 * `main.tex:142-184` (Eqs. (18)–(21), Fig. 1): `polyChain`, `polyChainFactor`, `sumChainW`,
   `exp_neg_two_antideriv_sumChainW`, `isIsospectralOn_sumChainW`,
@@ -42,6 +43,13 @@ and the $Q_m$ discrepancy, counterexample, sharp repair, and corrected reciproca
   `IsSumReciprocalLinearSolOn`, `sumReciprocalX`.
 
 ## Formalization notes
+* `main.tex:112-126` (`arXiv:1208.1243v1`, Eq. (14)): solving the coupled Riccati hierarchy
+  implies isospectrality for all real $\lambda_i$ with $\lambda_0 = 1$
+  (`isIsospectralOn_sumDeform_of_isSumRiccatiHierarchy`), while the `↔` equivalence
+  `isSumRiccatiHierarchy_iff_isospectral` requires $\lambda_i \neq 0$ for $0 < i \le m$;
+  `not_isSumRiccatiStepOn_succ_one` requires pointwise non-degeneracy
+  `logDeriv W x + 2 * sumDeform W lam F k x + lam (k + 1) * W x ≠ 0`
+  (cf. `isSumRiccatiStepOn_succ_one_degenerate_witness`).
 * `main.tex:185-214` (`arXiv:1208.1243v1`): $Q_m$ shifting holds at $m = 0$, fails at $m = 1$
   (`shiftedSumW_one_not_isospectral`), repaired via `isIsospectralOn_topLevelShiftedSumW`;
   Eq. (24) misprints $\lambda_m W(x)$ for $\lambda_n W(x)$ and Eq. (25) omits the prefactor
@@ -146,6 +154,48 @@ theorem isSumRiccatiStepOn_succ_iff_plusPotential_eq {U : Set ℝ} (hU : IsOpen 
   · rw [← sub_eq_zero] at h; have h1 := congrArg (· / (lam (k + 1) * W x)) h
     simp only [zero_div] at h1; rw [← h1]; field_simp [hlam, hW_ne x hx]; ring
 
+/-- Unconditional forward direction of Eq. (14): solving the coupled Riccati hierarchy through
+`m` implies isospectrality at every level `i ≤ m` for arbitrary real `lam` (with `lam 0 = 1`),
+without requiring `lam i ≠ 0`. -/
+theorem isIsospectralOn_sumDeform_of_isSumRiccatiHierarchy {U : Set ℝ} (hU : IsOpen U)
+    {W : ℝ → ℝ} (hW : DifferentiableOn ℝ W U) (hW_ne : ∀ x ∈ U, W x ≠ 0)
+    {lam : ℕ → ℝ} (hlam0 : lam 0 = 1) {m : ℕ} {F : ℕ → ℝ → ℝ}
+    (hF : ∀ i ≤ m, DifferentiableOn ℝ (F i) U)
+    (hHier : ∀ i ≤ m, IsSumRiccatiStepOn W lam F i U) :
+    ∀ i ≤ m, IsIsospectralOn U W (sumDeform W lam F i) := by
+  induction m with
+  | zero =>
+    intro i hi
+    have hi0 : i = 0 := Nat.eq_zero_of_le_zero hi
+    subst hi0
+    have h0 : sumDeform W lam F 0 = multiplicativeDeform (F 0) W := by
+      ext x; rw [sumDeform_zero hlam0, multiplicativeDeform_apply]
+    rw [h0]
+    exact (isBaseRiccatiSolOn_iff_isospectral hU hW hW_ne (hF 0 le_rfl)).mp
+      (isSumRiccatiStepOn_zero.mp (hHier 0 le_rfl))
+  | succ k ih =>
+    have hFk := fun i hi ↦ hF i (Nat.le_succ_of_le hi)
+    have hPrev := ih hFk (fun i hi ↦ hHier i (Nat.le_succ_of_le hi))
+    intro i hi
+    rcases Nat.le_succ_iff.mp hi with hik | rfl
+    · exact hPrev i hik
+    · have hIso_k := hPrev k le_rfl
+      have hStep := (isSumRiccatiStepOn_succ_iff_deriv hU (hF _ le_rfl)).mp
+        (hHier (k + 1) le_rfl)
+      have hWk := differentiableOn_sumDeform hW lam hFk
+      refine isIsospectralOn_iff.mpr ⟨hW, differentiableOn_sumDeform hW lam hF, fun x hx ↦ ?_⟩
+      have hS := (((((hF (k + 1) le_rfl).differentiableAt (hU.mem_nhds hx)).hasDerivAt.const_mul
+        (lam (k + 1))).mul (hW.differentiableAt (hU.mem_nhds hx)).hasDerivAt).add
+        (hWk.differentiableAt (hU.mem_nhds hx)).hasDerivAt).congr_of_eventuallyEq
+        (Eventually.of_forall (sumDeform_succ W lam F k)) |>.deriv
+      have h1 := congrArg (· * (lam (k + 1) * W x)) (hStep x hx)
+      simp only [zero_mul] at h1
+      have hEqPlus : plusPotential (sumDeform W lam F (k + 1)) x =
+          plusPotential (sumDeform W lam F k) x := by
+        simp only [plusPotential_apply, hS, logDeriv_apply, sumDeform_succ] at h1 ⊢
+        rw [← sub_eq_zero, ← h1]; field_simp [hW_ne x hx]; ring
+      exact hEqPlus.trans ((isIsospectralOn_iff.mp hIso_k).2.2 hx)
+
 /-- Equivalence between the coupled Riccati hierarchy through `m` and isospectrality. -/
 theorem isSumRiccatiHierarchy_iff_isospectral {U : Set ℝ} (hU : IsOpen U) {W : ℝ → ℝ}
     (hW : DifferentiableOn ℝ W U) (hW_ne : ∀ x ∈ U, W x ≠ 0) {lam : ℕ → ℝ} (hlam0 : lam 0 = 1)
@@ -190,6 +240,17 @@ theorem not_isSumRiccatiStepOn_succ_one_witness (k : ℕ) :
   refine not_isSumRiccatiStepOn_succ_one isOpen_univ (Set.mem_univ 0) (fun _ _ ↦ rfl) ?_
   rw [logDeriv_apply, deriv_const', zero_div, sumDeform_apply]
   simp only [mul_one, Finset.sum_const, Finset.card_range, nsmul_eq_mul, zero_add]; positivity
+
+/-- Degenerate counter-witness showing the non-degeneracy hypothesis in
+`not_isSumRiccatiStepOn_succ_one` is necessary: for `W ≡ 1`, `λ₀ = 1`, `λ₁ = -2`, and
+`F ≡ 1`, `F₁₀ = 1` does solve level `1` of Eq. (14). -/
+theorem isSumRiccatiStepOn_succ_one_degenerate_witness :
+    IsSumRiccatiStepOn (fun _ ↦ 1) (fun i ↦ if i = 0 then 1 else -2)
+      (fun _ _ ↦ 1) 1 Set.univ := by
+  rw [isSumRiccatiStepOn_succ_iff_deriv isOpen_univ (differentiableOn_const 1)]
+  intro x _
+  rw [deriv_const', logDeriv_apply, deriv_const', zero_div, sumDeform_apply]
+  norm_num [Finset.sum_range_one]
 
 /-! ### Second-Order Linear ODE Substitution and General Quadrature -/
 

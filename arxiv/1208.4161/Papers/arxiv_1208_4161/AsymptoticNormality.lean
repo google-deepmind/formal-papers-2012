@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Xiaojing Shen, Pramod K. Varshney, Yunmin
    Zhu, "Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data",
-   arXiv:1208.4161 (v1), https://arxiv.org/abs/1208.4161v1. Original paper copyright (c) 2012 the
+   arXiv:1208.4161 (v3), https://arxiv.org/abs/1208.4161v3. Original paper copyright (c) 2012 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -23,7 +23,7 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 # Multi-Quantizer Asymptotic Normality and Cramér–Rao Normalization Limit
 
 This module formalizes Theorem 1 (Eqs. (19)–(20), lines 983–1196) of Shen, Varshney, and Zhu
-(`arXiv:1208.4161v1`), proving the asymptotic Cramér–Rao normalization limit and the multivariate
+(`arXiv:1208.4161v3`), proving the asymptotic Cramér–Rao normalization limit and the multivariate
 asymptotic normality of the multi-quantizer maximum likelihood estimator $\hat{\theta}_R$:
 $$\sqrt{N}(\hat{\theta}_R - \theta^*) \xrightarrow{d} \mathcal{N}\!\left(0,
 \left(\sum_{j=1}^J \omega_j \mathcal{I}(\theta^*; I^{(j)}(y))\right)^{-1}\right).$$
@@ -44,7 +44,7 @@ $$\sqrt{N}(\hat{\theta}_R - \theta^*) \xrightarrow{d} \mathcal{N}\!\left(0,
 
 ## Source correspondence
 
-- `Auto_single_MLE.tex` (`arXiv:1208.4161v1`):
+- `Auto_single_MLE.tex` (`arXiv:1208.4161v3`):
   - Theorem 1 (Eqs. (19)–(20), lines 983–1196): Eqs. (19)–(20) and (33).
 
 ## Formalization Notes

@@ -1,5 +1,7 @@
 # The Rational Number $n/p$ as a Sum of Two Unit Fractions
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Konstantine Zelator, *The Rational Number $n/p$ as a sum of two unit fractions* (`arXiv:1203.0018v1`).
 
 ## Source & Attribution

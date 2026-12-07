@@ -1,5 +1,7 @@
 # Integer Subsets with High Volume and Low Perimeter (`arXiv:1202.1331`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 A complete Lean 4 (`v4.36.0`) formalization of Patrick Devlin, *"Integer Subsets with High Volume and Low Perimeter"* (`arXiv:1202.1331`, submitted `2012-02-06`, unversioned source metadata), proving all definitions, lemmas, propositions, theorems, corollaries, and the 177-row exception table from the compiled source `Integer_Subsets_with_High_Volume_and_Low_Perimeter.tex` under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Formalization Notes
@@ -62,7 +64,7 @@ All items below refer strictly to the compiled TeX text before `\end{document}` 
 - **Title**: *Integer Subsets with High Volume and Low Perimeter*
 - **Author(s)**: Patrick Devlin
 - **Copyright**: Dedicated to the public domain under Creative Commons Public Domain Dedication and Certification.
-- **Source**: https://arxiv.org/abs/1202.1331 (`arXiv:1202.1331`); arXiv math.CO (2012)
+- **Source**: https://arxiv.org/abs/1202.1331 (`arXiv:1202.1331v1`); arXiv math.CO (2012)
 - **Source Paper License**: Creative Commons Public Domain Dedication and Certification (https://creativecommons.org/licenses/publicdomain/)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (see https://creativecommons.org/licenses/publicdomain/).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

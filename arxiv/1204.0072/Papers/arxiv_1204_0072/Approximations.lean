@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Guangming Lang, Qingguo Li, Lankun Guo,
-   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v1),
+   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v2),
    https://arxiv.org/abs/1204.0072. Original paper copyright (c) 2012 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -18,7 +18,7 @@ import Mathlib.Tactic.FinCases
 /-!
 # Fuzzy Covering Neighborhoods, Approximations, and Fuzzy Subcoverings
 
-This module formalizes Sections 3.1 and 3.2 of `arXiv:1204.0072v1` (*Generalized fuzzy rough
+This module formalizes Sections 3.1 and 3.2 of `arXiv:1204.0072v2` (*Generalized fuzzy rough
 sets based on fuzzy coverings*, by Guangming Lang, Qingguo Li, and Lankun Guo;
 `main.tex`), establishing the properties of neighborhood operators,
 lower and upper fuzzy covering approximations, and fuzzy subcoverings:
@@ -65,7 +65,7 @@ lower and upper fuzzy covering approximations, and fuzzy subcoverings:
 ## Source correspondence
 
 Propositions 3.2, 3.3, 3.9, 3.10, 3.12, 3.14, 3.23; Theorems 3.16, 3.18, 3.19, 3.21; and Examples
-3.11, 3.13, 3.15, 3.17, and 3.22 of `main.tex` (`arXiv:1204.0072v1`).
+3.11, 3.13, 3.15, 3.17, and 3.22 of `main.tex` (`arXiv:1204.0072v2`).
 -/
 
 public section

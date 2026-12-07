@@ -1,5 +1,7 @@
 # Optimally-Weighted Herding is Bayesian Quadrature
 
+> This formalization is of v3 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of **Ferenc Huszár and David Duvenaud**, *"Optimally-Weighted Herding is Bayesian Quadrature"*, Proceedings of the Twenty-Eighth Conference on Uncertainty in Artificial Intelligence (UAI 2012), `arXiv:1204.1664v3` (2016; https://arxiv.org/abs/1204.1664). Four source-statement adjustments are explicitly documented under [`## Formalization Notes`](#formalization-notes): Proposition 2 is refuted in its unqualified $\epsilon < 4r$ form by compiling Kolmogorov RKHS counterexamples under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) while Equation (37) (with explicit $s(\emptyset) = 0$ normalization and monotonicity) and all sound claims plus sharp repairs are proved in full; Equation (7) is repaired by restoring the factor of $2$ on the cross term; and Equation (8) is refuted as printed and repaired with the exact factor of $2$.
 
 ## Source & Attribution

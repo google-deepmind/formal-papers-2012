@@ -1,11 +1,13 @@
-# On Maximum Matchings in Almost Regular Graphs (`arXiv:1202.0681v1`)
+# On Maximum Matchings in Almost Regular Graphs (`arXiv:1202.0681v2`)
+
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
 Lean 4 formalization of Petros A. Petrosyan, *"On maximum matchings in almost regular graphs"*
-(`arXiv:1202.0681v1`).
+(`arXiv:1202.0681v2`).
 
 ## Formalization Notes
 
-Paper: Petros A. Petrosyan, *"On maximum matchings in almost regular graphs"*, `arXiv:1202.0681v1`
+Paper: Petros A. Petrosyan, *"On maximum matchings in almost regular graphs"*, `arXiv:1202.0681v2`
 (`https://arxiv.org/abs/1202.0681`, licensed under CC BY 3.0; see `Papers/arxiv_1202_0681/README.md`
 for full source attribution).
 
@@ -13,7 +15,7 @@ for full source attribution).
 
 ### 1. Cited Background Theorem 1 (`\label{mytheorem1}`, `Newnote.tex`, lines 98–102 and 133–137)
 
-#### Source statement (`arXiv:1202.0681v1`)
+#### Source statement (`arXiv:1202.0681v2`)
 
 In the Abstract (`Newnote.tex`, lines 98–102) and Section 1, Theorem 1 (`\label{mytheorem1}`,
 `Newnote.tex`, lines 133–137), citing V. V. Mkrtchyan, S. S. Petrosyan, and G. N. Vardanyan, *"On
@@ -28,7 +30,7 @@ It then states Corollary 2 (`\label{mycorollary1}`, `Newnote.tex`, lines 139–1
 > **Corollary 2.** Every cubic graph $G$ contains a maximum matching whose unsaturated vertices do
 > not have a common neighbor.
 
-Under the standing conventions of `arXiv:1202.0681v1` (`Newnote.tex`, lines 118–119), graphs are
+Under the standing conventions of `arXiv:1202.0681v2` (`Newnote.tex`, lines 118–119), graphs are
 finite, undirected, loopless multigraphs. None of the paper's main counterexample constructions in
 Section 2 (Theorems 4–6, and `\label{mytheorem4}`)
 invoke Theorem 1 in their proofs.
@@ -98,7 +100,7 @@ $\Delta(G) \geq 4$ of Section 2 down to $\Delta(G) \geq 3$.
 * **Author**: Petros A. Petrosyan (Institute for Informatics and Automation Problems, National
   Academy of Sciences of Armenia; Department of Informatics and Applied Mathematics, Yerevan State
   University)
-* **Source**: https://arxiv.org/abs/1202.0681 (`arXiv:1202.0681v1`, submitted 3 February 2012;
+* **Source**: https://arxiv.org/abs/1202.0681 (`arXiv:1202.0681v2`, submitted 3 February 2012;
   compiled LaTeX source `Newnote.tex`)
 * **Copyright**: Copyright © 2012 Petros A. Petrosyan, retained under the Creative Commons
   Attribution 3.0 Unported License.
@@ -111,7 +113,7 @@ $\Delta(G) \geq 4$ of Section 2 down to $\Delta(G) \geq 3$.
 * **Modifications / Adaptation Notice**: The Lean 4 modules (`Papers/arxiv_1202_0681.lean` and
   `Papers/arxiv_1202_0681/*.lean`) and companion documentation (`Papers/arxiv_1202_0681/README.md`
 ) are an AI-generated formalization adapted from the source
-  preprint `arXiv:1202.0681v1`, translating and formalizing its mathematical definitions, graph
+  preprint `arXiv:1202.0681v2`, translating and formalizing its mathematical definitions, graph
   constructions, theorems, and proofs in Lean 4 (including an explicit `8`-regular multigraph for
   the unbundled `fig.eps` figure and a formal counterexample and endpoint analysis for cited
   background Theorem 1). No endorsement by or affiliation with the original author is implied.
@@ -128,11 +130,11 @@ finite, undirected, loopless multigraphs on Mathlib's `Graph α β` carrier (`[G
 `[Finite V(G)]`, `[Finite E(G)]`), allowing parallel edges with distinct edge identities while
 specializing seamlessly to simple graphs via `Graph.ofSimpleGraph`.
 
-Two source-specific points in `arXiv:1202.0681v1` are addressed explicitly:
+Two source-specific points in `arXiv:1202.0681v2` are addressed explicitly:
 
 1. **Missing figure file `fig.eps` (`\label{8-regular graph}`, `Newnote.tex`, line 301)**: The
    PostScript file `fig.eps` for the `8`-regular counterexample in Section 2 was not included in
-   the `arXiv:1202.0681v1` source archive. `EvenRegularCounterexample.lean` constructs an explicit
+   the `arXiv:1202.0681v2` source archive. `EvenRegularCounterexample.lean` constructs an explicit
    `28`-vertex `8`-regular loopless multigraph (`eightRegularGraph`, with `4` hub vertices and `8`
    multi-edge triangles) and proves via the `Fin 3` subindex-pigeonhole method indicated in
    `Newnote.tex` (lines 294–297) that every maximum matching leaves `4` unsaturated vertices, two
@@ -156,7 +158,7 @@ Two source-specific points in `arXiv:1202.0681v1` are addressed explicitly:
 `theorem` counter, so the compiled environments are numbered Theorem 1,
 Corollary 2, Conjecture 3, Theorem 4, Theorem 5, and Theorem 6.
 
-| Source location (`Newnote.tex`, `arXiv:1202.0681v1`) | Lean module | Main declarations |
+| Source location (`Newnote.tex`, `arXiv:1202.0681v2`) | Lean module | Main declarations |
 |:--- |:--- |:--- |
 | Section 1: extremal degrees, maximum matchings, `(a, b)`-biregular bipartite graphs, and shared matching/pigeonhole lemmas (lines 118–128, 202–208, 255–276) | `Papers/arxiv_1202_0681/Defs.lean` | `maxDegree`, `minDegree`, `IsMaximumMatching`, `unsaturatedVerts`, `HasCommonNeighbor`, `UnsaturatedCommonNeighborFree`, `AllUnsaturatedShareCommonNeighbor`, `AlmostRegularMatchingProperty`, `IsBiregularWith`, `IsBiregularBipartite`, `IsHubTriangleGraph` |
 | Theorem 1 (`\label{mytheorem1}`, lines 133–137) and Corollary 2 (`\label{mycorollary1}`, lines 139–142): positive low-degree and cubic matching theorems | `Papers/arxiv_1202_0681/CubicPositive.lean` | `almostRegularMatchingProperty_of_maxDegree_le_two`, `almostRegularMatchingProperty_of_isRegularOfDegree_two`, `almostRegularMatchingProperty_of_isRegularOfDegree_three`, `almostRegularMatchingProperty_of_minDegree_ge_three_maxDegree_le_three` |

@@ -121,7 +121,8 @@ theorem characteristicNumber_def {a b c : ℙ K (Fin 3 → K)}
     (p_a p_b p_c : Fin n → ℙ K (Fin 3 → K)) :
     characteristicNumber hnc p_a p_b p_c = triangleCharacteristicProduct hnc p_a p_b p_c := rfl
 
-/-- Independence of `characteristicNumber` from nonzero homogeneous vertex representatives. -/
+/-- Independence of `characteristicNumber` from nonzero homogeneous vertex representatives, for
+points avoiding the triangle vertices. -/
 theorem characteristicNumber_eq_of_reps {a b c : ℙ K (Fin 3 → K)}
     (hnc : ¬ IsConcurrent ({a, b, c} : Set (ℙ K (Fin 3 → K))))
     {u₀ v₀ w₀ : Fin 3 → K} (hu₀ : u₀ ≠ 0) (hv₀ : v₀ ≠ 0) (hw₀ : w₀ ≠ 0)
@@ -129,10 +130,17 @@ theorem characteristicNumber_eq_of_reps {a b c : ℙ K (Fin 3 → K)}
     (hv₀_mem : v₀ ∈ (meetPoint (pairwise_ne_of_not_isConcurrent hnc).1).submodule)
     (hw₀_mem : w₀ ∈ (meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1).submodule)
     {n : ℕ} {p_a p_b p_c : Fin n → ℙ K (Fin 3 → K)} (hpa : ∀ i, p_a i ∈ dualLine a)
-    (hpb : ∀ i, p_b i ∈ dualLine b) (hpc : ∀ i, p_c i ∈ dualLine c) :
+    (hpb : ∀ i, p_b i ∈ dualLine b) (hpc : ∀ i, p_c i ∈ dualLine c)
+    (hpa_u : ∀ i, p_a i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2)
+    (hpa_v : ∀ i, p_a i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).1)
+    (hpb_v : ∀ i, p_b i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).1)
+    (hpb_w : ∀ i, p_b i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1)
+    (hpc_w : ∀ i, p_c i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1)
+    (hpc_u : ∀ i, p_c i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2) :
     characteristicRatio u₀ v₀ p_a * characteristicRatio v₀ w₀ p_b *
       characteristicRatio w₀ u₀ p_c = characteristicNumber hnc p_a p_b p_c :=
-  triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem hpa hpb hpc
+  triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
+    hpa hpb hpc hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u
 
 /-- Concatenating two families on each side multiplies their characteristic numbers. -/
 theorem characteristicNumber_append {a b c : ℙ K (Fin 3 → K)}
@@ -144,10 +152,15 @@ theorem characteristicNumber_append {a b c : ℙ K (Fin 3 → K)}
   simp only [characteristicNumber_def, triangleCharacteristicProduct_def,
     characteristicRatio_append]; ring
 
-/-- Multiplicativity of line intersections and characteristic numbers for reducible curves. -/
+/-- Multiplicativity of line intersections and characteristic numbers for reducible curves whose
+components avoid the triangle vertices. -/
 theorem characteristicNumber_mul {a b c : ℙ K (Fin 3 → K)}
     (hnc : ¬ IsConcurrent ({a, b, c} : Set (ℙ K (Fin 3 → K))))
     {F₁ F₂ : MvPolynomial (Fin 3) K} {n₁ n₂ : ℕ}
+    (_hF₁ : F₁.IsHomogeneous n₁) (_hF₂ : F₂.IsHomogeneous n₂)
+    (_hu_not : meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2 ∉ curveZeroLocus (F₁ * F₂))
+    (_hv_not : meetPoint (pairwise_ne_of_not_isConcurrent hnc).1 ∉ curveZeroLocus (F₁ * F₂))
+    (_hw_not : meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1 ∉ curveZeroLocus (F₁ * F₂))
     {p_a1 p_b1 p_c1 : Fin n₁ → ℙ K (Fin 3 → K)} {p_a2 p_b2 p_c2 : Fin n₂ → ℙ K (Fin 3 → K)}
     (hpa1 : IsLineIntersections a F₁ p_a1) (hpb1 : IsLineIntersections b F₁ p_b1)
     (hpc1 : IsLineIntersections c F₁ p_c1) (hpa2 : IsLineIntersections a F₂ p_a2)
@@ -241,7 +254,13 @@ theorem characteristicRatio_mul_eq_neg_one_pow {a b c : ℙ K (Fin 3 → K)}
     (hpb : IsLineIntersections b F p_b) (hpc : IsLineIntersections c F p_c) :
     characteristicRatio u₀ v₀ p_a * characteristicRatio v₀ w₀ p_b *
       characteristicRatio w₀ u₀ p_c = (-1 : K) ^ n := by
-  rw [characteristicNumber_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem hpa.1 hpb.1 hpc.1]
+  rw [characteristicNumber_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem hpa.1 hpb.1 hpc.1
+    (fun i h ↦ hu_not (h ▸ hpa.mem_curveZeroLocus hF i))
+    (fun i h ↦ hv_not (h ▸ hpa.mem_curveZeroLocus hF i))
+    (fun i h ↦ hv_not (h ▸ hpb.mem_curveZeroLocus hF i))
+    (fun i h ↦ hw_not (h ▸ hpb.mem_curveZeroLocus hF i))
+    (fun i h ↦ hw_not (h ▸ hpc.mem_curveZeroLocus hF i))
+    (fun i h ↦ hu_not (h ▸ hpc.mem_curveZeroLocus hF i))]
   exact characteristicNumber_eq_neg_one_pow hnc hF hu_not hv_not hw_not hpa hpb hpc
 
 /-- The characteristic number of a line (degree `1` curve) off the triangle vertices equals `-1`. -/
@@ -318,7 +337,9 @@ private lemma coord_linear_intersections (c₀ c₁ c₂ : ℝ) (h0 : c₀ ≠ 0
     ((MvPolynomial.isHomogeneous_C_mul_X c₀ 0).add (MvPolynomial.isHomogeneous_C_mul_X c₁ 1)).add
       (MvPolynomial.isHomogeneous_C_mul_X c₂ 2)
   have hcp : ∀ i j : Fin 3, i ≠ j → coordPoint (K := ℝ) i ∈ dualLine (coordPoint j) :=
-    fun i j hij ↦ (mk_mem_dualLine_mk_iff _ _).mpr (by simp [hij])
+    fun i j hij ↦ by
+      rw [coordPoint_def (K := ℝ) i, coordPoint_def (K := ℝ) j, mk_mem_dualLine_mk_iff]
+      simp [hij]
   have hu : meetPoint hne.2.2 ∉ curveZeroLocus F := fun h ↦ h1 <| by
     rw [← eq_meetPoint_of_mem hne.2.2 (hcp 1 2 (by decide)) (hcp 1 0 (by decide)),
       coordPoint_def, mem_curveZeroLocus_mk_iff hF] at h; simpa [F] using h
@@ -331,8 +352,8 @@ private lemma coord_linear_intersections (c₀ c₁ c₂ : ℝ) (h0 : c₀ ≠ 0
   have mkI : ∀ {l p q : ℙ ℝ (Fin 3 → ℝ)}, p ∈ dualLine l → p ∉ curveZeroLocus F →
       q ∈ dualLine l → q ∈ curveZeroLocus F → IsLineIntersections l F ![q] :=
     fun {l p q} hpl hpn hql hqc ↦ isLineIntersections_of_pairwise_ne hF
-      (fun ⟨Q, hQ⟩ ↦ hpn fun v hv ↦ by
-        rw [hQ, map_mul, (show p ∈ curveZeroLocus (linePoly l) by
+      (fun ⟨Q, hQ⟩ ↦ hpn <| mem_curveZeroLocus_iff.mpr fun v hv ↦ by
+        rw [hQ, map_mul, mem_curveZeroLocus_iff.mp (show p ∈ curveZeroLocus (linePoly l) by
           rwa [curveZeroLocus_linePoly]) v hv, zero_mul])
       (fun i ↦ by fin_cases i; exact hql) (fun i ↦ by fin_cases i; exact hqc)
       (fun i j hij ↦ (hij (Subsingleton.elim i j)).elim)
@@ -340,11 +361,14 @@ private lemma coord_linear_intersections (c₀ c₁ c₂ : ℝ) (h0 : c₀ ≠ 0
     ![Projectivization.mk ℝ ![c₂, 0, -c₀] (fun h ↦ h2 (by simpa using congrFun h 0))],
     ![Projectivization.mk ℝ ![c₁, -c₀, 0] (fun h ↦ h1 (by simpa using congrFun h 0))],
     hF, hu, hv, hw,
-    mkI (meetPoint_mem_right hne.2.2) hu ((mk_mem_dualLine_mk_iff _ _).mpr (by simp))
+    mkI (meetPoint_mem_right hne.2.2) hu
+      (by rw [coordPoint_def, mk_mem_dualLine_mk_iff]; simp)
       ((mem_curveZeroLocus_mk_iff hF _).mpr (by simp [F]; ring)),
-    mkI (meetPoint_mem_right hne.1) hv ((mk_mem_dualLine_mk_iff _ _).mpr (by simp))
+    mkI (meetPoint_mem_right hne.1) hv
+      (by rw [coordPoint_def, mk_mem_dualLine_mk_iff]; simp)
       ((mem_curveZeroLocus_mk_iff hF _).mpr (by simp [F]; ring)),
-    mkI (meetPoint_mem_right hne.2.1) hw ((mk_mem_dualLine_mk_iff _ _).mpr (by simp))
+    mkI (meetPoint_mem_right hne.2.1) hw
+      (by rw [coordPoint_def, mk_mem_dualLine_mk_iff]; simp)
       ((mem_curveZeroLocus_mk_iff hF _).mpr (by simp [F]; ring))⟩
 
 /-- Concrete real counterexample refuting the literal repeated-subscript reducible-curve formula
@@ -372,9 +396,38 @@ theorem characteristicNumber_mul_typo_counterexample :
     coord_linear_intersections 1 2 1 one_ne_zero (by norm_num) one_ne_zero
   obtain ⟨pa3, pb3, pc3, hF3, hu3, hv3, hw3, hpa3, hpb3, hpc3⟩ :=
     coord_linear_intersections 1 1 2 one_ne_zero one_ne_zero (by norm_num)
-  obtain ⟨hpa23, hpb23, hpc23, hK23⟩ := characteristicNumber_mul hnc hpa2 hpb2 hpc2 hpa3 hpb3 hpc3
+  let F₁ : MvPolynomial (Fin 3) ℝ :=
+    MvPolynomial.C 1 * MvPolynomial.X 0 + MvPolynomial.C 1 * MvPolynomial.X 1 +
+      MvPolynomial.C 1 * MvPolynomial.X 2
+  let F₂ : MvPolynomial (Fin 3) ℝ :=
+    MvPolynomial.C 1 * MvPolynomial.X 0 + MvPolynomial.C 2 * MvPolynomial.X 1 +
+      MvPolynomial.C 1 * MvPolynomial.X 2
+  let F₃ : MvPolynomial (Fin 3) ℝ :=
+    MvPolynomial.C 1 * MvPolynomial.X 0 + MvPolynomial.C 1 * MvPolynomial.X 1 +
+      MvPolynomial.C 2 * MvPolynomial.X 2
+  have hu23 : meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2 ∉ curveZeroLocus (F₂ * F₃) := by
+    rw [curveZeroLocus_mul hF2 hF3, Set.mem_union]; rintro (h | h) <;> [exact hu2 h; exact hu3 h]
+  have hv23 : meetPoint (pairwise_ne_of_not_isConcurrent hnc).1 ∉ curveZeroLocus (F₂ * F₃) := by
+    rw [curveZeroLocus_mul hF2 hF3, Set.mem_union]; rintro (h | h) <;> [exact hv2 h; exact hv3 h]
+  have hw23 : meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1 ∉ curveZeroLocus (F₂ * F₃) := by
+    rw [curveZeroLocus_mul hF2 hF3, Set.mem_union]; rintro (h | h) <;> [exact hw2 h; exact hw3 h]
+  have hu123 : meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2 ∉
+      curveZeroLocus (F₁ * (F₂ * F₃)) := by
+    rw [curveZeroLocus_mul hF1 (hF2.mul hF3), Set.mem_union]
+    rintro (h | h) <;> [exact hu1 h; exact hu23 h]
+  have hv123 : meetPoint (pairwise_ne_of_not_isConcurrent hnc).1 ∉
+      curveZeroLocus (F₁ * (F₂ * F₃)) := by
+    rw [curveZeroLocus_mul hF1 (hF2.mul hF3), Set.mem_union]
+    rintro (h | h) <;> [exact hv1 h; exact hv23 h]
+  have hw123 : meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1 ∉
+      curveZeroLocus (F₁ * (F₂ * F₃)) := by
+    rw [curveZeroLocus_mul hF1 (hF2.mul hF3), Set.mem_union]
+    rintro (h | h) <;> [exact hw1 h; exact hw23 h]
+  obtain ⟨hpa23, hpb23, hpc23, hK23⟩ :=
+    characteristicNumber_mul hnc hF2 hF3 hu23 hv23 hw23 hpa2 hpb2 hpc2 hpa3 hpb3 hpc3
   obtain ⟨hpa123, hpb123, hpc123, hK123⟩ :=
-    characteristicNumber_mul hnc hpa1 hpb1 hpc1 hpa23 hpb23 hpc23
+    characteristicNumber_mul hnc hF1 (hF2.mul hF3)
+      hu123 hv123 hw123 hpa1 hpb1 hpc1 hpa23 hpb23 hpc23
   have hK1 := line_characteristicNumber_eq_neg_one hnc hF1 hu1 hv1 hw1 hpa1 hpb1 hpc1
   have hK2 := line_characteristicNumber_eq_neg_one hnc hF2 hu2 hv2 hw2 hpa2 hpb2 hpc2
   have hK3 := line_characteristicNumber_eq_neg_one hnc hF3 hu3 hv3 hw3 hpa3 hpb3 hpc3
@@ -653,9 +706,9 @@ theorem exists_curve_of_triangleCharacteristicProduct_eq_neg_one_pow
         funext hpb_eq,
       show p_c = fun i ↦ Projectivization.mk K (αc i • w.rep + βc i • u.rep) (hne_c i) from
         funext hpc_eq,
-      characteristicRatio_mk u.rep_ne_zero v.rep_ne_zero huv αa βa hne_a,
-      characteristicRatio_mk v.rep_ne_zero w.rep_ne_zero hvw αb βb hne_b,
-      characteristicRatio_mk w.rep_ne_zero u.rep_ne_zero hwu αc βc hne_c] at hprod
+      characteristicRatio_mk u.rep_ne_zero v.rep_ne_zero huv αa βa hαa hne_a,
+      characteristicRatio_mk v.rep_ne_zero w.rep_ne_zero hvw αb βb hαb hne_b,
+      characteristicRatio_mk w.rep_ne_zero u.rep_ne_zero hwu αc βc hαc hne_c] at hprod
     have hmul := congrArg (· * ((∏ i, αa i) * (∏ i, αb i) * (∏ i, αc i))) hprod
     rwa [show ((∏ i, βa i) / ∏ i, αa i) * ((∏ i, βb i) / ∏ i, αb i) *
         ((∏ i, βc i) / ∏ i, αc i) * ((∏ i, αa i) * (∏ i, αb i) * (∏ i, αc i)) =
@@ -689,7 +742,7 @@ theorem exists_curve_of_triangleCharacteristicProduct_eq_neg_one_pow
     (fun i ↦ by simpa [Projectivization.mk_rep] using hpb_v i)
     (fun i ↦ by simpa [Projectivization.mk_rep] using hpb_w i)
   have hu_not : u ∉ curveZeroLocus F := by simpa [Projectivization.mk_rep] using huv_not.1
-  exact ⟨F, fun h ↦ hu_not (by simp [h]), hF_hom, hu_not,
+  exact ⟨F, fun h ↦ hu_not (by simp [h, mem_curveZeroLocus_iff]), hF_hom, hu_not,
     by simpa [Projectivization.mk_rep] using huv_not.2,
     by simpa [Projectivization.mk_rep] using hvw_not.2, hia, hib, hic⟩
 
@@ -746,7 +799,7 @@ theorem noThreeCollinear_def {m : ℕ} (p : Fin m → ℙ K (Fin 3 → K)) :
       ¬ Projectivization.IsCollinear ({p i, p j, p k} : Set (ℙ K (Fin 3 → K)))) := rfl
 
 /-- Equivalence unfolding `NoThreeCollinear`. -/
-@[simp, grind =]
+@[grind =]
 theorem noThreeCollinear_iff {m : ℕ} {p : Fin m → ℙ K (Fin 3 → K)} :
     NoThreeCollinear p ↔ Function.Injective p ∧ ∀ ⦃i j k : Fin m⦄, i ≠ j → j ≠ k → i ≠ k →
       ¬ Projectivization.IsCollinear ({p i, p j, p k} : Set (ℙ K (Fin 3 → K))) := Iff.rfl
@@ -910,8 +963,13 @@ theorem exists_conic_through_six_iff_characteristicRatio_mul_eq_one
   have hmem2 : ∀ {x y : ℙ K (Fin 3 → K)} (hxy : x ≠ y) (i : Fin 2),
       ![x, y] i ∈ dualLine (joinLine hxy) := fun hxy i ↦
     match i with | 0 => left_mem_dualLine_joinLine hxy | 1 => right_mem_dualLine_joinLine hxy
+  obtain ⟨⟨h0u, h0v⟩, ⟨h1u, h1v⟩, ⟨h2v, h2w⟩, ⟨h3v, h3w⟩, ⟨h4w, h4u⟩, ⟨h5w, h5u⟩⟩ :=
+    six_noThreeCollinear_off_vertices hp hnc
   rw [triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
-    (hmem2 _) (hmem2 _) (hmem2 _)]
+    (hmem2 _) (hmem2 _) (hmem2 _)
+    (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+    (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)
+    (fun i ↦ by fin_cases i <;> assumption) (fun i ↦ by fin_cases i <;> assumption)]
   exact exists_conic_through_six_iff_triangleCharacteristicProduct_eq_one hp hnc
 
 private lemma cubic_factor_triangle_of_isLineComponent {a₁ a₂ a₃ : ℙ K (Fin 3 → K)}
@@ -1023,7 +1081,8 @@ theorem exists_cubic_differs_from_triangle_iff_characteristicRatio_mul
         (∀ i, p_c i ∈ curveZeroLocus F)) ↔
       characteristicRatio u₀ v₀ p_a * characteristicRatio v₀ w₀ p_b *
         characteristicRatio w₀ u₀ p_c = -1 := by
-  rw [triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem hpa hpb hpc]
+  rw [triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
+    hpa hpb hpc hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u]
   exact exists_cubic_differs_from_triangle_iff hnc hpa hpb hpc hpa_pair hpb_pair hpc_pair
     hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u
 

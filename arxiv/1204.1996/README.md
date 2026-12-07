@@ -1,19 +1,21 @@
 # Formalization of `arXiv:1204.1996`
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 - **Title:** *Analytic Continuation of weighted $q$-Genocchi numbers and polynomials*
 - **Authors:** Serkan Aracı, Mehmet Acikgoz, Aynur Gürsul (2012)
-- **Source:** [`arXiv:1204.1996v1`](https://arxiv.org/abs/1204.1996) (published in *Commun. Korean Math. Soc.* 28 (2013), No. 3, pp. 457–462, DOI [`10.4134/CKMS.2013.28.3.457`](https://doi.org/10.4134/CKMS.2013.28.3.457))
+- **Source:** [`arXiv:1204.1996v2`](https://arxiv.org/abs/1204.1996) (published in *Commun. Korean Math. Soc.* 28 (2013), No. 3, pp. 457–462, DOI [`10.4134/CKMS.2013.28.3.457`](https://doi.org/10.4134/CKMS.2013.28.3.457))
 - **Lean modules:** `Papers.arxiv_1204_1996.*` (`QGenocchiPoly.lean`, `ClassicalGenocchiZeta.lean`, `WeightedQGenocchiZeta.lean`, `AnalyticContinuationPoly.lean`)
 
 ## Formalization Notes
 
-Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation of weighted $q$-Genocchi numbers and polynomials"*, [arXiv:1204.1996](https://arxiv.org/abs/1204.1996) (`arXiv:1204.1996v1`, 2012; published in *Commun. Korean Math. Soc.* 28 (2013), No. 3, pp. 457–462). All equation numbers follow the compiled section-numbered equations (`\numberwithin{equation}{section}`), and all line citations below refer to `main.tex` (`arXiv:1204.1996v1`).
+Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation of weighted $q$-Genocchi numbers and polynomials"*, [arXiv:1204.1996](https://arxiv.org/abs/1204.1996) (`arXiv:1204.1996v2`, 2012; published in *Commun. Korean Math. Soc.* 28 (2013), No. 3, pp. 457–462). All equation numbers follow the compiled section-numbered equations (`\numberwithin{equation}{section}`), and all line citations below refer to `main.tex` (`arXiv:1204.1996v2`).
 
 ---
 
 ### 1. Alternating $q$-Power Sum Identities (Section 2, Eqs. (2.6)–(2.7))
 
-1. **Source locations**: `main.tex` lines 197–221 (`arXiv:1204.1996v1`):
+1. **Source locations**: `main.tex` lines 197–221 (`arXiv:1204.1996v2`):
    - Eq. (2.6) (even $k$): $q^k \frac{\widetilde{G}_{n+1,q}(k \mid \alpha)}{n + 1} - \frac{\widetilde{G}_{n+1,q}(\alpha)}{n + 1} = [2 : q] \sum_{l=0}^{k-1} (-1)^l q^{k-l-1} [l : q^\alpha]^n$.
    - Eq. (2.7) (odd $k$): $q^k \frac{\widetilde{G}_{n+1,q}(k \mid \alpha)}{n + 1} + \frac{\widetilde{G}_{n+1,q}(\alpha)}{n + 1} = [2 : q] \sum_{l=0}^{k-1} (-1)^l q^{k-l-1} [l : q^\alpha]^n$.
 2. **Note**:
@@ -30,7 +32,7 @@ Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation
 
 ### 2. Expanded Alternating Sum Identities (Section 2, Eqs. (2.9)–(2.10))
 
-1. **Source locations**: `main.tex` lines 230–249 (Eqs. (2.9) and (2.10), `arXiv:1204.1996v1`).
+1. **Source locations**: `main.tex` lines 230–249 (Eqs. (2.9) and (2.10), `arXiv:1204.1996v2`).
 2. **Note**:
    - Substituting the binomial expansion (Eq. (2.8)) into Eqs. (2.6)–(2.7) yields a leading prefactor $q^k$ from Eq. (2.6)/(2.7). The printed displays in Eqs. (2.9)–(2.10) inherit the $q^{k-l-1}$ exponent from Eqs. (2.6)–(2.7), omit the $q^k$ factor in both $(q^{k + \alpha k n} \mp 1)$ (printing $(q^{\alpha k n} \mp 1)$) and $q^k (q^{\alpha k})^{-1}$ (printing $q^{-\alpha k}$), and print the fixed parameter $k$ instead of the summation index $j$ inside $\widetilde{G}_{k,q}(\alpha) [k : q^\alpha]^{n+1-k}$.
    - At $q = 1/2, \alpha = 1, n = 1, k = 2$, the printed LHS of Eq. (2.9) equals $-3/2$ while the printed RHS equals $-21/10$; at $q = 1/2, \alpha = 1, n = 0, k = 1$, the printed LHS of Eq. (2.10) equals $3/2$ while the printed RHS equals $4$.
@@ -42,7 +44,7 @@ Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation
 
 ### 3. Classical Genocchi-Zeta Factor $2$ and $n = 0$ Offset (Section 3, Eq. (3.3))
 
-1. **Source location**: `main.tex` lines 277–286 (Eq. (3.3) and following display, `arXiv:1204.1996v1`): writes $\zeta_G(s) = \sum_{n=1}^\infty \frac{(-1)^n}{n^s}$ and $\zeta_G(-n) = \frac{G_{n+1}}{n+1}$.
+1. **Source location**: `main.tex` lines 277–286 (Eq. (3.3) and following display, `arXiv:1204.1996v2`): writes $\zeta_G(s) = \sum_{n=1}^\infty \frac{(-1)^n}{n^s}$ and $\zeta_G(-n) = \frac{G_{n+1}}{n+1}$.
 2. **Note**:
    - In Eq. (3.3), the factor $2$ matching Eq. (3.1) and Eq. (3.2) is omitted: without it, $\sum_{n=1}^\infty (-1)^n / n^s = -\eta(s)$ evaluates at $s = -1$ to $-\eta(-1) = -1/4 \ne -1/2 = G_2 / 2$.
    - Even with the factor $2$ restored ($\zeta_G(s) = -2\eta(s)$), the sum starts at $n = 1$ rather than $n = 0$, so $\zeta_G(0) = -2\eta(0) = -1 \ne 1 = G_1 / 1$; the identity $\zeta_G(-n) = G_{n+1}/(n+1)$ holds for all $n \ge 1$.
@@ -54,7 +56,7 @@ Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation
 
 ### 4. $n = 0$ Interpolation Offset for $\widetilde{\zeta}_{G,q}$ and $n = 1$ Offset for $\widetilde{G}_q$ (Section 3)
 
-1. **Source locations**: `main.tex` lines 307–323 (`arXiv:1204.1996v1`):
+1. **Source locations**: `main.tex` lines 307–323 (`arXiv:1204.1996v2`):
    - Lines 312–316: states $\widetilde{\zeta}_{G,q}(-n \mid \alpha) = \frac{\widetilde{G}_{n+1,q}(\alpha)}{n + 1}$ for all $n, \alpha \in \mathbb{N} \cup \{0\}$.
    - Lines 318–323: states $\widetilde{G}_q(n : \alpha) = \widetilde{G}_{n,q}(\alpha)$ for all $n \ge 0$.
 2. **Note**:
@@ -68,7 +70,7 @@ Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation
 
 ### 5. Derivative Functional Equation (Section 3)
 
-1. **Source locations**: `main.tex` lines 337–370 (`arXiv:1204.1996v1`):
+1. **Source locations**: `main.tex` lines 337–370 (`arXiv:1204.1996v2`):
    - Line 344: $\frac{\widetilde{G}'_q(s + 1 : \alpha)}{s + 1} = \widetilde{\zeta}'_{G,q}(-s \mid \alpha)$.
    - Line 359: $\frac{\widetilde{G}'_q(2n + 1 : \alpha)}{2n + 1} = \widetilde{\zeta}'_{G,q}(-2n \mid \alpha)$ for $n, \alpha \in \mathbb{N} \cup \{0\}$.
 2. **Note**:
@@ -83,7 +85,7 @@ Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation
 
 ### 6. Convergence Region for the Asymptotic Limit as $n \to \infty$ (Section 3)
 
-1. **Source location**: `main.tex` lines 409–418 (`arXiv:1204.1996v1`, under the standing assumption $q \in \mathbb{C}$, $\lvert q \rvert < 1$).
+1. **Source location**: `main.tex` lines 409–418 (`arXiv:1204.1996v2`, under the standing assumption $q \in \mathbb{C}$, $\lvert q \rvert < 1$).
 2. **Note**:
    - The limit $\lim_{n\to\infty} \widetilde{\zeta}_{G,q}(n \mid \alpha) = -q[2 : q] = -q^2[2 : q^{-1}]$ requires the uniform tail bound $\inf_{m \ge 2} \lVert [m : q^\alpha] \rVert > 1$ (which holds automatically for $q \in (0, 1)$, and at $q = 0$ the limit is $0$).
    - Across the full open unit disk $\lvert q \rvert < 1$, $[2 : q^\alpha] = 1 + q^\alpha$ can satisfy $\lVert [2 : q^\alpha] \rVert < 1$: for instance at $q = -1/2$ ($\lvert q \rvert = 1/2 < 1$) and $\alpha = 1$, $[2 : -1/2] = 1/2$, causing $\lVert \widetilde{\zeta}_{G,-1/2}(n \mid 1) \rVert \to \infty$ rather than converging to $-(-1/2)^2[2 : -2] = 1/4$.
@@ -95,7 +97,7 @@ Paper: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul, *"Analytic Continuation
 
 ### 7. Section 4 Substitution Relation and Integer-Point Values of $\widetilde{G}_q(s, w : \alpha)$
 
-1. **Source locations**: `main.tex` lines 453–473 (`arXiv:1204.1996v1`):
+1. **Source locations**: `main.tex` lines 453–473 (`arXiv:1204.1996v2`):
    - Line 454: $\widetilde{G}_q(k + s - [s] : \alpha) = \widetilde{\zeta}_{G,q}(-(k + s - [s]) \mid \alpha)$.
    - Lines 460–466: $\widetilde{G}_{s,q}(w \mid \alpha) \mapsto \widetilde{G}_q(s, w : \alpha)$ continuing $\widetilde{G}_{n,q}(x \mid \alpha)$.
 2. **Discrepancies**:
@@ -122,7 +124,7 @@ For formal precision, standard implicit domain restrictions are stated explicitl
 
 - **Title**: *Analytic Continuation of weighted $q$-Genocchi numbers and polynomials*
 - **Author(s)**: Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul
-- **Source**: [https://arxiv.org/abs/1204.1996](https://arxiv.org/abs/1204.1996) (formalized version: `arXiv:1204.1996v1`, 2012-04-09; journal publication: *Commun. Korean Math. Soc.* 28 (2013), No. 3, pp. 457–462, DOI `10.4134/CKMS.2013.28.3.457`)
+- **Source**: [https://arxiv.org/abs/1204.1996](https://arxiv.org/abs/1204.1996) (formalized version: `arXiv:1204.1996v2`, 2012-04-09; journal publication: *Commun. Korean Math. Soc.* 28 (2013), No. 3, pp. 457–462, DOI `10.4134/CKMS.2013.28.3.457`)
 - **Copyright**: Copyright © 2012 Serkan Aracı, Mehmet Acikgoz, and Aynur Gürsul (retained by the original authors / copyright holders under CC BY 3.0).
 - **Source Paper License**: [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/) ([legal code](https://creativecommons.org/licenses/by/3.0/legalcode))
 - **Disclaimer of Warranties**: The original preprint is provided under CC BY 3.0 subject to its disclaimer of warranties and limitation of liability (Sections 5–6 of [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/legalcode)).
@@ -130,9 +132,9 @@ For formal precision, standard implicit domain restrictions are stated explicitl
 
 ## Overview & Scope
 
-This directory contains a complete, `sorry`-free Lean 4 (`v4.36.0`, `module` system) formalization of Sections 1–4 of `arXiv:1204.1996v1`, proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) atop `Mathlib`, `TauCeti`, and `PaperLib` (`PaperLib.NumberTheory.BernoulliPolynomial.{QGenocchi,EulerGenerating,LerchFourier}` and `PaperLib.NumberTheory.DirichletEta.SpecialValues`).
+This directory contains a complete, `sorry`-free Lean 4 (`v4.36.0`, `module` system) formalization of Sections 1–4 of `arXiv:1204.1996v2`, proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) atop `Mathlib`, `TauCeti`, and `PaperLib` (`PaperLib.NumberTheory.BernoulliPolynomial.{QGenocchi,EulerGenerating,LerchFourier}` and `PaperLib.NumberTheory.DirichletEta.SpecialValues`).
 
-**Scope note on the paper's abstract**: The abstract of `arXiv:1204.1996v1` mentions a formula expressing $\widetilde{\zeta}_{G,q}(s \mid \alpha)$ in terms of nested series of $\widetilde{\zeta}_{G,q}(n \mid \alpha)$; no such nested-series derivation or formula appears in Sections 1–4 of the preprint itself, so the formalization covers all mathematical content present in Sections 1–4.
+**Scope note on the paper's abstract**: The abstract of `arXiv:1204.1996v2` mentions a formula expressing $\widetilde{\zeta}_{G,q}(s \mid \alpha)$ in terms of nested series of $\widetilde{\zeta}_{G,q}(n \mid \alpha)$; no such nested-series derivation or formula appears in Sections 1–4 of the preprint itself, so the formalization covers all mathematical content present in Sections 1–4.
 
 ## Build
 
@@ -151,7 +153,7 @@ lake build Papers_arxiv_1204_1996
 
 ## Source-to-Lean Correspondence
 
-| Source Location (`arXiv:1204.1996v1`) | Paper Content | Lean Module & Key Declarations |
+| Source Location (`arXiv:1204.1996v2`) | Paper Content | Lean Module & Key Declarations |
 |:--- |:--- |:--- |
 | Section 1 (`main.tex` L117–121) | Complex $q$-integer $[x : q]$ & weighted $q$-integer $[x : q^\alpha]$ | `QGenocchiPoly.lean`: `Papers.arxiv_1204_1996.qInt`, `Papers.arxiv_1204_1996.weightedQInt`, `Papers.arxiv_1204_1996.weightedQInt_add_of_norm_lt_one`, `Papers.arxiv_1204_1996.weightedQInt_ne_zero_of_pos`, `Papers.arxiv_1204_1996.norm_weightedQInt_nat_add_le` |
 | Section 2, Eqs. (2.1), (2.4)–(2.5) (L150–192) | Generating function $\widetilde{T}_q^{(\alpha)}(x, t)$ & weighted $q$-Genocchi polynomials/numbers | `QGenocchiPoly.lean`: `Papers.arxiv_1204_1996.weightedQGenocchiGenFun`, `Papers.arxiv_1204_1996.weightedQGenocchiPoly`, `Papers.arxiv_1204_1996.weightedQGenocchiNum`, `Papers.arxiv_1204_1996.hasSum_weightedQGenocchiPoly_genFun`, `Papers.arxiv_1204_1996.hasSum_weightedQGenocchiPoly_genFun_zero_weight`, `Papers.arxiv_1204_1996.eq_weightedQGenocchiPoly_of_hasSum_genFun`, `Papers.arxiv_1204_1996.weightedQGenocchiGenFun_eq_mul_zero` |

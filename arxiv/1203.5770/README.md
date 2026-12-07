@@ -1,30 +1,10 @@
 # Formalization of `arXiv:1203.5770v1` — *On the Boundedness of Solutions of a Rational System with a Variable Coefficient*
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 (`v4.36.0`, `module` system) formalization of Elias Camouzis,
 *On the Boundedness of Solutions of a Rational System with a Variable Coefficient*
 ([arXiv:1203.5770v1](https://arxiv.org/abs/1203.5770)).
-
-## Refuted Key Results
-
-Two statements in Section 2 of `arXiv:1203.5770v1` do not hold as stated under the paper's standing
-hypotheses and are formally disproved on explicit positive solutions of System (1.1), alongside
-sharp conditional repairs:
-
-- **Theorem 2.1** (`main.tex:279`): refuted by
-  `Papers.arxiv_1203_5770.Dynamics.erratum_thm2_1_disproof` (`Counterexample.lean`), which exhibits
-  an explicit positive solution with $1/16 \le \gamma_n \le 1/2$ whose components $x_n$ and $y_n$
-  are both unbounded above; conditional upper bounds and the exact equivalence under
-  $\gamma_n \le g < 1$ are proved in `Papers.arxiv_1203_5770.Dynamics.bounded_of_y_ge_pos` and
-  `Papers.arxiv_1203_5770.Dynamics.bounded_tfae` (`Boundedness.lean`).
-- **Lemma 2.6(4)–(5)** (`main.tex:478`): refuted by
-  `Papers.arxiv_1203_5770.Dynamics.erratum_lemma2_6_parts4_5_disproof` (`Boundedness.lean`), which
-  exhibits a subsequence $k$ with $\{x_{k_i}\}$ bounded and $w_{k_i} \to M \in [1/2, 1]$ for which
-  both $\liminf_{i,n\to\infty} \phi(k_i, n) = 0$ and $\liminf_{i\to\infty} x_{k_i+1} = 0$;
-  conditional repairs are proved in
-  `Papers.arxiv_1203_5770.Dynamics.lemma2_6_part4_of_uniform_tail`,
-  `Papers.arxiv_1203_5770.Dynamics.lemma2_6_part4_of_y_ge_pos`,
-  `Papers.arxiv_1203_5770.Dynamics.lemma2_6_part5_of_liminf_phi_pos`, and
-  `Papers.arxiv_1203_5770.Dynamics.lemma2_6_part5_of_y_ge_pos` (`DoubleSums.lean`).
 
 ## Formalization Notes
 
@@ -198,7 +178,7 @@ the sharp amended theorem(s).
     $\sum_{k=1}^n \mu(i, k) x_{i+k}$ indexing. Three statements in Section 2 (the Eq. (2.1) and
     Eq. (2.3) index shift, Lemma 2.6(4)–(5), and Theorem 2.1) do not hold as literally written;
     each is accompanied by a compiling Lean counterexample on genuine positive solutions and by its
-    sharp amended theorem (see `## Refuted Key Results` and `## Formalization Notes`).
+    sharp amended theorem (see `## Formalization Notes`).
 
 ## Module Architecture
 

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Guangming Lang, Qingguo Li, Lankun Guo,
-   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v1),
+   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v2),
    https://arxiv.org/abs/1204.0072. Original paper copyright (c) 2012 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -17,7 +17,7 @@ import Mathlib.Data.Set.Card
 /-!
 # Reducible and Irreducible Elements of Fuzzy Coverings
 
-This module formalizes Section 3.3 of `arXiv:1204.0072v1` (*Generalized fuzzy rough sets based on
+This module formalizes Section 3.3 of `arXiv:1204.0072v2` (*Generalized fuzzy rough sets based on
 fuzzy coverings*, by Guangming Lang, Qingguo Li, and Lankun Guo;
 `main.tex`), covering Definitions 3.24 and 3.26 through Theorem 3.41:
 

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Yisong Yang, Ruifeng Zhang, "Existence of
-   Optical Vortices", arXiv:1209.1449 (v1), https://arxiv.org/abs/1209.1449. Original paper
+   Optical Vortices", arXiv:1209.1449 (v2), https://arxiv.org/abs/1209.1449. Original paper
    copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -38,7 +38,7 @@ cubic nonlinear Schrödinger equation over a bounded disk of radius $R > 0$.
 
 ## Source correspondence
 
-Formalizes the problem setup of `arXiv:1209.1449v1` (`main.tex`),
+Formalizes the problem setup of `arXiv:1209.1449v2` (`main.tex`),
 equations `(1.3)`, `(2.1)`--`(2.5)`, `(2.8)`, `(3.1)`, `(4.1)`, and `(4.2)`.
 -/
 

@@ -33,6 +33,9 @@ of Zhongxuan Luo, *"An Invariant of Algebraic Curves from the Pascal Theorem"*, 
   `cubic_tangent_residuals_collinear_of_tangent_conic_via_characteristicNumber`,
   `cubic_tangent_residuals_collinear_of_tangent_conic`.
 
+Concrete smooth real cubic witnesses for Theorems 4.6, 4.7, and 4.8 live in
+`Papers.arxiv_1201_1344.CubicTangentWitnesses`.
+
 ## Source correspondence
 
 Citing `Invariant_Luo_Final.tex` (lines 682–727):
@@ -1360,51 +1363,39 @@ theorem cubic_tangent_residuals_collinear_of_tangent_conic
         fun h ↦ (one_ne_zero : (1 : K) ≠ 0) (by simpa using congrFun h 2)
       have hv3 : (![1, -1, 0] : Fin 3 → K) ≠ 0 :=
         fun h ↦ (one_ne_zero : (1 : K) ≠ 0) (by simpa using congrFun h 0)
-      have huv1 : Projectivization.mk K (Pi.single 0 1) (by intro h; simpa using congrFun h 0) ≠
+      have huv1 : Projectivization.mk K (Pi.single 0 1) (pi_single_one_ne_zero 0) ≠
           Projectivization.mk K ![0, 1, -1] hv1 := fun h ↦ by
-        obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp h
-        simpa using congrFun ht 0
-      have huv2 : Projectivization.mk K (Pi.single 1 1) (by intro h; simpa using congrFun h 1) ≠
+        obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp h; simpa using congrFun ht 0
+      have huv2 : Projectivization.mk K (Pi.single 1 1) (pi_single_one_ne_zero 1) ≠
           Projectivization.mk K ![-1, 0, 1] hv2 := fun h ↦ by
-        obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp h
-        simpa using congrFun ht 1
-      have huv3 : Projectivization.mk K (Pi.single 2 1) (by intro h; simpa using congrFun h 2) ≠
+        obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp h; simpa using congrFun ht 1
+      have huv3 : Projectivization.mk K (Pi.single 2 1) (pi_single_one_ne_zero 2) ≠
           Projectivization.mk K ![1, -1, 0] hv3 := fun h ↦ by
-        obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp h
-        simpa using congrFun ht 2
-      have htl1 : tangentLine F₂ (coordPoint 0) hres₁''.1 = joinLine huv1 :=
-        eq_joinLine_of_mem huv1
-          (by rw [← coordPoint_def]; exact mem_dualLine_tangentLine hF₂ hres₁''.1) (by
+        obtain ⟨t, ht⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp h; simpa using congrFun ht 2
+      have htl1 : tangentLine F₂ (coordPoint 0) hres₁''.1 = joinLine huv1 := eq_joinLine_of_mem huv1
+        (by rw [← coordPoint_def]; exact mem_dualLine_tangentLine hF₂ hres₁''.1) (by
           rw [ht20, tangentLine_coordPoint hQ₂ (by decide), mk_mem_dualLine_mk_iff,
             hgradQ₂.1, dotProduct, Fin.sum_univ_three]; simp)
-      have htl2 : tangentLine F₂ (coordPoint 1) hres₂''.1 = joinLine huv2 :=
-        eq_joinLine_of_mem huv2
-          (by rw [← coordPoint_def]; exact mem_dualLine_tangentLine hF₂ hres₂''.1) (by
+      have htl2 : tangentLine F₂ (coordPoint 1) hres₂''.1 = joinLine huv2 := eq_joinLine_of_mem huv2
+        (by rw [← coordPoint_def]; exact mem_dualLine_tangentLine hF₂ hres₂''.1) (by
           rw [ht21, tangentLine_coordPoint hQ₂ (by decide), mk_mem_dualLine_mk_iff,
             hgradQ₂.2.1, dotProduct, Fin.sum_univ_three]; simp)
-      have htl3 : tangentLine F₂ (coordPoint 2) hres₃''.1 = joinLine huv3 :=
-        eq_joinLine_of_mem huv3
-          (by rw [← coordPoint_def]; exact mem_dualLine_tangentLine hF₂ hres₃''.1) (by
+      have htl3 : tangentLine F₂ (coordPoint 2) hres₃''.1 = joinLine huv3 := eq_joinLine_of_mem huv3
+        (by rw [← coordPoint_def]; exact mem_dualLine_tangentLine hF₂ hres₃''.1) (by
           rw [ht22, tangentLine_coordPoint hQ₂ (by decide), mk_mem_dualLine_mk_iff,
             hgradQ₂.2.2, dotProduct, Fin.sum_univ_three]; simp)
-      have hfac1 : restrictToLine (Pi.single 0 1) ![0, 1, -1] F₂ =
-          MvPolynomial.C (-1 : K) * MvPolynomial.X 1 ^ 2 *
-            restrictToLine (Pi.single 0 1) ![0, 1, -1] M_lin := by
+      have hfac1 : restrictToLine (Pi.single 0 1) ![0, 1, -1] F₂ = MvPolynomial.C (-1 : K) *
+          MvPolynomial.X 1 ^ 2 * restrictToLine (Pi.single 0 1) ![0, 1, -1] M_lin := by
         rw [hF₂_id, restrictToLine_def]
-        simp only [map_add, map_mul, MvPolynomial.aeval_X, ← restrictToLine_def]
-        simp; ring
-      have hfac2 : restrictToLine (Pi.single 1 1) ![-1, 0, 1] F₂ =
-          MvPolynomial.C (-1 : K) * MvPolynomial.X 1 ^ 2 *
-            restrictToLine (Pi.single 1 1) ![-1, 0, 1] M_lin := by
+        simp only [map_add, map_mul, MvPolynomial.aeval_X, ← restrictToLine_def]; simp; ring
+      have hfac2 : restrictToLine (Pi.single 1 1) ![-1, 0, 1] F₂ = MvPolynomial.C (-1 : K) *
+          MvPolynomial.X 1 ^ 2 * restrictToLine (Pi.single 1 1) ![-1, 0, 1] M_lin := by
         rw [hF₂_id, restrictToLine_def]
-        simp only [map_add, map_mul, MvPolynomial.aeval_X, ← restrictToLine_def]
-        simp; ring
-      have hfac3 : restrictToLine (Pi.single 2 1) ![1, -1, 0] F₂ =
-          MvPolynomial.C (-1 : K) * MvPolynomial.X 1 ^ 2 *
-            restrictToLine (Pi.single 2 1) ![1, -1, 0] M_lin := by
+        simp only [map_add, map_mul, MvPolynomial.aeval_X, ← restrictToLine_def]; simp; ring
+      have hfac3 : restrictToLine (Pi.single 2 1) ![1, -1, 0] F₂ = MvPolynomial.C (-1 : K) *
+          MvPolynomial.X 1 ^ 2 * restrictToLine (Pi.single 2 1) ![1, -1, 0] M_lin := by
         rw [hF₂_id, restrictToLine_def]
-        simp only [map_add, map_mul, MvPolynomial.aeval_X, ← restrictToLine_def]
-        simp; ring
+        simp only [map_add, map_mul, MvPolynomial.aeval_X, ← restrictToLine_def]; simp; ring
       obtain ⟨hM0, hs₁M⟩ := residual_mem_curveZeroLocus_of_factor hF₂ hM_hom hres₁'' _ hv1 huv1
         (coordPoint_def 0) htl1 (neg_ne_zero.mpr one_ne_zero) hfac1
       obtain ⟨_, hs₂M⟩ := residual_mem_curveZeroLocus_of_factor hF₂ hM_hom hres₂'' _ hv2 huv2

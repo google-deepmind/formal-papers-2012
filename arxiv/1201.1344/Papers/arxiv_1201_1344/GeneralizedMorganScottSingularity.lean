@@ -557,7 +557,7 @@ vanishing on the inner triangle `(a, b, c)` and the degree-`μ + 1` vertex confo
 noncomputable def homogeneousEquivMsConformality :
     homogeneousPolygonalSplineSpace (fun t ↦ (G.triangles t).closedSimplex) (μ + 1) μ .inner
       ≃ₗ[ℝ] msConformalitySpace μ G.base.u G.base.v G.base.w G.lC G.lA G.lB :=
-  homogeneousSplineEquiv_of_polyMap (fun t ↦ (G.triangles t).openSimplex_nonempty)
+  homogeneousSplineEquivOfPolyMap (fun t ↦ (G.triangles t).openSimplex_nonempty)
     G.msPolyOf (fun _ ↦ rfl)
     (fun _ _ t ↦ by
       cases t with

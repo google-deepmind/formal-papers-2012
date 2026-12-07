@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen,
    "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-   polynomials", arXiv:1209.0628 (v1), https://arxiv.org/abs/1209.0628, DOI:
+   polynomials", arXiv:1209.0628 (v2), https://arxiv.org/abs/1209.0628, DOI:
    https://doi.org/10.1155/2014/760613. Original paper copyright (c) 2012 the author(s),
    licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
    warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -25,7 +25,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 This module formalizes the foundational Genocchi, Bernoulli, and Euler polynomial identities from
 Section 1 (together with the Appell addition and duplication identities used in Section 2) of
 Serkan Araci, Mehmet Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and
-Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`):
+Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v2`):
 
 * exact algebraic bridge $G_{n+1}(X) = (n + 1) E_n(X)$ and $G_{n+1} / (n + 1) = E_n(0)$ connecting
   the canonical `Polynomial.genocchi` and `Polynomial.euler` polynomials, together with convergent
@@ -52,7 +52,7 @@ Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`):
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1209.0628v1`):
+- `main.tex` (`arXiv:1209.0628v2`):
   - Eqs. (1), (2), (17): `hasSum_genocchiNumber_complex`, `hasSum_aeval_genocchi_complex`
   - Eq. (3): `derivative_genocchi`, `derivative_genocchi_add_one`,
     `natDegree_genocchi_add_one`, `degree_genocchi_add_one`

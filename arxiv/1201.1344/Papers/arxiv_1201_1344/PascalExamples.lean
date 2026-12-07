@@ -264,7 +264,7 @@ theorem luoExample_cubic_pascal :
   have hp6_aux : NoThreeCollinear (fun i ↦ Projectivization.mk ℝ (vecs i) (hvecs i)) :=
     noThreeCollinear_of_det_ne_zero hvecs luoExample_vecs_det_ne_zero
   have hp6_eq : (fun i ↦ Projectivization.mk ℝ (vecs i) (hvecs i)) = ![p₁, p₂, p₃, p₄, p₅, p₆] := by
-    ext i; fin_cases i <;> rfl
+    ext i; fin_cases i <;> simp [p₁, p₂, p₃, p₄, p₅, p₆, vecs, affineToProj_def]
   have hp6 : NoThreeCollinear ![p₁, p₂, p₃, p₄, p₅, p₆] := hp6_eq ▸ hp6_aux
   have hF_hom := luoExampleCubic_isHomogeneous
   have hG_hom := luoExampleConic_isHomogeneous

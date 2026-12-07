@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Fapeng Du and Yifeng Xue,
-"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces", arXiv:1209.1767 (v1),
+"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces", arXiv:1209.1767 (v2),
 https://arxiv.org/abs/1209.1767. Original paper copyright (c) 2012 Fapeng Du and Yifeng Xue,
 licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
 warranties (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode).
@@ -19,7 +19,7 @@ Perturbation existence theorems, explicit operator representations, and golden-r
 for the outer generalized inverse $A_{T,S}^{(2)}$ on complex Hilbert spaces under small gap
 perturbations of the prescribed range subspace $T$, the prescribed kernel subspace $S$, and both
 subspaces simultaneously, following Section 3 of Fapeng Du and Yifeng Xue, *Perturbation analysis
-of $A_{T,S}^{(2)}$ on Hilbert spaces* (`arXiv:1209.1767v1`).
+of $A_{T,S}^{(2)}$ on Hilbert spaces* (`arXiv:1209.1767v2`).
 
 All paper-specific declarations live in `namespace Papers.arxiv_1209_1767`.
 
@@ -69,7 +69,7 @@ All paper-specific declarations live in `namespace Papers.arxiv_1209_1767`.
 
 ## Source correspondence
 
-Source file: `main.tex` (`arXiv:1209.1767v1`):
+Source file: `main.tex` (`arXiv:1209.1767v2`):
 * Section 3: `Papers.arxiv_1209_1767.pos_one_sub_norm_mul_sphereGap_left`,
   `Papers.arxiv_1209_1767.isUnit_one_add_perturb_left`,
   `Papers.arxiv_1209_1767.hasOuterInverseWith_of_sphereGap_left_lt`,

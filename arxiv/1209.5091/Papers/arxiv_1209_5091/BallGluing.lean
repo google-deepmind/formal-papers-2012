@@ -1129,8 +1129,8 @@ private theorem isConstructiblePre_of_map_val_eq (m k : ℕ) :
     rw [← hinf]
     exact ih₁₂ hp₁₂
 
-/-- **Lemma 2.11** (lines 471–477): `familyX m k` is constructible in dimension $m$ for all
-$1 \le m$ and $k \ge 1$. -/
+/-- **Lemma 2.11** (`Comb_Boundary_Cheeger_Inequality.tex`, lines 471–477): `familyX m k` is
+constructible in dimension $m$ for all $1 \le m$ and $k \ge 1$. -/
 theorem isConstructible_familyX {m k : ℕ} (hm : 1 ≤ m) :
     IsConstructible (familyX m k) m := by
   have hc := (familyXPre_properties m k hm).2.1
@@ -1146,8 +1146,8 @@ theorem isSimplicialMComplex_familyX {m k : ℕ} (hm : 1 ≤ m) :
     IsSimplicialMComplex (familyX m k) m :=
   (isConstructible_familyX (k := k) hm).isSimplicialMComplex
 
-/-- **Lemma 2.12** (lines 479–485): `familyX m k` is non-branching in dimension $m$ for all
-$1 \le m$ and $k \ge 1$. -/
+/-- **Lemma 2.12** (`Comb_Boundary_Cheeger_Inequality.tex`, lines 479–485): `familyX m k` is
+non-branching in dimension $m$ for all $1 \le m$ and $k \ge 1$. -/
 theorem isNonBranching_familyX {m k : ℕ} (hm : 1 ≤ m) :
     IsNonBranching (familyX m k) m := by
   have hnb := (familyXPre_properties m k hm).2.2.1
@@ -1237,6 +1237,14 @@ private theorem finite_familyXPreAux (m : ℕ) : ∀ n : ℕ, (familyXPreAux m n
 /-- `familyXPre m k` has finitely many faces for all `m` and `k`. -/
 theorem finite_familyXPre (m k : ℕ) : (familyXPre m k).faces.Finite :=
   finite_familyXPreAux m (k - 1)
+
+/-- `familyX m k` has finitely many bundled faces for all `m` and `k`. -/
+instance instFiniteFaceFamilyX (m k : ℕ) : Finite (TauCeti.SetLike.Face (familyX m k)) := by
+  have _ : Finite (familyXPre m k).faces := (finite_familyXPre m k).to_subtype
+  exact Finite.of_injective
+    (fun σ : TauCeti.SetLike.Face (familyX m k) ↦
+      (⟨σ.1.image Subtype.val, mem_familyX_iff.mp σ.2⟩ : (familyXPre m k).faces))
+    fun _ _ h ↦ Subtype.ext (Finset.image_injective Subtype.val_injective (congrArg Subtype.val h))
 
 /-- Image of a face in `familyXPre m k` inside `familyXPre m (k + 1)`. -/
 theorem mem_familyXPre_succ_of_mem {m k : ℕ} (hk : 1 ≤ k) {σ : Finset ℕ}

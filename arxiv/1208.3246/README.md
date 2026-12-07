@@ -1,5 +1,7 @@
 # Hardy-Littlewood Inequalities for Norms of Positive Operators on Sequence Spaces (`arXiv:1208.3246`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 This directory contains a Lean 4 formalization of Miguel Lacruz, *Hardy-Littlewood inequalities for norms of positive operators on sequence spaces* (`arXiv:1208.3246`), proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Scope
@@ -29,7 +31,7 @@ Note: In `main.tex`, Theorems 1 and 2 are first quoted in full generality (for a
 - **Title**: *Hardy-Littlewood inequalities for norms of positive operators on sequence spaces*
 - **Author(s)**: Miguel Lacruz
 - **Copyright**: Copyright © 2012 Miguel Lacruz (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1208.3246 (`arXiv:1208.3246`); arXiv math.FA (2012)
+- **Source**: https://arxiv.org/abs/1208.3246 (`arXiv:1208.3246v1`); arXiv math.FA (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

@@ -1,5 +1,7 @@
 # Self-Gravitational Force Calculation of Infinitesimally Thin Gaseous Disks (`arXiv:1210.1912v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of C. C. Yen, R. E. Taam, Ken H. C. Yeh, and K. C. Chang (compiled TeX author name: K. C. Jea), *"Self-gravitational force calculation of infinitesimally thin gaseous disks"*, `arXiv:1210.1912v1` (DOI: `10.1016/j.jcp.2012.08.003`), proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Formalization Notes

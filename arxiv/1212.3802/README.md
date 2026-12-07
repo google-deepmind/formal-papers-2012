@@ -1,5 +1,7 @@
 # Galerkin Method for Linear Integral-Algebraic Equations of Index 1
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of B. Shiri, *"Galerkin method for linear Integral-Algebraic Equations of
 index 1"*, `arXiv:1212.3802v1` (2012-12-16).
 

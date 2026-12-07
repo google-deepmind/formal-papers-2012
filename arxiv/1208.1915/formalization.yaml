@@ -22,7 +22,7 @@ sources:
     url: "https://arxiv.org/abs/1208.1915"
     source_category: "arxiv"
     arxiv: "1208.1915"
-    arxiv_version: "v1"
+    arxiv_version: "v2"
 
 related_formalizations:
   - id: "https://github.com/leanprover-community/mathlib4"

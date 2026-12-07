@@ -1,5 +1,7 @@
 # Path Following in the Exact Penalty Method of Convex Programming
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Formalization in Lean 4 of Hua Zhou and Kenneth Lange, *Path Following in the Exact Penalty Method
 of Convex Programming* (`arXiv:1201.3593v1` / `arXiv:1201.3593`, sole staged version; compiled
 source `path-convprog.tex`).
@@ -20,7 +22,7 @@ source (`path-convprog.tex`, lines 1–752 up to `\end{document}`) of
 Hua Zhou and Kenneth Lange, *Path Following in the Exact Penalty Method of Convex Programming*
 (`arXiv:1201.3593v1` / `arXiv:1201.3593`, sole staged version). Each item includes the exact
 location in the compiled preprint, the amended statement formalized in Lean 4, and a reference to a
-machine-checked counterexample in `Papers/arxiv-1201.3593/ErrataCounterexamples.lean` (verified
+machine-checked counterexample in `Papers/arxiv_1201_3593/ErrataCounterexamples.lean` (verified
 under standard Lean axioms).
 
 ---
@@ -44,7 +46,7 @@ under standard Lean axioms).
   Slater's condition with unique feasible minimizer $x^* = 0$),
   $\mathcal{E}_2(x) = e^{-x} - x + 2\max\{0, x\} \to +\infty$ as $\lvert x\rvert \to \infty$,
   whereas $\mathcal{E}_{1/2}(x) = e^{-x} - \tfrac{1}{2}x \to -\infty$ as $x \to +\infty$.
-- **Formalization**: `Papers/arxiv-1201.3593/ExactPenalty.lean` formalizes monotonicity in $\rho$,
+- **Formalization**: `Papers/arxiv_1201_3593/ExactPenalty.lean` formalizes monotonicity in $\rho$,
   upward coercivity propagation (`ConvProgram.isCoercive_exactPenalty_mono`), strict convexity
   equivalence across all $\rho > 0$ (`ConvProgram.strictConvexOn_exactPenalty_iff_of_pos`), and
   coercivity for all $\rho \ge 0$ whenever $f$ is coercive
@@ -71,7 +73,7 @@ under standard Lean axioms).
   $w = (0, 1)^t$, $Y = (0, 1)^t$, $y = (0)$, $\rho = 2$, $g_0(x) = x_1$, and $h_0(x) = x_2$
   (so $0 \in \mathcal{P}_{\text{I}}$), $Y^t u_{\bar{\mathcal{Z}}}(w) = (1)$, whereas
   $\nabla_y [\rho h_0(w + Yy)] = (2) \ne (1)$.
-- **Formalization**: `Papers/arxiv-1201.3593/PathODESpecializations.lean` proves the unscaled
+- **Formalization**: `Papers/arxiv_1201_3593/PathODESpecializations.lean` proves the unscaled
   identity `gradient_inactiveSum_comp_reparamY` as well as the reduced ODE `nullSpace_ode_alt`.
 
 ---
@@ -93,7 +95,7 @@ under standard Lean axioms).
 - **Counterexample (`erratum3_halfDisk_arc_sign_counterexample`)**: At $x = (-3/5, 4/5)^t$ and
   $\omega_1 = 0$, the unique solution to the linear system is $(16/25, 12/25, -3/5)^t$, whereas
   $(-16/25, -12/25, 3/5)^t$ multiplies the saddle matrix to $(-1, 0, 0)^t \ne (1, 0, 0)^t = -(-1, 0, 0)^t$.
-- **Formalization**: `Papers/arxiv-1201.3593/ExamplesPart1.lean` proves the exact block inverse
+- **Formalization**: `Papers/arxiv_1201_3593/ExamplesPart1.lean` proves the exact block inverse
   (`halfDisk_region4_explicit_matrix_inv`) and the corrected arc ODE
   (`halfDisk_region4_saddlePathRHS`).
 
@@ -119,8 +121,8 @@ under standard Lean axioms).
   non-vanishing second partial derivative of $-\nu_1$, with $\varepsilon_0 = 1$, $\rho_0 = 1$, and
   $\omega_0 = 0$, the repaired upper-left block $\varepsilon_0 D^t D + \rho_0 d^2(-\nu_1)(x_0)$
   differs from $\varepsilon_0 D^t D$ by $1$ in the corresponding diagonal entry.
-- **Formalization**: `Papers/arxiv-1201.3593/SDPRegularized.lean` and
-  `Papers/arxiv-1201.3593/ExamplesPart2.lean` formalize the repaired upper-left block
+- **Formalization**: `Papers/arxiv_1201_3593/SDPRegularized.lean` and
+  `Papers/arxiv_1201_3593/ExamplesPart2.lean` formalize the repaired upper-left block
   `sdpRegHessianBlock` including both $-\omega_{\mathcal{Z}_{\mathcal{I}}} d^2\nu_1(x) 1_{\{\nu_1(X)=0\}}$
   and $-\rho\, d^2\nu_1(x) 1_{\{\nu_1(X)<0\}}$.
 
@@ -160,8 +162,8 @@ under standard Lean axioms).
      so $Vu^*$ is never an unconstrained minimizer of $f(Bx) + \rho\Vert x_-\Vert_1$.
   2. On a $2 \times 2$ grid with $\mathcal{Z} = \emptyset$, $\lvert\bar{\mathcal{Z}}\rvert = 5 > 4 = mn$,
      so $B_{\bar{\mathcal{Z}}}^t H B_{\bar{\mathcal{Z}}}$ is singular for every $4 \times 4$ Hessian $H$.
-- **Formalization**: `Papers/arxiv-1201.3593/ExamplesDenoising.lean` and
-  `Papers/arxiv-1201.3593/ExamplesDenoisingODE.lean` formalize the exact reparameterization
+- **Formalization**: `Papers/arxiv_1201_3593/ExamplesDenoising.lean` and
+  `Papers/arxiv_1201_3593/ExamplesDenoisingODE.lean` formalize the exact reparameterization
   equivalence on `Set.range (tvAugMatrix m n).mulVecLin`
   (`denoiseAnisoObj_isMinOn_iff_tvLassoObj_range`) and the segment path ODE
   (`hasDerivAt_lassoDirections_of_stationarity` and `denoiseConvProgram_hasDerivAt_ode`) under

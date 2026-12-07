@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Guangming Lang, Qingguo Li, Lankun Guo,
-   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v1),
+   "Generalized fuzzy rough sets based on fuzzy coverings", arXiv:1204.0072 (v2),
    https://arxiv.org/abs/1204.0072. Original paper copyright (c) 2012 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -20,7 +20,7 @@ import Mathlib.Data.Set.Finite.Basic
 # Core Definitions for Fuzzy Covering Rough Sets and Information Systems
 
 This module defines the paper-specific operators and predicates from Sections 2–5 of
-`arXiv:1204.0072v1` (*Generalized fuzzy rough sets based on fuzzy coverings*, by Guangming Lang,
+`arXiv:1204.0072v2` (*Generalized fuzzy rough sets based on fuzzy coverings*, by Guangming Lang,
 Qingguo Li, and Lankun Guo; `main.tex`) on top of the canonical
 `FuzzySet.ClassicalCovering` and `FuzzySet.FuzzyCovering` carriers in
 `PaperLib.Logic.ManyValued.FuzzyCovering`:
@@ -57,7 +57,7 @@ Qingguo Li, and Lankun Guo; `main.tex`) on top of the canonical
 ## Source correspondence
 
 Definitions 2.3, 2.7, 3.6, 3.8, 3.20, 3.24, 3.26, 3.42, 3.47, 3.50, 3.53, 3.59, 3.60, 4.1,
-4.5, 4.15, 5.1, 5.2, 5.3, and 5.6 of `main.tex` (`arXiv:1204.0072v1`).
+4.5, 4.15, 5.1, 5.2, 5.3, and 5.6 of `main.tex` (`arXiv:1204.0072v2`).
 
 ## Formalization notes
 

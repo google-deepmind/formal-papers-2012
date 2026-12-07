@@ -403,8 +403,10 @@ theorem coordRatio_pascalMap_zero {p : Fin 6 → ℙ K (Fin 3 → K)} (hp : NoTh
     coordRatio u₀ v₀ (pascalMap u₀ v₀ w₀ hp 0) =
       -(coordRatio v₀ w₀ (p 3) * coordRatio w₀ u₀ (p 4)) := by
   obtain ⟨huv, _, _, ha, _, _⟩ := triangle_rep_mk_ne hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
-  rw [pascalMap_zero, coordRatio_characteristicMap hu₀ hv₀ huv
-      (ha ▸ (pascalHexagonMeets_mem_and_off_vertices hp hnc).1.1),
+  have hm := (pascalHexagonMeets_mem_and_off_vertices hp hnc).1
+  rw [pascalMap_zero, coordRatio_characteristicMap hu₀ hv₀ huv (ha ▸ hm.1)
+      (mk_eq_of_mem_submodule hu₀ hu₀_mem ▸ hm.2.1)
+      (mk_eq_of_mem_submodule hv₀ hv₀_mem ▸ hm.2.2),
     coordRatio_pascalHexagonMeets_zero hp hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem, inv_neg, inv_inv]
 
 /-- Coordinate ratio of the second Pascal mapping point `Ψ(p) 1 = χ_{(w₀, u₀)}(q₂)`. -/
@@ -419,8 +421,10 @@ theorem coordRatio_pascalMap_one {p : Fin 6 → ℙ K (Fin 3 → K)} (hp : NoThr
     coordRatio w₀ u₀ (pascalMap u₀ v₀ w₀ hp 1) =
       -(coordRatio u₀ v₀ (p 1) * coordRatio v₀ w₀ (p 2)) := by
   obtain ⟨_, _, hwu, _, _, hc⟩ := triangle_rep_mk_ne hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
-  rw [pascalMap_one, coordRatio_characteristicMap hw₀ hu₀ hwu
-      (hc ▸ (pascalHexagonMeets_mem_and_off_vertices hp hnc).2.1.1),
+  have hm := (pascalHexagonMeets_mem_and_off_vertices hp hnc).2.1
+  rw [pascalMap_one, coordRatio_characteristicMap hw₀ hu₀ hwu (hc ▸ hm.1)
+      (mk_eq_of_mem_submodule hw₀ hw₀_mem ▸ hm.2.1)
+      (mk_eq_of_mem_submodule hu₀ hu₀_mem ▸ hm.2.2),
     coordRatio_pascalHexagonMeets_one hp hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem, inv_neg, inv_inv]
 
 /-- Coordinate ratio of the third Pascal mapping point `Ψ(p) 2 = χ_{(v₀, w₀)}(q₃)`. -/
@@ -435,8 +439,10 @@ theorem coordRatio_pascalMap_two {p : Fin 6 → ℙ K (Fin 3 → K)} (hp : NoThr
     coordRatio v₀ w₀ (pascalMap u₀ v₀ w₀ hp 2) =
       -(coordRatio w₀ u₀ (p 5) * coordRatio u₀ v₀ (p 0)) := by
   obtain ⟨_, hvw, _, _, hb, _⟩ := triangle_rep_mk_ne hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem
-  rw [pascalMap_two, coordRatio_characteristicMap hv₀ hw₀ hvw
-      (hb ▸ (pascalHexagonMeets_mem_and_off_vertices hp hnc).2.2.1),
+  have hm := (pascalHexagonMeets_mem_and_off_vertices hp hnc).2.2
+  rw [pascalMap_two, coordRatio_characteristicMap hv₀ hw₀ hvw (hb ▸ hm.1)
+      (mk_eq_of_mem_submodule hv₀ hv₀_mem ▸ hm.2.1)
+      (mk_eq_of_mem_submodule hw₀ hw₀_mem ▸ hm.2.2),
     coordRatio_pascalHexagonMeets_two hp hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem, inv_neg, inv_inv]
 
 /-- Multiplicative identity linking the coordinate ratios of `pascalMap u₀ v₀ w₀ hp` to the negated
@@ -869,6 +875,12 @@ theorem triangleCharacteristicProduct_replaceFirstTwo_pascalMap {a b c : ℙ K (
     {n : ℕ} (hn : 2 ≤ n) {p_a p_b p_c : Fin n → ℙ K (Fin 3 → K)}
     (hpa : ∀ i, p_a i ∈ dualLine a) (hpb : ∀ i, p_b i ∈ dualLine b)
     (hpc : ∀ i, p_c i ∈ dualLine c)
+    (hpa_u : ∀ i, p_a i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2)
+    (hpa_v : ∀ i, p_a i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).1)
+    (hpb_v : ∀ i, p_b i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).1)
+    (hpb_w : ∀ i, p_b i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1)
+    (hpc_w : ∀ i, p_c i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1)
+    (hpc_u : ∀ i, p_c i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2)
     (hp6 : NoThreeCollinear ![p_a ⟨0, by omega⟩, p_a ⟨1, by omega⟩, p_b ⟨0, by omega⟩,
       p_b ⟨1, by omega⟩, p_c ⟨0, by omega⟩, p_c ⟨1, by omega⟩]) :
     triangleCharacteristicProduct hnc
@@ -878,19 +890,13 @@ theorem triangleCharacteristicProduct_replaceFirstTwo_pascalMap {a b c : ℙ K (
       -triangleCharacteristicProduct hnc p_a p_b p_c := by
   have hΨ := pascalMap_on_sides_props hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem hp6
     (hpa _) (hpa _) (hpb _) (hpb _) (hpc _) (hpc _)
-  have hqa : ∀ i, replaceFirstTwo hn (pascalMap u₀ v₀ w₀ hp6 0) p_a i ∈ dualLine a := fun i ↦ by
-    by_cases h0 : i.1 = 0; · simpa [replaceFirstTwo_def, h0] using hΨ.1.1
-    · simpa [replaceFirstTwo_def, h0] using hpa _
-  have hqb : ∀ i, replaceFirstTwo hn (pascalMap u₀ v₀ w₀ hp6 2) p_b i ∈ dualLine b := fun i ↦ by
-    by_cases h0 : i.1 = 0; · simpa [replaceFirstTwo_def, h0] using hΨ.2.1.1
-    · simpa [replaceFirstTwo_def, h0] using hpb _
-  have hqc : ∀ i, replaceFirstTwo hn (pascalMap u₀ v₀ w₀ hp6 1) p_c i ∈ dualLine c := fun i ↦ by
-    by_cases h0 : i.1 = 0; · simpa [replaceFirstTwo_def, h0] using hΨ.2.2.1.1
-    · simpa [replaceFirstTwo_def, h0] using hpc _
+  obtain ⟨⟨hqa, hqa_u, hqa_v⟩, ⟨hqb, hqb_v, hqb_w⟩, ⟨hqc, hqc_w, hqc_u⟩⟩ :=
+    replaceFirstTwo_pascalMap_side_and_off hnc hu₀ hv₀ hw₀ hu₀_mem hv₀_mem hw₀_mem hn
+      hpa hpb hpc hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u hp6
   rw [← triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀
-      hu₀_mem hv₀_mem hw₀_mem hqa hqb hqc,
+      hu₀_mem hv₀_mem hw₀_mem hqa hqb hqc hqa_u hqa_v hqb_v hqb_w hqc_w hqc_u,
     ← triangleCharacteristicProduct_eq_of_reps hnc hu₀ hv₀ hw₀
-      hu₀_mem hv₀_mem hw₀_mem hpa hpb hpc]
+      hu₀_mem hv₀_mem hw₀_mem hpa hpb hpc hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u]
   simp only [characteristicRatio_def]
   rw [prod_fin_split_one hn, prod_fin_split_one hn, prod_fin_split_one hn,
     prod_fin_split_two hn, prod_fin_split_two hn, prod_fin_split_two hn]
@@ -989,7 +995,8 @@ theorem pascal_type_theorem_isLineIntersections {a b c : ℙ K (Fin 3 → K)}
     exists_curve_of_triangleCharacteristicProduct_eq_neg_one_pow hnc (by omega)
       hqa hqb hqc hqa_u hqa_v hqb_v hqb_w hqc_w hqc_u,
     triangleCharacteristicProduct_replaceFirstTwo_pascalMap hnc hu₀ hv₀ hw₀
-      hu₀_mem hv₀_mem hw₀_mem hn hpa hpb hpc hp6, neg_one_pow_succ_sub hn]
+      hu₀_mem hv₀_mem hw₀_mem hn hpa hpb hpc hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u hp6,
+    neg_one_pow_succ_sub hn]
   exact ⟨fun h ↦ by rw [h, neg_neg], fun h ↦ by rw [← h, neg_neg]⟩
 
 /-- General-subset multiplicity-aware higher-degree Pascal-type theorem (`2 ≤ n`): for ANY six
@@ -1105,7 +1112,8 @@ theorem pascal_type_theorem_repaired_forward {a b c : ℙ K (Fin 3 → K)}
       (replaceFirstTwo hn (pascalMap u₀ v₀ w₀ hp6 2) p_b)
       (replaceFirstTwo hn (pascalMap u₀ v₀ w₀ hp6 1) p_c) = (-1 : K) ^ (n - 1) := by
     rw [triangleCharacteristicProduct_replaceFirstTwo_pascalMap hnc hu₀ hv₀ hw₀
-      hu₀_mem hv₀_mem hw₀_mem hn hpa hpb hpc hp6, hprod, neg_one_pow_succ_sub hn, neg_neg]
+      hu₀_mem hv₀_mem hw₀_mem hn hpa hpb hpc hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u hp6,
+      hprod, neg_one_pow_succ_sub hn, neg_neg]
   obtain ⟨G, hG0, hG, _, _, _, hia, hib, hic⟩ :=
     (exists_curve_of_triangleCharacteristicProduct_eq_neg_one_pow hnc (by omega)
       hqa hqb hqc hqa_u hqa_v hqb_v hqb_w hqc_w hqc_u).mpr hprod'
@@ -1161,7 +1169,8 @@ theorem pascal_type_theorem_repaired {a b c : ℙ K (Fin 3 → K)}
     exists_curve_of_pairwise_ne_iff hnc (by omega) hqa hqb hqc hqa_pair hqb_pair hqc_pair
       hqa_u hqa_v hqb_v hqb_w hqc_w hqc_u,
     triangleCharacteristicProduct_replaceFirstTwo_pascalMap hnc hu₀ hv₀ hw₀
-      hu₀_mem hv₀_mem hw₀_mem hn hpa hpb hpc hp6, neg_one_pow_succ_sub hn]
+      hu₀_mem hv₀_mem hw₀_mem hn hpa hpb hpc hpa_u hpa_v hpb_v hpb_w hpc_w hpc_u hp6,
+    neg_one_pow_succ_sub hn]
   exact ⟨fun h ↦ by rw [h, neg_neg], fun h ↦ by rw [← h, neg_neg]⟩
 
 /-- Ordered form of the generalization of Pascal's theorem to cubics (`n = 3`): the three Pascal

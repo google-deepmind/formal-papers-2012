@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: J. Borresen, D. Broomhead, "Desynchronizing
-   Networks Using Phase Resetting", arXiv:1210.6467 (v1), https://arxiv.org/abs/1210.6467v1.
+   Networks Using Phase Resetting", arXiv:1210.6467 (v2), https://arxiv.org/abs/1210.6467v2.
    Original paper copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -22,7 +22,7 @@ import Mathlib.Topology.Order.MonotoneConvergence
 # Section 2: Interaction Function and Two-Oscillator Desynchronization
 
 Formalization of the two-oscillator analysis from Section 2 (`PLASub.tex:202-270`) of Borresen
-and Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v1`), proving:
+and Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v2`), proving:
 
 1. **Exponential bounds, domain positivity, and elementary identities** (`eqn:IntFun`):
    `exp_two_gt_seven`, `exp_two_lt_eight`, `exp_neg_two_lt_one_seventh`,

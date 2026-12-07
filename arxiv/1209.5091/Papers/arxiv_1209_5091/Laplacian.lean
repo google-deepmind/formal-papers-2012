@@ -42,7 +42,7 @@ Klivans, and Sayan Mukherjee), connecting unit-weight `ℓ²` Hilbert chains on
 None.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -63,7 +63,7 @@ variable {ι : Type u} (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLi
 /-- Unit-weight linear equivalence $\mathcal{H}_k(K) \simeq_{\mathbb{R}} C_k(K; \mathbb{R})$
 identifying `ℓ²` $k$-chains with finitely supported ordered $k$-chains on a finite simplicial
 complex. -/
-def hilbertToChainEquiv (k : ℕ) :
+@[expose] def hilbertToChainEquiv (k : ℕ) :
     K.HilbertChain k ≃ₗ[ℝ] TauCeti.OrderedSimplicialChain K ℝ k :=
   K.weightScaleEquiv K.isPositiveSimplicialWeight_unitSimplicialWeight k
 
@@ -88,7 +88,7 @@ theorem hilbertToChainEquiv_symm_apply (k : ℕ) (z : TauCeti.OrderedSimplicialC
 
 /-- Unit-weight linear equivalence $\mathcal{H}_k^{\mathrm{prev}}(K) \simeq_{\mathbb{R}}
 C_k^{\mathrm{prev}}(K; \mathbb{R})$ on predecessor cells in degree $k$. -/
-def prevHilbertToChainEquiv :
+@[expose] def prevHilbertToChainEquiv :
     (k : ℕ) → K.PrevHilbertChain k ≃ₗ[ℝ] K.OrderedPrevChain ℝ k
   | 0 =>
     { toFun := fun _ ↦ 0
@@ -134,7 +134,7 @@ theorem prevHilbertToChainEquiv_succ (n : ℕ) :
 
 /-- Coordinate linear equivalence $\mathcal{H}_k(K) \simeq_{\mathbb{R}} C^k(K; \mathbb{R})$
 identifying `ℓ²` $k$-chains with real simplicial $k$-cochains on a finite simplicial complex. -/
-def hilbertToCochainEquiv (k : ℕ) :
+@[expose] def hilbertToCochainEquiv (k : ℕ) :
     K.HilbertChain k ≃ₗ[ℝ] SimplicialCochain K ℝ k where
   toFun f c := f c
   invFun φ :=
@@ -163,7 +163,7 @@ theorem hilbertToCochainEquiv_symm_apply (k : ℕ) (φ : SimplicialCochain K ℝ
 
 /-- Coordinate linear equivalence $\mathcal{H}_k^{\mathrm{prev}}(K) \simeq_{\mathbb{R}}
 C^{k - 1}(K; \mathbb{R})$ on predecessor cochains in degree $k$. -/
-def prevHilbertToCochainEquiv :
+@[expose] def prevHilbertToCochainEquiv :
     (k : ℕ) → K.PrevHilbertChain k ≃ₗ[ℝ] PrevSimplicialCochain K ℝ k
   | 0 =>
     { toFun := fun _ c ↦ PEmpty.elim c
@@ -202,7 +202,7 @@ theorem prevHilbertToCochainEquiv_succ (n : ℕ) :
 
 /-- Constant-one $0$-chain $\mathbf{1} \in \mathcal{H}_0(K)$ taking value $1$ on every vertex cell
 of a finite simplicial complex $K$. -/
-def hilbertConstantZero : K.HilbertChain 0 :=
+@[expose] def hilbertConstantZero : K.HilbertChain 0 :=
   (hilbertToCochainEquiv K 0).symm (constantCochainMap K ℝ 1)
 
 /-- Definitional equation for `hilbertConstantZero`. -/
@@ -227,7 +227,7 @@ variable {ι : Type u} [LinearOrder ι] (K : AbstractSimplicialComplex ι)
 /-- Hilbert-space coboundary operator $\delta^k : \mathcal{H}_k(K) \to_L \mathcal{H}_{k + 1}(K)$,
 defined as the Hilbert adjoint of the unit-weight simplicial boundary
 `K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight k`. -/
-def hilbertCoboundary (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain (k + 1) :=
+@[expose] def hilbertCoboundary (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain (k + 1) :=
   ContinuousLinearMap.adjoint
     (K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight k)
 
@@ -241,7 +241,7 @@ theorem hilbertCoboundary_def (k : ℕ) :
 /-- Incoming Hilbert-space coboundary operator
 $\delta^{\mathrm{in}}_k : \mathcal{H}_k^{\mathrm{prev}}(K) \to_L \mathcal{H}_k(K)$, defined as the
 Hilbert adjoint of `K.weightedOutBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight k`. -/
-def hilbertInCoboundary (k : ℕ) : K.PrevHilbertChain k →L[ℝ] K.HilbertChain k :=
+@[expose] def hilbertInCoboundary (k : ℕ) : K.PrevHilbertChain k →L[ℝ] K.HilbertChain k :=
   ContinuousLinearMap.adjoint
     (K.weightedOutBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight k)
 
@@ -370,7 +370,7 @@ theorem hilbertCoboundary_comp_hilbertInCoboundary :
 /-- Combinatorial $k$-th up-Laplacian
 $L_k^{\mathrm{up}} = \partial_{k + 1} \circ \delta^k : \mathcal{H}_k(K) \to_L \mathcal{H}_k(K)$ at
 unit simplicial weight. -/
-def upLaplacian (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain k :=
+@[expose] def upLaplacian (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain k :=
   K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight k ∘L hilbertCoboundary K k
 
 /-- Definitional equation for `upLaplacian`. -/
@@ -390,7 +390,7 @@ theorem upLaplacian_apply (k : ℕ) (f : K.HilbertChain k) :
 /-- Combinatorial $k$-th down-Laplacian
 $L_k^{\mathrm{down}} = \delta^{\mathrm{in}}_k \circ \partial_k^{\mathrm{out}} : \mathcal{H}_k(K)
 \to_L \mathcal{H}_k(K)$ at unit simplicial weight. -/
-def downLaplacian (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain k :=
+@[expose] def downLaplacian (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain k :=
   hilbertInCoboundary K k ∘L
     K.weightedOutBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight k
 
@@ -421,7 +421,7 @@ theorem downLaplacian_succ (n : ℕ) :
 
 /-- Combinatorial $k$-th Hodge Laplacian $L_k : \mathcal{H}_k(K) \to_L \mathcal{H}_k(K)$ at unit
 simplicial weight. -/
-def laplacian (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain k :=
+@[expose] def laplacian (k : ℕ) : K.HilbertChain k →L[ℝ] K.HilbertChain k :=
   K.hodgeLaplacian K.isPositiveSimplicialWeight_unitSimplicialWeight k
 
 /-- Definitional equation for `laplacian`. -/

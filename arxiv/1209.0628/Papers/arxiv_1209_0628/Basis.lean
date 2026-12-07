@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen,
    "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-   polynomials", arXiv:1209.0628 (v1), https://arxiv.org/abs/1209.0628, DOI:
+   polynomials", arXiv:1209.0628 (v2), https://arxiv.org/abs/1209.0628, DOI:
    https://doi.org/10.1155/2014/760613. Original paper copyright (c) 2012 the author(s),
    licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
    warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -23,7 +23,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 This module formalizes the polynomial-space basis framework from Section 1 and Section 2 of
 Serkan Araci, Mehmet Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and
-Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`), working on the
+Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v2`), working on the
 canonical $(n + 1)$-dimensional $\mathbb{Q}$-vector space
 $\mathcal{P}_n = \mathrm{Polynomial.degreeLE}\ \mathbb{Q}\ n$:
 
@@ -47,7 +47,7 @@ $\mathcal{P}_n = \mathrm{Polynomial.degreeLE}\ \mathbb{Q}\ n$:
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1209.0628v1`):
+- `main.tex` (`arXiv:1209.0628v2`):
   - Section 1 polynomial-space basis remark (lines 148–162): `genocchiCoordEquiv`, `genocchiBasis`,
     `genocchiBasis_apply`
   - Section 2 Bernoulli-basis coefficient formulas (Eqs. (22), (24), (29), (31)):

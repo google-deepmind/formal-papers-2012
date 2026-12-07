@@ -45,7 +45,7 @@ inequality on simplicial complexes* by John Steenbergen, Caroline Klivans, and S
 ## Source correspondence
 
 - `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:1209.5091`):
-  - Section 2.6, Example 2.8 (`\label{RP2Example}`, lines 335–343): fundamental
+  - Section 2.6, Example 2.8 (lines 335–343): fundamental
     $\mathbb{Z}_2$-cycle on a closed non-orientable triangulation of $\mathbb{RP}^2$, failure of
     similar orientability, $h_2 = 0 < \lambda_2$, and irreducibility of the orientability
     hypothesis in Theorem 2.7(1).
@@ -586,7 +586,8 @@ theorem downSpectralGap_rp2Six_two_pos : 0 < downSpectralGap rp2Six 2 := by
     isPseudomanifold_rp2Six isClosedWeakPseudomanifold_rp2Six finite_faces_rp2Six
     not_isOrientablePseudomanifold_rp2Six
 
-/-- **Example 2.8**: $h_2(\mathbb{RP}^2_6) < \lambda_2(\mathbb{RP}^2_6)$. -/
+/-- **Example 2.8** (label: `RP2Example`, `Comb_Boundary_Cheeger_Inequality.tex`, lines 335–343):
+$h_2(\mathbb{RP}^2_6) < \lambda_2(\mathbb{RP}^2_6)$. -/
 theorem boundaryCheeger_lt_downSpectralGap_rp2Six_two :
     boundaryCheeger rp2Six 2 < downSpectralGap rp2Six 2 := by
   rw [boundaryCheeger_rp2Six_two]

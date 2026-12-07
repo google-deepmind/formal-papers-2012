@@ -45,7 +45,7 @@ by John Steenbergen, Caroline Klivans, and Sayan Mukherjee).
 None.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -66,7 +66,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Set of Rayleigh quotients $\lVert T f \rVert^2 / \lVert f \rVert^2$ over nonzero vectors
 $f \in S^\perp$. -/
-def rayleighQuotientSet (T : E →L[ℝ] F) (S : Submodule ℝ E) : Set ℝ :=
+@[expose] def rayleighQuotientSet (T : E →L[ℝ] F) (S : Submodule ℝ E) : Set ℝ :=
   (fun f : E ↦ ‖T f‖ ^ 2 / ‖f‖ ^ 2) '' {f | f ∈ Sᗮ ∧ f ≠ 0}
 
 /-- Definitional equation for `rayleighQuotientSet`. -/
@@ -326,7 +326,7 @@ variable {ι : Type u} [LinearOrder ι]
 /-- $k$-th coboundary (up) spectral gap $\lambda^k(K)$ of a finite simplicial complex $K$, defined
 as the Rayleigh quotient infimum of $\lVert \delta^k f \rVert_2^2 / \lVert f \rVert_2^2$ over
 nonzero $f \perp \mathrm{im}\, \delta^{\mathrm{in}}_k$. -/
-def upSpectralGap (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+@[expose] def upSpectralGap (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
     (k : ℕ) : ℝ :=
   sInf ((fun f : K.HilbertChain k ↦ ‖hilbertCoboundary K k f‖ ^ 2 / ‖f‖ ^ 2) ''
     {f | f ∈ (LinearMap.range (hilbertInCoboundary K k).toLinearMap)ᗮ ∧ f ≠ 0})
@@ -343,7 +343,7 @@ theorem upSpectralGap_def (K : AbstractSimplicialComplex ι) [Finite (TauCeti.Se
 as the Rayleigh quotient infimum of
 $\lVert \partial_k^{\mathrm{out}} f \rVert_2^2 / \lVert f \rVert_2^2$ over nonzero
 $f \perp \mathrm{im}\, \partial_{k + 1}$. -/
-def downSpectralGap (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
+@[expose] def downSpectralGap (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)]
     (k : ℕ) : ℝ :=
   sInf ((fun f : K.HilbertChain k ↦
     ‖K.weightedOutBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight k f‖ ^ 2 /

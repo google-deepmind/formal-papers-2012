@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1212.1526`
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 ## Formalization Notes
 
 All items below concern `main.tex` (`arXiv:1212.1526`, 2012-12-06).
@@ -38,7 +40,7 @@ All items below concern `main.tex` (`arXiv:1212.1526`, 2012-12-06).
 - **Title**: Integral-type operators from Hardy space to Bloch space on the upper half-plane
 - **Author**: Ning Xu (listed in arXiv metadata as Xu Ning)
 - **Copyright**: Copyright © 2012 the author (retained under the Creative Commons Attribution 3.0 Unported license)
-- **Source**: https://arxiv.org/abs/1212.1526 (`arXiv:1212.1526`, submitted 2012-12-06; TeX source `main.tex`)
+- **Source**: https://arxiv.org/abs/1212.1526 (`arXiv:1212.1526v1`, submitted 2012-12-06; TeX source `main.tex`)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/ (legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: The source work and this adaptation are provided as-is without warranties of any kind (see Sections 5–6 of the CC BY 3.0 license at https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules, and `README.md` are an AI-generated formalization adapted from the source preprint. Mathematical definitions, statements, and proofs are translated and formalized in Lean 4, with repaired compactness hypotheses recorded in `## Formalization Notes`. No endorsement by or affiliation with the original author or copyright holder is implied.

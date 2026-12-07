@@ -1,5 +1,7 @@
 # Strong Skew Commutativity Preserving Maps on Von Neumann Algebras (`arXiv:1204.1841`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Xiaofei Qi and Jinchuan Hou, *"Strong skew commutativity preserving maps on von Neumann algebras"* (`arXiv:1204.1841`, DOI: `10.1016/j.jmaa.2012.07.036`). Every definition, lemma, and theorem of Sections 1–3 is formalized and verified under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) with no external axiomatized theorems or custom axioms.
 
 ## Formalization Notes
@@ -11,7 +13,7 @@ See `## Formalization Notes` (`None.`).
 - **Title**: *Strong skew commutativity preserving maps on von Neumann algebras*
 - **Author(s)**: Xiaofei Qi, Jinchuan Hou
 - **Copyright**: Copyright © 2012 Xiaofei Qi, Jinchuan Hou (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1204.1841 (`arXiv:1204.1841`); DOI: https://doi.org/10.1016/j.jmaa.2012.07.036; arXiv math.OA (2012)
+- **Source**: https://arxiv.org/abs/1204.1841 (`arXiv:1204.1841v1`); DOI: https://doi.org/10.1016/j.jmaa.2012.07.036; arXiv math.OA (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

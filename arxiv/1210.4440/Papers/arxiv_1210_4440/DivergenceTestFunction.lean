@@ -144,6 +144,7 @@ private theorem testFunction_eq_zero_of_notMem_Ioo {d : ℕ} (hd : 1 ≤ d)
   refine Finset.sum_eq_zero fun idx hidx ↦ ?_
   refine Set.indicator_of_notMem ?_ _
   intro hxbox
+  rw [testBox_def] at hxbox
   rcases hx with ⟨s, hs⟩
   have hb := (mem_testIndexSet_bounds hd hδ hidx).2.2 s
   have hsub := testSubInterval_subset_Ioo_zero_pi hb.1 hb.2 (hxbox s trivial)
@@ -163,6 +164,7 @@ private theorem periodicTestFunction_eq_zero_of_coord_outside {d : ℕ} (hd : 1 
     periodicTestFunction (d := d) Λ δ N y = 0 := by
   rw [periodicTestFunction_def, testFunction_def]
   refine Finset.sum_eq_zero fun idx hidx ↦ Set.indicator_of_notMem (fun hybox ↦ ?_) _
+  rw [testBox_def] at hybox
   rcases hs with ⟨s, hs_lt | hs_ge⟩
   · have hb := (mem_testIndexSet_bounds hd hδ hidx).2.2 s
     have hmem : toTorus y s ∈ testSubInterval N (idx s) := hybox s trivial

@@ -15,9 +15,11 @@ public import PaperLib.Analysis.SpecialFunctions.Whittaker
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -27,8 +29,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 Formalization of the first part of Section 5 of `arXiv:1208.1243v1` (Eqs. (43)–(48)): the
 Coulomb superpotential and partner potentials, the general Whittaker zero-energy Schrödinger
-solutions and induced base Riccati solutions, the exponential identity eigenfunction, and the
-general $(q, l)$ first-step Coulomb deformation $\hat{W}_{10}$.
+solutions and induced base Riccati solutions (including nonzero Wronskian, linear independence,
+and spanning of all $C^2$ solutions on $(0, \infty)$), the exponential identity eigenfunction, and
+the general $(q, l)$ first-step Coulomb deformation $\hat{W}_{10}$.
 
 ## Main declarations
 
@@ -38,9 +41,13 @@ general $(q, l)$ first-step Coulomb deformation $\hat{W}_{10}$.
   potentials.
 * `Papers.arxiv_1208_1243.coulombWhittakerSol`,
   `Papers.arxiv_1208_1243.schrodingerOp_coulombWhittakerSol`,
+  `Papers.arxiv_1208_1243.wronskian_coulombWhittakerSol_neg`,
+  `Papers.arxiv_1208_1243.coulombWhittakerSol_eq_zero_on_iff`,
+  `Papers.arxiv_1208_1243.existsUnique_coulombWhittakerSol_of_schrodingerOp`,
   `Papers.arxiv_1208_1243.isBaseRiccatiSolOn_coulombWhittakerSol`,
   `Papers.arxiv_1208_1243.coulombIdentityEigenfunction`: general Whittaker solution to the
-  zero-energy Schrödinger equation, induced Riccati solution, and special exponential solution.
+  zero-energy Schrödinger equation, linear independence and completeness on `(0, ∞)`, induced
+  Riccati solution, and special exponential solution.
 * `Papers.arxiv_1208_1243.coulombA`, `Papers.arxiv_1208_1243.coulombB`,
   `Papers.arxiv_1208_1243.coulombP1`, `Papers.arxiv_1208_1243.coulombW10`,
   `Papers.arxiv_1208_1243.coulombW10_eq_sumChainW`,
@@ -52,7 +59,9 @@ general $(q, l)$ first-step Coulomb deformation $\hat{W}_{10}$.
 * `main.tex:295-298` (Eqs. (43)–(44)): `coulombW`, `coulombVPlus`, `coulombVMinus`,
   `plusPotential_coulombW`, `minusPotential_coulombW`.
 * `main.tex:300-306` (Eqs. (45)–(46)): `coulombWhittakerSol`,
-  `schrodingerOp_coulombWhittakerSol`, `isBaseRiccatiSolOn_coulombWhittakerSol`,
+  `schrodingerOp_coulombWhittakerSol`, `wronskian_coulombWhittakerSol_neg`,
+  `coulombWhittakerSol_eq_zero_on_iff`, `existsUnique_coulombWhittakerSol_of_schrodingerOp`,
+  `isBaseRiccatiSolOn_coulombWhittakerSol`,
   `coulombIdentityEigenfunction`, `coulombIdentityEigenfunction_properties`.
 * `main.tex:307-314` (Eqs. (47)–(48)): `coulombA`, `coulombB`, `coulombP1`, `coulombW10`,
   `coulombW10_eq_sumChainW`, `isIsospectralOn_coulombW10`.
@@ -292,6 +301,188 @@ theorem schrodingerOp_coulombWhittakerSol {q l : ℝ} (hq : q ≠ 0) (hl : -1 < 
   have hαx_eq : q ^ 2 * x / (l + 1) = α * x := by simp only [α]; ring
   rw [hαx_eq]
   linear_combination -(C₁ * α ^ 2 * hodeM) - C₂ * α ^ 2 * hodeW
+
+private lemma real_whittaker_wronskian_coulomb {l z : ℝ} (hl : -1 < l) (hz : 0 < z) :
+    Real.whittakerM (l + 1) (l + 3 / 2) z * deriv (Real.whittakerW (l + 1) (l + 3 / 2)) z -
+        deriv (Real.whittakerM (l + 1) (l + 3 / 2)) z * Real.whittakerW (l + 1) (l + 3 / 2) z =
+      -Real.Gamma (2 * l + 4) := by
+  have hμ := coulomb_pole_free hl
+  have hμc : ∀ n : ℕ, 1 + 2 * (((l + 3 / 2 : ℝ) : ℂ)) + n ≠ 0 := fun n h ↦ by
+    have hr := congrArg Complex.re h
+    simp only [Complex.add_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re,
+      Complex.natCast_re, Complex.zero_re] at hr
+    exact hμ n (by simpa using hr)
+  have ha : 0 < ((((l + 3 / 2 : ℝ) : ℂ)) - (((l + 1 : ℝ) : ℂ)) + 1 / 2).re := by
+    simp; norm_num
+  have hz_re : 0 < (z : ℂ).re := by simpa using hz
+  have hslit : (z : ℂ) ∈ Complex.slitPlane := Or.inl hz_re
+  have hcw := Complex.wronskian_whittakerM_whittakerW ha hμc hz_re
+  rw [show 1 + 2 * (((l + 3 / 2 : ℝ) : ℂ)) = ((2 * l + 4 : ℝ) : ℂ) by push_cast; ring,
+    show (((l + 3 / 2 : ℝ) : ℂ)) - (((l + 1 : ℝ) : ℂ)) + 1 / 2 = (1 : ℂ) by push_cast; ring,
+    Complex.Gamma_one, div_one, Complex.Gamma_ofReal] at hcw
+  rw [← Complex.ofReal_inj]
+  push_cast
+  rw [Real.deriv_whittakerM (l + 1) hμ hz, Real.deriv_whittakerW (l + 1) (l + 3 / 2) hz]
+  push_cast
+  rw [Real.ofReal_whittakerM (l + 1) (l + 3 / 2) hz,
+    Real.ofReal_whittakerM (l + 1 + 1) (l + 3 / 2) hz,
+    Real.ofReal_whittakerW (l + 1) (l + 3 / 2) hz,
+    Real.ofReal_whittakerW (l + 1 + 1) (l + 3 / 2) hz]
+  rw [Complex.deriv_whittakerM ((l + 1 : ℝ) : ℂ) hμc hslit,
+    Complex.deriv_whittakerW ((l + 1 : ℝ) : ℂ) ((l + 3 / 2 : ℝ) : ℂ) hz_re] at hcw
+  push_cast at hcw ⊢
+  exact hcw
+
+/-- For `q ≠ 0` and `-1 < l`, the Whittaker basis solutions `coulombWhittakerSol q l 1 0` and
+`coulombWhittakerSol q l 0 1` have strictly negative (hence nonvanishing) Wronskian everywhere on
+`(0, ∞)`. -/
+theorem wronskian_coulombWhittakerSol_neg {q l : ℝ} (hq : q ≠ 0) (hl : -1 < l)
+    {x : ℝ} (hx : 0 < x) :
+    coulombWhittakerSol q l 1 0 x * deriv (coulombWhittakerSol q l 0 1) x -
+        deriv (coulombWhittakerSol q l 1 0) x * coulombWhittakerSol q l 0 1 x < 0 := by
+  let α : ℝ := q ^ 2 / (l + 1)
+  have hα : 0 < α := div_pos (sq_pos_of_ne_zero hq) (by linarith)
+  have hμ := coulomb_pole_free hl
+  have hdM := deriv_deriv_comp_mul hα hx
+    (fun z hz ↦ (Real.hasDerivAt_whittakerM (l + 1) hμ hz).differentiableAt)
+    (differentiableAt_deriv_whittakerM_real (l + 1) hμ (mul_pos hα hx))
+  have hdW := deriv_deriv_comp_mul hα hx
+    (fun z hz ↦ (Real.hasDerivAt_whittakerW (l + 1) (l + 3 / 2) hz).differentiableAt)
+    (differentiableAt_deriv_whittakerW_real (l + 1) (l + 3 / 2) (mul_pos hα hx))
+  have h10 : coulombWhittakerSol q l 1 0 =
+      fun y ↦ Real.whittakerM (l + 1) (l + 3 / 2) (α * y) := by
+    ext y; simp [coulombWhittakerSol_apply, α, mul_div_assoc, mul_comm]
+  have h01 : coulombWhittakerSol q l 0 1 =
+      fun y ↦ Real.whittakerW (l + 1) (l + 3 / 2) (α * y) := by
+    ext y; simp [coulombWhittakerSol_apply, α]; ring_nf
+  rw [h10, h01, hdM.1.deriv, hdW.1.deriv]
+  have hw := real_whittaker_wronskian_coulomb hl (mul_pos hα hx)
+  have hwr_eq : Real.whittakerM (l + 1) (l + 3 / 2) (α * x) *
+        (α * deriv (Real.whittakerW (l + 1) (l + 3 / 2)) (α * x)) -
+        α * deriv (Real.whittakerM (l + 1) (l + 3 / 2)) (α * x) *
+          Real.whittakerW (l + 1) (l + 3 / 2) (α * x) =
+      -(α * Real.Gamma (2 * l + 4)) := by
+    linear_combination α * hw
+  rw [hwr_eq]
+  exact neg_lt_zero.mpr (mul_pos hα (Real.Gamma_pos_of_pos (by linarith)))
+
+/-- Linear independence of the Whittaker basis in Eq. (45): for `q ≠ 0` and `-1 < l`,
+`coulombWhittakerSol q l C₁ C₂` vanishes identically on `(0, ∞)` iff `C₁ = 0 ∧ C₂ = 0`. -/
+theorem coulombWhittakerSol_eq_zero_on_iff {q l C₁ C₂ : ℝ} (hq : q ≠ 0) (hl : -1 < l) :
+    (∀ x ∈ Ioi (0 : ℝ), coulombWhittakerSol q l C₁ C₂ x = 0) ↔ C₁ = 0 ∧ C₂ = 0 := by
+  constructor
+  · intro hzero
+    have hsplit : coulombWhittakerSol q l C₁ C₂ = fun y ↦
+        C₁ * coulombWhittakerSol q l 1 0 y + C₂ * coulombWhittakerSol q l 0 1 y := by
+      ext y; simp [coulombWhittakerSol_apply]
+    have h1 : (1 : ℝ) ∈ Ioi (0 : ℝ) := zero_lt_one
+    have hdM : DifferentiableAt ℝ (coulombWhittakerSol q l 1 0) 1 :=
+      ((schrodingerOp_coulombWhittakerSol hq hl 1 0).1 1 h1).differentiableAt
+        (isOpen_Ioi.mem_nhds h1)
+    have hdW : DifferentiableAt ℝ (coulombWhittakerSol q l 0 1) 1 :=
+      ((schrodingerOp_coulombWhittakerSol hq hl 0 1).1 1 h1).differentiableAt
+        (isOpen_Ioi.mem_nhds h1)
+    have hd_comb : HasDerivAt (coulombWhittakerSol q l C₁ C₂)
+        (C₁ * deriv (coulombWhittakerSol q l 1 0) 1 +
+          C₂ * deriv (coulombWhittakerSol q l 0 1) 1) 1 := by
+      rw [hsplit]
+      exact (hdM.hasDerivAt.const_mul C₁).add (hdW.hasDerivAt.const_mul C₂)
+    have hd_zero : deriv (coulombWhittakerSol q l C₁ C₂) 1 = 0 := by
+      have hev : coulombWhittakerSol q l C₁ C₂ =ᶠ[𝓝 1] fun _ ↦ 0 :=
+        eventuallyEq_of_mem (isOpen_Ioi.mem_nhds h1) hzero
+      rw [hev.deriv_eq, deriv_const']
+    have hval1 : C₁ * coulombWhittakerSol q l 1 0 1 + C₂ * coulombWhittakerSol q l 0 1 1 = 0 := by
+      simpa [hsplit] using hzero 1 h1
+    have hderiv1 : C₁ * deriv (coulombWhittakerSol q l 1 0) 1 +
+        C₂ * deriv (coulombWhittakerSol q l 0 1) 1 = 0 := by
+      rw [← hd_comb.deriv, hd_zero]
+    have hw_ne : coulombWhittakerSol q l 1 0 1 * deriv (coulombWhittakerSol q l 0 1) 1 -
+        deriv (coulombWhittakerSol q l 1 0) 1 * coulombWhittakerSol q l 0 1 1 ≠ 0 :=
+      (wronskian_coulombWhittakerSol_neg hq hl zero_lt_one).ne
+    have hC1 : C₁ * (coulombWhittakerSol q l 1 0 1 * deriv (coulombWhittakerSol q l 0 1) 1 -
+        deriv (coulombWhittakerSol q l 1 0) 1 * coulombWhittakerSol q l 0 1 1) = 0 := by
+      linear_combination deriv (coulombWhittakerSol q l 0 1) 1 * hval1 -
+        coulombWhittakerSol q l 0 1 1 * hderiv1
+    have hC2 : C₂ * (coulombWhittakerSol q l 1 0 1 * deriv (coulombWhittakerSol q l 0 1) 1 -
+        deriv (coulombWhittakerSol q l 1 0) 1 * coulombWhittakerSol q l 0 1 1) = 0 := by
+      linear_combination coulombWhittakerSol q l 1 0 1 * hderiv1 -
+        deriv (coulombWhittakerSol q l 1 0) 1 * hval1
+    exact ⟨(mul_eq_zero.mp hC1).resolve_right hw_ne, (mul_eq_zero.mp hC2).resolve_right hw_ne⟩
+  · rintro ⟨rfl, rfl⟩ x _
+    simp [coulombWhittakerSol_apply]
+
+private lemma schrodingerOp_wronskian_const {V u v : ℝ → ℝ}
+    (hu1 : DifferentiableOn ℝ u (Ioi 0)) (hu2 : DifferentiableOn ℝ (deriv u) (Ioi 0))
+    (hu_ode : ∀ x ∈ Ioi (0 : ℝ), ODE.schrodingerOp V u x = 0)
+    (hv1 : DifferentiableOn ℝ v (Ioi 0)) (hv2 : DifferentiableOn ℝ (deriv v) (Ioi 0))
+    (hv_ode : ∀ x ∈ Ioi (0 : ℝ), ODE.schrodingerOp V v x = 0)
+    {x : ℝ} (hx : x ∈ Ioi (0 : ℝ)) :
+    u x * deriv v x - deriv u x * v x = u 1 * deriv v 1 - deriv u 1 * v 1 := by
+  let Wr : ℝ → ℝ := fun y ↦ u y * deriv v y - deriv u y * v y
+  have hWr : ∀ y ∈ Ioi (0 : ℝ), HasDerivWithinAt Wr 0 (Ioi 0) y := fun y hy ↦ by
+    have hnh : Ioi (0 : ℝ) ∈ 𝓝 y := isOpen_Ioi.mem_nhds hy
+    have hd := (((hu1.differentiableAt hnh).hasDerivAt.mul
+      (hv2.differentiableAt hnh).hasDerivAt).sub
+      ((hu2.differentiableAt hnh).hasDerivAt.mul
+      (hv1.differentiableAt hnh).hasDerivAt)).hasDerivWithinAt (s := Ioi 0)
+    refine hd.congr_deriv ?_
+    have hu_eq := hu_ode y hy
+    have hv_eq := hv_ode y hy
+    rw [ODE.schrodingerOp_apply] at hu_eq hv_eq
+    linear_combination v y * hu_eq - u y * hv_eq
+  have hconst := (convex_Ioi (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le hWr
+    (C := 0) (fun _ _ ↦ norm_zero.le) (zero_lt_one : (1 : ℝ) ∈ Ioi 0) hx
+  rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at hconst
+  exact hconst
+
+/-- Completeness / spanning of Eq. (45): for `q ≠ 0` and `-1 < l`, every `C^2` solution `U` to
+the Coulomb zero-energy Schrödinger equation `-U'' + V_+ U = 0` on `(0, ∞)` is uniquely a linear
+combination `coulombWhittakerSol q l C₁ C₂` on `(0, ∞)`. -/
+theorem existsUnique_coulombWhittakerSol_of_schrodingerOp {q l : ℝ} (hq : q ≠ 0) (hl : -1 < l)
+    {U : ℝ → ℝ} (hU1 : DifferentiableOn ℝ U (Ioi 0))
+    (hU2 : DifferentiableOn ℝ (deriv U) (Ioi 0))
+    (hODE : ∀ x ∈ Ioi (0 : ℝ), ODE.schrodingerOp (plusPotential (coulombW q l)) U x = 0) :
+    ∃! p : ℝ × ℝ, ∀ x ∈ Ioi (0 : ℝ), U x = coulombWhittakerSol q l p.1 p.2 x := by
+  let u₁ := coulombWhittakerSol q l 1 0
+  let u₂ := coulombWhittakerSol q l 0 1
+  obtain ⟨hu1_1, hu1_2, hu1_ode⟩ := schrodingerOp_coulombWhittakerSol hq hl 1 0
+  obtain ⟨hu2_1, hu2_2, hu2_ode⟩ := schrodingerOp_coulombWhittakerSol hq hl 0 1
+  let w₀ : ℝ := u₁ 1 * deriv u₂ 1 - deriv u₁ 1 * u₂ 1
+  let w₁ : ℝ := U 1 * deriv u₂ 1 - deriv U 1 * u₂ 1
+  let w₂ : ℝ := u₁ 1 * deriv U 1 - deriv u₁ 1 * U 1
+  have hw₀ : w₀ ≠ 0 := (wronskian_coulombWhittakerSol_neg hq hl zero_lt_one).ne
+  refine ⟨(w₁ / w₀, w₂ / w₀), fun x hx ↦ ?_, ?_⟩
+  · have h0 := schrodingerOp_wronskian_const hu1_1 hu1_2 hu1_ode hu2_1 hu2_2 hu2_ode hx
+    have h1 := schrodingerOp_wronskian_const hU1 hU2 hODE hu2_1 hu2_2 hu2_ode hx
+    have h2 := schrodingerOp_wronskian_const hu1_1 hu1_2 hu1_ode hU1 hU2 hODE hx
+    have halg : w₁ * u₁ x + w₂ * u₂ x = w₀ * U x := by
+      dsimp only [w₀, w₁, w₂]
+      rw [← h0, ← h1, ← h2]
+      ring
+    have hcomb : coulombWhittakerSol q l (w₁ / w₀) (w₂ / w₀) x =
+        (w₁ / w₀) * u₁ x + (w₂ / w₀) * u₂ x := by
+      simp [u₁, u₂, coulombWhittakerSol_apply]
+    rw [hcomb]
+    field_simp [hw₀]
+    rw [mul_comm (U x) w₀]
+    exact halg.symm
+  · rintro ⟨C₁, C₂⟩ hC
+    have hdiff : ∀ x ∈ Ioi (0 : ℝ),
+        coulombWhittakerSol q l (C₁ - w₁ / w₀) (C₂ - w₂ / w₀) x = 0 := fun x hx ↦ by
+      have hsplit : coulombWhittakerSol q l (C₁ - w₁ / w₀) (C₂ - w₂ / w₀) x =
+          coulombWhittakerSol q l C₁ C₂ x - ((w₁ / w₀) * u₁ x + (w₂ / w₀) * u₂ x) := by
+        simp [u₁, u₂, coulombWhittakerSol_apply]; ring
+      have h0 := schrodingerOp_wronskian_const hu1_1 hu1_2 hu1_ode hu2_1 hu2_2 hu2_ode hx
+      have h1 := schrodingerOp_wronskian_const hU1 hU2 hODE hu2_1 hu2_2 hu2_ode hx
+      have h2 := schrodingerOp_wronskian_const hu1_1 hu1_2 hu1_ode hU1 hU2 hODE hx
+      have halg : w₁ * u₁ x + w₂ * u₂ x = w₀ * U x := by
+        dsimp only [w₀, w₁, w₂]; rw [← h0, ← h1, ← h2]; ring
+      rw [hsplit]
+      have hU_eq : U x = (w₁ / w₀) * u₁ x + (w₂ / w₀) * u₂ x := by
+        field_simp [hw₀]; rw [mul_comm (U x) w₀]; exact halg.symm
+      rw [← hU_eq, ← hC x hx, sub_self]
+    obtain ⟨hc1, hc2⟩ := (coulombWhittakerSol_eq_zero_on_iff hq hl).mp hdiff
+    ext <;> exact sub_eq_zero.mp (by assumption)
 
 /-- On any open `U ⊆ (0, ∞)` where `coulombW q l` and `coulombWhittakerSol q l C₁ C₂` are
 nonvanishing, `schrodingerSubstitution (coulombW q l) (coulombWhittakerSol q l C₁ C₂)` solves the

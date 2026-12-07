@@ -60,13 +60,13 @@ private theorem isClassOfConvergence_mono {d : ℕ} {V W : Set ((Fin d → ℝ) 
 
 /-! ## Theorem WS and Theorem B -/
 
-/-- **Theorem WS** (Waterman–Sahakian, `main.tex`, lines 512–515):
+/-- **Theorem WS** (Waterman–Sahakian, `main.tex:512-515`):
 for $d = 1$ or $d = 2$, $BV_H$ is a class of convergence on $T^d$. -/
 theorem theorem_WS {d : ℕ} (hd : d = 1 ∨ d = 2) :
     IsClassOfConvergence (torusClass (BVH d)) :=
   MultipleFourier.waterman_sahakian_bvH_isClassOfConvergence hd
 
-/-- **Theorem B** (Bakhvalov, `main.tex`, lines 520–523, `\label{B}`):
+/-- **Theorem B** (Bakhvalov, `main.tex:520-523`):
 for every dimension $d \ge 1$, $CV_H$ is a class of convergence on $T^d$. -/
 theorem theorem_B {d : ℕ} (hd : 1 ≤ d) :
     IsClassOfConvergence (torusClass (CVH d)) :=
@@ -370,7 +370,7 @@ theorem mu_summable_of_lambda_summable {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → �
 
 /-! ## Theorem 3(a) and Corollary 2(a) -/
 
-/-- **Theorem 3(a)** (`main.tex`, lines 532–539, `\label{t3}`):
+/-- **Theorem 3(a)** (`main.tex:532-539`):
 for any $d \ge 2$ and proper weight sequence $\Lambda = \{\lambda_n\}_{n=1}^\infty$, if
 $\sum_{n=1}^\infty \lambda_n \log^{d-2} n / n^2 < \infty$, then $PBV_\Lambda$ is a class of
 convergence on $T^d$. -/
@@ -423,7 +423,7 @@ private theorem one_le_log_of_four_le {n : ℕ} (hn : 4 ≤ n) : 1 ≤ Real.log 
       _ = 4 := by norm_num
   exact (Real.le_log_iff_exp_le (by positivity)).mpr (hexp1.trans (by exact_mod_cast hn))
 
-/-- **Corollary 2(a)** (`main.tex`, lines 673–679):
+/-- **Corollary 2(a)** (`main.tex:672-679`):
 for every dimension $d \ge 1$, every $\varepsilon > 0$, and every proper weight sequence $\Lambda$
 eventually equal to $n / \log^{d - 1 + \varepsilon} n$, the class $PBV_\Lambda$ is a class of
 convergence on $T^d$. -/
@@ -552,9 +552,10 @@ private theorem log_pow_ratio_le_succ {p : ℝ} (hp : 0 < p) {n : ℕ}
   rw [div_le_div_iff₀ hp1 hn_pos] at hrpow_le
   nlinarith
 
-/-- Non-vacuity existence theorem for `corollary_2_a`: for every $d \ge 1$ and $\varepsilon > 0$,
-there exists a proper weight sequence $\Lambda$ satisfying `IsProperLambdaSeq Λ` that eventually
-equals $n / \log^{d - 1 + \varepsilon} n$. -/
+/-- Non-vacuity existence theorem for `corollary_2_a` (**Corollary 2(a)**, `main.tex`,
+lines 673–679): for every $d \ge 1$ and $\varepsilon > 0$, there exists a proper
+weight sequence $\Lambda$ satisfying `IsProperLambdaSeq Λ` that eventually equals
+$n / \log^{d - 1 + \varepsilon} n$. -/
 theorem exists_properLambdaSeq_log_pow_eps (d : ℕ) {ε : ℝ} (hd : 1 ≤ d) (hε : 0 < ε) :
     ∃ Λ : ℕ → ℝ, IsProperLambdaSeq Λ ∧
       ∃ N₀ : ℕ, ∀ n ≥ N₀, Λ n = (n : ℝ) / Real.log (n : ℝ) ^ ((d : ℝ) - 1 + ε) := by

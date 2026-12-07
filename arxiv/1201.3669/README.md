@@ -1,5 +1,7 @@
 # Weighted $q$-Bernstein Polynomials and Modified $(\alpha, \beta)$-Weighted $q$-Genocchi Numbers (`arXiv:1201.3669v2`)
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 ## Formalization Notes
 
 The items below document mathematical discrepancies in `main.tex` (`arXiv:1201.3669v2`, dated January 20, 2012; equation numbers follow the compiled `\numberwithin{equation}{section}` numbering) under the paper's own standing assumptions ($p$ an odd prime, $\lVert q - 1 \rVert_p < 1$, $\alpha, \beta \in \mathbb{N}$). Every discrepancy is accompanied by a compiling counterexample in $\mathbb{Q}_3$ in [ErrataWitnesses.lean](Papers/arxiv_1201_3669/ErrataWitnesses.lean) and an amended statement proved in [GenocchiIdentities.lean](Papers/arxiv_1201_3669/GenocchiIdentities.lean) or [BernsteinIntegrals.lean](Papers/arxiv_1201_3669/BernsteinIntegrals.lean).

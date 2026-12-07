@@ -44,7 +44,7 @@ Caroline Klivans, and Sayan Mukherjee):
 - `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:1209.5091`):
   - Section 1.2 (lines 133–136) and Section 2.6 (line 332): two-sided top-dimensional boundary
     Cheeger inequality on orientable pseudomanifolds and orientable non-branching $m$-complexes.
-  - Section 2.6, Theorem 2.7 (`\label{Buser_Cheeger}`, lines 317–333 and 356–419): top-dimensional
+  - Section 2.6, Theorem 2.7 (lines 317–333 and 356–419): top-dimensional
     Buser inequality (Part 1), Cauchy–Schwarz sweep estimate on $X'$, and top-dimensional Cheeger
     inequality (Part 2).
 
@@ -296,9 +296,10 @@ theorem downSpectralGap_top_le_quotient_of_canSimilarlyOrient
           (chainHammingNorm ϕ : ℝ) := by
       rw [hbdy_norm, hg_norm]
 
-/-- **Theorem 2.7(1)** (Top-dimensional Buser inequality): on a simplicial $m$-complex $K$
-($1 \le m$), if $\phi \in C_m(K; \mathbb{Z}_2)$ attains $h_m(K)$ and all $m$-simplices in the
-support of $\phi$ can be similarly oriented, then $\lambda_m(K) \le h_m(K)$. -/
+/-- **Theorem 2.7(1)** (label: `Buser_Cheeger`, `Comb_Boundary_Cheeger_Inequality.tex`,
+lines 317–327, top-dimensional Buser inequality): on a simplicial $m$-complex $K$ ($1 \le m$), if
+$\phi \in C_m(K; \mathbb{Z}_2)$ attains $h_m(K)$ and all $m$-simplices in the support of $\phi$ can
+be similarly oriented, then $\lambda_m(K) \le h_m(K)$. -/
 theorem downSpectralGap_top_le_boundaryCheeger
     {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
     (hK : IsSimplicialMComplex K m) (hm : 1 ≤ m)
@@ -687,8 +688,9 @@ theorem sweepCheeger_sq_div_le_rayleigh
     rw [Nat.cast_add, Nat.cast_one]
     exact (div_le_div_iff₀ (by positivity) hnorm_pos).mpr hmul_le
 
-/-- **Theorem 2.7(2)** (Top-dimensional Cheeger inequality): on any non-branching simplicial
-$m$-complex $K$ ($1 \le m$), $h_m(K)^2 / (2(m + 1)) \le \lambda_m(K)$. -/
+/-- **Theorem 2.7(2)** (label: `Buser_Cheeger`, `Comb_Boundary_Cheeger_Inequality.tex`,
+lines 317–327, top-dimensional Cheeger inequality): on any non-branching simplicial $m$-complex
+$K$ ($1 \le m$), $h_m(K)^2 / (2(m + 1)) \le \lambda_m(K)$. -/
 theorem boundaryCheeger_sq_div_le_downSpectralGap_top
     {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {m : ℕ}
     (hK : IsSimplicialMComplex K m) (hm : 1 ≤ m) (hnb : IsNonBranching K m) :

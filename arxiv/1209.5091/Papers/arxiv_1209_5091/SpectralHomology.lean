@@ -46,7 +46,7 @@ Steenbergen, Caroline Klivans, and Sayan Mukherjee).
 None.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -337,7 +337,7 @@ variable [LinearOrder ι]
 $\widetilde{\lambda}^0(K)$ of a finite simplicial complex $K$, defined as the Rayleigh quotient
 infimum of $\lVert \delta^0 f \rVert_2^2 / \lVert f \rVert_2^2$ over nonzero $0$-chains orthogonal
 to the constant-one vector `hilbertConstantZero K`. -/
-def reducedUpSpectralGapZero (K : AbstractSimplicialComplex ι)
+@[expose] def reducedUpSpectralGapZero (K : AbstractSimplicialComplex ι)
     [Finite (TauCeti.SetLike.Face K)] : ℝ :=
   sInf ((fun f : K.HilbertChain 0 ↦ ‖hilbertCoboundary K 0 f‖ ^ 2 / ‖f‖ ^ 2) ''
     {f | f ∈ (Submodule.span ℝ {hilbertConstantZero K})ᗮ ∧ f ≠ 0})

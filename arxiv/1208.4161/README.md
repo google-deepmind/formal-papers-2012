@@ -1,20 +1,22 @@
-# Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data (`arXiv:1208.4161v1`)
+# Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data (`arXiv:1208.4161v3`)
 
-Lean 4 formalization of the paper by Xiaojing Shen, Pramod K. Varshney, and Yunmin Zhu, *"Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data"*, `arXiv:1208.4161v1`.
+> This formalization is of v3 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
+Lean 4 formalization of the paper by Xiaojing Shen, Pramod K. Varshney, and Yunmin Zhu, *"Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data"*, `arXiv:1208.4161v3`.
 
 ## Source & Attribution
 
 - **Title**: *Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data*
 - **Author(s)**: Xiaojing Shen, Pramod K. Varshney, Yunmin Zhu
 - **Copyright**: Copyright © 2012 Xiaojing Shen, Pramod K. Varshney, Yunmin Zhu (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1208.4161 (`arXiv:1208.4161v1`); arXiv cs.IT (2012)
+- **Source**: https://arxiv.org/abs/1208.4161 (`arXiv:1208.4161v3`); arXiv cs.IT (2012)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
 
 ## Scope
 
-All analytical results compiled in `Auto_single_MLE.tex` (`arXiv:1208.4161v1`) are formalized in `Papers.arxiv_1208_4161` strictly under **standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`):
+All analytical results compiled in `Auto_single_MLE.tex` (`arXiv:1208.4161v3`) are formalized in `Papers.arxiv_1208_4161` strictly under **standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`):
 
 * **Sections 2–3 (`QuantizedModel`, `Regularity`, `DiscreteCramerRao`, `Consistency`, `ScoreCLT`, `HessianTaylor`, `AsymptoticNormality`, `QuantizedEfficiency`)**:
   Formalizes the $L$-sensor distributed quantized observation model, the induced categorical PMF $f_U(u \mid \theta) = \int_{\Xi_u} p(y \mid \theta)\,dy$ on $\{0, 1\}^L$, single- and multi-quantizer log-likelihoods with cell-count aggregation, Casella–Berger regularity conditions (A1)–(A6) (`CasellaBergerRegularity`, `casellaBergerRegularity_quantizedPmf`, `MultiQuantizerRegularity`, and `multiQuantizerRegularity_quantizedPmf`), the Bartlett score and information identities, the product-law coordinate marginals and independence (`multiGroupMeasure_coord_eq`, `iIndepFun_multiGroupMeasure`), the finite-sample multivariate discrete Cramér–Rao bounds (`discreteCramerRao_single_le`, `discreteCramerRao_le`), strict Kullback–Leibler identifiability and weak consistency ($\hat{\theta}_R \to_p \theta^*$, `robustMLE_tendstoInProbability` and `singleQuantizerMLE_tendstoInProbability`), the Lyapunov third-moment bound and multivariate score CLT (`lyapunovRatio_le_inv_sqrt`, `normalizedMultiScore_tendstoInDistribution`), the Hessian weak law of large numbers (`avgMultiHessian_tendstoInProbability`), the uniform quadratic score Taylor remainder bound under (A6) (`score_secondOrder_taylor_remainder_bound`), and the asymptotic normality and Cramér–Rao efficiency of both single-quantizer (Lemma 1, `singleQuantizerMLE_asymptoticNormality`, `singleQuantizerMLE_asymptoticNormality_of_consistent`, `exists_asymptoticallyNormal_singleQuantizerMLE`, `singleQuantizerMLE_quantized_asymptoticNormality`) and multi-quantizer (Theorem 1, `robustMLE_asymptoticNormality`, `robustMLE_asymptoticNormality_of_consistent`, `exists_asymptoticallyNormal_robustMLE`, `robustMLE_quantized_asymptoticNormality`) maximum likelihood estimators without requiring compactness of $\Theta$.
@@ -47,7 +49,7 @@ All analytical results compiled in `Auto_single_MLE.tex` (`arXiv:1208.4161v1`) a
 
 ## Formalization Notes
 
-1. **Support restriction for the Clayton copula density when $\theta_0 \in [-1, 0)$ (`Auto_single_MLE.tex:1338-1342`, `arXiv:1208.4161v1`)**:
+1. **Support restriction for the Clayton copula density when $\theta_0 \in [-1, 0)$ (`Auto_single_MLE.tex:1338-1342`, `arXiv:1208.4161v3`)**:
    - **Discrepancy**: In Section 4 (`Auto_single_MLE.tex:1338-1342`), the bivariate Clayton copula density is written as
      $$c(v_1, v_2 \mid \theta_0) = (1 + \theta_0) v_1^{-1-\theta_0} v_2^{-1-\theta_0} (-1 + v_1^{-\theta_0} + v_2^{-\theta_0})^{-2 - 1/\theta_0}$$
      for all $\theta_0 \in [-1, \infty) \setminus \{0\}$ without restricting to the support $\{ (v_1, v_2) \in (0, 1)^2 : v_1^{-\theta_0} + v_2^{-\theta_0} > 1 \}$ (equivalently taking the positive part $\max(-1 + v_1^{-\theta_0} + v_2^{-\theta_0}, 0)$). When $\theta_0 \in [-1, 0)$, $-1 + v_1^{-\theta_0} + v_2^{-\theta_0}$ can become negative on $(0, 1)^2$; when the exponent $-2 - 1/\theta_0$ is an odd integer (or in real-power convention), the formula either leaves the nonnegative real domain or evaluates to a negative real number.

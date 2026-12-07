@@ -124,6 +124,7 @@ private theorem testWeight_mul_log_ge {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSe
   have hlogj_pos : 0 < Real.log (j : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < j))
   have hbigO_j : Λ j / (j : ℝ) ≤ C₂' * (Λ m / (m : ℝ)) := by
     have hnorm := hN₀ j ((le_max_left N₀ 2).trans hj)
+    rw [← testM_def] at hnorm
     change ‖Λ j / (j : ℝ)‖ ≤ C₂ * ‖Λ m / (m : ℝ)‖ at hnorm
     rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (div_pos hΛj_pos hj_pos),
       abs_of_pos (div_pos hΛm_pos hm_pos)] at hnorm
@@ -145,8 +146,10 @@ private theorem testWeight_mul_log_ge {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSe
     rw [hshift, Finset.sum_image (fun _ _ _ _ h ↦ by omega)]
     simpa [Nat.sub_add_cancel hm1] using harmonic_Icc_le_one_add_log (m - 1)
   have hlogm_le : 1 + Real.log (m : ℝ) ≤ (2 + δ) * Real.log (j : ℝ) := by
+    have hm_le : (m : ℝ) ≤ (j : ℝ) ^ δ := by
+      dsimp [m]; rw [testM_def]; exact Nat.floor_le (by positivity)
     have hlogm : Real.log (m : ℝ) ≤ δ * Real.log (j : ℝ) :=
-      (Real.log_le_log hm_pos (Nat.floor_le (by positivity))).trans_eq (Real.log_rpow hj_pos δ)
+      (Real.log_le_log hm_pos hm_le).trans_eq (Real.log_rpow hj_pos δ)
     linarith [one_le_two_mul_log hj2]
   have hinv_weight : (testWeight Λ δ j)⁻¹ ≤ K * ((j : ℝ) * Real.log (j : ℝ) / Λ j) := by
     rw [testWeight_def, inv_inv]
@@ -250,7 +253,7 @@ private theorem sum_inv_Ioo_ge_log {δ : ℝ} (hδ : 1 < δ) {j : ℕ} (hj2 : 2 
   have hj1_real : (1 : ℝ) ≤ (j : ℝ) := by exact_mod_cast (by omega : 1 ≤ j)
   have hm_gt : (j : ℝ) ^ δ - 1 < (testM δ j : ℝ) := by
     have := Nat.lt_floor_add_one ((j : ℝ) ^ δ)
-    change (j : ℝ) ^ δ < (testM δ j : ℝ) + 1 at this
+    rw [← testM_def] at this
     linarith
   have hrpow_lt_sum : (j : ℝ) ^ δ < ((j + testM δ j : ℕ) : ℝ) := by push_cast; linarith
   have hjp1_le : j + 1 ≤ j + testM δ j :=
@@ -322,7 +325,8 @@ private theorem rectFourierPartialSum_testFunction_ge_sum {d : ℕ} (hd : 2 ≤ 
     rw [torusCube_def, torusInterval_def]
     exact MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc
   have hmeas_box : ∀ idx : Fin d → ℕ, MeasurableSet (testBox N idx) := fun idx ↦ by
-    rw [testBox_def]; exact MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
+    rw [testBox_def]
+    exact MeasurableSet.univ_pi fun _ ↦ by rw [testSubInterval_def]; exact measurableSet_Ico
   have hint_split :
       ∫ t in torusCube d,
           periodicTestFunction (d := d) Λ δ N t * ∏ s : Fin d, dirichletKernel N (t s) =
@@ -431,11 +435,11 @@ private theorem rectFourierPartialSum_testFunction_ge_sum {d : ℕ} (hd : 2 ≤ 
   conv at hfinal => rhs; rw [← mul_assoc, one_div_mul_cancel hpi_pos.ne', one_mul]
   simpa only [mul_assoc] using hfinal
 
-/-- Cubic partial-sum lower bound (`main.tex`, lines 641–663): under $d \ge 2$, properness
-and quasi-antitonicity of $\Lambda$, $\delta > 1$, and $\lambda_n / n = O(\lambda_{\lfloor
-n^\delta \rfloor} / \lfloor n^\delta \rfloor)$, there exist $c > 0$ and $J_1 \ge 2$ such that for
-every $N$, $S_{N,\ldots,N}(f_N; 0) \ge c \sum_{j = J_1}^{N_\delta} \lambda_j \log^{d-2} j / j^2$.
--/
+/-- Cubic partial-sum lower bound (**Theorem 3(b)**, Eq. (18), `main.tex:641-663`):
+under $d \ge 2$, properness and quasi-antitonicity of $\Lambda$, $\delta > 1$,
+and $\lambda_n / n = O(\lambda_{\lfloor n^\delta \rfloor} / \lfloor n^\delta \rfloor)$, there
+exist $c > 0$ and $J_1 \ge 2$ such that for every $N$,
+$S_{N,\ldots,N}(f_N; 0) \ge c \sum_{j = J_1}^{N_\delta} \lambda_j \log^{d-2} j / j^2$. -/
 theorem ineq3_rectFourierPartialSum_lower_bound {d : ℕ} (hd : 2 ≤ d)
     {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ) (hq : IsQuasiAntitoneDivId Λ)
     {δ : ℝ} (hδ : 1 < δ)
@@ -516,13 +520,12 @@ private theorem not_tendsto_of_not_bddAbove_abs_diag {d : ℕ} {f : (Fin d → �
       Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
     linarith [hN₀ N (Nat.le_of_not_lt hN)]
 
-/-- **Repaired Theorem 3(b)** (`main.tex`, lines 541–552, proved under standard Lean
-axioms only): for $d \ge 2$, any proper weight sequence $\Lambda$ satisfying
-`IsQuasiAntitoneDivId Λ` and $\lambda_n / n = O(\lambda_{\lfloor n^\delta \rfloor} / \lfloor
-n^\delta \rfloor)$ for some $\delta > 1$ for which
-$\sum_{n=1}^\infty \lambda_n \log^{d-2} n / n^2 = \infty$, there exists a continuous
-$2\pi$-periodic function $f \in PBV_\Lambda$ whose rectangular Fourier partial sums diverge
-unboundedly at $0$. -/
+/-- **Repaired Theorem 3(b)** (`main.tex:541-552`, proved under standard Lean axioms only): for
+$d \ge 2$, any proper weight sequence $\Lambda$ satisfying `IsQuasiAntitoneDivId Λ` and
+$\lambda_n / n = O(\lambda_{\lfloor n^\delta \rfloor} / \lfloor n^\delta \rfloor)$ for some
+$\delta > 1$ for which $\sum_{n=1}^\infty \lambda_n \log^{d-2} n / n^2 = \infty$, there exists a
+continuous $2\pi$-periodic function $f \in PBV_\Lambda$ whose rectangular Fourier partial sums
+diverge unboundedly at $0$. -/
 theorem theorem_3_b_repaired {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
     (hq : IsQuasiAntitoneDivId Λ) {δ : ℝ} (hδ : 1 < δ)
     (hbigO : (fun n : ℕ ↦ Λ n / (n : ℝ)) =O[atTop]
@@ -585,7 +588,7 @@ theorem theorem_3_b_repaired {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : 
   exact ⟨f.1, f.2, f.3, hunb, not_tendsto_of_not_bddAbove_abs_diag hunb⟩
 
 /-- Specialization of `theorem_3_b_repaired` when $n \mapsto \lambda_n / n$ is antitone on
-$\{n \ge 1\}$. -/
+$\{n \ge 1\}$ (**Theorem 3(b)**, `main.tex:541-552`). -/
 theorem theorem_3_b_of_antitone {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
     (hanti : AntitoneOn (fun n : ℕ ↦ Λ n / (n : ℝ)) (Set.Ici 1)) {δ : ℝ} (hδ : 1 < δ)
     (hbigO : (fun n : ℕ ↦ Λ n / (n : ℝ)) =O[atTop]
@@ -608,7 +611,8 @@ private theorem not_isClassOfConvergence_of_cp {d : ℕ} {V : Set ((Fin d → �
     let ⟨_, ⟨N, rfl⟩, hM⟩ := not_bddAbove_iff.mp hunb M; ⟨N, hM⟩
 
 /-- Failure of `IsClassOfConvergence` for $PBV_\Lambda(T^d)$ under the hypotheses of
-`theorem_3_b_repaired` (proved under standard Lean axioms only). -/
+`theorem_3_b_repaired` (**Theorem 3(b)**, `main.tex:541-552`, proved under standard Lean axioms
+only). -/
 theorem theorem_3_b_not_isClassOfConvergence_repaired {d : ℕ} (hd : 2 ≤ d)
     {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ) (hq : IsQuasiAntitoneDivId Λ)
     {δ : ℝ} (hδ : 1 < δ)
@@ -621,7 +625,7 @@ theorem theorem_3_b_not_isClassOfConvergence_repaired {d : ℕ} (hd : 2 ≤ d)
   exact not_isClassOfConvergence_of_cp hf_cp
     (mem_torusClass_iff.mpr ⟨hf_pbv, hf_cp.isTorusFunction⟩) hunb
 
-/-- **Repaired Corollary 3** (`main.tex`, lines 690–694): under the hypotheses of
+/-- **Repaired Corollary 3** (`main.tex:690-694`): under the hypotheses of
 `theorem_3_b_repaired`, $PBV_\Lambda \not\subseteq CV_H$ (proved via `theorem_B`). -/
 theorem corollary_3_repaired {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
     (hq : IsQuasiAntitoneDivId Λ) {δ : ℝ} (hδ : 1 < δ)
@@ -637,7 +641,7 @@ theorem corollary_3_repaired {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : 
     (theorem_B (by omega : 1 ≤ d))
 
 /-- Specialization of `corollary_3_repaired` when $n \mapsto \lambda_n / n$ is antitone on
-$\{n \ge 1\}$. -/
+$\{n \ge 1\}$ (**Corollary 3**, `main.tex:690-694`). -/
 theorem corollary_3_of_antitone {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
     (hanti : AntitoneOn (fun n : ℕ ↦ Λ n / (n : ℝ)) (Set.Ici 1)) {δ : ℝ} (hδ : 1 < δ)
     (hbigO : (fun n : ℕ ↦ Λ n / (n : ℝ)) =O[atTop]
@@ -757,16 +761,17 @@ private theorem corollary_2_b_hyps {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (
       ((summable_nat_add_iff (M + 1)).mp (by simpa [Nat.add_assoc] using htail))
   exact ⟨hq, hbigO, hdiv⟩
 
-/-- **Corollary 2(b)** (`main.tex`, lines 681–686, proved under standard Lean axioms
-only): for every dimension $d \ge 2$ and every proper weight sequence $\Lambda$ eventually equal
-to $n / \log^{d - 1} n$, $PBV_\Lambda$ is not a class of convergence on $T^d$. -/
+/-- **Corollary 2(b)** (`main.tex:681-686`, proved under standard Lean axioms only): for every
+dimension $d \ge 2$ and every proper weight sequence $\Lambda$ eventually equal to
+$n / \log^{d - 1} n$, $PBV_\Lambda$ is not a class of convergence on $T^d$. -/
 theorem corollary_2_b {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
     (hΛ_eq : ∃ N₀ : ℕ, ∀ n ≥ N₀, Λ n = (n : ℝ) / Real.log (n : ℝ) ^ (d - 1)) :
     ¬ IsClassOfConvergence (torusClass (PBVLambda d Λ)) := by
   obtain ⟨hq, hbigO, hdiv⟩ := corollary_2_b_hyps hd hΛ hΛ_eq
   exact theorem_3_b_not_isClassOfConvergence_repaired hd hΛ hq one_lt_two hbigO hdiv
 
-/-- Real-exponent variant of `corollary_2_b` matching `corollary_2_a`'s signature style. -/
+/-- Real-exponent variant of `corollary_2_b` (**Corollary 2(b)**, `main.tex:681-686`) matching
+`corollary_2_a`'s signature style. -/
 theorem corollary_2_b_rpow {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
     (hΛ_eq : ∃ N₀ : ℕ, ∀ n ≥ N₀, Λ n = (n : ℝ) / Real.log (n : ℝ) ^ ((d : ℝ) - 1)) :
     ¬ IsClassOfConvergence (torusClass (PBVLambda d Λ)) := by
@@ -777,9 +782,9 @@ theorem corollary_2_b_rpow {d : ℕ} (hd : 2 ≤ d) {Λ : ℕ → ℝ} (hΛ : Is
     rw [Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
   rw [hN₀ n hn, ← hcast, Real.rpow_natCast]
 
-/-- Non-vacuity existence theorem for `corollary_2_b` (proved under standard Lean axioms only): for
-every $d \ge 2$, there exists a proper weight sequence $\Lambda$ eventually equal to
-$n / \log^{d - 1} n$. -/
+/-- Non-vacuity existence theorem for `corollary_2_b` (**Corollary 2(b)**, `main.tex:681-686`,
+proved under standard Lean axioms only): for every $d \ge 2$, there exists a proper weight sequence
+$\Lambda$ eventually equal to $n / \log^{d - 1} n$. -/
 theorem exists_properLambdaSeq_log_pow (d : ℕ) (hd : 2 ≤ d) :
     ∃ Λ : ℕ → ℝ, IsProperLambdaSeq Λ ∧
       ∃ N₀ : ℕ, ∀ n ≥ N₀, Λ n = (n : ℝ) / Real.log (n : ℝ) ^ (d - 1) := by
@@ -790,10 +795,11 @@ theorem exists_properLambdaSeq_log_pow (d : ℕ) (hd : 2 ≤ d) :
   have hexp : ((d - 1 : ℕ) : ℝ) - 1 + 1 = ((d - 1 : ℕ) : ℝ) := by ring
   rw [hexp, Real.rpow_natCast]
 
-/-- Joint non-vacuity witness for `theorem_3_b_repaired`,
-`theorem_3_b_not_isClassOfConvergence_repaired`, `corollary_3_repaired`, and `corollary_2_b`
-(proved under standard Lean axioms only): for every $d \ge 2$, there exist $\Lambda$ and
-$\delta > 1$ satisfying all hypotheses simultaneously. -/
+/-- Joint non-vacuity witness for `theorem_3_b_repaired` (**Theorem 3(b)**, `main.tex:541-552`),
+`theorem_3_b_not_isClassOfConvergence_repaired`, `corollary_3_repaired` (**Corollary 3**,
+`main.tex:690-694`), and `corollary_2_b` (**Corollary 2(b)**, `main.tex:681-686`) (proved under
+standard Lean axioms only): for every $d \ge 2$, there exist $\Lambda$ and $\delta > 1$ satisfying
+all hypotheses simultaneously. -/
 theorem nonvacuity_theorem_3_b_repaired (d : ℕ) (hd : 2 ≤ d) :
     ∃ (Λ : ℕ → ℝ) (δ : ℝ),
       IsProperLambdaSeq Λ ∧

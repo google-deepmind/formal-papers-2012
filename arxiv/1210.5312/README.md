@@ -1,5 +1,7 @@
 # On the Dimension of Spline Spaces over T-Meshes with the Smoothing Cofactor-Conformality Method
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Xin Li, *"On the dimension of splines spaces over T-meshes with smoothing cofactor-conformality method"* (`arXiv:1210.5312`, 2012). All core definitions, intermediate lemmas, remarks, main dimension theorems (Theorems 3.3, 4.4, and 5.1), Example 4.1a, the Section 5.1 counterexample (both the drawn 37-cell Figure 8 mesh and its 33-cell outer-corner-trimmed variant), and a joint non-vacuity witness are proved without `sorry` strictly under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), with zero custom axioms and zero external megatheorems.
 
 **Scope note**: The remaining illustrative Section 4 figure examples — Example 4.1b (`ex12.pdf`), Example 4.2 (`dia_ex1.pdf`, `dia_ex2.pdf`), and Example 4.3 (`sing_degree3_new.pdf`, `sing_degree3.pdf`) — are not individually instantiated as separate `RegularTMesh` constants; the general dimension and characterization theorems they illustrate (Theorems 3.3 and 4.4 and Lemma 4.6) are formally proved in full generality.

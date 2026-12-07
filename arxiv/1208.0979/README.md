@@ -1,5 +1,7 @@
 # A New Fixed Point Theorem for Non-expansive Mappings and Its Application (`arXiv:1208.0979v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Chunyan Yang, *A New Fixed Point Theorem for Non-expansive Mappings and Its Application* (`arXiv:1208.0979v1`, submitted 2012-08-05), proved completely under **standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`) with zero `sorry`s and zero extra axioms.
 
 ## Scope

@@ -1,5 +1,7 @@
 # Orbitron. Part I. Stable Orbital Motion of Magnetic Dipole in the Field of Permanent Magnets
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 This directory contains a Lean 4 formalization of Stanislav S. Zub, *"Orbitron. Part I. Stable orbital motion of magnetic dipole in the field of permanent magnets"* (`arXiv:1205.4203v1`, 2012), proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Formalization Notes

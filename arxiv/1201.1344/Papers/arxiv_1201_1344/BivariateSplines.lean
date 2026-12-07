@@ -71,7 +71,7 @@ the Pascal Theorem"* (`arXiv:1201.1344v1`).
 None.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1201_1344
 
@@ -186,13 +186,13 @@ end AnalyticGluing
 section SplineSpaces
 
 /-- The union domain $\Omega = \bigcup_t K_t$ of a family of planar cells. -/
-def cellDomain {ι : Type*} (K : ι → Set (EuclideanSpace ℝ (Fin 2))) :
+@[expose] def cellDomain {ι : Type*} (K : ι → Set (EuclideanSpace ℝ (Fin 2))) :
     Set (EuclideanSpace ℝ (Fin 2)) :=
   ⋃ t, K t
 
 /-- Definitional unfolding of `cellDomain`. -/
 theorem cellDomain_def {ι : Type*} (K : ι → Set (EuclideanSpace ℝ (Fin 2))) :
-    cellDomain K = ⋃ t, K t := rfl
+    cellDomain K = ⋃ t, K t := by rfl
 
 @[simp, grind =]
 theorem mem_cellDomain_iff {ι : Type*} {K : ι → Set (EuclideanSpace ℝ (Fin 2))}
@@ -203,7 +203,7 @@ theorem mem_cellDomain_iff {ι : Type*} {K : ι → Set (EuclideanSpace ℝ (Fin
 `s : cellDomain K → ℝ` whose restriction to each cell `K t` is a bivariate polynomial of total
 degree at most `k` and which admit an extension `F : ℝ² → ℝ` that is $C^\mu$ on
 `interior (cellDomain K)`. -/
-noncomputable def polygonalSplineSpace {ι : Type*}
+@[expose] noncomputable def polygonalSplineSpace {ι : Type*}
     (K : ι → Set (EuclideanSpace ℝ (Fin 2))) (k μ : ℕ) :
     Submodule ℝ (cellDomain K → ℝ) where
   carrier := {s |
@@ -229,7 +229,7 @@ noncomputable def polygonalSplineSpace {ι : Type*}
     · obtain ⟨F, hF, hc⟩ := hs.2
       exact ⟨c • F, fun x ↦ by simp [hF x], hc.const_smul c⟩
 
-@[simp, grind =]
+@[grind =]
 theorem mem_polygonalSplineSpace_iff {ι : Type*}
     {K : ι → Set (EuclideanSpace ℝ (Fin 2))} {k μ : ℕ} {s : cellDomain K → ℝ} :
     s ∈ polygonalSplineSpace K k μ ↔
@@ -241,7 +241,7 @@ theorem mem_polygonalSplineSpace_iff {ι : Type*}
 
 /-- The bivariate spline space $S_k^\mu(\Delta)$ over a planar triangle family
 `T : ι → Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2))`. -/
-noncomputable def bivariateSplineSpace {ι : Type*}
+@[expose] noncomputable def bivariateSplineSpace {ι : Type*}
     (T : ι → Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2))) (k μ : ℕ) :
     Submodule ℝ (SimplexSpline.triDomain T → ℝ) :=
   polygonalSplineSpace (fun t ↦ (T t).closedSimplex) k μ
@@ -249,9 +249,10 @@ noncomputable def bivariateSplineSpace {ι : Type*}
 /-- Definitional unfolding of `bivariateSplineSpace`. -/
 theorem bivariateSplineSpace_def {ι : Type*}
     (T : ι → Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2))) (k μ : ℕ) :
-    bivariateSplineSpace T k μ = polygonalSplineSpace (fun t ↦ (T t).closedSimplex) k μ := rfl
+    bivariateSplineSpace T k μ = polygonalSplineSpace (fun t ↦ (T t).closedSimplex) k μ := by
+  rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mem_bivariateSplineSpace_iff {ι : Type*}
     {T : ι → Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2))} {k μ : ℕ}
     {s : SimplexSpline.triDomain T → ℝ} :
@@ -347,7 +348,7 @@ theorem existsUnique_edge_cofactor_of_mem_spline {ι : Type*}
 
 /-- The oriented signed-area affine functional $\ell_{u,v}(x) = \mathrm{signedArea}(u, v, x)$
 through two planar points `u, v`. -/
-noncomputable def lineFunctional (u v : EuclideanSpace ℝ (Fin 2)) :
+@[expose] noncomputable def lineFunctional (u v : EuclideanSpace ℝ (Fin 2)) :
     EuclideanSpace ℝ (Fin 2) →ᵃ[ℝ] ℝ where
   toFun x := SimplexSpline.signedArea u v x
   linear :=
@@ -361,7 +362,7 @@ noncomputable def lineFunctional (u v : EuclideanSpace ℝ (Fin 2)) :
 
 @[simp, grind =]
 theorem lineFunctional_apply (u v x : EuclideanSpace ℝ (Fin 2)) :
-    lineFunctional u v x = SimplexSpline.signedArea u v x := rfl
+    lineFunctional u v x = SimplexSpline.signedArea u v x := by rfl
 
 theorem lineFunctional_linear_ne_zero {u v : EuclideanSpace ℝ (Fin 2)} (huv : u ≠ v) :
     (lineFunctional u v).linear ≠ 0 := by
@@ -620,7 +621,7 @@ theorem mem_polygonalSplineSpace_of_edge_cofactors {ι : Type*} [Finite ι]
 /-- Given a base cell `t₀ : ι`, `homogeneousPolygonalSplineSpace K k μ t₀` is the submodule of
 splines in `polygonalSplineSpace K k μ` vanishing identically on `K t₀` (representing the space of
 admissible smoothing-cofactor tuples via $P_t - P_{t_0}$). -/
-noncomputable def homogeneousPolygonalSplineSpace {ι : Type*}
+@[expose] noncomputable def homogeneousPolygonalSplineSpace {ι : Type*}
     (K : ι → Set (EuclideanSpace ℝ (Fin 2))) (k μ : ℕ) (t₀ : ι) :
     Submodule ℝ (cellDomain K → ℝ) where
   carrier := {s ∈ polygonalSplineSpace K k μ |
@@ -868,7 +869,7 @@ theorem uvwAlgHom_injective_on_homogeneous {u v w : EuclideanSpace ℝ (Fin 2) �
 /-- The generalized Morgan-Scott vertex conformality space: tuples `(c₁, c₂, c₃, cu, cv, cw)` of
 constant smoothing cofactors satisfying the three interior-vertex conformality identities of degree
 `μ + 1`. -/
-noncomputable def msConformalitySpace (μ : ℕ) (u v w : EuclideanSpace ℝ (Fin 2) →ᵃ[ℝ] ℝ)
+@[expose] noncomputable def msConformalitySpace (μ : ℕ) (u v w : EuclideanSpace ℝ (Fin 2) →ᵃ[ℝ] ℝ)
     (l₁ l₂ l₃ : Fin (μ + 1) → EuclideanSpace ℝ (Fin 2) →ᵃ[ℝ] ℝ) :
     Submodule ℝ ((Fin (μ + 1) → ℝ) × (Fin (μ + 1) → ℝ) × (Fin (μ + 1) → ℝ) × ℝ × ℝ × ℝ) where
   carrier := {Λ |
@@ -891,7 +892,7 @@ noncomputable def msConformalitySpace (μ : ℕ) (u v w : EuclideanSpace ℝ (Fi
       by linear_combination (C c : MvPolynomial (Fin 2) ℝ) * hx.2.1,
       by linear_combination (C c : MvPolynomial (Fin 2) ℝ) * hx.2.2⟩
 
-@[simp, grind =]
+@[grind =]
 theorem mem_msConformalitySpace_iff {μ : ℕ} {u v w : EuclideanSpace ℝ (Fin 2) →ᵃ[ℝ] ℝ}
     {l₁ l₂ l₃ : Fin (μ + 1) → EuclideanSpace ℝ (Fin 2) →ᵃ[ℝ] ℝ}
     {Λ : (Fin (μ + 1) → ℝ) × (Fin (μ + 1) → ℝ) × (Fin (μ + 1) → ℝ) × ℝ × ℝ × ℝ} :
@@ -907,7 +908,7 @@ theorem mem_msConformalitySpace_iff {μ : ℕ} {u v w : EuclideanSpace ℝ (Fin 
 
 /-- The global power-syzygy space: outer cofactor triples `(c₁, c₂, c₃)` whose degree-`μ + 1`
 powers sum to zero in `MvPolynomial (Fin 2) ℝ`. -/
-noncomputable def msGlobalSyzygySpace (μ : ℕ)
+@[expose] noncomputable def msGlobalSyzygySpace (μ : ℕ)
     (l₁ l₂ l₃ : Fin (μ + 1) → EuclideanSpace ℝ (Fin 2) →ᵃ[ℝ] ℝ) :
     Submodule ℝ ((Fin (μ + 1) → ℝ) × (Fin (μ + 1) → ℝ) × (Fin (μ + 1) → ℝ)) where
   carrier := {Λ |
@@ -1284,10 +1285,14 @@ non-degenerate triangle `(a, b, c)` and `l₁ i = a₁ i • u + b₁ i • v`,
 a linear equivalence `msConformalitySpace ≃ₗ[ℝ] msGlobalSyzygySpace`. -/
 noncomputable def msConformalityToGlobalSyzygyEquiv :
     msConformalitySpace μ u v w l₁ l₂ l₃ ≃ₗ[ℝ] msGlobalSyzygySpace μ l₁ l₂ l₃ :=
-  LinearEquiv.ofBijective
+  let f : msConformalitySpace μ u v w l₁ l₂ l₃ →ₗ[ℝ] msGlobalSyzygySpace μ l₁ l₂ l₃ :=
     { toFun := fun Λ ↦ ⟨(Λ.1.1, Λ.1.2.1, Λ.1.2.2.1), by
-        have ⟨h1, h2, h3⟩ := Λ.2; rw [mem_msGlobalSyzygySpace_iff]; linear_combination h1 + h2 + h3⟩
-      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+        have ⟨h1, h2, h3⟩ := mem_msConformalitySpace_iff.mp Λ.2
+        rw [mem_msGlobalSyzygySpace_iff]
+        linear_combination h1 + h2 + h3⟩
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  LinearEquiv.ofBijective f
     (by
       refine ⟨fun Λ₁ Λ₂ heq ↦ ?_, fun ⟨⟨c₁, c₂, c₃⟩, hS⟩ ↦ ?_⟩
       · have hc1 : Λ₁.1.1 = Λ₂.1.1 := congrArg (fun x ↦ x.1.1) heq

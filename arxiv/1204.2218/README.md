@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1204.2218v1`: Decoder for Nonbinary CWS Quantum Codes
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 ## Formalization Notes
 
 All line numbers and theorem/equation references below refer to the compiled LaTeX source

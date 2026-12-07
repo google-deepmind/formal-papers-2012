@@ -94,7 +94,7 @@ Citing `Invariant_Luo_Final.tex` (lines 81–261):
 None in the sections formalized in this module.
 -/
 
-@[expose] public section
+public section
 
 open scoped LinearAlgebra.Projectivization Matrix
 
@@ -112,16 +112,16 @@ theorem affineVec_ne_zero (x y : K) : (![x, y, 1] : Fin 3 → K) ≠ 0 := by
 
 /-- Standard affine embedding `(x, y) ↦ [x : y : 1]` of `K × K` into the projective plane
 `ℙ K (Fin 3 → K)`. -/
-def affineToProj (x y : K) : ℙ K (Fin 3 → K) :=
+@[expose] def affineToProj (x y : K) : ℙ K (Fin 3 → K) :=
   Projectivization.mk K ![x, y, 1] (affineVec_ne_zero x y)
 
 /-- Unfolding equation for `affineToProj`. -/
 theorem affineToProj_def (x y : K) :
-    affineToProj x y = Projectivization.mk K ![x, y, 1] (affineVec_ne_zero x y) :=
+    affineToProj x y = Projectivization.mk K ![x, y, 1] (affineVec_ne_zero x y) := by
   rfl
 
 /-- Two affine coordinate pairs map to the same projective point if and only if they are equal. -/
-@[simp, grind =]
+@[grind =]
 theorem affineToProj_eq_iff {x₁ y₁ x₂ y₂ : K} :
     affineToProj x₁ y₁ = affineToProj x₂ y₂ ↔ x₁ = x₂ ∧ y₁ = y₂ := by
   rw [affineToProj_def, affineToProj_def, Projectivization.mk_eq_mk_iff']
@@ -135,7 +135,7 @@ theorem affineToProj_eq_iff {x₁ y₁ x₂ y₂ : K} :
 theorem affineToProj_injective :
     Function.Injective (Function.uncurry (affineToProj (K := K))) := by
   rintro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ h
-  simpa [Function.uncurry] using h
+  simpa [Function.uncurry, affineToProj_eq_iff] using h
 
 /-- A projective point `[x₁ : x₂ : x₃]` with `x₃ ≠ 0` equals `affineToProj (x₁ / x₃) (x₂ / x₃)`. -/
 theorem mk_eq_affineToProj {v : Fin 3 → K} (hv : v ≠ 0) (hv2 : v 2 ≠ 0) :
@@ -170,7 +170,7 @@ def dualLine (L : ℙ K (Fin 3 → K)) : Projectivization.Subspace K (Fin 3 → 
 /-- Unfolding the carrier of `dualLine`. -/
 theorem dualLine_def (L : ℙ K (Fin 3 → K)) :
     (dualLine L : Set (ℙ K (Fin 3 → K))) =
-      {p | ∀ w ∈ L.submodule, ∀ v ∈ p.submodule, dotProduct w v = 0} :=
+      {p | ∀ w ∈ L.submodule, ∀ v ∈ p.submodule, dotProduct w v = 0} := by
   rfl
 
 /-- A point `p` lies on `dualLine L` if and only if `dotProduct L.rep p.rep = 0`. -/
@@ -271,11 +271,11 @@ def IsConcurrent (S : Set (ℙ K (Fin 3 → K))) : Prop :=
 
 /-- Unfolding equation for `IsConcurrent`. -/
 theorem isConcurrent_def (S : Set (ℙ K (Fin 3 → K))) :
-    IsConcurrent S = ∃ p : ℙ K (Fin 3 → K), ∀ l ∈ S, p ∈ dualLine l :=
+    IsConcurrent S = ∃ p : ℙ K (Fin 3 → K), ∀ l ∈ S, p ∈ dualLine l := by
   rfl
 
 /-- Membership-level unfolding equivalence for `IsConcurrent`. -/
-@[simp, grind =]
+@[grind =]
 theorem isConcurrent_iff {S : Set (ℙ K (Fin 3 → K))} :
     IsConcurrent S ↔ ∃ p : ℙ K (Fin 3 → K), ∀ l ∈ S, p ∈ dualLine l :=
   Iff.rfl
@@ -369,7 +369,7 @@ def cross3 (x y : Fin 3 → K) : Fin 3 → K :=
 
 /-- Unfolding equation for `cross3`. -/
 theorem cross3_def (x y : Fin 3 → K) :
-    cross3 x y = ![x 1 * y 2 - x 2 * y 1, x 2 * y 0 - x 0 * y 2, x 0 * y 1 - x 1 * y 0] :=
+    cross3 x y = ![x 1 * y 2 - x 2 * y 1, x 2 * y 0 - x 0 * y 2, x 0 * y 1 - x 1 * y 0] := by
   rfl
 
 private lemma cross3_eq_crossProduct (x y : Fin 3 → K) : cross3 x y = crossProduct x y :=
@@ -500,7 +500,7 @@ noncomputable def meetPoint {a b : ℙ K (Fin 3 → K)} (hab : a ≠ b) : ℙ K 
 
 /-- Unfolding equation `meetPoint hab = joinLine hab`. -/
 theorem meetPoint_def {a b : ℙ K (Fin 3 → K)} (hab : a ≠ b) :
-    meetPoint hab = joinLine hab :=
+    meetPoint hab = joinLine hab := by
   rfl
 
 /-- `meetPoint hab` lies on the first line `a`. -/
@@ -737,22 +737,22 @@ def PlanarFigure.dual (Δ : PlanarFigure K) : PlanarFigure K :=
 
 /-- Unfolding equation for `PlanarFigure.dual`. -/
 theorem PlanarFigure.dual_def (Δ : PlanarFigure K) :
-    Δ.dual = ⟨Δ.lines, Δ.points⟩ :=
+    Δ.dual = ⟨Δ.lines, Δ.points⟩ := by
   rfl
 
 /-- The points of `Δ.dual` are the lines of `Δ`. -/
 @[simp, grind =]
-theorem PlanarFigure.dual_points (Δ : PlanarFigure K) : Δ.dual.points = Δ.lines :=
+theorem PlanarFigure.dual_points (Δ : PlanarFigure K) : Δ.dual.points = Δ.lines := by
   rfl
 
 /-- The lines of `Δ.dual` are the points of `Δ`. -/
 @[simp, grind =]
-theorem PlanarFigure.dual_lines (Δ : PlanarFigure K) : Δ.dual.lines = Δ.points :=
+theorem PlanarFigure.dual_lines (Δ : PlanarFigure K) : Δ.dual.lines = Δ.points := by
   rfl
 
 /-- Projective figure duality is an involution: `Δ.dual.dual = Δ`. -/
 @[simp, grind =]
-theorem PlanarFigure.dual_dual (Δ : PlanarFigure K) : Δ.dual.dual = Δ :=
+theorem PlanarFigure.dual_dual (Δ : PlanarFigure K) : Δ.dual.dual = Δ := by
   rfl
 
 /-- Incidence between a point `p ∈ Δ.points` and a line `l ∈ Δ.lines` in a planar figure `Δ`. -/
@@ -761,11 +761,11 @@ def PlanarFigure.Incident (Δ : PlanarFigure K) (p l : ℙ K (Fin 3 → K)) : Pr
 
 /-- Unfolding equation for `PlanarFigure.Incident`. -/
 theorem PlanarFigure.incident_def (Δ : PlanarFigure K) (p l : ℙ K (Fin 3 → K)) :
-    Δ.Incident p l = (p ∈ Δ.points ∧ l ∈ Δ.lines ∧ p ∈ dualLine l) :=
+    Δ.Incident p l = (p ∈ Δ.points ∧ l ∈ Δ.lines ∧ p ∈ dualLine l) := by
   rfl
 
 /-- Equivalence unfolding `PlanarFigure.Incident`. -/
-@[simp, grind =]
+@[grind =]
 theorem PlanarFigure.incident_iff {Δ : PlanarFigure K} {p l : ℙ K (Fin 3 → K)} :
     Δ.Incident p l ↔ p ∈ Δ.points ∧ l ∈ Δ.lines ∧ p ∈ dualLine l :=
   Iff.rfl
@@ -805,7 +805,7 @@ theorem PlanarFigure.ofTriangle_nondegenerate {a b c : ℙ K (Fin 3 → K)}
   ⟨(triangle_joinLines_and_not_isCollinear hnc).2.2.2.1, hnc⟩
 
 /-- The `i`-th standard coordinate point/line `[e_i]` in `ℙ K (Fin 3 → K)`. -/
-def coordPoint (i : Fin 3) : ℙ K (Fin 3 → K) :=
+@[expose] def coordPoint (i : Fin 3) : ℙ K (Fin 3 → K) :=
   Projectivization.mk K (Pi.single i 1) (by
     intro h
     have hi := congrFun h i
@@ -814,7 +814,8 @@ def coordPoint (i : Fin 3) : ℙ K (Fin 3 → K) :=
 /-- Unfolding equation for `coordPoint`. -/
 theorem coordPoint_def (i : Fin 3) :
     coordPoint (K := K) i = Projectivization.mk K (Pi.single i 1) (by
-      intro h; have hi := congrFun h i; simp at hi) := rfl
+      intro h; have hi := congrFun h i; simp at hi) := by
+  rfl
 
 /-- The three standard coordinate lines in `ℙ K (Fin 3 → K)` are non-concurrent over any field `K`.
 -/
@@ -846,11 +847,11 @@ def curveZeroLocus (F : MvPolynomial (Fin 3) K) : Set (ℙ K (Fin 3 → K)) :=
 
 /-- Unfolding equation for `curveZeroLocus`. -/
 theorem curveZeroLocus_def (F : MvPolynomial (Fin 3) K) :
-    curveZeroLocus F = {p | ∀ v ∈ p.submodule, MvPolynomial.eval v F = 0} :=
+    curveZeroLocus F = {p | ∀ v ∈ p.submodule, MvPolynomial.eval v F = 0} := by
   rfl
 
 /-- Membership in `curveZeroLocus F` unfolds to vanishing on every vector in `p.submodule`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_curveZeroLocus_iff {F : MvPolynomial (Fin 3) K} {p : ℙ K (Fin 3 → K)} :
     p ∈ curveZeroLocus F ↔ ∀ v ∈ p.submodule, MvPolynomial.eval v F = 0 :=
   Iff.rfl
@@ -902,7 +903,7 @@ noncomputable def linePoly (a : ℙ K (Fin 3 → K)) : MvPolynomial (Fin 3) K :=
 
 /-- Unfolding equation for `linePoly`. -/
 theorem linePoly_def (a : ℙ K (Fin 3 → K)) :
-    linePoly a = ∑ j : Fin 3, MvPolynomial.C (a.rep j) * MvPolynomial.X j :=
+    linePoly a = ∑ j : Fin 3, MvPolynomial.C (a.rep j) * MvPolynomial.X j := by
   rfl
 
 /-- Evaluation of `linePoly a` at `v` equals `dotProduct a.rep v`. -/
@@ -933,12 +934,12 @@ theorem curveZeroLocus_linePoly (a : ℙ K (Fin 3 → K)) :
 
 /-- Predicate expressing that line `a` is a component of the plane curve `F`, i.e., `linePoly a`
 divides `F`. -/
-def IsLineComponent (a : ℙ K (Fin 3 → K)) (F : MvPolynomial (Fin 3) K) : Prop :=
+@[expose] def IsLineComponent (a : ℙ K (Fin 3 → K)) (F : MvPolynomial (Fin 3) K) : Prop :=
   linePoly a ∣ F
 
 /-- Unfolding equation for `IsLineComponent`. -/
 theorem isLineComponent_def (a : ℙ K (Fin 3 → K)) (F : MvPolynomial (Fin 3) K) :
-    IsLineComponent a F = (linePoly a ∣ F) :=
+    IsLineComponent a F = (linePoly a ∣ F) := by
   rfl
 
 /-- Equivalence unfolding `IsLineComponent`. -/
@@ -985,7 +986,7 @@ noncomputable def restrictToLine (u v : Fin 3 → K) (F : MvPolynomial (Fin 3) K
 /-- Unfolding equation for `restrictToLine`. -/
 theorem restrictToLine_def (u v : Fin 3 → K) (F : MvPolynomial (Fin 3) K) :
     restrictToLine u v F = MvPolynomial.aeval (fun j : Fin 3 ↦
-      MvPolynomial.C (u j) * MvPolynomial.X 0 + MvPolynomial.C (v j) * MvPolynomial.X 1) F :=
+      MvPolynomial.C (u j) * MvPolynomial.X 0 + MvPolynomial.C (v j) * MvPolynomial.X 1) F := by
   rfl
 
 /-- `restrictToLine` commutes with polynomial multiplication. -/

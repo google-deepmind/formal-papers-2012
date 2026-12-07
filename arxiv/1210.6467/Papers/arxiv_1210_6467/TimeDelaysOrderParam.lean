@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: J. Borresen, D. Broomhead, "Desynchronizing
-   Networks Using Phase Resetting", arXiv:1210.6467 (v1), https://arxiv.org/abs/1210.6467v1.
+   Networks Using Phase Resetting", arXiv:1210.6467 (v2), https://arxiv.org/abs/1210.6467v2.
    Original paper copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -24,7 +24,7 @@ import Mathlib.Topology.Algebra.Order.Floor
 # Sections 4–5: Time-Delayed Shifted-Cubic Circle Maps and Coherence Order Parameter
 
 Formalization of Sections 4 and 5 (`sec:TD`, `sec:sims`, `PLASub.tex:422-523`) of Borresen and
-Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v1`), covering:
+Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v2`), covering:
 
 1. **Time-delay stability reversal of the synchronous state** (`PLASub.tex:425-434`):
    `delay_single_pulse_advance`, `delay_two_pulse_multiplier_lt_one_at_one_fifth`.

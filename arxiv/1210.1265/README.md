@@ -1,5 +1,7 @@
 # `arxiv-1210.1265`: Average Lifetime of the Bound State in 2D
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Thorsten Prüstel and Martin Meier-Schellersheim, *"Note on an integral
 expression for the average lifetime of the bound state in 2D"*, `arXiv:1210.1265v1`
 (`Integral_Pruestel.tex`).

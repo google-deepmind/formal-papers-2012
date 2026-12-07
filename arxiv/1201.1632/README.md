@@ -1,5 +1,7 @@
 # Metric Tensors for the Interpolation Error and its Gradient in $L^p$ Norm (`arXiv:1201.1632v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 (`v4.36.0`) formalization of Xiaobo Yin and Hehu Xie, *Metric tensors for the interpolation
 error and its gradient in $L^p$ norm* (`arXiv:1201.1632v1`), verified strictly under standard Lean
 axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero `sorry`s and no additional axioms.

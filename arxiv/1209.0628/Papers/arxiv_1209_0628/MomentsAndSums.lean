@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen,
    "Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler
-   polynomials", arXiv:1209.0628 (v1), https://arxiv.org/abs/1209.0628, DOI:
+   polynomials", arXiv:1209.0628 (v2), https://arxiv.org/abs/1209.0628, DOI:
    https://doi.org/10.1155/2014/760613. Original paper copyright (c) 2012 the author(s),
    licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
    warranties (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -24,7 +24,7 @@ $T_{m,n} = \int_0^1 G_m(x) x^n\,\mathrm{d}x$, the integration-by-parts recurrenc
 for $T_{m,n}$, the $k$-th derivative formula for $p(x) = \sum_{l=0}^n G_l(x) x^{n-l}$, and the
 Bernoulli-basis and Euler-basis expansions (Theorems 2.1 and 2.3 and Corollaries 2.2 and 2.4) of
 Serkan Araci, Mehmet Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and
-Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`).
+Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v2`).
 
 ## Main declarations
 
@@ -41,7 +41,7 @@ Polynomials involving Bernoulli and Euler polynomials* (`arXiv:1209.0628v1`).
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1209.0628v1`):
+- `main.tex` (`arXiv:1209.0628v2`):
   - Eq. (9): `bernoulliMoment`, `eulerMoment`
   - Eq. (19), lines 257–271, Eq. (20): `genocchiMoment`,
     `genocchiMoment_succ`, `genocchiMoment_two_step`, `uniformUmbralEval_genocchi_mul_X_pow`,

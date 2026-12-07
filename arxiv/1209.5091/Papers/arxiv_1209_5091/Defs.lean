@@ -41,7 +41,7 @@ and pseudomanifold theory.
   - Section 2.1 (lines 151–161): simplicial $m$-complexes, simplicial $m$-balls, the standard
     $m$-simplex $\Sigma^m$, constructible and non-branching complexes, boundary faces, lower and
     upper cell adjacency, and coface degrees $d_s$.
-  - Section 2.6 (`\label{main results}`, lines 310–332): similar and dissimilar orientations of
+  - Section 2.6 (Main Results, lines 310–332): similar and dissimilar orientations of
     lower-adjacent $k$-simplices, codimension-one degree bound $\le 2$ from pairwise similar
     orientation, orientable $m$-complexes, and equivalence with `IsOrientablePseudomanifold` on
     finite weak $m$-pseudomanifolds.
@@ -51,7 +51,7 @@ and pseudomanifold theory.
 None.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -70,7 +70,7 @@ variable {ι : Type u}
 /-- A simplicial precomplex $P$ is a simplicial $m$-precomplex if $P$ has finitely many faces,
 contains at least one $m$-simplex ($\lvert\sigma\rvert = m + 1$), and has no face of cardinality
 greater than $m + 1$. -/
-def IsSimplicialMPrecomplex (P : PreAbstractSimplicialComplex ι) (m : ℕ) : Prop :=
+@[expose] def IsSimplicialMPrecomplex (P : PreAbstractSimplicialComplex ι) (m : ℕ) : Prop :=
   P.faces.Finite ∧ (∃ σ ∈ P, σ.card = m + 1) ∧ ∀ τ ∈ P, τ.card ≤ m + 1
 
 /-- Definitional characterization of `IsSimplicialMPrecomplex`. -/
@@ -141,7 +141,7 @@ variable {ι : Type u}
 
 /-- An abstract simplicial complex $K$ is a simplicial $m$-complex if $K$ has finitely many faces,
 at least one $m$-cell, and no $(m + 1)$-cells. -/
-def IsSimplicialMComplex (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
+@[expose] def IsSimplicialMComplex (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
   K.faces.Finite ∧ Nonempty (K.RealizationCell m) ∧ IsEmpty (K.RealizationCell (m + 1))
 
 /-- Definitional characterization of `IsSimplicialMComplex`. -/
@@ -196,7 +196,7 @@ theorem IsSimplicialMComplex.isEmpty_realizationCell_of_gt {K : AbstractSimplici
 
 /-- A simplicial $m$-ball is a simplicial $m$-complex whose geometric realization is homeomorphic to
 the closed unit Euclidean $m$-ball $B^m \subseteq \mathbb{R}^m$. -/
-def IsSimplicialBall (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
+@[expose] def IsSimplicialBall (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
   IsSimplicialMComplex K m ∧
     Nonempty (K.Realization ≃ₜ Metric.closedBall (0 : EuclideanSpace ℝ (Fin m)) 1)
 
@@ -216,7 +216,7 @@ theorem isSimplicialBall_iff {K : AbstractSimplicialComplex ι} {m : ℕ} :
 
 /-- The standard $m$-simplex $\Sigma^m$ on `Fin (m + 1)`, consisting of all nonempty subsets of
 `Fin (m + 1)`. -/
-def standardSimplex (m : ℕ) : AbstractSimplicialComplex (Fin (m + 1)) := ⊤
+@[expose] def standardSimplex (m : ℕ) : AbstractSimplicialComplex (Fin (m + 1)) := ⊤
 
 /-- Definitional equation for `standardSimplex`. -/
 theorem standardSimplex_def (m : ℕ) : standardSimplex m = ⊤ := rfl
@@ -251,7 +251,7 @@ theorem isSimplicialBall_standardSimplex (m : ℕ) : IsSimplicialBall (standardS
 
 /-- An abstract simplicial complex $K$ is constructible of dimension $m$ when its underlying
 precomplex satisfies `IsConstructiblePre`. -/
-def IsConstructible (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
+@[expose] def IsConstructible (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
   IsConstructiblePre K.toPreAbstractSimplicialComplex m
 
 /-- Definitional characterization of `IsConstructible`. -/
@@ -282,7 +282,7 @@ theorem isConstructible_standardSimplex (m : ℕ) : IsConstructible (standardSim
 
 /-- An abstract simplicial complex $K$ is non-branching in dimension $m$ if every $(m - 1)$-simplex
 ($m$-ridge) of $K$ belongs to at most two $m$-simplices of $K$. -/
-def IsNonBranching (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
+@[expose] def IsNonBranching (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
   ∀ ⦃s : Finset ι⦄, K.toPreAbstractSimplicialComplex.IsRidge m s →
     (K.toPreAbstractSimplicialComplex.incidentFacets m s).encard ≤ 2
 
@@ -315,7 +315,7 @@ theorem isNonBranching_standardSimplex (m : ℕ) : IsNonBranching (standardSimpl
 
 /-- A finite vertex set $s$ is a boundary face of $K$ in dimension $m$ if it is a boundary $m$-ridge
 of $K$, i.e., an $(m - 1)$-simplex contained in a unique $m$-simplex of $K$. -/
-def IsBoundaryFace (K : AbstractSimplicialComplex ι) (m : ℕ) (s : Finset ι) : Prop :=
+@[expose] def IsBoundaryFace (K : AbstractSimplicialComplex ι) (m : ℕ) (s : Finset ι) : Prop :=
   K.IsBoundaryRidge m s
 
 /-- Definitional characterization of `IsBoundaryFace`. -/
@@ -330,6 +330,7 @@ theorem isBoundaryFace_iff {K : AbstractSimplicialComplex ι} {m : ℕ} {s : Fin
 
 /-- Two $k$-cells $\sigma, \tau$ of $K$ are lower adjacent if $\sigma \neq \tau$ and they share a
 common $(k - 1)$-face $\rho \in K$ ($\lvert\rho\rvert = k$). -/
+@[expose]
 def LowerAdjacent (K : AbstractSimplicialComplex ι) {k : ℕ} (σ τ : K.RealizationCell k) : Prop :=
   σ ≠ τ ∧ ∃ ρ : Finset ι, ρ ∈ K ∧ ρ.card = k ∧ ρ ⊆ σ.1.1 ∧ ρ ⊆ τ.1.1
 
@@ -376,6 +377,7 @@ theorem LowerAdjacent.eq_inter [DecidableEq ι] {K : AbstractSimplicialComplex �
 
 /-- Two $k$-cells $\sigma, \tau$ of $K$ are upper adjacent if $\sigma \neq \tau$ and both are
 contained in a common $(k + 1)$-cell $\eta$ of $K$. -/
+@[expose]
 def UpperAdjacent (K : AbstractSimplicialComplex ι) {k : ℕ} (σ τ : K.RealizationCell k) : Prop :=
   σ ≠ τ ∧ ∃ η : K.RealizationCell (k + 1), σ.1.1 ⊆ η.1.1 ∧ τ.1.1 ⊆ η.1.1
 
@@ -399,7 +401,7 @@ theorem UpperAdjacent.symm {K : AbstractSimplicialComplex ι} {k : ℕ} {σ τ :
 
 /-- Number $d_s$ of $(k + 1)$-cofaces of a $k$-cell $s$ in $K$ (taking value $0$ if infinitely
 many). -/
-def cofaceCount (K : AbstractSimplicialComplex ι) {k : ℕ} (s : K.RealizationCell k) : ℕ :=
+@[expose] def cofaceCount (K : AbstractSimplicialComplex ι) {k : ℕ} (s : K.RealizationCell k) : ℕ :=
   {τ : K.RealizationCell (k + 1) | s.1.1 ⊆ τ.1.1}.ncard
 
 /-- Definitional equation for `cofaceCount`. -/
@@ -439,7 +441,7 @@ variable {ι : Type u}
 
 /-- An integer-valued function $\varepsilon$ on $k$-cells is an orientation assignment on a subset
 $S \subseteq \mathcal{C}_k(K)$ if $\varepsilon(\sigma) \in \{1, -1\}$ for every $\sigma \in S$. -/
-def IsOrientationAssignment {K : AbstractSimplicialComplex ι} {k : ℕ}
+@[expose] def IsOrientationAssignment {K : AbstractSimplicialComplex ι} {k : ℕ}
     (S : Set (K.RealizationCell k)) (ε : K.RealizationCell k → ℤ) : Prop :=
   ∀ σ ∈ S, ε σ = 1 ∨ ε σ = -1
 
@@ -460,7 +462,7 @@ variable [LinearOrder ι]
 /-- Two lower-adjacent $k$-cells $\sigma, \tau$ signed by $s_1, s_2 \in \mathbb{Z}$ are
 dissimilarly oriented if they induce equal boundary coefficients on every shared $(k - 1)$-cell
 $\rho \subseteq \sigma \cap \tau$. -/
-def DissimilarlyOriented (K : AbstractSimplicialComplex ι) {k : ℕ}
+@[expose] def DissimilarlyOriented (K : AbstractSimplicialComplex ι) {k : ℕ}
     (σ : K.RealizationCell k) (s₁ : ℤ) (τ : K.RealizationCell k) (s₂ : ℤ) : Prop :=
   LowerAdjacent K σ τ ∧
     ∀ ρ : K.RealizationCell (k - 1), ρ.1.1 ⊆ σ.1.1 → ρ.1.1 ⊆ τ.1.1 →
@@ -496,7 +498,7 @@ theorem DissimilarlyOriented.symm {K : AbstractSimplicialComplex ι} {k : ℕ}
 /-- Two lower-adjacent $k$-cells $\sigma, \tau$ signed by $s_1, s_2 \in \mathbb{Z}$ are similarly
 oriented if they induce opposite boundary coefficients on every shared $(k - 1)$-cell
 $\rho \subseteq \sigma \cap \tau$. -/
-def SimilarlyOriented (K : AbstractSimplicialComplex ι) {k : ℕ}
+@[expose] def SimilarlyOriented (K : AbstractSimplicialComplex ι) {k : ℕ}
     (σ : K.RealizationCell k) (s₁ : ℤ) (τ : K.RealizationCell k) (s₂ : ℤ) : Prop :=
   LowerAdjacent K σ τ ∧
     ∀ ρ : K.RealizationCell (k - 1), ρ.1.1 ⊆ σ.1.1 → ρ.1.1 ⊆ τ.1.1 →
@@ -602,7 +604,7 @@ theorem encard_incident_le_two_of_pairwise_similarlyOriented {K : AbstractSimpli
 /-- A subset $S \subseteq \mathcal{C}_k(K)$ can be similarly oriented if it admits an orientation
 assignment $\varepsilon : \mathcal{C}_k(K) \to \{\pm 1\}$ under which all lower-adjacent pairs in
 $S$ are similarly oriented. -/
-def CanSimilarlyOrient (K : AbstractSimplicialComplex ι) {k : ℕ}
+@[expose] def CanSimilarlyOrient (K : AbstractSimplicialComplex ι) {k : ℕ}
     (S : Set (K.RealizationCell k)) : Prop :=
   ∃ ε : K.RealizationCell k → ℤ,
     IsOrientationAssignment S ε ∧
@@ -635,7 +637,7 @@ theorem CanSimilarlyOrient.mono {K : AbstractSimplicialComplex ι} {k : ℕ}
 
 /-- An abstract simplicial complex $K$ is orientable in dimension $m$ if the set of all its
 $m$-cells can be similarly oriented. -/
-def IsOrientableMComplex (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
+@[expose] def IsOrientableMComplex (K : AbstractSimplicialComplex ι) (m : ℕ) : Prop :=
   CanSimilarlyOrient K (Set.univ : Set (K.RealizationCell m))
 
 /-- Definitional characterization of `IsOrientableMComplex`. -/

@@ -22,7 +22,7 @@ sources:
     url: "https://arxiv.org/abs/1209.5072"
     source_category: "arxiv"
     arxiv: "1209.5072"
-    arxiv_version: "2014-05-13 (CVS v1.43)"
+    arxiv_version: "v4"
     venue: "Eurasian Math. J., v.5, no.1, pp.95--121, 2014 (arXiv:1209.5072, 2012; revised 2014-05-13)"
 
 related_formalizations:

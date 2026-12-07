@@ -290,7 +290,7 @@ private theorem eventually_shift_inv_le_of_isLittleOHarmonic {Γ : ℕ → ℝ}
   simp only [shiftSeq_apply, harmonicSeq_apply, abs_of_pos hns_pos, abs_of_pos hΓs_pos]
   exact inv_le_mul_inv_of_le hΓs_pos hns_pos hΓs_le
 
-/-- **Theorem A(2)** (Bakhvalov, `main.tex`, lines 218–220):
+/-- **Theorem A(2)** (Bakhvalov, `main.tex:218-220`):
 For any dimension $d$, every function in $BV_\Gamma$ with $\gamma_n = o(n)$ belongs to $CV_H$:
 $\bigcup_{\gamma_n = o(n)} BV_\Gamma \subseteq CV_H$. -/
 theorem iUnion_bvLambda_isLittleOHarmonic_subset_cvH (d : ℕ) :

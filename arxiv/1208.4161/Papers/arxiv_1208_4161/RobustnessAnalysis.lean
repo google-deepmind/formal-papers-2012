@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Xiaojing Shen, Pramod K. Varshney, Yunmin
    Zhu, "Robust Distributed Maximum Likelihood Estimation with Dependent Quantized Data",
-   arXiv:1208.4161 (v1), https://arxiv.org/abs/1208.4161v1. Original paper copyright (c) 2012 the
+   arXiv:1208.4161 (v3), https://arxiv.org/abs/1208.4161v3. Original paper copyright (c) 2012 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -17,7 +17,7 @@ public import PaperLib.Probability.CentralLimitTheorem.MatrixSlutsky
 /-!
 # Robustness Analysis of Equal-Weight Multi-Quantizer Maximum Likelihood Estimation
 
-This module formalizes Remark 1 of Shen, Varshney, and Zhu (`arXiv:1208.4161v1`),
+This module formalizes Remark 1 of Shen, Varshney, and Zhu (`arXiv:1208.4161v3`),
 analyzing the outlier resistance of the asymptotic covariance matrix
 $\mathcal{I}^{-1}(\theta^*; I^{(1)}(y), \dots, I^{(J)}(y)) = \left(\sum_{j=1}^J \omega_j
 \mathcal{I}(\theta^*; I^{(j)}(y))\right)^{-1}$ of the multi-quantizer maximum likelihood estimator.
@@ -51,7 +51,7 @@ $\mathcal{I}^{-1}(\theta^*; I^{(1)}(y), \dots, I^{(J)}(y)) = \left(\sum_{j=1}^J 
 
 ## Source correspondence
 
-- `Auto_single_MLE.tex` (`arXiv:1208.4161v1`):
+- `Auto_single_MLE.tex` (`arXiv:1208.4161v3`):
   - Remark 1 (lines 1199–1247): `equalWeight`, `equalWeightFisher`,
     `equalWeightFisherWithout`, `equalWeightFisher_posDef`, `equalWeightFisherWithout_posDef`,
     `fisherInfo_le_of_inv_le`, `weightedFisherMatrix_inv_le_of_le`,

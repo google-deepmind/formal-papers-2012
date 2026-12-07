@@ -11,9 +11,11 @@ module
 -/
 
 public import PaperLib.Analysis.ODE.CrumDarboux
-public import PaperLib.Analysis.ODE.IntegratingFactor
 public import PaperLib.Analysis.ODE.SpinTeukolsky.ChandrasekharDarboux
 public import Mathlib.Analysis.Calculus.LogDeriv
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+import PaperLib.Analysis.ODE.IntegratingFactor
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -42,8 +44,7 @@ Core definitions and calculus tools for the supersymmetric quantum mechanics def
 * `Papers.arxiv_1208_1243.plusPotential_logDeriv`,
   `Papers.arxiv_1208_1243.plusPotential_logDeriv_eq_iff_schrodingerOp`: equivalence between
   $V_+(\text{logDeriv } U_0) = V$ and the linear zero-energy Schrödinger equation.
-* `Papers.arxiv_1208_1243.plusPotential_add_exp_div`,
-  `Papers.arxiv_1208_1243.minusPotential_add_exp_div`: invariance of $V_+$ and shift formula for
+* `Papers.arxiv_1208_1243.plusPotential_add_exp_div`: invariance of $V_+$ and shift formula for
   $V_-$ under a logarithmic Darboux perturbation $W + D'/D$.
 * `Papers.arxiv_1208_1243.eq_const_add_const_mul_integral_of_second_order`: uniqueness and
   explicit quadrature of $U'' + 2 W U' = 0$ on convex open sets.

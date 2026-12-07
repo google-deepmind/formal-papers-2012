@@ -1,5 +1,7 @@
 # About the Bound of the $C^*$ Exponential Length (`arXiv:1212.6809`)
 
+> This formalization is of v3 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Qingfei Pan and Kun Wang, *"About the bound of the $C^*$ exponential
 length"* (`arXiv:1212.6809`), establishing counterexamples to N. C. Phillips's conjectured $\pi$
 upper bound on the $C^*$ exponential length $\mathrm{cel}(u)$ for determinant-$1$ unitaries in
@@ -16,7 +18,7 @@ theorem, and corollary in `main.tex` is formalized in full.
 - **Title**: *About the bound of the $C^*$ exponential length*
 - **Author(s)**: Qingfei Pan, Kun Wang
 - **Copyright**: Dedicated to the public domain under Creative Commons Public Domain Dedication and Certification (CC-PDDC).
-- **Source**: https://arxiv.org/abs/1212.6809 (`arXiv:1212.6809`); arXiv math.OA (first posted Dec. 2012; revised preprint citing Lin 2014)
+- **Source**: https://arxiv.org/abs/1212.6809 (`arXiv:1212.6809v3`); arXiv math.OA (first posted Dec. 2012; revised preprint citing Lin 2014)
 - **Source Paper License**: CC-PDDC — Creative Commons Public Domain Dedication and Certification (https://creativecommons.org/licenses/publicdomain/)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (see https://creativecommons.org/licenses/publicdomain/).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion [Formalization Notes](#formalization-notes) are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

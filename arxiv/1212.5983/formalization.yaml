@@ -23,7 +23,8 @@ sources:
     year: 2012
     url: "https://arxiv.org/abs/1212.5983v1"
     source_category: "arxiv"
-    arxiv: "1212.5983v1"
+    arxiv: "1212.5983"
+    arxiv_version: "v1"
     language: "en"
     note: "arXiv open-access under CC-BY-3.0 (http://creativecommons.org/licenses/by/3.0/)."
 

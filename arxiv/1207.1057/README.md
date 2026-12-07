@@ -1,5 +1,7 @@
 # Coarsening Rates for the Dynamics of Slipping Droplets (`arXiv:1207.1057v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Georgy Kitavtsev, *"Coarsening rates for the dynamics of slipping droplets"* (`arXiv:1207.1057v1`, source `SSM_RM.tex`, submitted 2012-07-04; published in *Eur. J. Appl. Math.* 25 (2014) 83–115).
 
 ## Formalization Notes

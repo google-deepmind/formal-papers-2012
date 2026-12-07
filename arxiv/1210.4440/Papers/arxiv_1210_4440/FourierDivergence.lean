@@ -38,7 +38,7 @@ bounded partial generalized variation"* (`arXiv:1210.4440v1`):
   `disjoint_testBox`, `testBox_subset_torusCube`, `main.tex`, lines 557–591).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 namespace Papers.arxiv_1210_4440
@@ -66,11 +66,12 @@ public abbrev HasOrthantLimit := @MultipleFourier.HasOrthantLimit
 public abbrev IsRegularPoint := @MultipleFourier.IsRegularPoint
 /-- Averaged regular value $f^*(x) = 2^{-d} \sum_\varepsilon f(x^1 \pm 0, \ldots, x^d \pm 0)$. -/
 public abbrev regularValue := @MultipleFourier.regularValue
-/-- Class of convergence on $T^d$ for Pringsheim multiple Fourier sums (Definition 5). -/
+/-- Class of convergence on $T^d$ for Pringsheim multiple Fourier sums
+(Definition 5, `main.tex:489-498`). -/
 public abbrev IsClassOfConvergence := @MultipleFourier.IsClassOfConvergence
 
 /-- Specialization of the cubic Fourier partial sum at $x = (0, \ldots, 0)$
-(`main.tex`, lines 642–644, `\label{ineq3}`):
+(Eq. (18), `main.tex:642-644`):
 $\pi^d S_{N, \ldots, N}(f; 0, \ldots, 0) = \int_{T^d} f(t) \prod_{s=1}^d D_N(t_s)\, dt$. -/
 theorem rectFourierPartialSum_zero {d : ℕ} (N : ℕ) (f : (Fin d → ℝ) → ℝ) :
     Real.pi ^ d * rectFourierPartialSum (fun _ ↦ N) f 0 =
@@ -135,21 +136,21 @@ def testM (δ : ℝ) (j : ℕ) : ℕ :=
   Nat.floor ((j : ℝ) ^ δ)
 
 theorem testM_def (δ : ℝ) (j : ℕ) :
-    testM δ j = Nat.floor ((j : ℝ) ^ δ) := rfl
+    testM δ j = Nat.floor ((j : ℝ) ^ δ) := by rfl
 
 /-- The cutoff index $N_\delta := \lfloor (N / 2)^{1 / \delta} \rfloor$ (`main.tex`, line 570). -/
 def testNDelta (δ : ℝ) (N : ℕ) : ℕ :=
   Nat.floor (((N : ℝ) / 2) ^ (1 / δ))
 
 theorem testNDelta_def (δ : ℝ) (N : ℕ) :
-    testNDelta δ N = Nat.floor (((N : ℝ) / 2) ^ (1 / δ)) := rfl
+    testNDelta δ N = Nat.floor (((N : ℝ) / 2) ^ (1 / δ)) := by rfl
 
 /-- The weight $t_j := (\sum_{i=1}^{m_j} \lambda_i^{-1})^{-1}$ (`main.tex`, line 571). -/
 def testWeight (Λ : ℕ → ℝ) (δ : ℝ) (j : ℕ) : ℝ :=
   (∑ i ∈ Finset.Icc 1 (testM δ j), 1 / Λ i)⁻¹
 
 theorem testWeight_def (Λ : ℕ → ℝ) (δ : ℝ) (j : ℕ) :
-    testWeight Λ δ j = (∑ i ∈ Finset.Icc 1 (testM δ j), 1 / Λ i)⁻¹ := rfl
+    testWeight Λ δ j = (∑ i ∈ Finset.Icc 1 (testM δ j), 1 / Λ i)⁻¹ := by rfl
 
 /-- The 1D half-open subinterval $[\frac{\pi k}{N + 1/2}, \frac{\pi (k + 1)}{N + 1/2})$
 (`main.tex`, lines 559–561). -/
@@ -160,7 +161,7 @@ def testSubInterval (N k : ℕ) : Set ℝ :=
 theorem testSubInterval_def (N k : ℕ) :
     testSubInterval N k =
       Set.Ico (Real.pi * (k : ℝ) / ((N : ℝ) + 1 / 2))
-        (Real.pi * ((k : ℝ) + 1) / ((N : ℝ) + 1 / 2)) := rfl
+        (Real.pi * ((k : ℝ) + 1) / ((N : ℝ) + 1 / 2)) := by rfl
 
 /-- The $d$-dimensional half-open box
 $A_{i_1, \ldots, i_d} := \prod_{s=1}^d [\frac{\pi i_s}{N + 1/2}, \frac{\pi (i_s + 1)}{N + 1/2})$
@@ -169,7 +170,7 @@ def testBox {d : ℕ} (N : ℕ) (idx : Fin d → ℕ) : Set (Fin d → ℝ) :=
   Set.pi Set.univ fun s ↦ testSubInterval N (idx s)
 
 theorem testBox_def {d : ℕ} (N : ℕ) (idx : Fin d → ℕ) :
-    testBox N idx = Set.pi Set.univ fun s ↦ testSubInterval N (idx s) := rfl
+    testBox N idx = Set.pi Set.univ fun s ↦ testSubInterval N (idx s) := by rfl
 
 /-- The last coordinate $i_d$ of a multi-index $i : \mathrm{Fin}\, d \to \mathbb{N}$
 (or $0$ if $d = 0$). -/
@@ -177,7 +178,7 @@ def lastCoord {d : ℕ} (idx : Fin d → ℕ) : ℕ :=
   if h : 0 < d then idx ⟨d - 1, Nat.sub_lt h zero_lt_one⟩ else 0
 
 theorem lastCoord_def {d : ℕ} (idx : Fin d → ℕ) :
-    lastCoord idx = if h : 0 < d then idx ⟨d - 1, Nat.sub_lt h zero_lt_one⟩ else 0 := rfl
+    lastCoord idx = if h : 0 < d then idx ⟨d - 1, Nat.sub_lt h zero_lt_one⟩ else 0 := by rfl
 
 /-- The fiber of the index set $W$ with fixed last coordinate $i_d = j$:
 $i_d = j$ and $j < i_s < j + m_j$ for all $1 \le s < d$ (`main.tex`, lines 565–566). -/
@@ -188,7 +189,7 @@ def testIndexFiber (d : ℕ) (δ : ℝ) (j : ℕ) : Finset (Fin d → ℕ) :=
 theorem testIndexFiber_def (d : ℕ) (δ : ℝ) (j : ℕ) :
     testIndexFiber d δ j =
       Fintype.piFinset fun s : Fin d ↦
-        if s.val + 1 = d then {j} else Finset.Ioo j (j + testM δ j) := rfl
+        if s.val + 1 = d then {j} else Finset.Ioo j (j + testM δ j) := by rfl
 
 /-- The index set
 $W := \{(i_1, \ldots, i_d) : i_d < i_s < i_d + m_{i_d},\ 1 \le s < d,\ 1 \le i_d \le N_\delta\}$
@@ -197,7 +198,7 @@ def testIndexSet (d : ℕ) (δ : ℝ) (N : ℕ) : Finset (Fin d → ℕ) :=
   (Finset.Icc 1 (testNDelta δ N)).biUnion (testIndexFiber d δ)
 
 theorem testIndexSet_def (d : ℕ) (δ : ℝ) (N : ℕ) :
-    testIndexSet d δ N = (Finset.Icc 1 (testNDelta δ N)).biUnion (testIndexFiber d δ) := rfl
+    testIndexSet d δ N = (Finset.Icc 1 (testNDelta δ N)).biUnion (testIndexFiber d δ) := by rfl
 
 /-- The test function
 $f_N(x_1, \ldots, x_d) := \sum_{(i_1, \ldots, i_d) \in W} t_{i_d} 1_{A_{i_1, \ldots, i_d}}(x)
@@ -213,7 +214,7 @@ theorem testFunction_def {d : ℕ} (Λ : ℕ → ℝ) (δ : ℝ) (N : ℕ) (x : 
       ∑ idx ∈ testIndexSet d δ N,
         (testBox N idx).indicator
           (fun y ↦ testWeight Λ δ (lastCoord idx) *
-            ∏ s : Fin d, Real.sin (((N : ℝ) + 1 / 2) * y s)) x := rfl
+            ∏ s : Fin d, Real.sin (((N : ℝ) + 1 / 2) * y s)) x := by rfl
 
 /-- 1D reduction modulo $2\pi$ into $[0, 2\pi)$:
 $u \mapsto u - 2\pi \lfloor u / (2\pi) \rfloor$. -/
@@ -221,18 +222,18 @@ def toTorusCoord (u : ℝ) : ℝ :=
   u - 2 * Real.pi * (Int.floor (u / (2 * Real.pi)) : ℝ)
 
 theorem toTorusCoord_def (u : ℝ) :
-    toTorusCoord u = u - 2 * Real.pi * (Int.floor (u / (2 * Real.pi)) : ℝ) := rfl
+    toTorusCoord u = u - 2 * Real.pi * (Int.floor (u / (2 * Real.pi)) : ℝ) := by rfl
 
 /-- Coordinatewise reduction modulo $2\pi$ into $[0, 2\pi)^d$. -/
 def toTorus {d : ℕ} (x : Fin d → ℝ) : Fin d → ℝ :=
   fun s ↦ toTorusCoord (x s)
 
 theorem toTorus_def {d : ℕ} (x : Fin d → ℝ) :
-    toTorus x = fun s ↦ toTorusCoord (x s) := rfl
+    toTorus x = fun s ↦ toTorusCoord (x s) := by rfl
 
 @[simp]
 theorem toTorus_apply {d : ℕ} (x : Fin d → ℝ) (s : Fin d) :
-    toTorus x s = toTorusCoord (x s) := rfl
+    toTorus x s = toTorusCoord (x s) := by rfl
 
 /-- The coordinatewise $2\pi$-periodic extension of $f_N$ from $T^d = [0, 2\pi]^d$ to
 $\mathbb{R}^d$. -/
@@ -240,7 +241,7 @@ def periodicTestFunction {d : ℕ} (Λ : ℕ → ℝ) (δ : ℝ) (N : ℕ) (x : 
   testFunction Λ δ N (toTorus x)
 
 theorem periodicTestFunction_def {d : ℕ} (Λ : ℕ → ℝ) (δ : ℝ) (N : ℕ) (x : Fin d → ℝ) :
-    periodicTestFunction Λ δ N x = testFunction Λ δ N (toTorus x) := rfl
+    periodicTestFunction Λ δ N x = testFunction Λ δ N (toTorus x) := by rfl
 
 theorem testM_pos {δ : ℝ} (hδ : 0 ≤ δ) {j : ℕ} (hj : 1 ≤ j) :
     1 ≤ testM δ j := by

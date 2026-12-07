@@ -1,8 +1,8 @@
 module
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Petros A. Petrosyan,
-"On maximum matchings in almost regular graphs", arXiv:1202.0681 (v1),
-https://arxiv.org/abs/1202.0681v1. Original paper copyright (c) 2012 Petros A. Petrosyan,
+"On maximum matchings in almost regular graphs", arXiv:1202.0681 (v2),
+https://arxiv.org/abs/1202.0681v2. Original paper copyright (c) 2012 Petros A. Petrosyan,
 licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
 warranties (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode).
 Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -55,7 +55,7 @@ In `namespace Papers.arxiv_1202_0681`:
 
 ## Source correspondence
 
-Source file: `Newnote.tex` (`arXiv:1202.0681v1`):
+Source file: `Newnote.tex` (`arXiv:1202.0681v2`):
 
 * `\label{mytheorem1}` and `\label{mycorollary1}` (`Newnote.tex`, lines 98–102, 133–142):
   `Papers.arxiv_1202_0681.cubicNonPerfectGraph`,
@@ -71,7 +71,7 @@ Source file: `Newnote.tex` (`arXiv:1202.0681v1`):
 
 ## Formalization Notes
 
-* `\label{mytheorem1}` (`Newnote.tex`, lines 98–102, 133–137; `arXiv:1202.0681v1`): the literal
+* `\label{mytheorem1}` (`Newnote.tex`, lines 98–102, 133–137; `arXiv:1202.0681v2`): the literal
   condition `2 ≤ δ(G) ≤ Δ(G) ≤ 3` fails for `δ(G) = 2`, `Δ(G) = 3` even on finite, simple,
   connected `(3, 2)`-biregular bipartite graphs (`subcubicCounterexampleGraph`). See
   `README.md#formalization-notes` and `Papers/arxiv_1202_0681/CubicPositive.lean`.

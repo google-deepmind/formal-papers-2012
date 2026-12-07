@@ -39,7 +39,7 @@ John Steenbergen, Caroline Klivans, and Sayan Mukherjee):
 ## Source correspondence
 
 - `Comb_Boundary_Cheeger_Inequality.tex` (`arXiv:1209.5091`):
-  - Section 2.6, Proposition 2.10(1) (`\label{cochain}`, lines 295–302, 514): counterexample family
+  - Section 2.6, Proposition 2.10(1) (lines 425–431, 514): counterexample family
     $X_k$ with $\lambda^{m-1}(X_k) \ge (m - 1)^2 / (2(m + 1))$ and $h^{m-1}(X_k) \to 0$.
   - Section 2.6, Lemma 2.13 (lines 491–500): $h^{m-1}(X_k) = 1 / k$ for all $k \ge 1$.
   - Section 2.6, Lemma 2.14 (lines 501–513): $h_m(X_k) \ge m - 1$ for all $k \ge 1$.
@@ -418,7 +418,8 @@ private theorem coboundaryMap_single_zmod2 {ι : Type u} [LinearOrder ι]
     simp [hne]
 
 private theorem simplexDepth_le_of_coboundaryMap_eq_ite {ι : Type u} [LinearOrder ι]
-    {K : AbstractSimplicialComplex ι} {q : ℕ} {σ : K.RealizationCell (q + 1)}
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
+    {σ : K.RealizationCell (q + 1)}
     {_ : DecidablePred (fun τ : K.RealizationCell (q + 1) ↦ τ = σ)}
     {ϕ : SimplicialCochain K (ZMod 2) q}
     (hϕ : coboundaryMap K (ZMod 2) q ϕ = fun τ ↦ if τ = σ then 1 else 0) :
@@ -429,16 +430,17 @@ private theorem simplexDepth_le_of_coboundaryMap_eq_ite {ι : Type u} [LinearOrd
   simp [Pi.single_apply]
 
 private theorem coboundaryMap_isDepthAttaining_apply_self {ι : Type u} [LinearOrder ι]
-    {K : AbstractSimplicialComplex ι} {q : ℕ} {σ : K.RealizationCell (q + 1)}
-    {ϕ : SimplicialCochain K (ZMod 2) q} (hϕ : IsDepthAttainingCochain K (q + 1) σ ϕ) :
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
+    {σ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q}
+    (hϕ : IsDepthAttainingCochain K (q + 1) σ ϕ) :
     coboundaryMap K (ZMod 2) q ϕ σ = 1 := by
   have h := congrFun (isDepthAttainingCochain_succ_iff.mp hϕ).1 σ
   rw [h, Pi.single_eq_same]
 
 private theorem coboundaryMap_isDepthAttaining_apply_ne {ι : Type u} [LinearOrder ι]
-    {K : AbstractSimplicialComplex ι} {q : ℕ} {σ τ : K.RealizationCell (q + 1)}
-    {ϕ : SimplicialCochain K (ZMod 2) q} (hϕ : IsDepthAttainingCochain K (q + 1) σ ϕ)
-    (hτσ : τ ≠ σ) :
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
+    {σ τ : K.RealizationCell (q + 1)} {ϕ : SimplicialCochain K (ZMod 2) q}
+    (hϕ : IsDepthAttainingCochain K (q + 1) σ ϕ) (hτσ : τ ≠ σ) :
     coboundaryMap K (ZMod 2) q ϕ τ = 0 := by
   have h := congrFun (isDepthAttainingCochain_succ_iff.mp hϕ).1 τ
   rw [h, Pi.single_eq_of_ne hτσ]
@@ -451,8 +453,8 @@ private theorem sum_fin_eq_sum_init_add_last {n : ℕ} (hn : 1 ≤ n) (g : Fin n
   | succ m => simp only [Nat.add_sub_cancel, Fin.sum_univ_castSucc]; rfl
 
 private theorem cochainHammingNorm_single_ite {ι : Type u}
-    {K : AbstractSimplicialComplex ι} {q : ℕ} (r : K.RealizationCell q)
-    {_ : DecidablePred (fun x : K.RealizationCell q ↦ x = r)} :
+    {K : AbstractSimplicialComplex ι} [Finite (TauCeti.SetLike.Face K)] {q : ℕ}
+    (r : K.RealizationCell q) {_ : DecidablePred (fun x : K.RealizationCell q ↦ x = r)} :
     cochainHammingNorm (fun x ↦ if x = r then (1 : ZMod 2) else 0 :
       SimplicialCochain K (ZMod 2) q) = 1 := by
   rw [cochainHammingNorm_def]
@@ -1470,7 +1472,7 @@ theorem upSpectralGap_familyX_ge {m k : ℕ} (hm : 2 ≤ m) (hk : 1 ≤ k) :
   rw [heq]
   exact hdown_ge_cheeger
 
-/-- **Proposition 2.10(1) asymptotic vanishing** (`arXiv:1209.5091`, lines 295–302, 514): for all
+/-- **Proposition 2.10(1) asymptotic vanishing** (`arXiv:1209.5091`, lines 425–431, 514): for all
 $m \ge 2$, $h^{m - 1}(X_k) \to 0$ as $k \to \infty$. -/
 theorem tendsto_coboundaryCheeger_familyX {m : ℕ} (hm : 2 ≤ m) :
     Filter.Tendsto (fun k : ℕ ↦ coboundaryCheeger (familyX m (k + 1)) (m - 1))

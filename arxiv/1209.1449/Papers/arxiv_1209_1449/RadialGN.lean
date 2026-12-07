@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Yisong Yang, Ruifeng Zhang, "Existence of
-   Optical Vortices", arXiv:1209.1449 (v1), https://arxiv.org/abs/1209.1449. Original paper
+   Optical Vortices", arXiv:1209.1449 (v2), https://arxiv.org/abs/1209.1449. Original paper
    copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -45,7 +45,7 @@ for all $u \in \mathrm{VortexSpace}(R)$ and all admissible functions `IsAdmissib
 
 ## Source correspondence
 
-Formalizes the radial Gagliardo--Nirenberg inequality `(2.45)` of `arXiv:1209.1449v1`
+Formalizes the radial Gagliardo--Nirenberg inequality `(2.45)` of `arXiv:1209.1449v2`
 (`main.tex`), Section 2, proved under standard Lean axioms.
 -/
 

@@ -879,7 +879,8 @@ def partialSumAtZeroCLM {d : ℕ} {Λ : ℕ → ℝ} (N : ℕ) : PBVContSpace d 
 @[simp]
 theorem partialSumAtZeroCLM_apply {d : ℕ} {Λ : ℕ → ℝ} (N : ℕ) (f : PBVContSpace d Λ) :
     partialSumAtZeroCLM N f = rectFourierPartialSum (fun _ ↦ N) f.1 0 := by
-  simp [partialSumAtZeroCLM]
+  rw [partialSumAtZeroCLM]
+  exact LinearMap.mkContinuous_apply _ _ _ f
 
 end Papers.arxiv_1210_4440
 

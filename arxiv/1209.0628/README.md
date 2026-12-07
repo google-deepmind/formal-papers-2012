@@ -1,9 +1,11 @@
-# Formalization of `arXiv:1209.0628v1`
+# Formalization of `arXiv:1209.0628v2`
+
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
 Lean 4 formalization of:
 
 > Serkan Araci, Mehmet Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and
-> Polynomials involving Bernoulli and Euler polynomials*, `arXiv:1209.0628v1` (published in
+> Polynomials involving Bernoulli and Euler polynomials*, `arXiv:1209.0628v2` (published in
 > *International Journal of Mathematics and Mathematical Sciences*, Volume 2014, Article ID 760613,
 > 7 pages, DOI: `10.1155/2014/760613`).
 
@@ -13,10 +15,10 @@ The notes below record algebraic, indexing, and sign discrepancies observed in t
 `main.tex` of:
 
 > Serkan Araci, Mehmet Acikgoz, and Erdoğan Şen, *Some New Identities of Genocchi Numbers and
-> Polynomials involving Bernoulli and Euler polynomials*, `arXiv:1209.0628v1` (DOI:
+> Polynomials involving Bernoulli and Euler polynomials*, `arXiv:1209.0628v2` (DOI:
 > `10.1155/2014/760613`).
 
-Every item below concerns a compiled mathematical statement or proof step in `arXiv:1209.0628v1`
+Every item below concerns a compiled mathematical statement or proof step in `arXiv:1209.0628v2`
 that is false under the paper's standing assumptions ($n \ge 1$). For each item, the formalization
 proves both a compiling counterexample on canonical carriers in
 `Papers.arxiv_1209_0628.ErrataCounterexamples` (under standard Lean axioms) and the sharp
@@ -244,7 +246,7 @@ Two recurring algebraic slips explain most discrepancies in Section 2:
 - **Title**: *Some New Identities of Genocchi Numbers and Polynomials involving Bernoulli and Euler polynomials*
 - **Author(s)**: Serkan Araci, Mehmet Acikgoz, Erdoğan Şen
 - **Copyright**: Copyright © 2012 Serkan Araci, Mehmet Acikgoz, Erdoğan Şen (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1209.0628 (`arXiv:1209.0628v1`); DOI: https://doi.org/10.1155/2014/760613; International Journal of Mathematics and Mathematical Sciences   Volume 2014, Article ID 760613, 7 pages
+- **Source**: https://arxiv.org/abs/1209.0628 (`arXiv:1209.0628v2`); DOI: https://doi.org/10.1155/2014/760613; International Journal of Mathematics and Mathematical Sciences   Volume 2014, Article ID 760613, 7 pages
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
@@ -268,7 +270,7 @@ The formalization builds directly on canonical `Mathlib` and `PaperLib` objects:
 - `harmonic` from `Mathlib.NumberTheory.Harmonic.Defs`;
 - `Polynomial.degreeLE`, `Module.Basis`, `intervalIntegral`, and `Matrix` from `Mathlib`.
 
-Several printed identities in Sections 2 and 3 of `arXiv:1209.0628v1` contain algebraic and sign
+Several printed identities in Sections 2 and 3 of `arXiv:1209.0628v2` contain algebraic and sign
 discrepancies (for example, substituting $G_r(1) = 2 - G_r$ in place of $G_r(1) = 2\delta_{1,r} - G_r$,
 omitting normalizing factors, or a constant-term sign flip in $G_4(x)$). For each such result, the
 corresponding module proves the sharp repaired mathematical identity while
@@ -277,9 +279,9 @@ literal printed formulas on the same canonical carriers (catalogued in `## Forma
 
 Note on paper conventions:
 
-- Following Equations (12)–(13) of `arXiv:1209.0628v1`, the paper writes $E_n := E_n(0)$ (the
+- Following Equations (12)–(13) of `arXiv:1209.0628v2`, the paper writes $E_n := E_n(0)$ (the
   value of `Polynomial.euler n` at $0$), distinct from `eulerNumber n = 2^n * E_n(1/2)`.
-- Throughout `arXiv:1209.0628v1`, $\mathbb{N}$ denotes $\{1, 2, \dots\}$ (e.g. $G_{2n+1} = 0$
+- Throughout `arXiv:1209.0628v2`, $\mathbb{N}$ denotes $\{1, 2, \dots\}$ (e.g. $G_{2n+1} = 0$
   and $\int_0^1 G_n(x)\,\mathrm{d}x = -2 G_{n+1}/(n+1)$); the Lean theorems state the exact
   positivity hypotheses (`1 ≤ n`, `1 ≤ m`) explicitly where needed.
 

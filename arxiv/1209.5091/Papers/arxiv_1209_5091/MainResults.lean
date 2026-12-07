@@ -29,7 +29,7 @@ complexes* by John Steenbergen, Caroline Klivans, and Sayan Mukherjee):
    (`laplacian_standardSimplex_succ`) and $\widetilde{\lambda}^0(\Sigma^{m - 1}) = m$ for $m \ge 2$
    (`reducedUpSpectralGapZero_standardSimplex`).
 3. **Failure of higher-dimensional cochain Cheeger inequalities and Proposition 2.10**
-   (`Section 1.2` and `\label{cochain}`):
+   (Section 1.2 and Proposition 2.10):
    no universal upper or lower polynomial Cheeger bound holds for $h^{m - 1}$ and $\lambda^{m - 1}$
    in dimension $m \ge 2$ (`not_exists_cheeger_upper_bound`, `exists_cofaceCount_familyY_eq_two`,
    `not_exists_cheeger_lower_bound`, `proposition_cochain`).
@@ -56,13 +56,13 @@ complexes* by John Steenbergen, Caroline Klivans, and Sayan Mukherjee):
     cochain complex for $m > 1$, alongside the positive two-sided top-dimensional boundary Cheeger
     inequality on orientable pseudomanifolds (`two_sided_cheeger_of_isOrientablePseudomanifold`).
   - Section 2.5 (line 308): all nontrivial Laplacian eigenvalues of $\Sigma^{m - 1}$ equal $m$.
-  - Section 2.6, Proposition 2.10 (`\label{cochain}`, lines 425–431): existential counterexample
+  - Section 2.6, Proposition 2.10 (lines 425–431): existential counterexample
     families $X_k$ and $Y_k$ of simplicial $m$-balls.
 
 ## Formalization Notes
 
 None in this module; Section 2.5 Lemma 2.6 (`SimplexCheeger`) and Section 2.6 Lemma 2.17
-(`FamilyYCounts`, `FamilyY`) errata are documented in `README.md#formalization-notes`.
+(`FamilyYCounts`, `FamilyY`) discrepancies are documented in `README.md#formalization-notes`.
 -/
 
 public section
@@ -451,7 +451,7 @@ theorem reducedCoboundaryCheeger_sq_div_le_reducedUpSpectralGapZero {ι : Type u
       have hdiv : (reducedCoboundaryCheeger K 0) ^ 2 / (2 * (d : ℝ)) ≤
           dirichletGraphSpectralGap G S :=
         (div_le_div_of_nonneg_right hsq hd2_pos.le).trans
-          (dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard G hS_ne hG_deg)
+          (dirichletGraphCheeger_sq_div_le_dirichletGraphSpectralGap_of_ncard G hd hS_ne hG_deg)
       have hray : dirichletGraphSpectralGap G S * ‖g‖ ^ 2 ≤ ⟪g, dirichletGraphLaplacian G S g⟫_ℝ :=
         (le_div_iff₀ (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hg))).mp
           (dirichletGraphSpectralGap_le_rayleigh hg)
@@ -1324,9 +1324,9 @@ theorem not_exists_cheeger_lower_bound {m : ℕ} (hm : 2 ≤ m) {C p₂ : ℝ}
   norm_num at hspec
   exact not_le_of_gt hlt hspec
 
-/-- **Proposition 2.10** (`\label{cochain}`, `Comb_Boundary_Cheeger_Inequality.tex`,
-lines 425–431): for every $m \ge 2$, there exist families $X_k$ and $Y_k$ of simplicial $m$-balls
-(`familyX m k` and `familyY m k`) such that:
+/-- **Proposition 2.10** (label: `cochain`, `Comb_Boundary_Cheeger_Inequality.tex`, lines 425–431):
+for every $m \ge 2$, there exist families $X_k$ and $Y_k$ of simplicial $m$-balls (`familyX m k` and
+`familyY m k`) such that:
 1. for $X_k$, $\lambda^{m - 1}(X_k) \ge (m - 1)^2 / (2(m + 1))$ for all $k \ge 1$ while
    $h^{m - 1}(X_k) \to 0$ as $k \to \infty$; and
 2. for $Y_k$, $\lambda^{m - 1}(Y_k) \le 1 / m^{k - 1}$ for $k > 1$ while $h^{m - 1}(Y_k) \ge 1 / k$
@@ -1345,6 +1345,7 @@ theorem proposition_cochain {m : ℕ} (hm : 2 ≤ m) :
           ((m - 1 : ℝ) ^ 2) / (2 * (m + 1 : ℝ)) ≤ upSpectralGap (X k) (m - 1)) ∧
       Filter.Tendsto (fun k : ℕ ↦
         let _ := hX_lin (k + 1)
+        let _ := hX_fin (k + 1)
         coboundaryCheeger (X (k + 1)) (m - 1)) Filter.atTop (nhds 0) ∧
       (∀ k, 1 ≤ k →
         let _ := hY_lin k

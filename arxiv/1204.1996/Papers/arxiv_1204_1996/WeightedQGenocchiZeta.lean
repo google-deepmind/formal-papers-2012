@@ -28,7 +28,7 @@ $\widetilde{\zeta}_{G,q}(s, x \mid \alpha)$, the weighted $q$-Genocchi-Zeta func
 $\widetilde{\zeta}_{G,q}(s \mid \alpha)$, the analytic continuation
 $\widetilde{G}_q(s : \alpha)$ of weighted $q$-Genocchi numbers, its corrected derivative
 identity, and the asymptotic limit $\lim_{n\to\infty} \widetilde{\zeta}_{G,q}(n \mid \alpha)
-= -q^2 [2 : q^{-1}]$ from Section 3 of Araci, Acikgoz, and Gursul (`arXiv:1204.1996v1`,
+= -q^2 [2 : q^{-1}]$ from Section 3 of Araci, Acikgoz, and Gursul (`arXiv:1204.1996v2`,
 lines 293–426).
 
 ## Main declarations
@@ -67,7 +67,7 @@ lines 293–426).
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1204.1996v1`, Section 3, lines 293–426):
+- `main.tex` (`arXiv:1204.1996v2`, Section 3, lines 293–426):
   - Lines 293–298: `weightedQGenocchiHurwitzZeta`,
     `differentiable_weightedQGenocchiHurwitzZeta`, `hasSum_deriv_weightedQGenocchiHurwitzZeta`,
     `deriv_weightedQGenocchiHurwitzZeta`, `weightedQGenocchiHurwitzZeta_neg_nat`

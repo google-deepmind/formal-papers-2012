@@ -61,7 +61,7 @@ typo `b₁ b₂ / (a₂ b₂)` when recalling Definition 3.4's `b₁ b₂ / (a�
 formalizes the intended formula `(b₁ * b₂) / (a₁ * a₂)` from Definition 3.4).
 -/
 
-@[expose] public section
+public section
 
 open scoped LinearAlgebra.Projectivization Matrix
 
@@ -75,7 +75,7 @@ variable {K : Type*} [Field K]
 `p : Fin n → ℙ K (Fin 3 → K)` on `dualLine a` whose homogeneous coordinates yield the exact
 linear factorization of `restrictToLine u v F` for every spanning pair `(u, v)` of `dualLine a`.
 -/
-def IsLineIntersections (a : ℙ K (Fin 3 → K)) (F : MvPolynomial (Fin 3) K) {n : ℕ}
+@[expose] def IsLineIntersections (a : ℙ K (Fin 3 → K)) (F : MvPolynomial (Fin 3) K) {n : ℕ}
     (p : Fin n → ℙ K (Fin 3 → K)) : Prop :=
   (∀ i, p i ∈ dualLine a) ∧
   ∀ (u v : Fin 3 → K) (hu : u ≠ 0) (hv : v ≠ 0)
@@ -98,7 +98,7 @@ theorem isLineIntersections_def (a : ℙ K (Fin 3 → K)) (F : MvPolynomial (Fin
             (∀ i, p i = Projectivization.mk K (α i • u + β i • v) (hne i)) ∧
             restrictToLine u v F = MvPolynomial.C c * ∏ i : Fin n,
               (MvPolynomial.C (β i) * MvPolynomial.X 0 -
-                MvPolynomial.C (α i) * MvPolynomial.X 1)) :=
+                MvPolynomial.C (α i) * MvPolynomial.X 1)) := by
   rfl
 
 private noncomputable def dehomogFinTwo : MvPolynomial (Fin 2) K →ₐ[K] Polynomial K :=
@@ -736,7 +736,7 @@ theorem coordRatio_def (u v : Fin 3 → K) (p : ℙ K (Fin 3 → K)) :
         (fun h ↦
           let k := Classical.choose h
           cross3 u p.rep k / cross3 p.rep v k)
-        (fun _ ↦ 0) :=
+        (fun _ ↦ 0) := by
   rfl
 
 /-- On `[a • u + b • v]`, the coordinate ratio `coordRatio u v` equals `b / a` for any `a, b : K`
@@ -808,11 +808,11 @@ theorem coordRatio_ne_zero {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
   exact div_ne_zero hb ha
 
 /-- Scaling the basis vectors `(u, v)` by nonzero constants `(c₁, c₂)` rescales `coordRatio` by
-`c₁ / c₂` on `dualLine (joinLine huv)`. -/
+`c₁ / c₂` on `dualLine (joinLine huv)` away from `[v]`. -/
 theorem coordRatio_smul {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv) {c₁ c₂ : K}
     (hc₁ : c₁ ≠ 0) (hc₂ : c₂ ≠ 0) {p : ℙ K (Fin 3 → K)}
-    (hp : p ∈ dualLine (joinLine huv)) :
+    (hp : p ∈ dualLine (joinLine huv)) (hpv : p ≠ Projectivization.mk K v hv) :
     coordRatio (c₁ • u) (c₂ • v) p = (c₁ / c₂) * coordRatio u v p := by
   obtain ⟨a, b, hab⟩ := exists_rep_eq_smul_add_smul hu hv huv hp
   have hu' : c₁ • u ≠ 0 := smul_ne_zero hc₁ hu
@@ -834,17 +834,22 @@ theorem coordRatio_smul {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
   have hp2 : p = Projectivization.mk K ((a / c₁) • (c₁ • u) + (b / c₂) • (c₂ • v)) hne' := by
     rw [hp1, Projectivization.mk_eq_mk_iff']
     exact ⟨1, by rw [one_smul, hcomb]⟩
+  have ha : a ≠ 0 := by
+    intro ha0
+    apply hpv
+    rw [hp1, Projectivization.mk_eq_mk_iff']
+    exact ⟨b, by simp [ha0]⟩
   conv_lhs => rw [hp2]
   conv_rhs => rw [hp1]
   rw [coordRatio_mk hu' hv' huv', coordRatio_mk hu hv huv]
-  by_cases ha : a = 0
-  · simp [ha]
-  · field_simp [hc₁, hc₂, ha]
+  field_simp [hc₁, hc₂, ha]
 
-/-- Swapping `u` and `v` inverts `coordRatio` on `dualLine (joinLine huv)`. -/
+/-- Swapping `u` and `v` inverts `coordRatio` on `dualLine (joinLine huv)` away from `[u]` and
+`[v]`. -/
 theorem coordRatio_swap {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv) {p : ℙ K (Fin 3 → K)}
-    (hp : p ∈ dualLine (joinLine huv)) :
+    (hp : p ∈ dualLine (joinLine huv)) (hpu : p ≠ Projectivization.mk K u hu)
+    (hpv : p ≠ Projectivization.mk K v hv) :
     coordRatio v u p = (coordRatio u v p)⁻¹ := by
   obtain ⟨a, b, hab⟩ := exists_rep_eq_smul_add_smul hu hv huv hp
   have hne : a • u + b • v ≠ 0 := hab ▸ p.rep_ne_zero
@@ -855,6 +860,10 @@ theorem coordRatio_swap {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
   have hp2 : p = Projectivization.mk K (b • v + a • u) hne' := by
     rw [hp1, Projectivization.mk_eq_mk_iff']
     exact ⟨1, by rw [one_smul, add_comm]⟩
+  have ha : a ≠ 0 := fun ha0 ↦ hpv <| by
+    rw [hp1, Projectivization.mk_eq_mk_iff']; exact ⟨b, by simp [ha0]⟩
+  have hb : b ≠ 0 := fun hb0 ↦ hpu <| by
+    rw [hp1, Projectivization.mk_eq_mk_iff']; exact ⟨a, by simp [hb0]⟩
   conv_lhs => rw [hp2]
   conv_rhs => rw [hp1]
   rw [coordRatio_mk hv hu huv.symm, coordRatio_mk hu hv huv, inv_div]
@@ -867,13 +876,14 @@ noncomputable def characteristicRatio (u v : Fin 3 → K) {k : ℕ}
 
 /-- Unfolding equation for `characteristicRatio`. -/
 theorem characteristicRatio_def (u v : Fin 3 → K) {k : ℕ} (p : Fin k → ℙ K (Fin 3 → K)) :
-    characteristicRatio u v p = ∏ i : Fin k, coordRatio u v (p i) :=
+    characteristicRatio u v p = ∏ i : Fin k, coordRatio u v (p i) := by
   rfl
 
-/-- Explicit formula for `characteristicRatio` on `p i = [a i • u + b i • v]`. -/
+/-- Explicit formula for `characteristicRatio` on `p i = [a i • u + b i • v]` away from `[v]`
+(`∀ i, a i ≠ 0`). -/
 theorem characteristicRatio_mk {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv) {k : ℕ}
-    (a b : Fin k → K) (hne : ∀ i, a i • u + b i • v ≠ 0) :
+    (a b : Fin k → K) (_ha : ∀ i, a i ≠ 0) (hne : ∀ i, a i • u + b i • v ≠ 0) :
     characteristicRatio u v (fun i ↦ Projectivization.mk K (a i • u + b i • v) (hne i)) =
       (∏ i : Fin k, b i) / (∏ i : Fin k, a i) := by
   simp only [characteristicRatio_def, coordRatio_mk hu hv huv, Finset.prod_div_distrib]
@@ -886,17 +896,18 @@ theorem characteristicRatio_append (u v : Fin 3 → K) {m n : ℕ}
   simp only [characteristicRatio_def, Fin.prod_univ_add, Fin.append_left, Fin.append_right]
 
 /-- Rescaling the basis vectors `(u, v)` by `(c₁, c₂)` rescales `characteristicRatio` by
-`(c₁ / c₂) ^ k`. -/
+`(c₁ / c₂) ^ k` when no point equals `[v]`. -/
 theorem characteristicRatio_smul {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv) {c₁ c₂ : K}
     (hc₁ : c₁ ≠ 0) (hc₂ : c₂ ≠ 0) {k : ℕ} {p : Fin k → ℙ K (Fin 3 → K)}
-    (hp : ∀ i, p i ∈ dualLine (joinLine huv)) :
+    (hp : ∀ i, p i ∈ dualLine (joinLine huv))
+    (hpv : ∀ i, p i ≠ Projectivization.mk K v hv) :
     characteristicRatio (c₁ • u) (c₂ • v) p =
       (c₁ / c₂) ^ k * characteristicRatio u v p := by
   simp only [characteristicRatio_def]
-  calc (∏ i : Fin k, coordRatio (c₁ • u) (c₂ • v) (p i))
+  calc ∏ i : Fin k, coordRatio (c₁ • u) (c₂ • v) (p i)
       = ∏ i : Fin k, ((c₁ / c₂) * coordRatio u v (p i)) :=
-          Finset.prod_congr rfl fun i _ ↦ coordRatio_smul hu hv huv hc₁ hc₂ (hp i)
+          Finset.prod_congr rfl fun i _ ↦ coordRatio_smul hu hv huv hc₁ hc₂ (hp i) (hpv i)
     _ = (c₁ / c₂) ^ k * ∏ i : Fin k, coordRatio u v (p i) := by
           rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
@@ -907,13 +918,15 @@ noncomputable def projectiveCrossRatio (u v : Fin 3 → K) (p₁ p₂ : ℙ K (F
 
 /-- Unfolding equation for `projectiveCrossRatio`. -/
 theorem projectiveCrossRatio_def (u v : Fin 3 → K) (p₁ p₂ : ℙ K (Fin 3 → K)) :
-    projectiveCrossRatio u v p₁ p₂ = coordRatio u v p₂ / coordRatio u v p₁ :=
+    projectiveCrossRatio u v p₁ p₂ = coordRatio u v p₂ / coordRatio u v p₁ := by
   rfl
 
-/-- Explicit coordinate formula `(a₁ * b₂) / (a₂ * b₁)` for `projectiveCrossRatio`. -/
+/-- Explicit coordinate formula `(a₁ * b₂) / (a₂ * b₁)` for `projectiveCrossRatio` when `p₁, p₂`
+are distinct from `[u]` and `[v]`. -/
 theorem projectiveCrossRatio_mk {u v : Fin 3 → K} (hu : u ≠ 0) (hv : v ≠ 0)
     (huv : Projectivization.mk K u hu ≠ Projectivization.mk K v hv)
-    (a₁ b₁ a₂ b₂ : K) (hne₁ : a₁ • u + b₁ • v ≠ 0) (hne₂ : a₂ • u + b₂ • v ≠ 0) :
+    (a₁ b₁ a₂ b₂ : K) (_ha₁ : a₁ ≠ 0) (_hb₁ : b₁ ≠ 0) (_ha₂ : a₂ ≠ 0) (_hb₂ : b₂ ≠ 0)
+    (hne₁ : a₁ • u + b₁ • v ≠ 0) (hne₂ : a₂ • u + b₂ • v ≠ 0) :
     projectiveCrossRatio u v
         (Projectivization.mk K (a₁ • u + b₁ • v) hne₁)
         (Projectivization.mk K (a₂ • u + b₂ • v) hne₂) =
@@ -949,9 +962,10 @@ theorem characteristicRatio_of_isLineIntersections {a : ℙ K (Fin 3 → K)}
     intro h0
     apply hv_ne
     rw [hev_v, h0, mul_zero]
+  have hα_ne : ∀ i, α i ≠ 0 := fun i ↦ Finset.prod_ne_zero_iff.mp hprod_α i (Finset.mem_univ i)
   have hrat : characteristicRatio u v p = (∏ i : Fin n, β i) / (∏ i : Fin n, α i) := by
     have hp_fun : p = fun i ↦ Projectivization.mk K (α i • u + β i • v) (hne i) := funext hpeq
-    rw [hp_fun, characteristicRatio_mk hu hv huv α β hne]
+    rw [hp_fun, characteristicRatio_mk hu hv huv α β hα_ne hne]
   rw [hrat, hev_u, hev_v]
   have hpow_ne : (-1 : K) ^ n ≠ 0 := pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)
   field_simp [hc, hprod_α, hpow_ne]
@@ -980,7 +994,7 @@ theorem triangleCharacteristicProduct_def {a b c : ℙ K (Fin 3 → K)}
       let w := meetPoint hne.2.1
       characteristicRatio u.rep v.rep p_a *
         characteristicRatio v.rep w.rep p_b *
-        characteristicRatio w.rep u.rep p_c :=
+        characteristicRatio w.rep u.rep p_c := by
   rfl
 
 private lemma joinLine_reps_eq_sides {a b c : ℙ K (Fin 3 → K)}
@@ -1019,7 +1033,7 @@ private lemma joinLine_reps_eq_sides {a b c : ℙ K (Fin 3 → K)}
       (by simpa [Projectivization.mk_rep] using meetPoint_mem_left hne.2.2)
 
 /-- Independence of `triangleCharacteristicProduct` from the choice of nonzero homogeneous
-representatives `u₀, v₀, w₀` of the triangle vertices. -/
+representatives `u₀, v₀, w₀` of the triangle vertices, for points avoiding the triangle vertices. -/
 theorem triangleCharacteristicProduct_eq_of_reps {a b c : ℙ K (Fin 3 → K)}
     (hnc : ¬ IsConcurrent ({a, b, c} : Set (ℙ K (Fin 3 → K))))
     {u₀ v₀ w₀ : Fin 3 → K} (hu₀ : u₀ ≠ 0) (hv₀ : v₀ ≠ 0) (hw₀ : w₀ ≠ 0)
@@ -1028,7 +1042,13 @@ theorem triangleCharacteristicProduct_eq_of_reps {a b c : ℙ K (Fin 3 → K)}
     (hw₀_mem : w₀ ∈ (meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1).submodule)
     {n : ℕ} {p_a p_b p_c : Fin n → ℙ K (Fin 3 → K)}
     (hpa : ∀ i, p_a i ∈ dualLine a) (hpb : ∀ i, p_b i ∈ dualLine b)
-    (hpc : ∀ i, p_c i ∈ dualLine c) :
+    (hpc : ∀ i, p_c i ∈ dualLine c)
+    (_hpa_u : ∀ i, p_a i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2)
+    (hpa_v : ∀ i, p_a i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).1)
+    (_hpb_v : ∀ i, p_b i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).1)
+    (hpb_w : ∀ i, p_b i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1)
+    (_hpc_w : ∀ i, p_c i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.1)
+    (hpc_u : ∀ i, p_c i ≠ meetPoint (pairwise_ne_of_not_isConcurrent hnc).2.2) :
     characteristicRatio u₀ v₀ p_a *
       characteristicRatio v₀ w₀ p_b *
       characteristicRatio w₀ u₀ p_c =
@@ -1049,11 +1069,11 @@ theorem triangleCharacteristicProduct_eq_of_reps {a b c : ℙ K (Fin 3 → K)}
   obtain ⟨huv, hvw, hwu, ha, hb, hc⟩ := joinLine_reps_eq_sides hnc
   rw [← hc₁_eq, ← hc₂_eq, ← hc₃_eq]
   rw [characteristicRatio_smul u.rep_ne_zero v.rep_ne_zero huv hc₁ hc₂
-      (fun i ↦ ha ▸ hpa i),
+      (fun i ↦ ha ▸ hpa i) (fun i ↦ by simpa [v, Projectivization.mk_rep] using hpa_v i),
     characteristicRatio_smul v.rep_ne_zero w.rep_ne_zero hvw hc₂ hc₃
-      (fun i ↦ hb ▸ hpb i),
+      (fun i ↦ hb ▸ hpb i) (fun i ↦ by simpa [w, Projectivization.mk_rep] using hpb_w i),
     characteristicRatio_smul w.rep_ne_zero u.rep_ne_zero hwu hc₃ hc₁
-      (fun i ↦ hc ▸ hpc i)]
+      (fun i ↦ hc ▸ hpc i) (fun i ↦ by simpa [u, Projectivization.mk_rep] using hpc_u i)]
   rw [triangleCharacteristicProduct_def]
   have hprod : (c₁ / c₂) ^ n * (c₂ / c₃) ^ n * (c₃ / c₁) ^ n = 1 := by
     rw [← mul_pow, ← mul_pow]

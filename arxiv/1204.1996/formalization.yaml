@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-1204.1996"
-  description: "Lean 4 formalization of \"Analytic Continuation of weighted q-Genocchi numbers and polynomials\" (arXiv:1204.1996v1)."
+  description: "Lean 4 formalization of \"Analytic Continuation of weighted q-Genocchi numbers and polynomials\" (arXiv:1204.1996v2)."
   authors:
     - "Google DeepMind"
   license: "Apache-2.0"
@@ -25,7 +25,7 @@ sources:
     url: "https://arxiv.org/abs/1204.1996"
     source_category: "arxiv"
     arxiv: "1204.1996"
-    arxiv_version: "v1"
+    arxiv_version: "v2"
     submitted_date: "2012-04-09"
     updated_date: "2012-04-12"
     doi: "10.4134/CKMS.2013.28.3.457"

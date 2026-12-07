@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: J. Borresen, D. Broomhead, "Desynchronizing
-   Networks Using Phase Resetting", arXiv:1210.6467 (v1), https://arxiv.org/abs/1210.6467v1.
+   Networks Using Phase Resetting", arXiv:1210.6467 (v2), https://arxiv.org/abs/1210.6467v2.
    Original paper copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -26,7 +26,7 @@ import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 # N-Oscillator Rotating-Frame Reduction, Permutation Intertwining, and Orbit Counting
 
 Formalization of the $N$-oscillator pulse-coupled network dynamics from Section 2 of Borresen and
-Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v1`), covering the
+Broomhead, *"Desynchronizing Networks Using Phase Resetting"* (`arXiv:1210.6467v2`), covering the
 difference matrix $M$, permutation intertwining $T(\sigma) M = M P_\sigma$, cyclic group
 isomorphism $\langle P_\ast \rangle \simeq \langle T_\ast \rangle$, order-simplex invariance,
 $k$-step / $N$-step evolution, three-oscillator sector itinerary, and $(N-1)!$ orbit count.

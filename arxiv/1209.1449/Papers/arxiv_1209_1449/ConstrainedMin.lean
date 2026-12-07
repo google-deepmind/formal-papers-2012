@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Yisong Yang, Ruifeng Zhang, "Existence of
-   Optical Vortices", arXiv:1209.1449 (v1), https://arxiv.org/abs/1209.1449. Original paper
+   Optical Vortices", arXiv:1209.1449 (v2), https://arxiv.org/abs/1209.1449. Original paper
    copyright (c) 2012 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -43,7 +43,7 @@ constant $\beta$, small-power nonexistence, and the non-positive potential corol
 
 Formalizes Theorem 2.1 (parts `(i)`--`(iv)`, equations `(2.9)`, `(2.10)`, `(2.32)`--`(2.33)`,
 `(2.42)`, `(2.43)`, `(2.46)`--`(2.47)`) and the Section 4 focusing non-positive potential
-corollaries (`(4.9)`--`(4.10)`) of `arXiv:1209.1449v1` (`main.tex`), proved under standard Lean
+corollaries (`(4.9)`--`(4.10)`) of `arXiv:1209.1449v2` (`main.tex`), proved under standard Lean
 axioms.
 -/
 

@@ -22,7 +22,8 @@ sources:
     year: 2012
     url: "https://arxiv.org/abs/1210.4440v1"
     source_category: "arxiv"
-    arxiv: "1210.4440v1"
+    arxiv: "1210.4440"
+    arxiv_version: "v1"
     venue: "arXiv math.AP (2012)"
 
 related_formalizations:
@@ -41,9 +42,9 @@ automation:
 
 status:
   axioms:
-    - "propext"
-    - "Classical.choice"
-    - "Quot.sound"
+    - propext
+    - Classical.choice
+    - Quot.sound
   sorry_count: 0
   sorry_in_definitions: 0
 

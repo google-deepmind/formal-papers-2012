@@ -24,7 +24,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Real
 # Weighted $q$-Genocchi Numbers and Polynomials
 
 This module formalizes Sections 1 and 2 of Serkan Araci, Mehmet Acikgoz, and Aynur Gursul,
-"Analytic Continuation of weighted $q$-Genocchi numbers and polynomials" (`arXiv:1204.1996v1`),
+"Analytic Continuation of weighted $q$-Genocchi numbers and polynomials" (`arXiv:1204.1996v2`),
 developing complex $q$-integers $[x : q]$, weighted $q$-integers $[x : q^\alpha]$, the exponential
 generating function $\widetilde{T}_q^{(\alpha)}(x, t)$ of weighted $q$-Genocchi polynomials
 $\widetilde{G}_{n,q}(x \mid \alpha)$ and numbers $\widetilde{G}_{n,q}(\alpha)$, the explicit
@@ -63,7 +63,7 @@ printed versions of the alternating-sum identities).
 
 ## Source correspondence
 
-- `main.tex` (`arXiv:1204.1996v1`, Sections 1–2):
+- `main.tex` (`arXiv:1204.1996v2`, Sections 1–2):
   - Section 1 (`[x : q]`, lines 117–121): `qInt`, `weightedQInt`, and their API
   - Eqs. (2.1), (2.4), (2.5) (lines 150–192): `weightedQGenocchiGenFun`, `weightedQGenocchiPoly`,
     `weightedQGenocchiNum`, `hasSum_weightedQGenocchiPoly_genFun`,

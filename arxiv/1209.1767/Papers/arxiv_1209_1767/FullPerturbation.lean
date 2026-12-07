@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Fapeng Du and Yifeng Xue,
-"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces", arXiv:1209.1767 (v1),
+"Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces", arXiv:1209.1767 (v2),
 https://arxiv.org/abs/1209.1767. Original paper copyright (c) 2012 Fapeng Du and Yifeng Xue,
 licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without
 warranties (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode).
@@ -19,7 +19,7 @@ Simultaneous operator-and-subspace perturbation analysis for the outer generaliz
 $A_{T,S}^{(2)}$ on complex Hilbert spaces under small perturbations of the bounded linear operator
 $A \leadsto \bar A = A + E$, the prescribed range subspace $T \leadsto T'$, and the prescribed
 kernel subspace $S \leadsto S'$, following the conclusion of Section 3 of Fapeng Du and Yifeng Xue,
-*Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces* (`arXiv:1209.1767v1`), together with a
+*Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces* (`arXiv:1209.1767v2`), together with a
 joint non-degenerate infinite-dimensional Hilbert-space witness on $\ell^2(\mathbb{N}, \mathbb{C})$.
 
 All paper-specific declarations live in `namespace Papers.arxiv_1209_1767`.
@@ -58,7 +58,7 @@ All paper-specific declarations live in `namespace Papers.arxiv_1209_1767`.
 
 ## Source correspondence
 
-Source file: `main.tex` (`arXiv:1209.1767v1`):
+Source file: `main.tex` (`arXiv:1209.1767v2`):
 * Section 3:
   `Papers.arxiv_1209_1767.pos_one_sub_norm_mul_op_and_sphereGap`,
   `Papers.arxiv_1209_1767.norm_outerInverseWith_perturb_both_mul_lt_one`,

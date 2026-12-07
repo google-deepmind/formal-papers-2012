@@ -1,5 +1,7 @@
 # A Note on a Generalized Circular Summation Formula of Theta Functions
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of `arXiv:1202.1869v1` (*A note on a generalized circular summation formula of
 theta functions* by Jun-Ming Zhu).
 

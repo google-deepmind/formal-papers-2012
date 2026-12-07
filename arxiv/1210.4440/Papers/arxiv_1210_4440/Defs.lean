@@ -36,7 +36,7 @@ variation"* (`arXiv:1210.4440v1`):
 * **Definition 4** (`partialModulusOfVariation`, `main.tex`, lines 317–325).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 namespace Papers.arxiv_1210_4440
@@ -70,33 +70,45 @@ public abbrev sliceVariation := @LambdaVariation.sliceVariation
 public abbrev indexSetVariation := @LambdaVariation.indexSetVariation
 /-- Finset of all nonempty coordinate index subsets $\alpha \subseteq \{1, \ldots, d\}$. -/
 public abbrev nonemptyIndexSets := LambdaVariation.nonemptyIndexSets
-/-- Total $(\Lambda^1, \ldots, \Lambda^d)$-variation (Definition 1). -/
+/-- Total $(\Lambda^1, \ldots, \Lambda^d)$-variation
+(Definition 1, `main.tex:138-147`). -/
 public abbrev totalVariation := @LambdaVariation.totalVariation
-/-- Class $BV_{\Lambda^1, \ldots, \Lambda^d}$ of bounded total variation (Definition 1). -/
+/-- Class $BV_{\Lambda^1, \ldots, \Lambda^d}$ of bounded total variation
+(Definition 1, `main.tex:138-147`). -/
 public abbrev BVMulti := @LambdaVariation.BVMulti
-/-- Shifted weight sequence $\Lambda_n = \{\lambda_{n+s-1}\}_{s \ge 1}$ (Definition 2). -/
+/-- Shifted weight sequence $\Lambda_n = \{\lambda_{n+s-1}\}_{s \ge 1}$
+(Definition 2, `main.tex:149-160`). -/
 public abbrev shiftSeq := LambdaVariation.shiftSeq
-/-- Shifted index-set variation with coordinate $k$ shifted by $n$ (Definition 2). -/
+/-- Shifted index-set variation with coordinate $k$ shifted by $n$
+(Definition 2, `main.tex:149-160`). -/
 public abbrev shiftedIndexSetVariation := @LambdaVariation.shiftedIndexSetVariation
-/-- Class $CV_{\Lambda^1, \ldots, \Lambda^d}$ continuous in variation (Definition 2). -/
+/-- Class $CV_{\Lambda^1, \ldots, \Lambda^d}$ continuous in variation
+(Definition 2, `main.tex:149-160`). -/
 public abbrev CVMulti := @LambdaVariation.CVMulti
-/-- Coordinatewise $\Lambda$-variation $V^{\{i\}}_\Lambda(f)$ in coordinate $i$ (Definition 3). -/
+/-- Coordinatewise $\Lambda$-variation $V^{\{i\}}_\Lambda(f)$ in coordinate $i$
+(Definition 3, `main.tex:162-170`). -/
 public abbrev coordVariation := @LambdaVariation.coordVariation
-/-- Partial $(\Lambda^1, \ldots, \Lambda^d)$-variation (Definition 3). -/
+/-- Partial $(\Lambda^1, \ldots, \Lambda^d)$-variation
+(Definition 3, `main.tex:162-170`). -/
 public abbrev partialVariation := @LambdaVariation.partialVariation
-/-- Class $PBV_{\Lambda^1, \ldots, \Lambda^d}$ of bounded partial variation (Definition 3). -/
+/-- Class $PBV_{\Lambda^1, \ldots, \Lambda^d}$ of bounded partial variation
+(Definition 3, `main.tex:162-170`). -/
 public abbrev PBVMulti := @LambdaVariation.PBVMulti
 /-- Isotropic total $\Lambda$-variation $V_\Lambda(f)$ on $T^d$. -/
 public abbrev totalVariationIso := LambdaVariation.totalVariationIso
 /-- Isotropic partial $\Lambda$-variation $PV_\Lambda(f)$ on $T^d$. -/
 public abbrev partialVariationIso := LambdaVariation.partialVariationIso
-/-- Isotropic class $BV_\Lambda$ on $T^d$ (Definition 1). -/
+/-- Isotropic class $BV_\Lambda$ on $T^d$
+(Definition 1, `main.tex:138-147`). -/
 public abbrev BVLambda := LambdaVariation.BVLambda
-/-- Isotropic class $CV_\Lambda$ on $T^d$ (Definition 2). -/
+/-- Isotropic class $CV_\Lambda$ on $T^d$
+(Definition 2, `main.tex:149-160`). -/
 public abbrev CVLambda := LambdaVariation.CVLambda
-/-- Isotropic class $PBV_\Lambda$ on $T^d$ (Definition 3). -/
+/-- Isotropic class $PBV_\Lambda$ on $T^d$
+(Definition 3, `main.tex:162-170`). -/
 public abbrev PBVLambda := LambdaVariation.PBVLambda
-/-- Standing weight condition $1 < \lambda_1 \le \lambda_2 \le \cdots \to \infty$. -/
+/-- Standing weight condition $1 < \lambda_1 \le \lambda_2 \le \cdots \to \infty$
+(Eq. (1), `main.tex:190-193`). -/
 public abbrev IsProperLambdaSeq := LambdaVariation.IsProperLambdaSeq
 /-- Harmonic weight sequence $\lambda_n = n$. -/
 public abbrev harmonicSeq := LambdaVariation.harmonicSeq
@@ -112,7 +124,8 @@ public abbrev PBVH := LambdaVariation.PBVH
 public abbrev BVHardy := LambdaVariation.BVHardy
 /-- Hardy class $PBV$ of bounded partial variation on $T^d$. -/
 public abbrev PBVHardy := LambdaVariation.PBVHardy
-/-- Partial modulus of variation $v_i(n, f)$ in the $i$-th coordinate (Definition 4). -/
+/-- Partial modulus of variation $v_i(n, f)$ in the $i$-th coordinate
+(Definition 4, `main.tex:317-325`). -/
 public abbrev partialModulusOfVariation := @LambdaVariation.partialModulusOfVariation
 
 end Papers.arxiv_1210_4440

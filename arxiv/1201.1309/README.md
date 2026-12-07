@@ -1,5 +1,7 @@
 # $q$-Analogue of $p$-Adic $\log \Gamma$ type functions associated with Modified $q$-extension of Genocchi numbers with weight $\alpha$ and $\beta$
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 ## Formalization Notes
 
 All source citations below refer to the compiled LaTeX equations `(1.1)`–`(1.19)` and theorem-like environments of `main.tex` from Serkan Aracı and Mehmet Acikgoz, *$q$-Analogue of $p$-Adic $\log \Gamma$ type functions associated with Modified $q$-extension of Genocchi numbers with weight $\alpha$ and $\beta$*, `arXiv:1201.1309v2` (revised January 20, 2012; the published journal version may revise numbering or correct typographical slips).

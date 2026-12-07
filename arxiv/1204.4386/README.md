@@ -1,5 +1,7 @@
 # Heat Conduction: Hyperbolic Self-Similar Shock-Waves in Solids
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Imre Ferenc Barna and Robert Kersner, *"Heat conduction: hyperbolic self-similar shock-waves in solids"*, `arXiv:1204.4386v1` (2012).
 
 ## Formalization Notes
