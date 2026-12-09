@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1210.6437"
+  description: "Lean 4 formalization of \"Webs and quantum skew Howe duality\" (arxiv:1210.6437)."
+  authors:
+    - "Kim Morrison"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Webs and quantum skew Howe duality"
+    authors:
+      - "Sabin Cautis"
+      - "Joel Kamnitzer"
+      - "Scott Morrison"
+    id: "arxiv:1210.6437"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2012
+    url: "https://arxiv.org/abs/1210.6437"
+    source_category: "arxiv"
+    arxiv: "1210.6437"
+    arxiv_version: "v4"
+    submitted_date: "2012-10-24"
+    updated_date: "2014-01-29"
+    doi: "10.1007/s00208-013-0984-4"
+    venue: "Mathematische Annalen, October 2014, Volume 360, Issue 1-2, pp. 351-390"
+
+classification:
+  arxiv:
+    - "math.RT"
+    - "math.QA"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
