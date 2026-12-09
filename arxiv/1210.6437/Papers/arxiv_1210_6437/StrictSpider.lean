@@ -293,10 +293,12 @@ instance (X Y : StrictSpider K n) : AddCommGroup (X ⟶ Y) where
 
 instance : Preadditive (StrictSpider K n) where
   add_comp _ _ _ f₁ f₂ g := Quotient.inductionOn₃ f₁ f₂ g fun a b c ↦ by
+    -- Unfold composition and addition on quotient morphisms to `StrictSpider.mkHom`.
     change StrictSpider.mkHom (.comp (.add a b) c) =
       StrictSpider.mkHom (.add (.comp a c) (.comp b c))
     exact StrictSpider.mkHom_eq (RigidWebRel.add_comp a b c)
   comp_add _ _ _ f g₁ g₂ := Quotient.inductionOn₃ f g₁ g₂ fun a b c ↦ by
+    -- Unfold composition and addition on quotient morphisms to `StrictSpider.mkHom`.
     change StrictSpider.mkHom (.comp a (.add b c)) =
       StrictSpider.mkHom (.add (.comp a b) (.comp a c))
     exact StrictSpider.mkHom_eq (RigidWebRel.comp_add a b c)
@@ -316,9 +318,11 @@ instance (X Y : StrictSpider K n) : Module K (X ⟶ Y) where
 
 instance : Linear K (StrictSpider K n) where
   smul_comp _ _ _ c f g := Quotient.inductionOn₂ f g fun a b ↦ by
+    -- Unfold composition and scalar action on quotient morphisms to `StrictSpider.mkHom`.
     change StrictSpider.mkHom (.comp (.smul c a) b) = StrictSpider.mkHom (.smul c (.comp a b))
     exact StrictSpider.mkHom_eq (RigidWebRel.smul_comp c a b)
   comp_smul _ _ _ f c g := Quotient.inductionOn₂ f g fun a b ↦ by
+    -- Unfold composition and scalar action on quotient morphisms to `StrictSpider.mkHom`.
     change StrictSpider.mkHom (.comp a (.smul c b)) = StrictSpider.mkHom (.smul c (.comp a b))
     exact StrictSpider.mkHom_eq (RigidWebRel.comp_smul c a b)
 
@@ -356,6 +360,7 @@ private theorem whiskerRight_eqToIso {X Y Z : StrictSpider K n} (h : X = Y) :
 
 instance : MonoidalCategory (StrictSpider K n) where
   tensorHom_def f g := Quotient.inductionOn₂ f g fun a b ↦ by
+    -- Unfold `tensorHom`, `whiskerRight`, and `whiskerLeft` to `StrictSpider.mkHom`.
     change StrictSpider.mkHom (.tensor a b) =
       StrictSpider.mkHom (.comp (.tensor a (.id _)) (.tensor (.id _) b))
     exact StrictSpider.mkHom_eq (RigidWebRel.trans
@@ -373,6 +378,7 @@ instance : MonoidalCategory (StrictSpider K n) where
       (congrArg StrictSpider.mk (List.append_assoc _ _ _))] at h
     exact (Iso.inv_comp_eq _).mp h
   leftUnitor_naturality {X Y} f := Quotient.inductionOn f fun a ↦ by
+    -- Unfold `leftUnitor` (`Iso.refl`) and `whiskerLeft` on quotient morphisms.
     change StrictSpider.mkHom (X := X) (Y := Y) (.tensor (.id []) a) ≫ 𝟙 Y =
       𝟙 X ≫ StrictSpider.mkHom (X := X) (Y := Y) a
     rw [Category.comp_id, Category.id_comp]
@@ -383,11 +389,13 @@ instance : MonoidalCategory (StrictSpider K n) where
       (congrArg StrictSpider.mk (List.append_nil _))] at h
     exact (Iso.inv_comp_eq _).mp h
   pentagon W X Y Z := by
+    -- Unfold `associator` to `eqToIso` in the monoidal pentagon axiom.
     change ((eqToIso _).hom ▷ Z) ≫ (eqToIso _).hom ≫ (W ◁ (eqToIso _).hom) =
       (eqToIso _).hom ≫ (eqToIso _).hom
     rw [whiskerRight_eqToIso, whiskerLeft_eqToIso]
     simp only [eqToIso.hom, eqToHom_trans]
   triangle X Y := by
+    -- Unfold `associator`, `leftUnitor`, and `rightUnitor` in the triangle axiom.
     change (eqToIso _).hom ≫ (X ◁ 𝟙 Y) = (eqToIso _).hom ▷ Y
     have hid : X ◁ 𝟙 Y = 𝟙 (X ⊗ Y) :=
       StrictSpider.mkHom_eq (RigidWebRel.tensor_id X.strands Y.strands)
@@ -438,6 +446,7 @@ def StrictSpider.strandExactPairing (s : Strand n) :
             have hL : (λ_ (⟨[s]⟩ : StrictSpider K n)).hom = 𝟙 (⟨[s]⟩ : StrictSpider K n) := rfl
             have hR : (ρ_ (⟨[s]⟩ : StrictSpider K n)).inv = 𝟙 (⟨[s]⟩ : StrictSpider K n) := rfl
             rw [hL, hR]
+            -- Unfold `StrictSpider.mkHom (.id [s])` as `𝟙 ⟨[s]⟩`.
             change 𝟙 (⟨[s]⟩ : StrictSpider K n) = 𝟙 _ ≫ 𝟙 _
             exact (Category.id_comp _).symm
   coevaluation_evaluation' := by
@@ -468,6 +477,7 @@ def StrictSpider.strandExactPairing (s : Strand n) :
             have hL : (λ_ (⟨[s.dual]⟩ : StrictSpider K n)).inv =
                 𝟙 (⟨[s.dual]⟩ : StrictSpider K n) := rfl
             rw [hR, hL]
+            -- Unfold `StrictSpider.mkHom (.id [s.dual])` as `𝟙 ⟨[s.dual]⟩`.
             change 𝟙 (⟨[s.dual]⟩ : StrictSpider K n) = 𝟙 _ ≫ 𝟙 _
             exact (Category.id_comp _).symm
 
@@ -588,6 +598,7 @@ theorem StrictSpider.eval_singleton (u : Strand n) :
   have hten := @tensor_evaluation_explicit (StrictSpider K n) _ _
     (⟨[u]⟩ : StrictSpider K n) ⟨[]⟩ ⟨[u.dual]⟩ ⟨[]⟩
     (StrictSpider.strandExactPairing u) exactPairingUnit
+  -- Unfold `listExactPairing [u]` via `exactPairingCongrRight` and `ExactPairing.tensor`.
   change (eqToIso (congrArg StrictSpider.mk hcons)).hom ▷ (⟨[u]⟩ ⊗ ⟨[]⟩) ≫
     @ExactPairing.evaluation _ _ _ ((⟨[u]⟩ : StrictSpider K n) ⊗ ⟨[]⟩) (⟨[]⟩ ⊗ ⟨[u.dual]⟩)
       (@ExactPairing.tensor _ _ _ (⟨[u]⟩ : StrictSpider K n) ⟨[]⟩
@@ -603,6 +614,7 @@ theorem StrictSpider.eval_singleton (u : Strand n) :
       StrictSpider.mkHom_eq (RigidWebRel.tensor_unit_left e)
   have heq0 : (eqToIso (congrArg StrictSpider.mk hcons)).hom ▷ (⟨[u]⟩ ⊗ ⟨[]⟩) =
       𝟙 (⟨[u.dual, u]⟩ : StrictSpider K n) := by
+    -- Reduce `(eqToIso (congrArg StrictSpider.mk hcons)).hom` to `𝟙 ⟨[u.dual]⟩`.
     change 𝟙 (⟨[u.dual]⟩ : StrictSpider K n) ▷ (⟨[u]⟩ ⊗ ⟨[]⟩) = _
     rw [MonoidalCategory.id_whiskerRight]; rfl
   have hA1 : (α_ (⟨[]⟩ : StrictSpider K n) ⟨[u.dual]⟩ (⟨[u]⟩ ⊗ ⟨[]⟩)).hom =
@@ -615,6 +627,7 @@ theorem StrictSpider.eval_singleton (u : Strand n) :
   have hev1 : @ExactPairing.evaluation _ _ _ (⟨[u]⟩ : StrictSpider K n) ⟨[u.dual]⟩
       (StrictSpider.strandExactPairing u) = StrictSpider.mkHom (.gen (.ev u)) := rfl
   rw [heq0, hA1, hA2, hL, hev0, hev1, hwr, hwl, hwl, hwl]
+  -- Align definitional tensor-unit endpoints so `simp` cancels identity compositions.
   change 𝟙 (⟨[u.dual, u]⟩ : StrictSpider K n) ≫ 𝟙 _ ≫ 𝟙 _ ≫
     StrictSpider.mkHom (.gen (.ev u)) ≫ 𝟙 _ ≫ 𝟙 _ = _
   simp
@@ -632,10 +645,11 @@ theorem StrictSpider.rightDualTensorIso_hom (X Y : StrictSpider K n) :
     let Yd : StrictSpider K n := (⟨ys⟩ : StrictSpider K n)ᘁ
     have heq : (eqToIso (congrArg StrictSpider.mk (dualList_append [] ys))).hom =
         (ρ_ Yd).inv := by
-      simp [rightUnitor, eqToIso, dualList]; rfl
+      simp only [rightUnitor, eqToIso, dualList]; rfl
     have hev0 : ε_ (⟨[]⟩ : StrictSpider K n) (⟨[]⟩ : StrictSpider K n)ᘁ =
         (λ_ (𝟙_ (StrictSpider K n))).hom := rfl
     rw [heq, hev0]
+    -- Identify `(⟨[]⟩ ⊗ ⟨ys⟩)ᘁ` with `Yd` and `⟨[]⟩` with `𝟙_` for the unitor lemma.
     change ε_ (⟨ys⟩ : StrictSpider K n) Yd =
       (ρ_ Yd).inv ▷ (𝟙_ (StrictSpider K n) ⊗ ⟨ys⟩) ≫
         (α_ Yd (𝟙_ (StrictSpider K n)) (𝟙_ (StrictSpider K n) ⊗ ⟨ys⟩)).hom ≫
@@ -644,6 +658,7 @@ theorem StrictSpider.rightDualTensorIso_hom (X Y : StrictSpider K n) :
         Yd ◁ (λ_ (⟨ys⟩ : StrictSpider K n)).hom ≫
         ε_ (⟨ys⟩ : StrictSpider K n) Yd
     rw [rightUnitor_inv_tensor_eval_unit]
+    -- Unfold `(λ_ ⟨ys⟩).hom` to `𝟙 ⟨ys⟩`.
     change ε_ (⟨ys⟩ : StrictSpider K n) Yd =
       Yd ◁ 𝟙 (⟨ys⟩ : StrictSpider K n) ≫ ε_ (⟨ys⟩ : StrictSpider K n) Yd
     simp
@@ -678,6 +693,7 @@ theorem StrictSpider.rightDualTensorIso_hom (X Y : StrictSpider K n) :
       have he4 : (⟨ys⟩ : StrictSpider K n)ᘁ ⊗ (⟨xs⟩ᘁ ⊗ ⟨[s]⟩ᘁ) =
           ⟨ys⟩ᘁ ⊗ ⟨s :: xs⟩ᘁ :=
         congrArg ((⟨ys⟩ : StrictSpider K n)ᘁ ⊗ ·) (congrArg StrictSpider.mk hcons2.symm)
+      -- Unfold `eqToIso.hom` and `associator` to `eqToHom` (with proof-irrelevant paths).
       change eqToHom (he1.trans (he2.trans (he3.trans he4))) =
         eqToHom he1 ≫ eqToHom he2 ≫ eqToHom he3 ≫ eqToHom he4
       simp only [eqToHom_trans]
@@ -700,6 +716,7 @@ theorem StrictSpider.rightDualTensorIso_hom (X Y : StrictSpider K n) :
         (StrictSpider.strandExactPairing s) = ε_ (⟨[s]⟩ : StrictSpider K n) ⟨[s]⟩ᘁ :=
       (StrictSpider.eval_singleton s).symm
     rw [hsing]
+    -- Fold `⟨dualList (xs ++ ys)⟩` and `⟨[s.dual]⟩` into `(⟨xs⟩ ⊗ ⟨ys⟩)ᘁ` and `⟨[s]⟩ᘁ`.
     change (α_ (⟨xs⟩ ⊗ ⟨ys⟩)ᘁ ⟨[s]⟩ᘁ (⟨[s]⟩ ⊗ (⟨xs⟩ ⊗ ⟨ys⟩))).hom ≫
         (⟨xs⟩ ⊗ ⟨ys⟩)ᘁ ◁ (α_ (⟨[s]⟩ : StrictSpider K n)ᘁ ⟨[s]⟩ (⟨xs⟩ ⊗ ⟨ys⟩)).inv ≫
         (⟨xs⟩ ⊗ ⟨ys⟩)ᘁ ◁ (ε_ (⟨[s]⟩ : StrictSpider K n) ⟨[s]⟩ᘁ ▷ (⟨xs⟩ ⊗ ⟨ys⟩)) ≫
@@ -713,6 +730,7 @@ theorem StrictSpider.rightDualTensorIso_hom (X Y : StrictSpider K n) :
             ⟨xs⟩ᘁ ◁ (ε_ (⟨[s]⟩ : StrictSpider K n) ⟨[s]⟩ᘁ ▷ ⟨xs⟩) ≫
             ⟨xs⟩ᘁ ◁ (λ_ (⟨xs⟩ : StrictSpider K n)).hom ≫
             ε_ (⟨xs⟩ : StrictSpider K n) ⟨xs⟩ᘁ) := by
+      -- Unfold `listExactPairing (s :: xs)` via `exactPairingCongrRight` and `ExactPairing.tensor`.
       change (eqToIso (congrArg StrictSpider.mk hcons2)).hom ▷ (⟨[s]⟩ ⊗ ⟨xs⟩) ≫
         @ExactPairing.evaluation _ _ _ ((⟨[s]⟩ : StrictSpider K n) ⊗ ⟨xs⟩)
           (⟨dualList xs⟩ ⊗ ⟨[s.dual]⟩)
@@ -743,6 +761,7 @@ theorem StrictSpider.rightDualTensorIso_hom (X Y : StrictSpider K n) :
 theorem StrictSpider.doubleRightDualFunctor_μ_eq (X Y : StrictSpider K n) :
     Functor.LaxMonoidal.μ (doubleRightDualFunctor (StrictSpider K n)) X Y =
       (eqToIso (by
+        -- Unfold `Xᘁᘁ ⊗ Yᘁᘁ` and `(X ⊗ Y)ᘁᘁ` to `dualList` strand lists.
         change (⟨dualList (dualList X.strands) ++ dualList (dualList Y.strands)⟩ :
           StrictSpider K n) = ⟨dualList (dualList (X.strands ++ Y.strands))⟩
         rw [dualList_dualList, dualList_dualList, dualList_dualList])).hom := by

@@ -8,11 +8,11 @@ module
 public import Papers.arxiv_1210_6437.Spider
 
 /-!
-# Additional Relations and Lemma 2.1(2.13) in $\mathcal{S}p(\mathrm{SL}_n)$
+# Additional Relations and Lemma 2.2.1(2.13) in $\mathcal{S}p(\mathrm{SL}_n)$
 
 Exposes the remaining defining relations of `Spider K q n` (`assoc_merge`, `coassoc_split`,
 `bigon2_right`, `square_removal_F`, `square_switch_FE`, `square_switch_EF`, and tag migration),
-proves **Lemma 2.1, Eq. (2.13)** (`Spider.serre_web`) together with its divided-power and
+proves **Lemma 2.2.1, Eq. (2.13)** (`Spider.serre_web`) together with its divided-power and
 mirror/arrow-reversed variants, and proves the adjacent ladder commutation identities
 (`eq:IHlad`, `eq:IHlad2`) needed for Proposition 5.2.1 (`prop:psi`).
 -/
@@ -29,11 +29,6 @@ universe u
 section NamedRelations
 
 variable {K : Type u} [Field K] {q : K} {n : ℕ}
-
-private theorem toSpider_map_eqToIso {A B : FreeSpider K n} (h : A = B) :
-    (toSpider K q n).map (eqToIso h).hom =
-      (eqToIso (congrArg (toSpider K q n).obj h)).hom := by
-  subst h; simp
 
 private theorem spider_rel_eq_zero {X Y : FreeSpider K n} {f : X ⟶ Y}
     (hf : SpiderRelPred K q n f) :
@@ -69,7 +64,7 @@ theorem Spider.assoc_merge (k l m : ℕ) (hklm : k + l + m ≤ n) :
   simp only [CategoryTheory.Functor.map_comp] at hz
   have h1 : FreeSpider.strandObj K n (k + (l + m)) .up =
       FreeSpider.strandObj K n (k + l + m) .up := by rw [Nat.add_assoc]
-  rw [toSpider_map_eqToIso h1] at hz
+  rw [eqToIso.hom h1, eqToHom_map] at hz
   exact hz
 
 /-- Arrow reversal of Eq. (2.6): coassociativity of `Spider.split0n`. -/
@@ -87,10 +82,11 @@ theorem Spider.coassoc_split (k l m : ℕ) (hklm : k + l + m ≤ n) :
   simp only [CategoryTheory.Functor.map_comp] at hz
   have h1 : FreeSpider.strandObj K n (k + l + m) .up =
       FreeSpider.strandObj K n (k + (l + m)) .up := by rw [Nat.add_assoc]
-  rw [toSpider_map_eqToIso h1] at hz
+  rw [eqToIso.hom h1, eqToHom_map] at hz
   exact hz
 
-/-- Mirror reflection of Eq. (2.9): square removal $F^{(r)} F^{(s)} = \qBinomial{r+s}{r}
+/-- Mirror reflection of Eq. (2.9): square removal
+$F^{(r)} F^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q
 F^{(r+s)}$. -/
 theorem Spider.square_removal_F (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
     (hrs : r + s ≤ l) (hkrs : k + (r + s) ≤ n) :
@@ -109,12 +105,14 @@ theorem Spider.square_removal_F (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
   have hten : (toSpider K q n).map ((eqToIso h1).hom ⊗ₘ (eqToIso h2).hom) =
       ((eqToIso (congrArg (toSpider K q n).obj h1)).hom ⊗ₘ
         (eqToIso (congrArg (toSpider K q n).obj h2)).hom) := by
+    -- Unfold `(toSpider K q n).map (f ⊗ₘ g)` as `map f ⊗ₘ map g` (strict monoidal quotient).
     change (toSpider K q n).map (eqToIso h1).hom ⊗ₘ (toSpider K q n).map (eqToIso h2).hom = _
-    rw [toSpider_map_eqToIso h1, toSpider_map_eqToIso h2]
+    simp only [eqToIso.hom, eqToHom_map]
   rw [hten] at hz
   exact hz
 
-/-- Eq. (2.10) `eq:commutation`: square switch $F^{(r)} E^{(s)} = \sum_t \qBinomial{k-l+r-s}{t}
+/-- Eq. (2.10) `eq:commutation`: square switch
+$F^{(r)} E^{(s)} = \sum_t \begin{bmatrix} k-l+r-s \\ t \end{bmatrix}_q
 E^{(s-t)} F^{(r-t)}$. -/
 theorem Spider.square_switch_FE (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
     (hs : s ≤ k) (hls : l + s ≤ n) (hr : r ≤ l + s) (hkr : k - s + r ≤ n) :
@@ -131,6 +129,7 @@ theorem Spider.square_switch_FE (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
     (SpiderRelPred.square_switch_FE k l r s hk hl hs hls hr hkr)
   rw [(toSpider K q n).map_sub, CategoryTheory.Functor.map_comp,
     (toSpider K q n).map_sum, sub_eq_zero] at hz
+  -- Unfold `Spider.ladderE` and `Spider.ladderF` as `(toSpider K q n).map` images.
   change (toSpider K q n).map (FreeSpider.ladderE K n k l s) ≫
       (toSpider K q n).map (FreeSpider.ladderF K n (k - s) (l + s) r) = _
   rw [hz]
@@ -143,8 +142,9 @@ theorem Spider.square_switch_FE (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
         FreeSpider.strandObj K n (k - s + r) .up := by congr 1; omega
     have h2 : FreeSpider.strandObj K n (l - (r - t) + (s - t)) .up =
         FreeSpider.strandObj K n (l + s - r) .up := by congr 1; omega
+    -- Unfold `(toSpider K q n).map (f ⊗ₘ g)` as `map f ⊗ₘ map g`.
     change (toSpider K q n).map (eqToIso h1).hom ⊗ₘ (toSpider K q n).map (eqToIso h2).hom = _
-    rw [toSpider_map_eqToIso h1, toSpider_map_eqToIso h2]
+    rw [eqToIso.hom h1, eqToHom_map, eqToIso.hom h2, eqToHom_map]
     rfl
   · exact (toSpider K q n).map_zero _ _
 
@@ -164,6 +164,7 @@ theorem Spider.square_switch_EF (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
     (SpiderRelPred.square_switch_EF k l r s hk hl hr hkr hs hls)
   rw [(toSpider K q n).map_sub, CategoryTheory.Functor.map_comp,
     (toSpider K q n).map_sum, sub_eq_zero] at hz
+  -- Unfold `Spider.ladderF` and `Spider.ladderE` as `(toSpider K q n).map` images.
   change (toSpider K q n).map (FreeSpider.ladderF K n k l r) ≫
       (toSpider K q n).map (FreeSpider.ladderE K n (k + r) (l - r) s) = _
   rw [hz]
@@ -176,8 +177,9 @@ theorem Spider.square_switch_EF (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
         FreeSpider.strandObj K n (k + r - s) .up := by congr 1; omega
     have h2 : FreeSpider.strandObj K n (l + (s - t) - (r - t)) .up =
         FreeSpider.strandObj K n (l - r + s) .up := by congr 1; omega
+    -- Unfold `(toSpider K q n).map (f ⊗ₘ g)` as `map f ⊗ₘ map g`.
     change (toSpider K q n).map (eqToIso h1).hom ⊗ₘ (toSpider K q n).map (eqToIso h2).hom = _
-    rw [toSpider_map_eqToIso h1, toSpider_map_eqToIso h2]
+    rw [eqToIso.hom h1, eqToHom_map, eqToIso.hom h2, eqToHom_map]
     rfl
   · exact (toSpider K q n).map_zero _ _
 
@@ -237,12 +239,14 @@ theorem Spider.merge0n_zero_left (l : ℕ) (hl : 0 + l ≤ n) :
     unfold FreeSpider.merge0n; simp only [↓reduceDIte]
   have hmap := congrArg (toSpider K q n).map hfree
   rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
+  -- Unfold `Spider.merge0n` as `(toSpider K q n).map (FreeSpider.merge0n ...)`.
   change (toSpider K q n).map (FreeSpider.merge0n K n 0 l hl) = _
   rw [hmap]
+  -- Unfold strict monoidal `(toSpider K q n).map` across `▷` and `λ_`.
   change ((toSpider K q n).map (eqToIso (FreeSpider.strandObj_zero (K := K) (n := n))).hom ▷ _) ≫
       (λ_ (Spider.strandObj K q n l .up)).hom ≫
       (toSpider K q n).map (eqToIso (by rw [Nat.zero_add])).hom = _
-  rw [toSpider_map_eqToIso, toSpider_map_eqToIso]
+  rw [eqToIso.hom, eqToHom_map, eqToIso.hom, eqToHom_map]
   rfl
 
 theorem Spider.merge0n_zero_right (k : ℕ) (hk : k + 0 ≤ n) :
@@ -269,13 +273,15 @@ theorem Spider.merge0n_zero_right (k : ℕ) (hk : k + 0 ≤ n) :
       unfold FreeSpider.merge0n; simp only [hk0, ↓reduceDIte]
     have hmap := congrArg (toSpider K q n).map hfree
     rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
+    -- Unfold `Spider.merge0n` as `(toSpider K q n).map (FreeSpider.merge0n ...)`.
     change (toSpider K q n).map (FreeSpider.merge0n K n k 0 hk) = _
     rw [hmap]
+    -- Unfold strict monoidal `(toSpider K q n).map` across `◁` and `ρ_`.
     change (_ ◁ (toSpider K q n).map
         (eqToIso (FreeSpider.strandObj_zero (K := K) (n := n))).hom) ≫
         (ρ_ (Spider.strandObj K q n k .up)).hom ≫
         (toSpider K q n).map (eqToIso (by rw [Nat.add_zero])).hom = _
-    rw [toSpider_map_eqToIso, toSpider_map_eqToIso]
+    rw [eqToIso.hom, eqToHom_map, eqToIso.hom, eqToHom_map]
     rfl
 
 theorem Spider.split0n_zero_left (l : ℕ) (hl : 0 + l ≤ n) :
@@ -288,13 +294,15 @@ theorem Spider.split0n_zero_left (l : ℕ) (hl : 0 + l ≤ n) :
     unfold FreeSpider.split0n; simp only [↓reduceDIte]
   have hmap := congrArg (toSpider K q n).map hfree
   rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
+  -- Unfold `Spider.split0n` as `(toSpider K q n).map (FreeSpider.split0n ...)`.
   change (toSpider K q n).map (FreeSpider.split0n K n 0 l hl) = _
   rw [hmap]
+  -- Unfold strict monoidal `(toSpider K q n).map` across `λ_` and `▷`.
   change (toSpider K q n).map (eqToIso (by rw [Nat.zero_add])).hom ≫
       (λ_ (Spider.strandObj K q n l .up)).inv ≫
       ((toSpider K q n).map (eqToIso (FreeSpider.strandObj_zero (K := K) (n := n)).symm).hom ▷ _) =
     _
-  rw [toSpider_map_eqToIso, toSpider_map_eqToIso]
+  rw [eqToIso.hom, eqToHom_map, eqToIso.hom, eqToHom_map]
   rfl
 
 theorem Spider.split0n_zero_right (k : ℕ) (hk : k + 0 ≤ n) :
@@ -319,18 +327,20 @@ theorem Spider.split0n_zero_right (k : ℕ) (hk : k + 0 ≤ n) :
       unfold FreeSpider.split0n; simp only [hk0, ↓reduceDIte]
     have hmap := congrArg (toSpider K q n).map hfree
     rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
+    -- Unfold `Spider.split0n` as `(toSpider K q n).map (FreeSpider.split0n ...)`.
     change (toSpider K q n).map (FreeSpider.split0n K n k 0 hk) = _
     rw [hmap]
+    -- Unfold strict monoidal `(toSpider K q n).map` across `ρ_` and `◁`.
     change (toSpider K q n).map (eqToIso (by rw [Nat.add_zero])).hom ≫
         (ρ_ (Spider.strandObj K q n k .up)).inv ≫
         (_ ◁ (toSpider K q n).map
           (eqToIso (FreeSpider.strandObj_zero (K := K) (n := n)).symm).hom) = _
-    rw [toSpider_map_eqToIso, toSpider_map_eqToIso]
+    rw [eqToIso.hom, eqToHom_map, eqToIso.hom, eqToHom_map]
     rfl
 
 theorem Spider.ladderE_def_valid {k l s : ℕ} (h : k ≤ n ∧ l ≤ n ∧ s ≤ k ∧ l + s ≤ n) :
     Spider.ladderE K q n k l s =
-      (((eqToIso (by rw [Nat.sub_add_cancel h.2.2.1])).hom ≫
+      (((eqToIso (by rw [Nat.sub_add_cancel h.right.right.left])).hom ≫
           Spider.split0n K q n (k - s) s (by omega)) ▷
         Spider.strandObj K q n l .up) ≫
       (α_ _ _ _).hom ≫
@@ -338,7 +348,7 @@ theorem Spider.ladderE_def_valid {k l s : ℕ} (h : k ≤ n ∧ l ≤ n ∧ s �
         (Spider.merge0n K q n s l (by omega) ≫
           (eqToIso (by rw [Nat.add_comm])).hom)) := by
   have h1 : FreeSpider.strandObj K n k .up = FreeSpider.strandObj K n (k - s + s) .up := by
-    rw [Nat.sub_add_cancel h.2.2.1]
+    rw [Nat.sub_add_cancel h.right.right.left]
   have h2 : FreeSpider.strandObj K n (s + l) .up = FreeSpider.strandObj K n (l + s) .up := by
     rw [Nat.add_comm]
   have hfree : FreeSpider.ladderE K n k l s =
@@ -354,14 +364,16 @@ theorem Spider.ladderE_def_valid {k l s : ℕ} (h : k ≤ n ∧ l ≤ n ∧ s �
       ((eqToIso h1).hom ≫ FreeSpider.split0n K n (k - s) s (by omega)) =
       (eqToIso (congrArg (toSpider K q n).obj h1)).hom ≫
         Spider.split0n K q n (k - s) s (by omega) := by
-    rw [CategoryTheory.Functor.map_comp, toSpider_map_eqToIso h1]; rfl
+    rw [CategoryTheory.Functor.map_comp, eqToIso.hom h1, eqToHom_map]; rfl
   have hmap2 : (toSpider K q n).map
       (FreeSpider.merge0n K n s l (by omega) ≫ (eqToIso h2).hom) =
       Spider.merge0n K q n s l (by omega) ≫
         (eqToIso (congrArg (toSpider K q n).obj h2)).hom := by
-    rw [CategoryTheory.Functor.map_comp, toSpider_map_eqToIso h2]; rfl
+    rw [CategoryTheory.Functor.map_comp, eqToIso.hom h2, eqToHom_map]; rfl
+  -- Unfold `Spider.ladderE` as `(toSpider K q n).map (FreeSpider.ladderE ...)`.
   change (toSpider K q n).map (FreeSpider.ladderE K n k l s) = _
   rw [hmap]
+  -- Unfold strict monoidal `(toSpider K q n).map` across `▷`, `α_`, and `◁`.
   change ((toSpider K q n).map
       ((eqToIso h1).hom ≫ FreeSpider.split0n K n (k - s) s (by omega)) ▷
         Spider.strandObj K q n l .up) ≫
@@ -376,13 +388,13 @@ theorem Spider.ladderE_def_valid {k l s : ℕ} (h : k ≤ n ∧ l ≤ n ∧ s �
 theorem Spider.ladderF_def_valid {k l r : ℕ} (h : k ≤ n ∧ l ≤ n ∧ r ≤ l ∧ k + r ≤ n) :
     Spider.ladderF K q n k l r =
       (Spider.strandObj K q n k .up ◁
-        ((eqToIso (by rw [Nat.add_sub_of_le h.2.2.1])).hom ≫
+        ((eqToIso (by rw [Nat.add_sub_of_le h.right.right.left])).hom ≫
           Spider.split0n K q n r (l - r) (by omega))) ≫
       (α_ _ _ _).inv ≫
       (Spider.merge0n K q n k r (by omega) ▷
         Spider.strandObj K q n (l - r) .up) := by
   have h1 : FreeSpider.strandObj K n l .up = FreeSpider.strandObj K n (r + (l - r)) .up := by
-    rw [Nat.add_sub_of_le h.2.2.1]
+    rw [Nat.add_sub_of_le h.right.right.left]
   have hfree : FreeSpider.ladderF K n k l r =
       (FreeSpider.strandObj K n k .up ◁
         ((eqToIso h1).hom ≫ FreeSpider.split0n K n r (l - r) (by omega))) ≫
@@ -395,9 +407,11 @@ theorem Spider.ladderF_def_valid {k l r : ℕ} (h : k ≤ n ∧ l ≤ n ∧ r �
       ((eqToIso h1).hom ≫ FreeSpider.split0n K n r (l - r) (by omega)) =
       (eqToIso (congrArg (toSpider K q n).obj h1)).hom ≫
         Spider.split0n K q n r (l - r) (by omega) := by
-    rw [CategoryTheory.Functor.map_comp, toSpider_map_eqToIso h1]; rfl
+    rw [CategoryTheory.Functor.map_comp, eqToIso.hom h1, eqToHom_map]; rfl
+  -- Unfold `Spider.ladderF` as `(toSpider K q n).map (FreeSpider.ladderF ...)`.
   change (toSpider K q n).map (FreeSpider.ladderF K n k l r) = _
   rw [hmap]
+  -- Unfold strict monoidal `(toSpider K q n).map` across `◁`, `α_`, and `▷`.
   change (_ ◁ (toSpider K q n).map ((eqToIso h1).hom ≫
       FreeSpider.split0n K n r (l - r) (by omega))) ≫
       (α_ _ _ _).inv ≫ (Spider.merge0n K q n k r (by omega) ▷ _) = _
@@ -408,6 +422,7 @@ theorem Spider.ladderE_eq_zero {k l s : ℕ} (h : ¬ (k ≤ n ∧ l ≤ n ∧ s 
     Spider.ladderE K q n k l s = 0 := by
   have hfree : FreeSpider.ladderE K n k l s = 0 := by
     unfold FreeSpider.ladderE; simp only [h, ↓reduceDIte]
+  -- Unfold `Spider.ladderE` as `(toSpider K q n).map (FreeSpider.ladderE ...)`.
   change (toSpider K q n).map (FreeSpider.ladderE K n k l s) = 0
   rw [hfree]
   exact (toSpider K q n).map_zero _ _
@@ -416,6 +431,7 @@ theorem Spider.ladderF_eq_zero {k l r : ℕ} (h : ¬ (k ≤ n ∧ l ≤ n ∧ r 
     Spider.ladderF K q n k l r = 0 := by
   have hfree : FreeSpider.ladderF K n k l r = 0 := by
     unfold FreeSpider.ladderF; simp only [h, ↓reduceDIte]
+  -- Unfold `Spider.ladderF` as `(toSpider K q n).map (FreeSpider.ladderF ...)`.
   change (toSpider K q n).map (FreeSpider.ladderF K n k l r) = 0
   rw [hfree]
   exact (toSpider K q n).map_zero _ _
@@ -670,6 +686,170 @@ end LadderHelpers
 
 /-! ### 3. Adjacent ladder commutation (Eqs. (5.1)–(5.2)) and Serre web relation (Eq. (2.13)) -/
 
+section MonoidalLadderComm
+
+variable {C : Type*} [Category C] [MonoidalCategory C]
+
+private theorem monoidal_ladderE0_ladderF1_lhs
+    {A A' B C' C'' R S BR BRS : C}
+    (spA : A ⟶ A' ⊗ R) (spC : C' ⟶ S ⊗ C'')
+    (mL : R ⊗ B ⟶ BR) (m1 : BR ⊗ S ⟶ BRS) :
+    (((spA ▷ B) ≫ (α_ A' R B).hom ≫ (A' ◁ mL)) ▷ C') ≫ (α_ A' BR C').hom ≫
+        (A' ◁ ((BR ◁ spC) ≫ (α_ BR S C'').inv ≫ (m1 ▷ C''))) ≫ (α_ A' BRS C'').inv =
+      ((spA ▷ B) ▷ C') ≫ (((A' ⊗ R) ⊗ B) ◁ spC) ≫
+        (𝟙 _ ⊗≫ (A' ◁ (((mL ▷ S) ≫ m1) ▷ C'')) ⊗≫ 𝟙 _) := by
+  simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  have hsw1 : ((A' ◁ mL) ▷ C') ≫ (α_ A' BR C').hom ≫ (A' ◁ (BR ◁ spC)) =
+      (α_ A' (R ⊗ B) C').hom ≫ (A' ◁ ((R ⊗ B) ◁ spC)) ≫ (A' ◁ (mL ▷ (S ⊗ C''))) := by
+    rw [associator_naturality_middle_assoc, ← MonoidalCategory.whiskerLeft_comp,
+      ← whisker_exchange mL spC, MonoidalCategory.whiskerLeft_comp]
+  rw [← Category.assoc (α_ _ _ _).hom, ← Category.assoc ((A' ◁ mL) ▷ _), hsw1]
+  simp only [Category.assoc]
+  have hsw2 : (mL ▷ (S ⊗ C'')) ≫ (α_ BR S C'').inv ≫ (m1 ▷ C'') =
+      (α_ (R ⊗ B) S C'').inv ≫ (((mL ▷ S) ≫ m1) ▷ C'') := by
+    rw [associator_inv_naturality_left_assoc, ← MonoidalCategory.comp_whiskerRight]
+  have hsw2' := congrArg (A' ◁ ·) hsw2
+  simp only [MonoidalCategory.whiskerLeft_comp] at hsw2'
+  rw [← Category.assoc (A' ◁ (α_ _ _ _).inv), ← Category.assoc (A' ◁ (mL ▷ _)), hsw2']
+  simp only [Category.assoc]
+  have hsw3 : ((α_ A' R B).hom ▷ C') ≫ (α_ A' (R ⊗ B) C').hom ≫ (A' ◁ ((R ⊗ B) ◁ spC)) =
+      (((A' ⊗ R) ⊗ B) ◁ spC) ≫ ((α_ A' R B).hom ▷ (S ⊗ C'')) ≫
+        (α_ A' (R ⊗ B) (S ⊗ C'')).hom := by
+    monoidal
+  rw [← Category.assoc (α_ _ _ _).hom, ← Category.assoc ((α_ _ _ _).hom ▷ _), hsw3]
+  simp only [Category.assoc]
+  congr 2
+  monoidal
+
+private theorem monoidal_ladderE0_ladderF1_rhs
+    {A A' B C' C'' R S BS BRS BSR : C}
+    (spA : A ⟶ A' ⊗ R) (spC : C' ⟶ S ⊗ C'')
+    (mR : B ⊗ S ⟶ BS) (m2 : R ⊗ BS ⟶ BSR) (e : BSR ⟶ BRS) :
+    (α_ A B C').hom ≫ (A ◁ ((B ◁ spC) ≫ (α_ B S C'').inv ≫ (mR ▷ C''))) ≫ (α_ A BS C'').inv ≫
+        (((spA ▷ BS) ≫ (α_ A' R BS).hom ≫ (A' ◁ m2)) ▷ C'') ≫ ((A' ◁ e) ▷ C'') =
+      ((spA ▷ B) ▷ C') ≫ (((A' ⊗ R) ⊗ B) ◁ spC) ≫
+        (𝟙 _ ⊗≫ (A' ◁ (((α_ R B S).hom ≫ (R ◁ mR) ≫ m2 ≫ e) ▷ C'')) ⊗≫ 𝟙 _) := by
+  simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  have hsw1 : (A ◁ (mR ▷ C'')) ≫ (α_ A BS C'').inv ≫ ((spA ▷ BS) ▷ C'') =
+      (α_ A (B ⊗ S) C'').inv ≫ ((spA ▷ (B ⊗ S)) ▷ C'') ≫ (((A' ⊗ R) ◁ mR) ▷ C'') := by
+    rw [associator_inv_naturality_middle_assoc, ← MonoidalCategory.comp_whiskerRight,
+      ← MonoidalCategory.comp_whiskerRight]
+    congr 2
+    exact whisker_exchange spA mR
+  have hsw0 : (α_ A B C').hom ≫ (A ◁ (B ◁ spC)) ≫ (A ◁ (α_ B S C'').inv) ≫
+      (α_ A (B ⊗ S) C'').inv ≫ ((spA ▷ (B ⊗ S)) ▷ C'') =
+      ((spA ▷ B) ▷ C') ≫ (((A' ⊗ R) ⊗ B) ◁ spC) ≫
+        (α_ (A' ⊗ R) B (S ⊗ C'')).hom ≫ ((A' ⊗ R) ◁ (α_ B S C'').inv) ≫
+        (α_ (A' ⊗ R) (B ⊗ S) C'').inv := by
+    have hspA_C : ((spA ▷ B) ▷ C') ≫ (((A' ⊗ R) ⊗ B) ◁ spC) =
+        ((A ⊗ B) ◁ spC) ≫ ((spA ▷ B) ▷ (S ⊗ C'')) :=
+      (whisker_exchange (spA ▷ B) spC).symm
+    rw [← Category.assoc ((spA ▷ B) ▷ _), hspA_C]
+    monoidal
+  rw [← Category.assoc (α_ _ _ _).inv, ← Category.assoc (A ◁ (mR ▷ _)), hsw1]
+  simp only [Category.assoc]
+  have hfront' := congrArg (· ≫ ((((A' ⊗ R) ◁ mR) ▷ C'') ≫ ((α_ A' R BS).hom ▷ C'') ≫
+      ((A' ◁ m2) ▷ C'') ≫ ((A' ◁ e) ▷ C''))) hsw0
+  simp only [Category.assoc] at hfront'
+  rw [hfront']
+  congr 2
+  have htail : (((A' ⊗ R) ◁ mR) ▷ C'') ≫ ((α_ A' R BS).hom ▷ C'') ≫
+      ((A' ◁ m2) ▷ C'') ≫ ((A' ◁ e) ▷ C'') =
+      ((α_ A' R (B ⊗ S)).hom ▷ C'') ≫ ((A' ◁ ((R ◁ mR) ≫ m2 ≫ e)) ▷ C'') := by
+    rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight,
+      ← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight]
+    congr 1
+    rw [associator_naturality_right_assoc]
+    simp only [MonoidalCategory.whiskerLeft_comp]
+  rw [htail]
+  monoidal
+
+private theorem monoidal_ladderE0_ladderF1_comm
+    {A A' B C' C'' R S BR BS BRS BSR : C}
+    (spA : A ⟶ A' ⊗ R) (spC : C' ⟶ S ⊗ C'')
+    (mL : R ⊗ B ⟶ BR) (mR : B ⊗ S ⟶ BS)
+    (m1 : BR ⊗ S ⟶ BRS) (m2 : R ⊗ BS ⟶ BSR) (e : BSR ⟶ BRS)
+    (h : (mL ▷ S) ≫ m1 = (α_ R B S).hom ≫ (R ◁ mR) ≫ m2 ≫ e) :
+    (((spA ▷ B) ≫ (α_ A' R B).hom ≫ (A' ◁ mL)) ▷ C') ≫ (α_ A' BR C').hom ≫
+        (A' ◁ ((BR ◁ spC) ≫ (α_ BR S C'').inv ≫ (m1 ▷ C''))) ≫ (α_ A' BRS C'').inv =
+      (α_ A B C').hom ≫ (A ◁ ((B ◁ spC) ≫ (α_ B S C'').inv ≫ (mR ▷ C''))) ≫ (α_ A BS C'').inv ≫
+        (((spA ▷ BS) ≫ (α_ A' R BS).hom ≫ (A' ◁ m2)) ▷ C'') ≫ ((A' ◁ e) ▷ C'') := by
+  rw [monoidal_ladderE0_ladderF1_lhs, monoidal_ladderE0_ladderF1_rhs, h]
+
+private theorem monoidal_ladderF0_ladderE1_lhs
+    {A B C' R S AR BR BRS CS : C}
+    (sp1 : B ⟶ R ⊗ BR) (sp2 : BR ⟶ BRS ⊗ S)
+    (mA : A ⊗ R ⟶ AR) (mC : S ⊗ C' ⟶ CS) :
+    (((A ◁ sp1) ≫ (α_ A R BR).inv ≫ (mA ▷ BR)) ▷ C') ≫ (α_ AR BR C').hom ≫
+        (AR ◁ ((sp2 ▷ C') ≫ (α_ BRS S C').hom ≫ (BRS ◁ mC))) ≫ (α_ AR BRS CS).inv =
+      (𝟙 _ ⊗≫ (A ◁ ((sp1 ≫ (R ◁ sp2) ≫ (α_ R BRS S).inv) ▷ C')) ⊗≫ 𝟙 _) ≫
+        ((mA ▷ BRS) ▷ (S ⊗ C')) ≫ ((AR ⊗ BRS) ◁ mC) := by
+  simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  have hsw1 : ((mA ▷ BR) ▷ C') ≫ (α_ AR BR C').hom ≫ (AR ◁ (sp2 ▷ C')) =
+      (α_ (A ⊗ R) BR C').hom ≫ ((A ⊗ R) ◁ (sp2 ▷ C')) ≫ (mA ▷ ((BRS ⊗ S) ⊗ C')) := by
+    rw [associator_naturality_left_assoc]
+    congr 1
+    exact (whisker_exchange mA (sp2 ▷ C')).symm
+  rw [← Category.assoc (α_ _ _ _).hom, ← Category.assoc ((mA ▷ BR) ▷ _), hsw1]
+  simp only [Category.assoc]
+  have hsw2 : (mA ▷ ((BRS ⊗ S) ⊗ C')) ≫ (AR ◁ (α_ BRS S C').hom) ≫
+      (AR ◁ (BRS ◁ mC)) ≫ (α_ AR BRS CS).inv =
+      ((A ⊗ R) ◁ (α_ BRS S C').hom) ≫ (α_ (A ⊗ R) BRS (S ⊗ C')).inv ≫
+        ((mA ▷ BRS) ▷ (S ⊗ C')) ≫ ((AR ⊗ BRS) ◁ mC) := by
+    monoidal
+  rw [hsw2]
+  monoidal
+
+private theorem monoidal_ladderF0_ladderE1_rhs
+    {A B C' R S AR BS BRS BSR CS : C}
+    (sp3 : B ⟶ BS ⊗ S) (sp4 : BS ⟶ R ⊗ BSR)
+    (mA : A ⊗ R ⟶ AR) (mC : S ⊗ C' ⟶ CS) (e : BSR ⟶ BRS) :
+    (α_ A B C').hom ≫ (A ◁ ((sp3 ▷ C') ≫ (α_ BS S C').hom ≫ (BS ◁ mC))) ≫ (α_ A BS CS).inv ≫
+        (((A ◁ sp4) ≫ (α_ A R BSR).inv ≫ (mA ▷ BSR)) ▷ CS) ≫ ((AR ◁ e) ▷ CS) =
+      (𝟙 _ ⊗≫ (A ◁ ((sp3 ≫ ((sp4 ≫ (R ◁ e)) ▷ S)) ▷ C')) ⊗≫ 𝟙 _) ≫
+        ((mA ▷ BRS) ▷ (S ⊗ C')) ≫ ((AR ⊗ BRS) ◁ mC) := by
+  simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  have hsw1 : (A ◁ (BS ◁ mC)) ≫ (α_ A BS CS).inv ≫ ((A ◁ sp4) ▷ CS) =
+      (α_ A BS (S ⊗ C')).inv ≫ ((A ◁ sp4) ▷ (S ⊗ C')) ≫ ((A ⊗ (R ⊗ BSR)) ◁ mC) := by
+    rw [associator_inv_naturality_right_assoc]
+    congr 1
+    exact whisker_exchange (A ◁ sp4) mC
+  rw [← Category.assoc (α_ _ _ _).inv, ← Category.assoc (A ◁ (BS ◁ mC)), hsw1]
+  simp only [Category.assoc]
+  have hsw2 : ((A ⊗ (R ⊗ BSR)) ◁ mC) ≫ ((α_ A R BSR).inv ▷ CS) ≫
+      ((mA ▷ BSR) ▷ CS) ≫ ((AR ◁ e) ▷ CS) =
+      ((α_ A R BSR).inv ▷ (S ⊗ C')) ≫ (((A ⊗ R) ◁ e) ▷ (S ⊗ C')) ≫
+        ((mA ▷ BRS) ▷ (S ⊗ C')) ≫ ((AR ⊗ BRS) ◁ mC) := by
+    have h1 : (mA ▷ BSR) ≫ (AR ◁ e) = ((A ⊗ R) ◁ e) ≫ (mA ▷ BRS) :=
+      (whisker_exchange mA e).symm
+    have h2 : (((α_ A R BSR).inv ≫ (mA ▷ BSR) ≫ (AR ◁ e)) ▷ (S ⊗ C')) =
+        (((α_ A R BSR).inv ≫ ((A ⊗ R) ◁ e) ≫ (mA ▷ BRS)) ▷ (S ⊗ C')) := by rw [h1]
+    have h3 := whisker_exchange ((α_ A R BSR).inv ≫ (mA ▷ BSR) ≫ (AR ◁ e)) mC
+    simp only [MonoidalCategory.comp_whiskerRight, Category.assoc] at h2 h3
+    rw [h3, ← Category.assoc _ _ (_ ◁ mC), ← Category.assoc _ _ (_ ◁ mC),
+      ← Category.assoc _ _ (_ ◁ mC), h2]
+    simp only [Category.assoc]
+  rw [hsw2]
+  monoidal
+
+private theorem monoidal_ladderF0_ladderE1_comm
+    {A B C' R S AR BR BS BRS BSR CS : C}
+    (sp1 : B ⟶ R ⊗ BR) (sp2 : BR ⟶ BRS ⊗ S)
+    (sp3 : B ⟶ BS ⊗ S) (sp4 : BS ⟶ R ⊗ BSR)
+    (mA : A ⊗ R ⟶ AR) (mC : S ⊗ C' ⟶ CS) (e : BSR ⟶ BRS)
+    (h : sp1 ≫ (R ◁ sp2) ≫ (α_ R BRS S).inv = sp3 ≫ ((sp4 ≫ (R ◁ e)) ▷ S)) :
+    (((A ◁ sp1) ≫ (α_ A R BR).inv ≫ (mA ▷ BR)) ▷ C') ≫ (α_ AR BR C').hom ≫
+        (AR ◁ ((sp2 ▷ C') ≫ (α_ BRS S C').hom ≫ (BRS ◁ mC))) ≫ (α_ AR BRS CS).inv =
+      (α_ A B C').hom ≫ (A ◁ ((sp3 ▷ C') ≫ (α_ BS S C').hom ≫ (BS ◁ mC))) ≫ (α_ A BS CS).inv ≫
+        (((A ◁ sp4) ≫ (α_ A R BSR).inv ≫ (mA ▷ BSR)) ▷ CS) ≫ ((AR ◁ e) ▷ CS) := by
+  rw [monoidal_ladderF0_ladderE1_lhs, monoidal_ladderF0_ladderE1_rhs, h]
+
+end MonoidalLadderComm
+
 section SerreAndAdj
 
 variable {K : Type u} [Field K] {q : K} {n : ℕ}
@@ -714,6 +894,131 @@ def Spider.ladderF1 (K : Type u) [Field K] (q : K) (n : ℕ) (a b c r : ℕ) :
     (Spider.strandObj K q n a .up ◁ Spider.ladderF K q n b c r) ≫
     (α_ _ _ _).inv
 
+private theorem eqToIso_whiskerRight_merge0n {x y s : ℕ} (hxy : x = y)
+    (hx : x + s ≤ n) (hy : y + s ≤ n) :
+    ((eqToIso (by rw [hxy])).hom ▷ Spider.strandObj K q n s .up) ≫
+        Spider.merge0n K q n y s hy =
+      Spider.merge0n K q n x s hx ≫ (eqToIso (by rw [hxy])).hom := by
+  subst hxy
+  simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_whiskerRight,
+    Category.id_comp, Category.comp_id]
+
+private theorem eqToIso_comp_split0n_left {a x y s : ℕ} (hax : a = x + s) (hxy : x = y)
+    (hx : x + s ≤ n) (hy : y + s ≤ n) :
+    (eqToIso (by rw [hax, hxy] :
+        Spider.strandObj K q n a .up = Spider.strandObj K q n (y + s) .up)).hom ≫
+      Spider.split0n K q n y s hy =
+      (eqToIso (by rw [hax] :
+        Spider.strandObj K q n a .up = Spider.strandObj K q n (x + s) .up)).hom ≫
+      Spider.split0n K q n x s hx ≫
+        ((eqToIso (by rw [hxy])).hom ▷ Spider.strandObj K q n s .up) := by
+  subst hxy
+  simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_whiskerRight, Category.comp_id]
+
+private theorem eqToIso_comp_split0n_right {a r x y : ℕ} (hax : a = r + x) (hxy : x = y)
+    (hx : r + x ≤ n) (hy : r + y ≤ n) :
+    (eqToIso (by rw [hax, hxy] :
+        Spider.strandObj K q n a .up = Spider.strandObj K q n (r + y) .up)).hom ≫
+      Spider.split0n K q n r y hy =
+      (eqToIso (by rw [hax] :
+        Spider.strandObj K q n a .up = Spider.strandObj K q n (r + x) .up)).hom ≫
+      Spider.split0n K q n r x hx ≫
+        (Spider.strandObj K q n r .up ◁ (eqToIso (by rw [hxy])).hom) := by
+  subst hxy
+  simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.whiskerLeft_id, Category.comp_id]
+
+private theorem merge0n_assoc_comm_cast (b r s : ℕ) (hbrs : b + r + s ≤ n) :
+    ((Spider.merge0n K q n r b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ▷
+        Spider.strandObj K q n s .up) ≫
+      Spider.merge0n K q n (b + r) s (by omega) =
+      (α_ (Spider.strandObj K q n r .up) (Spider.strandObj K q n b .up)
+          (Spider.strandObj K q n s .up)).hom ≫
+      (Spider.strandObj K q n r .up ◁ Spider.merge0n K q n b s (by omega)) ≫
+      (Spider.merge0n K q n r (b + s) (by omega) ≫
+        (eqToIso (by rw [Nat.add_comm] :
+          Spider.strandObj K q n (r + (b + s)) .up =
+          Spider.strandObj K q n (b + s + r) .up)).hom) ≫
+      (eqToIso (by congr 1; omega)).hom := by
+  have hassoc := Spider.assoc_merge (K := K) (q := q) (n := n) r b s (by omega)
+  have hnat := eqToIso_whiskerRight_merge0n (K := K) (q := q) (n := n)
+    (x := r + b) (y := b + r) (s := s) (Nat.add_comm r b) (by omega) (by omega)
+  rw [MonoidalCategory.comp_whiskerRight_assoc, hnat, ← Category.assoc, hassoc]
+  simp only [Category.assoc, eqToIso.hom, eqToHom_trans]
+
+private theorem split0n_coassoc_sub_cast (b r s : ℕ) (hb : b ≤ n)
+    (hr : r ≤ b) (hs : s ≤ b) (hrs : r + s ≤ b) :
+    ((eqToIso (by rw [Nat.add_sub_of_le hr])).hom ≫
+      Spider.split0n K q n r (b - r) (by omega)) ≫
+      (Spider.strandObj K q n r .up ◁
+        ((eqToIso (by rw [Nat.sub_add_cancel (by omega : s ≤ b - r)])).hom ≫
+          Spider.split0n K q n (b - r - s) s (by omega))) ≫
+      (α_ _ _ _).inv =
+      ((eqToIso (by rw [Nat.sub_add_cancel hs])).hom ≫
+      Spider.split0n K q n (b - s) s (by omega)) ≫
+      ((((eqToIso (by rw [Nat.add_sub_of_le (by omega : r ≤ b - s)])).hom ≫
+          Spider.split0n K q n r (b - s - r) (by omega)) ≫
+          (Spider.strandObj K q n r .up ◁ (eqToIso (by congr 1; omega)).hom)) ▷
+        Spider.strandObj K q n s .up) := by
+  have hco := Spider.coassoc_split (K := K) (q := q) (n := n) r (b - (r + s)) s (by omega)
+  have hsp1 := eqToIso_comp_split0n_left (K := K) (q := q) (n := n)
+    (a := b - r) (x := b - r - s) (y := b - (r + s)) (s := s)
+    (by omega) (Nat.sub_sub b r s) (by omega) (by omega)
+  have hsp2 := eqToIso_comp_split0n_right (K := K) (q := q) (n := n)
+    (a := b - s) (r := r) (x := b - s - r) (y := b - (r + s))
+    (by omega) (by rw [Nat.sub_sub, Nat.add_comm s r]) (by omega) (by omega)
+  have hsp3 := eqToIso_comp_split0n_left (K := K) (q := q) (n := n)
+    (a := b) (x := b - s) (y := r + (b - (r + s))) (s := s)
+    (by omega) (by omega) (by omega) (by omega)
+  have hsp4 := eqToIso_comp_split0n_right (K := K) (q := q) (n := n)
+    (a := b) (r := r) (x := b - r) (y := b - (r + s) + s)
+    (by omega) (by omega) (by omega) (by omega)
+  have hco' := congrArg ((eqToIso (by congr 1; omega :
+    Spider.strandObj K q n b .up =
+    Spider.strandObj K q n (r + (b - (r + s)) + s) .up)).hom ≫ ·) hco
+  simp only [← Category.assoc] at hco'
+  rw [hsp3] at hco'
+  simp only [Category.assoc] at hco'
+  rw [← MonoidalCategory.comp_whiskerRight, hsp2] at hco'
+  have heq_rhs : (eqToIso (by congr 1; omega :
+        Spider.strandObj K q n b .up =
+        Spider.strandObj K q n (r + (b - (r + s)) + s) .up)).hom ≫
+      (eqToIso (by rw [Nat.add_assoc])).hom =
+      (eqToIso (by congr 1; omega :
+        Spider.strandObj K q n b .up =
+        Spider.strandObj K q n (r + (b - (r + s) + s)) .up)).hom := by
+    simp only [eqToIso.hom, eqToHom_trans]
+  rw [← Category.assoc (eqToIso _).hom (eqToIso _).hom, heq_rhs,
+    ← Category.assoc _ (Spider.split0n K q n r (b - (r + s) + s) _), hsp4] at hco'
+  simp only [Category.assoc] at hco'
+  rw [← MonoidalCategory.whiskerLeft_comp_assoc, hsp1] at hco'
+  have hco'' := congrArg (· ≫ ((Spider.strandObj K q n r .up ◁
+      (eqToIso (by congr 1; omega :
+        Spider.strandObj K q n (b - (r + s)) .up =
+        Spider.strandObj K q n (b - r - s) .up)).hom) ▷
+      Spider.strandObj K q n s .up)) hco'.symm
+  simp only [Category.assoc, MonoidalCategory.whiskerLeft_comp,
+    MonoidalCategory.comp_whiskerRight] at hco'' ⊢
+  have htr_c : (Spider.strandObj K q n r .up ◁
+        ((eqToIso (by congr 1; omega :
+          Spider.strandObj K q n (b - r - s) .up =
+          Spider.strandObj K q n (b - (r + s)) .up)).hom ▷ Spider.strandObj K q n s .up)) ≫
+      (α_ _ _ _).inv ≫
+      ((Spider.strandObj K q n r .up ◁
+        (eqToIso (by congr 1; omega :
+          Spider.strandObj K q n (b - (r + s)) .up =
+          Spider.strandObj K q n (b - r - s) .up)).hom) ▷
+        Spider.strandObj K q n s .up) = (α_ _ _ _).inv := by
+    rw [associator_inv_naturality_middle_assoc, ← MonoidalCategory.comp_whiskerRight,
+      ← MonoidalCategory.whiskerLeft_comp]
+    simp only [eqToIso.hom, eqToHom_trans, eqToHom_refl, MonoidalCategory.whiskerLeft_id,
+      MonoidalCategory.id_whiskerRight, Category.comp_id]
+  rw [htr_c] at hco''
+  rw [hco'']
+  congr 3
+  rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.whiskerLeft_comp]
+  congr 2
+  simp only [eqToIso.hom, eqToHom_trans]
+
 /-- **Eq. (5.1)** (`eq:IHlad`) for $r = s = 1$ (and general $r, s$): adjacent opposite rungs
 $E_0^{(r)}$ and $F_1^{(s)}$ commute in `Spider K q n`. -/
 theorem Spider.ladderE0_ladderF1_comm (a b c r s : ℕ)
@@ -728,164 +1033,9 @@ theorem Spider.ladderE0_ladderF1_comm (a b c r s : ℕ)
     Spider.ladderF_def_valid ⟨by omega, hc, hs, by omega⟩,
     Spider.ladderF_def_valid ⟨hb, hc, hs, by omega⟩,
     Spider.ladderE_def_valid ⟨ha, by omega, hr, by omega⟩]
-  have hassoc := Spider.assoc_merge (K := K) (q := q) (n := n) r b s (by omega)
-  have h1 : (Spider.merge0n K q n r b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ▷
-      Spider.strandObj K q n s .up ≫
-      Spider.merge0n K q n (b + r) s (by omega) =
-      (α_ (Spider.strandObj K q n r .up) (Spider.strandObj K q n b .up)
-          (Spider.strandObj K q n s .up)).hom ≫
-      (Spider.strandObj K q n r .up ◁ Spider.merge0n K q n b s (by omega)) ≫
-      (Spider.merge0n K q n r (b + s) (by omega) ≫
-        (eqToIso (by rw [Nat.add_comm] :
-          Spider.strandObj K q n (r + (b + s)) .up =
-          Spider.strandObj K q n (b + s + r) .up)).hom) ≫
-      (eqToIso (by congr 1; omega)).hom := by
-    have hnat : ((eqToIso (by rw [Nat.add_comm] :
-          Spider.strandObj K q n (r + b) .up = Spider.strandObj K q n (b + r) .up)).hom ▷
-        Spider.strandObj K q n s .up) ≫
-        Spider.merge0n K q n (b + r) s (by omega) =
-        Spider.merge0n K q n (r + b) s (by omega) ≫
-        (eqToIso (by congr 1; omega)).hom := by
-      have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : x + s ≤ n) (hy : y + s ≤ n),
-          ((eqToIso (by rw [hxy])).hom ▷ Spider.strandObj K q n s .up) ≫
-            Spider.merge0n K q n y s hy =
-          Spider.merge0n K q n x s hx ≫ (eqToIso (by rw [hxy])).hom := by
-        intro x y hxy hx hy; subst hxy; simp
-      exact hgen (r + b) (b + r) (Nat.add_comm r b) (by omega) (by omega)
-    rw [MonoidalCategory.comp_whiskerRight_assoc, hnat, ← Category.assoc, hassoc]
-    simp only [Category.assoc, eqToIso.hom, eqToHom_trans]
-  -- Both sides apply `split0n (a-r) r` on `a`, `split0n s (c-s)` on `c`, and merge `(r, b, s)`.
-  let spA := (eqToIso (by rw [Nat.sub_add_cancel hr])).hom ≫
-    Spider.split0n K q n (a - r) r (by omega)
-  let spC := (eqToIso (by rw [Nat.add_sub_of_le hs])).hom ≫
-    Spider.split0n K q n s (c - s) (by omega)
-  let mL := Spider.merge0n K q n r b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom
-  let mR := Spider.merge0n K q n b s (by omega)
-  let m1 := Spider.merge0n K q n (b + r) s (by omega)
-  let m2 := Spider.merge0n K q n r (b + s) (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom
-  let e := (eqToIso (by congr 1; omega :
-    Spider.strandObj K q n (b + s + r) .up = Spider.strandObj K q n (b + r + s) .up)).hom
-  have h1' : (mL ▷ Spider.strandObj K q n s .up) ≫ m1 =
-      (α_ _ _ _).hom ≫ (Spider.strandObj K q n r .up ◁ mR) ≫ m2 ≫ e := h1
   simp only [Category.assoc]
-  change (((spA ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ mL)) ▷ _) ≫ (α_ _ _ _).hom ≫
-      (_ ◁ ((_ ◁ spC) ≫ (α_ _ _ _).inv ≫ (m1 ▷ _))) ≫ (α_ _ _ _).inv =
-    (α_ _ _ _).hom ≫ (_ ◁ ((_ ◁ spC) ≫ (α_ _ _ _).inv ≫ (mR ▷ _))) ≫ (α_ _ _ _).inv ≫
-      (((spA ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ m2)) ▷ _) ≫ ((_ ◁ e) ▷ _)
-  -- Reduce both sides to `spA`, `spC`, and the central 3-way merge using monoidal coherence.
-  have hLHS : (((spA ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ mL)) ▷ _) ≫ (α_ _ _ _).hom ≫
-      (_ ◁ ((_ ◁ spC) ≫ (α_ _ _ _).inv ≫ (m1 ▷ _))) ≫ (α_ _ _ _).inv =
-      ((spA ▷ _) ▷ _) ≫ ((_ ⊗ _) ◁ spC) ≫
-      (𝟙 _ ⊗≫ (Spider.strandObj K q n (a - r) .up ◁
-        (((mL ▷ Spider.strandObj K q n s .up) ≫ m1) ▷
-          Spider.strandObj K q n (c - s) .up)) ⊗≫ 𝟙 _) := by
-    simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
-      Category.assoc]
-    have hsw1 : ((Spider.strandObj K q n (a - r) .up ◁ mL) ▷ Spider.strandObj K q n c .up) ≫
-        (α_ _ _ _).hom ≫
-        (Spider.strandObj K q n (a - r) .up ◁ (Spider.strandObj K q n (b + r) .up ◁ spC)) =
-        (α_ _ _ _).hom ≫
-        (Spider.strandObj K q n (a - r) .up ◁
-          ((Spider.strandObj K q n r .up ⊗ Spider.strandObj K q n b .up) ◁ spC)) ≫
-        (Spider.strandObj K q n (a - r) .up ◁ (mL ▷ _)) := by
-      rw [associator_naturality_middle_assoc, ← MonoidalCategory.whiskerLeft_comp,
-        ← whisker_exchange mL spC, MonoidalCategory.whiskerLeft_comp]
-    -- Use `monoidal` on the remaining associator network after moving `spC` past `mL`.
-    rw [← Category.assoc (α_ _ _ _).hom,
-      ← Category.assoc ((Spider.strandObj K q n (a - r) .up ◁ mL) ▷ _), hsw1]
-    simp only [Category.assoc]
-    have hsw2 : (mL ▷ (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n (c - s) .up)) ≫
-        (α_ _ _ _).inv ≫ (m1 ▷ Spider.strandObj K q n (c - s) .up) =
-        (α_ _ _ _).inv ≫ (((mL ▷ Spider.strandObj K q n s .up) ≫ m1) ▷
-          Spider.strandObj K q n (c - s) .up) := by
-      rw [associator_inv_naturality_left_assoc, ← MonoidalCategory.comp_whiskerRight]
-    have hsw2' := congrArg (Spider.strandObj K q n (a - r) .up ◁ ·) hsw2
-    simp only [MonoidalCategory.whiskerLeft_comp] at hsw2'
-    rw [← Category.assoc (Spider.strandObj K q n (a - r) .up ◁ (α_ _ _ _).inv),
-      ← Category.assoc (Spider.strandObj K q n (a - r) .up ◁ (mL ▷ _)), hsw2']
-    simp only [Category.assoc]
-    have hsw3 : ((α_ _ _ _).hom ▷ Spider.strandObj K q n c .up) ≫ (α_ _ _ _).hom ≫
-        (Spider.strandObj K q n (a - r) .up ◁
-          ((Spider.strandObj K q n r .up ⊗ Spider.strandObj K q n b .up) ◁ spC)) =
-        (((Spider.strandObj K q n (a - r) .up ⊗ Spider.strandObj K q n r .up) ⊗
-          Spider.strandObj K q n b .up) ◁ spC) ≫
-        ((α_ _ _ _).hom ▷ _) ≫ (α_ _ _ _).hom := by
-      monoidal
-    rw [← Category.assoc (α_ _ _ _).hom, ← Category.assoc ((α_ _ _ _).hom ▷ _), hsw3]
-    simp only [Category.assoc]
-    congr 2
-    monoidal
-  have hRHS : (α_ _ _ _).hom ≫ (_ ◁ ((_ ◁ spC) ≫ (α_ _ _ _).inv ≫ (mR ▷ _))) ≫ (α_ _ _ _).inv ≫
-      (((spA ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ m2)) ▷ _) ≫ ((_ ◁ e) ▷ _) =
-      ((spA ▷ _) ▷ _) ≫ ((_ ⊗ _) ◁ spC) ≫
-      (𝟙 _ ⊗≫ (Spider.strandObj K q n (a - r) .up ◁
-        (((α_ _ _ _).hom ≫ (Spider.strandObj K q n r .up ◁ mR) ≫ m2 ≫ e) ▷
-          Spider.strandObj K q n (c - s) .up)) ⊗≫
-        𝟙 _) := by
-    simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
-      Category.assoc]
-    have hsw1 : (Spider.strandObj K q n a .up ◁ (mR ▷ Spider.strandObj K q n (c - s) .up)) ≫
-        (α_ _ _ _).inv ≫
-        ((spA ▷ Spider.strandObj K q n (b + s) .up) ▷ Spider.strandObj K q n (c - s) .up) =
-        (α_ _ _ _).inv ≫
-        ((spA ▷ (Spider.strandObj K q n b .up ⊗ Spider.strandObj K q n s .up)) ▷
-          Spider.strandObj K q n (c - s) .up) ≫
-        (((Spider.strandObj K q n (a - r) .up ⊗ Spider.strandObj K q n r .up) ◁ mR) ▷
-          Spider.strandObj K q n (c - s) .up) := by
-      rw [associator_inv_naturality_middle_assoc, ← MonoidalCategory.comp_whiskerRight,
-        ← MonoidalCategory.comp_whiskerRight]
-      congr 2
-      exact whisker_exchange spA mR
-    have hsw0 : (α_ _ _ _).hom ≫
-        (Spider.strandObj K q n a .up ◁ (Spider.strandObj K q n b .up ◁ spC)) ≫
-        (Spider.strandObj K q n a .up ◁ (α_ _ _ _).inv) ≫
-        (α_ _ _ _).inv ≫
-        ((spA ▷ (Spider.strandObj K q n b .up ⊗ Spider.strandObj K q n s .up)) ▷
-          Spider.strandObj K q n (c - s) .up) =
-        ((spA ▷ Spider.strandObj K q n b .up) ▷ Spider.strandObj K q n c .up) ≫
-        (((Spider.strandObj K q n (a - r) .up ⊗ Spider.strandObj K q n r .up) ⊗
-          Spider.strandObj K q n b .up) ◁ spC) ≫
-        (α_ _ _ _).hom ≫
-        ((Spider.strandObj K q n (a - r) .up ⊗ Spider.strandObj K q n r .up) ◁ (α_ _ _ _).inv) ≫
-        (α_ _ _ _).inv := by
-      have hspA_C : ((spA ▷ Spider.strandObj K q n b .up) ▷ Spider.strandObj K q n c .up) ≫
-          (((Spider.strandObj K q n (a - r) .up ⊗ Spider.strandObj K q n r .up) ⊗
-            Spider.strandObj K q n b .up) ◁ spC) =
-          ((Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n b .up) ◁ spC) ≫
-          ((spA ▷ Spider.strandObj K q n b .up) ▷
-            (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n (c - s) .up)) :=
-        (whisker_exchange (spA ▷ Spider.strandObj K q n b .up) spC).symm
-      rw [← Category.assoc ((spA ▷ Spider.strandObj K q n b .up) ▷ _), hspA_C]
-      monoidal
-    rw [← Category.assoc (α_ _ _ _).inv,
-      ← Category.assoc (Spider.strandObj K q n a .up ◁ (mR ▷ _)), hsw1]
-    simp only [Category.assoc]
-    have hfront' := congrArg (· ≫
-      ((((Spider.strandObj K q n (a - r) .up ⊗ Spider.strandObj K q n r .up) ◁ mR) ▷
-          Spider.strandObj K q n (c - s) .up) ≫
-        ((α_ _ _ _).hom ▷ Spider.strandObj K q n (c - s) .up) ≫
-        ((Spider.strandObj K q n (a - r) .up ◁ m2) ▷ Spider.strandObj K q n (c - s) .up) ≫
-        ((Spider.strandObj K q n (a - r) .up ◁ e) ▷ Spider.strandObj K q n (c - s) .up))) hsw0
-    simp only [Category.assoc] at hfront'
-    rw [hfront']
-    congr 2
-    have htail : (((Spider.strandObj K q n (a - r) .up ⊗ Spider.strandObj K q n r .up) ◁ mR) ▷
-          Spider.strandObj K q n (c - s) .up) ≫
-        ((α_ _ _ _).hom ▷ Spider.strandObj K q n (c - s) .up) ≫
-        ((Spider.strandObj K q n (a - r) .up ◁ m2) ▷ Spider.strandObj K q n (c - s) .up) ≫
-        ((Spider.strandObj K q n (a - r) .up ◁ e) ▷ Spider.strandObj K q n (c - s) .up) =
-        ((α_ _ _ _).hom ▷ Spider.strandObj K q n (c - s) .up) ≫
-        ((Spider.strandObj K q n (a - r) .up ◁
-          ((Spider.strandObj K q n r .up ◁ mR) ≫ m2 ≫ e)) ▷
-          Spider.strandObj K q n (c - s) .up) := by
-      rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight,
-        ← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight]
-      congr 1
-      rw [associator_naturality_right_assoc]
-      simp only [MonoidalCategory.whiskerLeft_comp]
-    rw [htail]
-    monoidal
-  rw [hLHS, hRHS, h1']
+  exact monoidal_ladderE0_ladderF1_comm _ _ _ _ _ _ _
+    (merge0n_assoc_comm_cast (K := K) (q := q) (n := n) b r s hbrs)
 
 /-- **Eq. (5.2)** (`eq:IHlad2`): adjacent opposite rungs $F_0^{(r)}$ and $E_1^{(s)}$ commute in
 `Spider K q n`. -/
@@ -901,259 +1051,9 @@ theorem Spider.ladderF0_ladderE1_comm (a b c r s : ℕ)
     Spider.ladderE_def_valid ⟨by omega, hc, by omega, hcs⟩,
     Spider.ladderE_def_valid ⟨hb, hc, hs, hcs⟩,
     Spider.ladderF_def_valid ⟨ha, by omega, by omega, har⟩]
-  have hco := Spider.coassoc_split (K := K) (q := q) (n := n) r (b - (r + s)) s (by omega)
-  have h1 : ((eqToIso (by rw [Nat.add_sub_of_le hr])).hom ≫
-      Spider.split0n K q n r (b - r) (by omega)) ≫
-      (Spider.strandObj K q n r .up ◁
-        ((eqToIso (by rw [Nat.sub_add_cancel (by omega : s ≤ b - r)])).hom ≫
-          Spider.split0n K q n (b - r - s) s (by omega))) ≫
-      (α_ _ _ _).inv =
-      ((eqToIso (by rw [Nat.sub_add_cancel hs])).hom ≫
-      Spider.split0n K q n (b - s) s (by omega)) ≫
-      ((((eqToIso (by rw [Nat.add_sub_of_le (by omega : r ≤ b - s)])).hom ≫
-          Spider.split0n K q n r (b - s - r) (by omega)) ≫
-          (Spider.strandObj K q n r .up ◁ (eqToIso (by congr 1; omega)).hom)) ▷
-        Spider.strandObj K q n s .up) := by
-    have hsp1 : (eqToIso (by congr 1; omega :
-          Spider.strandObj K q n (b - r) .up =
-          Spider.strandObj K q n (b - (r + s) + s) .up)).hom ≫
-        Spider.split0n K q n (b - (r + s)) s (by omega) =
-        (eqToIso (by rw [Nat.sub_add_cancel (by omega : s ≤ b - r)])).hom ≫
-        Spider.split0n K q n (b - r - s) s (by omega) ≫
-        ((eqToIso (by congr 1; omega)).hom ▷ Spider.strandObj K q n s .up) := by
-      have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : x + s ≤ n) (hy : y + s ≤ n),
-          (eqToIso (by rw [hxy])).hom ≫ Spider.split0n K q n y s hy =
-            Spider.split0n K q n x s hx ≫
-              ((eqToIso (by rw [hxy])).hom ▷ Spider.strandObj K q n s .up) := by
-        intro x y hxy hx hy; subst hxy; simp
-      have hsub : b - r - s = b - (r + s) := Nat.sub_sub b r s
-      have := hgen (b - r - s) (b - (r + s)) hsub (by omega) (by omega)
-      rw [← this]
-      simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
-    have hsp2 : (eqToIso (by congr 1; omega :
-          Spider.strandObj K q n (b - s) .up =
-          Spider.strandObj K q n (r + (b - (r + s))) .up)).hom ≫
-        Spider.split0n K q n r (b - (r + s)) (by omega) =
-        (eqToIso (by rw [Nat.add_sub_of_le (by omega : r ≤ b - s)])).hom ≫
-        Spider.split0n K q n r (b - s - r) (by omega) ≫
-        (Spider.strandObj K q n r .up ◁ (eqToIso (by congr 1; omega)).hom) := by
-      have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : r + x ≤ n) (hy : r + y ≤ n),
-          (eqToIso (by rw [hxy])).hom ≫ Spider.split0n K q n r y hy =
-            Spider.split0n K q n r x hx ≫
-              (Spider.strandObj K q n r .up ◁ (eqToIso (by rw [hxy])).hom) := by
-        intro x y hxy hx hy; subst hxy; simp
-      have hsub : b - s - r = b - (r + s) := by rw [Nat.sub_sub, Nat.add_comm s r]
-      have := hgen (b - s - r) (b - (r + s)) hsub (by omega) (by omega)
-      rw [← this]
-      simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
-    have hsp3 : (eqToIso (by congr 1; omega :
-          Spider.strandObj K q n b .up =
-          Spider.strandObj K q n (r + (b - (r + s)) + s) .up)).hom ≫
-        Spider.split0n K q n (r + (b - (r + s))) s (by omega) =
-        (eqToIso (by rw [Nat.sub_add_cancel hs])).hom ≫
-        Spider.split0n K q n (b - s) s (by omega) ≫
-        ((eqToIso (by congr 1; omega)).hom ▷ Spider.strandObj K q n s .up) := by
-      have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : x + s ≤ n) (hy : y + s ≤ n),
-          (eqToIso (by rw [hxy])).hom ≫ Spider.split0n K q n y s hy =
-            Spider.split0n K q n x s hx ≫
-              ((eqToIso (by rw [hxy])).hom ▷ Spider.strandObj K q n s .up) := by
-        intro x y hxy hx hy; subst hxy; simp
-      have := hgen (b - s) (r + (b - (r + s))) (by omega) (by omega) (by omega)
-      rw [← this]
-      simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
-    have hsp4 : (eqToIso (by congr 1; omega :
-          Spider.strandObj K q n b .up =
-          Spider.strandObj K q n (r + (b - (r + s) + s)) .up)).hom ≫
-        Spider.split0n K q n r (b - (r + s) + s) (by omega) =
-        (eqToIso (by rw [Nat.add_sub_of_le hr])).hom ≫
-        Spider.split0n K q n r (b - r) (by omega) ≫
-        (Spider.strandObj K q n r .up ◁ (eqToIso (by congr 1; omega)).hom) := by
-      have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : r + x ≤ n) (hy : r + y ≤ n),
-          (eqToIso (by rw [hxy])).hom ≫ Spider.split0n K q n r y hy =
-            Spider.split0n K q n r x hx ≫
-              (Spider.strandObj K q n r .up ◁ (eqToIso (by rw [hxy])).hom) := by
-        intro x y hxy hx hy; subst hxy; simp
-      have := hgen (b - r) (b - (r + s) + s) (by omega) (by omega) (by omega)
-      rw [← this]
-      simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
-    have hco' := congrArg ((eqToIso (by congr 1; omega :
-      Spider.strandObj K q n b .up =
-      Spider.strandObj K q n (r + (b - (r + s)) + s) .up)).hom ≫ ·) hco
-    simp only [← Category.assoc] at hco'
-    rw [hsp3] at hco'
-    simp only [Category.assoc] at hco'
-    rw [← MonoidalCategory.comp_whiskerRight, hsp2] at hco'
-    have heq_rhs : (eqToIso (by congr 1; omega :
-          Spider.strandObj K q n b .up =
-          Spider.strandObj K q n (r + (b - (r + s)) + s) .up)).hom ≫
-        (eqToIso (by rw [Nat.add_assoc])).hom =
-        (eqToIso (by congr 1; omega :
-          Spider.strandObj K q n b .up =
-          Spider.strandObj K q n (r + (b - (r + s) + s)) .up)).hom := by
-      simp only [eqToIso.hom, eqToHom_trans]
-    rw [← Category.assoc (eqToIso _).hom (eqToIso _).hom, heq_rhs,
-      ← Category.assoc _ (Spider.split0n K q n r (b - (r + s) + s) _), hsp4] at hco'
-    simp only [Category.assoc] at hco'
-    rw [← MonoidalCategory.whiskerLeft_comp_assoc, hsp1] at hco'
-    have htr : ((Spider.strandObj K q n r .up ◁
-        ((eqToIso (by congr 1; omega :
-          Spider.strandObj K q n (b - r - s) .up =
-          Spider.strandObj K q n (b - (r + s)) .up)).hom ▷ Spider.strandObj K q n s .up)) ≫
-        (α_ _ _ _).inv) =
-        (α_ _ _ _).inv ≫
-        ((Spider.strandObj K q n r .up ◁
-          (eqToIso (by congr 1; omega :
-            Spider.strandObj K q n (b - r - s) .up =
-            Spider.strandObj K q n (b - (r + s)) .up)).hom) ▷
-          Spider.strandObj K q n s .up) := by
-      rw [associator_inv_naturality_middle]
-    have hinv : ((Spider.strandObj K q n r .up ◁
-          (eqToIso (by congr 1; omega :
-            Spider.strandObj K q n (b - r - s) .up =
-            Spider.strandObj K q n (b - (r + s)) .up)).hom) ▷
-          Spider.strandObj K q n s .up) ≫
-        ((Spider.strandObj K q n r .up ◁
-          (eqToIso (by congr 1; omega :
-            Spider.strandObj K q n (b - (r + s)) .up =
-            Spider.strandObj K q n (b - r - s) .up)).hom) ▷
-          Spider.strandObj K q n s .up) = 𝟙 _ := by
-      rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.whiskerLeft_comp]
-      simp only [eqToIso.hom, eqToHom_trans, eqToHom_refl, MonoidalCategory.whiskerLeft_id,
-        MonoidalCategory.id_whiskerRight]
-    have hco'' := congrArg (· ≫ ((Spider.strandObj K q n r .up ◁
-        (eqToIso (by congr 1; omega :
-          Spider.strandObj K q n (b - (r + s)) .up =
-          Spider.strandObj K q n (b - r - s) .up)).hom) ▷
-        Spider.strandObj K q n s .up)) hco'.symm
-    simp only [Category.assoc, MonoidalCategory.whiskerLeft_comp,
-      MonoidalCategory.comp_whiskerRight] at hco'' ⊢
-    have htr_c : (Spider.strandObj K q n r .up ◁
-          ((eqToIso (by congr 1; omega :
-            Spider.strandObj K q n (b - r - s) .up =
-            Spider.strandObj K q n (b - (r + s)) .up)).hom ▷ Spider.strandObj K q n s .up)) ≫
-        (α_ _ _ _).inv ≫
-        ((Spider.strandObj K q n r .up ◁
-          (eqToIso (by congr 1; omega :
-            Spider.strandObj K q n (b - (r + s)) .up =
-            Spider.strandObj K q n (b - r - s) .up)).hom) ▷
-          Spider.strandObj K q n s .up) = (α_ _ _ _).inv := by
-      rw [← Category.assoc, htr, Category.assoc, hinv, Category.comp_id]
-    rw [htr_c] at hco''
-    rw [hco'']
-    congr 3
-    rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.whiskerLeft_comp]
-    congr 2
-    simp only [eqToIso.hom, eqToHom_trans]
-  let sp1 := (eqToIso (by rw [Nat.add_sub_of_le hr])).hom ≫
-    Spider.split0n K q n r (b - r) (by omega)
-  let sp2 := (eqToIso (by rw [Nat.sub_add_cancel (by omega : s ≤ b - r)])).hom ≫
-    Spider.split0n K q n (b - r - s) s (by omega)
-  let sp3 := (eqToIso (by rw [Nat.sub_add_cancel hs])).hom ≫
-    Spider.split0n K q n (b - s) s (by omega)
-  let sp4 := (eqToIso (by rw [Nat.add_sub_of_le (by omega : r ≤ b - s)])).hom ≫
-    Spider.split0n K q n r (b - s - r) (by omega)
-  let mA := Spider.merge0n K q n a r har
-  let mC := Spider.merge0n K q n s c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom
-  let e := (eqToIso (by congr 1; omega :
-    Spider.strandObj K q n (b - s - r) .up = Spider.strandObj K q n (b - r - s) .up)).hom
-  have h1' : sp1 ≫ (Spider.strandObj K q n r .up ◁ sp2) ≫ (α_ _ _ _).inv =
-      sp3 ≫ ((sp4 ≫ (Spider.strandObj K q n r .up ◁ e)) ▷ Spider.strandObj K q n s .up) := h1
   simp only [Category.assoc]
-  change (((_ ◁ sp1) ≫ (α_ _ _ _).inv ≫ (mA ▷ _)) ▷ _) ≫ (α_ _ _ _).hom ≫
-      (_ ◁ ((sp2 ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ mC))) ≫ (α_ _ _ _).inv =
-    (α_ _ _ _).hom ≫ (_ ◁ ((sp3 ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ mC))) ≫ (α_ _ _ _).inv ≫
-      (((_ ◁ sp4) ≫ (α_ _ _ _).inv ≫ (mA ▷ _)) ▷ _) ≫ ((_ ◁ e) ▷ _)
-  have hLHS : (((_ ◁ sp1) ≫ (α_ _ _ _).inv ≫ (mA ▷ _)) ▷ _) ≫ (α_ _ _ _).hom ≫
-      (_ ◁ ((sp2 ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ mC))) ≫ (α_ _ _ _).inv =
-      (𝟙 _ ⊗≫ (Spider.strandObj K q n a .up ◁
-        ((sp1 ≫ (Spider.strandObj K q n r .up ◁ sp2) ≫ (α_ _ _ _).inv) ▷
-          Spider.strandObj K q n c .up)) ⊗≫ 𝟙 _) ≫
-      ((mA ▷ _) ▷ _) ≫ ((_ ⊗ _) ◁ mC) := by
-    simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
-      Category.assoc]
-    have hsw1 : ((mA ▷ Spider.strandObj K q n (b - r) .up) ▷ Spider.strandObj K q n c .up) ≫
-        (α_ _ _ _).hom ≫
-        (Spider.strandObj K q n (a + r) .up ◁ (sp2 ▷ Spider.strandObj K q n c .up)) =
-        (α_ _ _ _).hom ≫
-        ((Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n r .up) ◁
-          (sp2 ▷ Spider.strandObj K q n c .up)) ≫
-        (mA ▷ ((Spider.strandObj K q n (b - r - s) .up ⊗ Spider.strandObj K q n s .up) ⊗
-          Spider.strandObj K q n c .up)) := by
-      rw [associator_naturality_left_assoc]
-      congr 1
-      exact (whisker_exchange mA (sp2 ▷ Spider.strandObj K q n c .up)).symm
-    rw [← Category.assoc (α_ _ _ _).hom,
-      ← Category.assoc ((mA ▷ Spider.strandObj K q n (b - r) .up) ▷ _), hsw1]
-    simp only [Category.assoc]
-    have hsw2 : (mA ▷ ((Spider.strandObj K q n (b - r - s) .up ⊗ Spider.strandObj K q n s .up) ⊗
-          Spider.strandObj K q n c .up)) ≫
-        (Spider.strandObj K q n (a + r) .up ◁ (α_ _ _ _).hom) ≫
-        (Spider.strandObj K q n (a + r) .up ◁
-          (Spider.strandObj K q n (b - r - s) .up ◁ mC)) ≫
-        (α_ _ _ _).inv =
-        ((Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n r .up) ◁ (α_ _ _ _).hom) ≫
-        (α_ _ _ _).inv ≫
-        ((mA ▷ Spider.strandObj K q n (b - r - s) .up) ▷
-          (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n c .up)) ≫
-        ((Spider.strandObj K q n (a + r) .up ⊗ Spider.strandObj K q n (b - r - s) .up) ◁ mC) := by
-      monoidal
-    rw [hsw2]
-    monoidal
-  have hRHS : (α_ _ _ _).hom ≫ (_ ◁ ((sp3 ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ mC))) ≫ (α_ _ _ _).inv ≫
-      (((_ ◁ sp4) ≫ (α_ _ _ _).inv ≫ (mA ▷ _)) ▷ _) ≫ ((_ ◁ e) ▷ _) =
-      (𝟙 _ ⊗≫ (Spider.strandObj K q n a .up ◁
-        ((sp3 ≫ ((sp4 ≫ (Spider.strandObj K q n r .up ◁ e)) ▷
-          Spider.strandObj K q n s .up)) ▷ Spider.strandObj K q n c .up)) ⊗≫ 𝟙 _) ≫
-      ((mA ▷ _) ▷ _) ≫ ((_ ⊗ _) ◁ mC) := by
-    simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
-      Category.assoc]
-    have hsw1 : (Spider.strandObj K q n a .up ◁
-          (Spider.strandObj K q n (b - s) .up ◁ mC)) ≫
-        (α_ _ _ _).inv ≫
-        ((Spider.strandObj K q n a .up ◁ sp4) ▷ Spider.strandObj K q n (c + s) .up) =
-        (α_ _ _ _).inv ≫
-        ((Spider.strandObj K q n a .up ◁ sp4) ▷
-          (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n c .up)) ≫
-        ((Spider.strandObj K q n a .up ⊗
-          (Spider.strandObj K q n r .up ⊗ Spider.strandObj K q n (b - s - r) .up)) ◁ mC) := by
-      rw [associator_inv_naturality_right_assoc]
-      congr 1
-      exact whisker_exchange (Spider.strandObj K q n a .up ◁ sp4) mC
-    rw [← Category.assoc (α_ _ _ _).inv,
-      ← Category.assoc (Spider.strandObj K q n a .up ◁ (Spider.strandObj K q n (b - s) .up ◁ mC)),
-      hsw1]
-    simp only [Category.assoc]
-    have hsw2 : ((Spider.strandObj K q n a .up ⊗
-          (Spider.strandObj K q n r .up ⊗ Spider.strandObj K q n (b - s - r) .up)) ◁ mC) ≫
-        ((α_ _ _ _).inv ▷ Spider.strandObj K q n (c + s) .up) ≫
-        ((mA ▷ Spider.strandObj K q n (b - s - r) .up) ▷ Spider.strandObj K q n (c + s) .up) ≫
-        ((Spider.strandObj K q n (a + r) .up ◁ e) ▷ Spider.strandObj K q n (c + s) .up) =
-        ((α_ _ _ _).inv ▷ (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n c .up)) ≫
-        (((Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n r .up) ◁ e) ▷
-          (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n c .up)) ≫
-        ((mA ▷ Spider.strandObj K q n (b - r - s) .up) ▷
-          (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n c .up)) ≫
-        ((Spider.strandObj K q n (a + r) .up ⊗ Spider.strandObj K q n (b - r - s) .up) ◁ mC) := by
-      have h1 : (mA ▷ Spider.strandObj K q n (b - s - r) .up) ≫
-          (Spider.strandObj K q n (a + r) .up ◁ e) =
-          ((Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n r .up) ◁ e) ≫
-          (mA ▷ Spider.strandObj K q n (b - r - s) .up) := (whisker_exchange mA e).symm
-      have h2 : (((α_ _ _ _).inv ≫ (mA ▷ Spider.strandObj K q n (b - s - r) .up) ≫
-            (Spider.strandObj K q n (a + r) .up ◁ e)) ▷
-          (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n c .up)) =
-          (((α_ _ _ _).inv ≫ ((Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n r .up) ◁ e) ≫
-            (mA ▷ Spider.strandObj K q n (b - r - s) .up)) ▷
-          (Spider.strandObj K q n s .up ⊗ Spider.strandObj K q n c .up)) := by rw [h1]
-      have h3 := whisker_exchange
-        ((α_ _ _ _).inv ≫ (mA ▷ Spider.strandObj K q n (b - s - r) .up) ≫
-          (Spider.strandObj K q n (a + r) .up ◁ e)) mC
-      simp only [MonoidalCategory.comp_whiskerRight, Category.assoc] at h2 h3
-      rw [h3, ← Category.assoc _ _ (_ ◁ mC), ← Category.assoc _ _ (_ ◁ mC),
-        ← Category.assoc _ _ (_ ◁ mC), h2]
-      simp only [Category.assoc]
-    rw [hsw2]
-    monoidal
-  rw [hLHS, hRHS, h1']
+  exact monoidal_ladderF0_ladderE1_comm _ _ _ _ _ _ _
+    (split0n_coassoc_sub_cast (K := K) (q := q) (n := n) b r s hb hr hs hrs)
 
 end SerreAndAdj
 

@@ -40,11 +40,11 @@ def fundTensorTwoIso {q : K} (hq : q - q⁻¹ ≠ 0) (n a b : ℕ) :
 /-- Helper: 3-tuple defined by direct pattern match on `j.1` so `natWeightAddR`,
 `swapNatWeight`, and `fundTensorObj` reduce definitionally in $O(1)$ steps. -/
 private abbrev finTriple (a b c : ℕ) : Fin 3 → ℕ :=
-  fun j ↦ match j.1 with | 0 => a | 1 => b | _ => c
+  fun j ↦ match j.val with | 0 => a | 1 => b | _ => c
 
 /-- Helper: integer 3-tuple defined by direct pattern match on `j.1`. -/
 private abbrev intTriple (a b c : ℤ) : GlWeight 3 :=
-  fun j ↦ match j.1 with | 0 => a | 1 => b | _ => c
+  fun j ↦ match j.val with | 0 => a | 1 => b | _ => c
 
 /-- Helper: `fundTensorObj` of any length-3 weight `w : Fin 3 → ℕ` is canonically isomorphic to
 `fundObj (w 0) ⊗ (fundObj (w 1) ⊗ fundObj (w 2))`. -/
@@ -68,76 +68,12 @@ private theorem eqToIso_fundTensorThreeIsoTo {q : K} (hq : q - q⁻¹ ≠ 0) (n 
       (fundTensorThreeIsoTo hq n w₁ h10 h11 h12).hom := by
   subst h; simp
 
-private theorem fundVec_eq_symm_basisVec {q : K} {hq : q - q⁻¹ ≠ 0} {n k : ℕ}
-    (S : SubsetCard n k) :
-    fundVec (hq := hq) S = (fundObjEquiv hq n k).symm (QExtMod.basisVec S) := by
-  apply (fundObjEquiv hq n k).injective
-  rw [fundObjEquiv_fundVec, LinearEquiv.apply_symm_apply]
-
-private theorem map_eqToHom_sum {C D : Type*} [Category C] [Category D]
-    (F : C ⥤ D) {X Y : C} (h : X = Y) :
-    F.map (eqToHom h) = eqToHom (congrArg F.obj h) := by
-  subst h; simp
-
-private theorem qExtMul_zero_left' {q : K} {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
-    ((fundObjZeroIso hq n).inv ⊗ₘ 𝟙 (fundObj hq n l)) ≫ qExtMul hq n 0 l =
-      (λ_ (fundObj hq n l)).hom ≫
-        (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l).symm)).hom := by
-  apply tensor_hom_ext_tmul
-  intro a v
-  have ha : a = (BialgebraModule.trivialEquiv K (UqSl K q n) a) •
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-    apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-    simp
-  rw [ha]
-  erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [fundObj_basis_decomp (hq := hq) v, BialgebraModule.tmul_sum, map_sum, map_sum]
-  refine sum_congr rfl fun S _ ↦ ?_
-  erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [hom_hom_comp_apply, hom_hom_comp_apply]
-  erw [FiniteHopfModuleCat.tensorHom_tmul]
-  rw [fundObjZeroIso_inv_apply, hom_hom_id_apply, ← fundVec_eq_symm_basisVec, qExtMul_fundVec]
-  simp only [disjoint_empty_left, ↓reduceDIte, invCount_empty_left, pow_zero, one_smul]
-  erw [FiniteHopfModuleCat.leftUnitor_hom_tmul]
-  rw [LinearEquiv.apply_symm_apply, one_smul]
-  have hcast : ∀ {a b : ℕ} (h : a = b) (T : SubsetCard n a),
-      (eqToIso (congrArg (fundObj hq n) h)).hom.hom.hom (fundVec T) =
-        fundVec (hq := hq) ⟨T.1, T.2.trans h⟩ := fun h T ↦ by subst h; rfl
-  rw [hcast (Nat.zero_add l).symm]
-  congr 1; apply Subtype.ext; simp
-
-private theorem qExtMul_zero_right' {q : K} {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
-    (𝟙 (fundObj hq n k) ⊗ₘ (fundObjZeroIso hq n).inv) ≫ qExtMul hq n k 0 =
-      (ρ_ (fundObj hq n k)).hom := by
-  apply tensor_hom_ext_tmul
-  intro v a
-  have ha : a = (BialgebraModule.trivialEquiv K (UqSl K q n) a) •
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-    apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-    simp
-  rw [ha]
-  erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [fundObj_basis_decomp (hq := hq) v, BialgebraModule.sum_tmul, map_sum, map_sum]
-  refine sum_congr rfl fun S _ ↦ ?_
-  erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [hom_hom_comp_apply]
-  erw [FiniteHopfModuleCat.tensorHom_tmul]
-  rw [fundObjZeroIso_inv_apply, hom_hom_id_apply, ← fundVec_eq_symm_basisVec, qExtMul_fundVec]
-  simp only [disjoint_empty_right, ↓reduceDIte, invCount_empty_right, pow_zero, one_smul]
-  erw [FiniteHopfModuleCat.rightUnitor_hom_tmul]
-  rw [LinearEquiv.apply_symm_apply, one_smul]
-  congr 1; apply Subtype.ext; simp
-
 private theorem qExtMul_zero_left_id {q : K} {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
     qExtMul hq n 0 l =
       ((fundObjZeroIso hq n).hom ▷ fundObj hq n l) ≫ (λ_ (fundObj hq n l)).hom ≫
         (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l).symm)).hom := by
   have h := congrArg (((fundObjZeroIso hq n).hom ▷ fundObj hq n l) ≫ ·)
-    (qExtMul_zero_left' (hq := hq) n l)
+    (qExtMul_zero_left (hq := hq) n l)
   simpa only [tensorHom_id, ← MonoidalCategory.comp_whiskerRight_assoc, Iso.hom_inv_id,
     MonoidalCategory.id_whiskerRight, Category.id_comp] using h
 
@@ -145,7 +81,7 @@ private theorem qExtMul_zero_right_id {q : K} {hq : q - q⁻¹ ≠ 0} (n k : ℕ
     qExtMul hq n k 0 =
       (fundObj hq n k ◁ (fundObjZeroIso hq n).hom) ≫ (ρ_ (fundObj hq n k)).hom := by
   have h := congrArg ((fundObj hq n k ◁ (fundObjZeroIso hq n).hom) ≫ ·)
-    (qExtMul_zero_right' (hq := hq) n k)
+    (qExtMul_zero_right (hq := hq) n k)
   simpa only [id_tensorHom, ← MonoidalCategory.whiskerLeft_comp_assoc, Iso.hom_inv_id,
     MonoidalCategory.whiskerLeft_id, Category.id_comp] using h
 
@@ -161,12 +97,12 @@ private theorem qExtComul_zero_left_id {q : K} {hq : q - q⁻¹ ≠ 0} (n l : �
     rw [hom_hom_comp_apply, hom_hom_comp_apply]
     have hcast : ∀ {a b : ℕ} (h : a = b) (T : SubsetCard n a),
         (eqToIso (congrArg (fundObj hq n) h)).hom.hom.hom (fundVec T) =
-          fundVec (hq := hq) ⟨T.1, T.2.trans h⟩ := fun h T ↦ by subst h; rfl
+          fundVec (hq := hq) ⟨T.val, T.property.trans h⟩ := fun h T ↦ by subst h; rfl
     rw [hcast (Nat.zero_add l)]
     erw [FiniteHopfModuleCat.leftUnitor_inv_apply, FiniteHopfModuleCat.whiskerRight_tmul]
     rw [fundObjZeroIso_inv_apply, ← fundVec_eq_symm_basisVec]
   · intro T _ hne
-    exact False.elim (hne (Subtype.ext (card_eq_zero.mp (mem_powersetCard.mp T.2).2)))
+    exact False.elim (hne (Subtype.ext (card_eq_zero.mp (mem_powersetCard.mp T.property).right)))
 
 private theorem qExtComul_zero_right_id {q : K} {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
     qExtComul hq n k 0 =
@@ -174,8 +110,8 @@ private theorem qExtComul_zero_right_id {q : K} {hq : q - q⁻¹ ≠ 0} (n k : �
   apply fundObj_ext; intro S
   rw [qExtComul_fundVec]
   simp only [mul_zero, pow_zero, one_smul]
-  have hmem : (⟨S.1, mem_powersetCard.mpr ⟨Subset.rfl, S.2⟩⟩ :
-      { T // T ∈ powersetCard k S.1 }) ∈ (powersetCard k S.1).attach := mem_attach _ _
+  have hmem : (⟨S.val, mem_powersetCard.mpr ⟨Subset.rfl, S.property⟩⟩ :
+      { T // T ∈ powersetCard k S.val }) ∈ (powersetCard k S.val).attach := mem_attach _ _
   rw [sum_eq_single_of_mem _ hmem]
   · simp only [sdiff_self, Finset.bot_eq_empty]
     rw [invCount_empty_left, Nat.cast_zero, neg_zero, zpow_zero, one_smul, hom_hom_comp_apply]
@@ -183,8 +119,9 @@ private theorem qExtComul_zero_right_id {q : K} {hq : q - q⁻¹ ≠ 0} (n k : �
     rw [fundObjZeroIso_inv_apply, ← fundVec_eq_symm_basisVec]
     congr 2
   · intro T _ hne
-    have h := mem_powersetCard.mp T.2
-    exact False.elim (hne (Subtype.ext (eq_of_subset_of_card_le h.1 (by rw [h.2, S.2]; omega))))
+    have h := mem_powersetCard.mp T.property
+    exact False.elim (hne (Subtype.ext
+      (eq_of_subset_of_card_le h.left (by rw [h.right, S.property]; omega))))
 
 private theorem repLadderF_zero_left_eq_fundBraid {q : K} (hq : IsGenericQuantumParameter q)
     (v : Kˣ) (n l : ℕ) :
@@ -366,6 +303,7 @@ private theorem fundTensorTwoIso_conj_braidSum {u : Kˣ} (hq : IsGenericQuantumP
     repTensorBraidSumAdj hq v n ![a, b] ⟨0, Nat.succ_pos _⟩ ≫ g ≫
     (fundTensorTwoIso hq' n b a).hom) (eqToIso_fundTensorObj_succ2 hq' hsw)).trans ?_
   rw [repTensorBraidSumAdj_zero_idx]
+  -- Unfold fundTensorTwoIso, fundTensorObj, and coordinate evaluations of ![a, b] and swapNatWeight
   change (fundObj hq' n a ◁ (ρ_ (fundObj hq' n b)).inv) ≫
     ((α_ (fundObj hq' n a) (fundObj hq' n b) (𝟙_ _)).inv ≫
       (fundBraidSum hq v n a b ▷ 𝟙_ _) ≫
@@ -466,14 +404,14 @@ theorem fundBraidSum_zero_left {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)
   have hk1_toNat : (k ⟨1, by omega⟩).toNat = l := by simp [k]
   have hwt_sw : k + (k ⟨1, by omega⟩).toNat • simpleRoot ⟨0, Nat.succ_pos _⟩ =
       swapWeight ⟨0, Nat.succ_pos _⟩ k := by
-    have hl_nn : 0 ≤ k ⟨1, by omega⟩ := (hk ⟨1, by omega⟩).1
+    have hl_nn : 0 ≤ k ⟨1, by omega⟩ := (hk ⟨1, by omega⟩).left
     have hpair : -((k ⟨1, by omega⟩).toNat : ℤ) + ((0 : ℕ) : ℤ) =
         weightPairing k ⟨0, Nat.succ_pos _⟩ := by
       simp [weightPairing, k]
     simpa only [zero_smul, sub_zero] using swapWeight_eq_add_sub ⟨0, Nat.succ_pos _⟩ k hpair
   have hfm : (phiTruncFunctor hq 2 n).map (eqToHom (congrArg (dotTruncObj 2 n) hwt_sw)) =
       eqToHom (congrArg (phiTruncFunctor hq 2 n).obj (congrArg (dotTruncObj 2 n) hwt_sw)) :=
-    map_eqToHom_sum (phiTruncFunctor hq 2 n) _
+    eqToHom_map (phiTruncFunctor hq 2 n) _
   simp only [CategoryTheory.Functor.map_comp, hfm, Category.assoc]
   have hsub : (eqToIso (phiTruncFunctor_obj_eq hq hk)).inv ≫
       (phiTruncFunctor hq 2 n).map (dotTruncE ⟨0, Nat.succ_pos _⟩ (k ⟨1, by omega⟩).toNat k) ≫
@@ -524,6 +462,7 @@ theorem fundBraidSum_zero_left {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)
     repTensorLadderFDiv hq' n ![0, l] ⟨0, Nat.succ_pos _⟩ l ≫ g ≫
     (fundTensorTwoIso hq' n l 0).hom) (eqToIso_fundTensorObj_succ2 hq' hwt2)).trans ?_
   rw [repTensorLadderFDiv_zero_idx]
+  -- Unfold fundTensorTwoIso, fundTensorObj, and coordinate evaluations of ![0, l] and natWeightAddR
   change (fundObj hq' n 0 ◁ (ρ_ (fundObj hq' n l)).inv) ≫
     ((α_ (fundObj hq' n 0) (fundObj hq' n l) (𝟙_ _)).inv ≫
       (repLadderF hq' n 0 l l ▷ 𝟙_ _) ≫
@@ -573,14 +512,14 @@ theorem fundBraidSum_zero_right {u : Kˣ} (hq : IsGenericQuantumParameter (u : K
   have hw0_toNat : (w ⟨0, by omega⟩).toNat = k := by simp [w]
   have hwt_sw : w - (w ⟨0, by omega⟩).toNat • simpleRoot ⟨0, Nat.succ_pos _⟩ =
       swapWeight ⟨0, Nat.succ_pos _⟩ w := by
-    have ha_nn : 0 ≤ w ⟨0, by omega⟩ := (hw ⟨0, by omega⟩).1
+    have ha_nn : 0 ≤ w ⟨0, by omega⟩ := (hw ⟨0, by omega⟩).left
     have hpair : -((0 : ℕ) : ℤ) + ((w ⟨0, by omega⟩).toNat : ℤ) =
         weightPairing w ⟨0, Nat.succ_pos _⟩ := by
       simp [weightPairing, w]
     simpa only [zero_smul, add_zero] using swapWeight_eq_sub_add ⟨0, Nat.succ_pos _⟩ w hpair
   have hfm : (phiTruncFunctor hq 2 n).map (eqToHom (congrArg (dotTruncObj 2 n) hwt_sw)) =
       eqToHom (congrArg (phiTruncFunctor hq 2 n).obj (congrArg (dotTruncObj 2 n) hwt_sw)) :=
-    map_eqToHom_sum (phiTruncFunctor hq 2 n) _
+    eqToHom_map (phiTruncFunctor hq 2 n) _
   simp only [CategoryTheory.Functor.map_comp, hfm, Category.assoc]
   have hsub : (eqToIso (phiTruncFunctor_obj_eq hq hw)).inv ≫
       (phiTruncFunctor hq 2 n).map (dotTruncF ⟨0, Nat.succ_pos _⟩ (w ⟨0, by omega⟩).toNat w) ≫
@@ -631,6 +570,7 @@ theorem fundBraidSum_zero_right {u : Kˣ} (hq : IsGenericQuantumParameter (u : K
     repTensorLadderEDiv hq' n ![k, 0] ⟨0, Nat.succ_pos _⟩ k ≫ g ≫
     (fundTensorTwoIso hq' n 0 k).hom) (eqToIso_fundTensorObj_succ2 hq' hwt2)).trans ?_
   rw [repTensorLadderEDiv_zero_idx]
+  -- Unfold fundTensorTwoIso, fundTensorObj, and coordinate evaluations of ![k, 0] and natWeightSubR
   change (fundObj hq' n k ◁ (ρ_ (fundObj hq' n 0)).inv) ≫
     ((α_ (fundObj hq' n k) (fundObj hq' n 0) (𝟙_ _)).inv ≫
       (repLadderE hq' n k 0 k ▷ 𝟙_ _) ≫
@@ -740,6 +680,7 @@ private theorem fundTensorThree_braid_i0 {u : Kˣ} (hq : IsGenericQuantumParamet
   let hq' := hq.sub_inv_ne_zero
   dsimp only
   rw [repTensorBraidSumAdj_zero_idx]
+  -- Unfold fundTensorThreeIso', fundTensorObj, and swapNatWeight coordinates at index 0
   change (fundObj hq' n (w 0) ◁ (fundObj hq' n (w 1) ◁ (ρ_ (fundObj hq' n (w 2))).inv)) ≫
       ((α_ (fundObj hq' n (w 0)) (fundObj hq' n (w 1)) (fundObj hq' n (w 2) ⊗ 𝟙_ _)).inv ≫
         (fundBraidSum hq v n (w 0) (w 1) ▷ (fundObj hq' n (w 2) ⊗ 𝟙_ _)) ≫
@@ -758,6 +699,7 @@ private theorem fundTensorThree_braid_i1 {u : Kˣ} (hq : IsGenericQuantumParamet
   let hq' := hq.sub_inv_ne_zero
   dsimp only
   rw [repTensorBraidSumAdj_succ_idx, repTensorBraidSumAdj_zero_idx]
+  -- Unfold fundTensorThreeIso', fundTensorObj, and swapNatWeight coordinates at index 1
   change (fundObj hq' n (w 0) ◁ (fundObj hq' n (w 1) ◁ (ρ_ (fundObj hq' n (w 2))).inv)) ≫
       (fundObj hq' n (w 0) ◁ ((α_ (fundObj hq' n (w 1)) (fundObj hq' n (w 2)) (𝟙_ _)).inv ≫
         (fundBraidSum hq v n (w 1) (w 2) ▷ 𝟙_ _) ≫
@@ -775,6 +717,7 @@ private theorem fundTensorThree_ladderF_i0 {q : K} (hq : q - q⁻¹ ≠ 0) {n : 
       (repLadderF hq n (w 0) (w 1) r ▷ fundObj hq n (w 2)) ≫
       (α_ (fundObj hq n (w 0 + r)) (fundObj hq n (w 1 - r)) (fundObj hq n (w 2))).hom := by
   rw [repTensorLadderFDiv_zero_idx]
+  -- Unfold fundTensorThreeIso', fundTensorObj, and natWeightAddR coordinates at index 0
   change (fundObj hq n (w 0) ◁ (fundObj hq n (w 1) ◁ (ρ_ (fundObj hq n (w 2))).inv)) ≫
       ((α_ (fundObj hq n (w 0)) (fundObj hq n (w 1)) (fundObj hq n (w 2) ⊗ 𝟙_ _)).inv ≫
         (repLadderF hq n (w 0) (w 1) r ▷ (fundObj hq n (w 2) ⊗ 𝟙_ _)) ≫
@@ -790,6 +733,7 @@ private theorem fundTensorThree_ladderF_i1 {q : K} (hq : q - q⁻¹ ≠ 0) {n : 
       (fundTensorThreeIso' hq n (natWeightAddR w ⟨1, by omega⟩ r)).hom =
     fundObj hq n (w 0) ◁ repLadderF hq n (w 1) (w 2) r := by
   rw [repTensorLadderFDiv_succ_idx, repTensorLadderFDiv_zero_idx]
+  -- Unfold fundTensorThreeIso', fundTensorObj, and natWeightAddR coordinates at index 1
   change (fundObj hq n (w 0) ◁ (fundObj hq n (w 1) ◁ (ρ_ (fundObj hq n (w 2))).inv)) ≫
       (fundObj hq n (w 0) ◁ ((α_ (fundObj hq n (w 1)) (fundObj hq n (w 2)) (𝟙_ _)).inv ≫
         (repLadderF hq n (w 1) (w 2) r ▷ 𝟙_ _) ≫
@@ -892,7 +836,7 @@ private theorem conj_iso_comp3 {C : Type*} [Category C]
 
 private theorem repTensor_braid_E_generic {u : Kˣ}
     (hq : IsGenericQuantumParameter (u : K)) (v : Kˣ) {m n : ℕ}
-    {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1)
+    {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val)
     (w : GlWeight m) (hw : IsNBounded n w) (hw1 : IsNBounded n (w + 1 • simpleRoot i))
     {w₀ : Fin m → ℕ} (hn0 : (fun x ↦ (w x).toNat) = w₀)
     (hw3_eq : natWeightAddR (swapNatWeight (swapNatWeight w₀ j) i) j 1 =
@@ -955,7 +899,7 @@ private theorem repTensor_braid_E_generic {u : Kˣ}
       (congrArg (fundTensorObj hq' n) (congrArg (fun z ↦ swapNatWeight z i) hn2)))
     (eB₃ := congrArg (fundTensorObj hq' n) hw3_eq)
     h1R h2R h3R
-  rw [← map_eqToHom_sum (phiTruncFunctor hq m n)
+  rw [← eqToHom_map (phiTruncFunctor hq m n)
     (congrArg (dotTruncObj m n) (swapWeight_braid_add_simpleRoot hadj w))] at hR
   exact hL.symm.trans ((congrArg (fun f ↦
     (eqToIso ((phiTruncFunctor_obj_eq hq hw).trans (congrArg (fundTensorObj hq' n) rfl))).inv ≫
@@ -1019,9 +963,9 @@ private theorem fundBraidSum_natural_qExtMul_right_L {u : Kˣ}
         repTensorBraidSumAdj hq v n (natWeightAddR w₀ i1 1) i0 ≫
         repTensorBraidSumAdj hq v n (swapNatWeight (natWeightAddR w₀ i1 1) i0) i1) ≫
       (fundTensorThreeIsoTo hq' n w₃ (a := l + 1) (b := 0) (c := k)
-        (by simp [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
+        (by simp only [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
     (fundObj hq' n k ◁ qExtMul hq' n l 1) ≫ fundBraidSum hq v n k (l + 1) ≫
       (fundObj hq' n (l + 1) ◁ ((λ_ (fundObj hq' n k)).inv ≫
         ((fundObjZeroIso hq' n).inv ▷ fundObj hq' n k))) := by
@@ -1031,14 +975,14 @@ private theorem fundBraidSum_natural_qExtMul_right_L {u : Kˣ}
   let w₀ := finTriple k l 1
   dsimp only
   let e1 := fundTensorThreeIsoTo hq' n (natWeightAddR w₀ i1 1) (a := k) (b := l + 1) (c := 0)
-    (by simp [natWeightAddR_apply]; rfl)
-    (by simp [natWeightAddR_apply]; rfl)
-    (by simp [natWeightAddR_apply]; rfl)
+    (by simp only [natWeightAddR_apply]; rfl)
+    (by simp only [natWeightAddR_apply]; rfl)
+    (by simp only [natWeightAddR_apply]; rfl)
   let e2 := fundTensorThreeIsoTo hq' n (swapNatWeight (natWeightAddR w₀ i1 1) i0)
     (a := l + 1) (b := k) (c := 0)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
   rw [conj_iso_comp3 _ e1 e2 _,
     fundTensorThreeTo_ladderF_i1 hq' 1 (a := k) (b := l) (c := 1) rfl rfl rfl _ _ _,
     fundTensorThreeTo_braid_i0 hq v (a := k) (b := l + 1) (c := 0) _ _ _ _ _ _,
@@ -1060,9 +1004,9 @@ private theorem fundBraidSum_natural_qExtMul_right_R {u : Kˣ}
         repTensorBraidSumAdj hq v n (swapNatWeight w₀ i0) i1 ≫
         repTensorLadderFDiv hq' n (swapNatWeight (swapNatWeight w₀ i0) i1) i0 1) ≫
       (fundTensorThreeIsoTo hq' n wR₃ (a := l + 1) (b := 0) (c := k)
-        (by simp [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
+        (by simp only [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
     ((α_ (fundObj hq' n k) (fundObj hq' n l) (fundObj hq' n 1)).inv ≫
       (fundBraidSum hq v n k l ▷ fundObj hq' n 1) ≫
       (α_ (fundObj hq' n l) (fundObj hq' n k) (fundObj hq' n 1)).hom ≫
@@ -1077,14 +1021,14 @@ private theorem fundBraidSum_natural_qExtMul_right_R {u : Kˣ}
   let w₀ := finTriple k l 1
   dsimp only
   let e1 := fundTensorThreeIsoTo hq' n (swapNatWeight w₀ i0) (a := l) (b := k) (c := 1)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
   let e2 := fundTensorThreeIsoTo hq' n (swapNatWeight (swapNatWeight w₀ i0) i1)
     (a := l) (b := 1) (c := k)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
   rw [conj_iso_comp3 _ e1 e2 _,
     fundTensorThreeTo_braid_i0 hq v (a := k) (b := l) (c := 1) rfl rfl rfl _ _ _,
     fundTensorThreeTo_braid_i1 hq v (a := l) (b := k) (c := 1) _ _ _ _ _ _,
@@ -1132,12 +1076,12 @@ private theorem fundBraidSum_natural_qExtMul_right {u : Kˣ}
     exact fundBraidSum_3eq_right hq v hk hl
   have heq := eqToIso_fundTensorThreeIsoTo hq' n (fundBraidSum_3eq_right_hw3 k l)
     (a := l + 1) (b := 0) (c := k)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
   have h3c_mid := congrArg ((fundTensorThreeIsoTo hq' n w₀ rfl rfl rfl).inv ≫ ·)
     (comp_right_eq h1 heq)
   have h3c' := (fundBraidSum_natural_qExtMul_right_L hq v hk).symm.trans
@@ -1202,9 +1146,9 @@ private theorem fundBraidSum_natural_qExtMul_left_L {u : Kˣ}
         repTensorBraidSumAdj hq v n (natWeightAddR w₀ i0 1) i1 ≫
         repTensorBraidSumAdj hq v n (swapNatWeight (natWeightAddR w₀ i0 1) i1) i0) ≫
       (fundTensorThreeIsoTo hq' n w₃ (a := l) (b := k + 1) (c := 0)
-        (by simp [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
+        (by simp only [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [w₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
     (qExtMul hq' n k 1 ▷ fundObj hq' n l) ≫ fundBraidSum hq v n (k + 1) l ≫
       (ρ_ (fundObj hq' n l ⊗ fundObj hq' n (k + 1))).inv ≫
       (α_ (fundObj hq' n l) (fundObj hq' n (k + 1)) (𝟙_ _)).hom ≫
@@ -1215,14 +1159,14 @@ private theorem fundBraidSum_natural_qExtMul_left_L {u : Kˣ}
   let w₀ := finTriple k 1 l
   dsimp only
   let e1 := fundTensorThreeIsoTo hq' n (natWeightAddR w₀ i0 1) (a := k + 1) (b := 0) (c := l)
-    (by simp [natWeightAddR_apply]; rfl)
-    (by simp [natWeightAddR_apply]; rfl)
-    (by simp [natWeightAddR_apply]; rfl)
+    (by simp only [natWeightAddR_apply]; rfl)
+    (by simp only [natWeightAddR_apply]; rfl)
+    (by simp only [natWeightAddR_apply]; rfl)
   let e2 := fundTensorThreeIsoTo hq' n (swapNatWeight (natWeightAddR w₀ i0 1) i1)
     (a := k + 1) (b := l) (c := 0)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
   rw [conj_iso_comp3 _ e1 e2 _,
     fundTensorThreeTo_ladderF_i0 hq' 1 (a := k) (b := 1) (c := l) rfl rfl rfl _ _ _,
     fundTensorThreeTo_braid_i1 hq v (a := k + 1) (b := 0) (c := l) _ _ _ _ _ _,
@@ -1265,9 +1209,9 @@ private theorem fundBraidSum_natural_qExtMul_left_R {u : Kˣ}
         repTensorBraidSumAdj hq v n (swapNatWeight w₀ i1) i0 ≫
         repTensorLadderFDiv hq' n (swapNatWeight (swapNatWeight w₀ i1) i0) i1 1) ≫
       (fundTensorThreeIsoTo hq' n wR₃ (a := l) (b := k + 1) (c := 0)
-        (by simp [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
-        (by simp [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
+        (by simp only [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)
+        (by simp only [wR₃, swapNatWeight_apply, natWeightAddR_apply]; rfl)).hom =
     ((α_ (fundObj hq' n k) (fundObj hq' n 1) (fundObj hq' n l)).hom ≫
       (fundObj hq' n k ◁ fundBraidSum hq v n 1 l) ≫
       (α_ (fundObj hq' n k) (fundObj hq' n l) (fundObj hq' n 1)).inv ≫
@@ -1283,14 +1227,14 @@ private theorem fundBraidSum_natural_qExtMul_left_R {u : Kˣ}
   let w₀ := finTriple k 1 l
   dsimp only
   let e1 := fundTensorThreeIsoTo hq' n (swapNatWeight w₀ i1) (a := k) (b := l) (c := 1)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
   let e2 := fundTensorThreeIsoTo hq' n (swapNatWeight (swapNatWeight w₀ i1) i0)
     (a := l) (b := k) (c := 1)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
-    (by simp [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
+    (by simp only [swapNatWeight_apply]; rfl)
   rw [conj_iso_comp3 _ e1 e2 _,
     fundTensorThreeTo_braid_i1 hq v (a := k) (b := 1) (c := l) rfl rfl rfl _ _ _,
     fundTensorThreeTo_braid_i0 hq v (a := k) (b := l) (c := 1) _ _ _ _ _ _,
@@ -1332,12 +1276,12 @@ private theorem fundBraidSum_natural_qExtMul_left {u : Kˣ}
     exact fundBraidSum_3eq_left hq v hk hl
   have heq := eqToIso_fundTensorThreeIsoTo hq' n (fundBraidSum_3eq_left_hw3 k l)
     (a := l) (b := k + 1) (c := 0)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
-    (by simp [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
+    (by simp only [swapNatWeight_apply, natWeightAddR_apply]; rfl)
   have h3c_mid := congrArg (fun g ↦
     (α_ (fundObj hq' n k) (fundObj hq' n 1) (fundObj hq' n l)).hom ≫
       (fundTensorThreeIsoTo hq' n w₀ rfl rfl rfl).inv ≫ g) (comp_right_eq h1 heq)

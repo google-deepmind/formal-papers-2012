@@ -94,7 +94,7 @@ theorem cyclicIdeal_moduleFinite (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ}
   exact Module.Finite.of_surjective proj hsurj
 
 theorem wordE_mul_idemp_eq_zero_of_ne_nil {μ : S}
-    (hmax : ∀ i : Fin (m - 1), μ.1 + simpleRoot i ∉ S)
+    (hmax : ∀ i : Fin (m - 1), μ.val + simpleRoot i ∉ S)
     {we : List (Fin (m - 1))} (hne : we ≠ []) :
     wordE (R := R) u we * idemp u μ = 0 := by
   induction we with
@@ -109,7 +109,7 @@ theorem wordE_mul_idemp_eq_zero_of_ne_nil {μ : S}
       rw [wordE_cons, mul_assoc, h0, mul_zero]
 
 theorem idemp_mul_wordF_eq_zero_of_ne_nil {μ : S}
-    (hmax : ∀ i : Fin (m - 1), μ.1 + simpleRoot i ∉ S)
+    (hmax : ∀ i : Fin (m - 1), μ.val + simpleRoot i ∉ S)
     {wf : List (Fin (m - 1))} (hne : wf ≠ []) :
     idemp (R := R) u μ * wordF u wf = 0 := by
   cases wf with
@@ -121,7 +121,7 @@ theorem idemp_mul_wordF_eq_zero_of_ne_nil {μ : S}
 /-- When $\mu \in S$ is maximal in $S$, every element of `cyclicIdeal R u S μ` lies in the
 $R$-span of `{wordF u wf * idemp u μ}`. -/
 theorem mul_idemp_mem_span_wordF {μ : S}
-    (hmax : ∀ i : Fin (m - 1), μ.1 + simpleRoot i ∉ S) (x : DotAlgRing R u S) :
+    (hmax : ∀ i : Fin (m - 1), μ.val + simpleRoot i ∉ S) (x : DotAlgRing R u S) :
     x * idemp u μ ∈
       Submodule.span R {y : DotAlgRing R u S |
         ∃ wf : List (Fin (m - 1)), y = wordF u wf * idemp u μ} := by
@@ -149,7 +149,7 @@ theorem mul_idemp_mem_span_wordF {μ : S}
 /-- When $\mu \in S$ is maximal in $S$, the corner $\mathbf{1}_\mu \cdot \dot{\mathcal{A}}_R \cdot
 \mathbf{1}_\mu$ is contained in $R \cdot \mathbf{1}_\mu$. -/
 theorem idemp_mul_dotAlgRing_mul_idemp_of_max {μ : S}
-    (hmax : ∀ i : Fin (m - 1), μ.1 + simpleRoot i ∉ S) (x : DotAlgRing R u S) :
+    (hmax : ∀ i : Fin (m - 1), μ.val + simpleRoot i ∉ S) (x : DotAlgRing R u S) :
     ∃ c : R, idemp u μ * x * idemp u μ = c • idemp u μ := by
   have hx := mul_idemp_mem_span_wordF hmax x
   have hmem : idemp u μ * (x * idemp u μ) ∈ Submodule.span R ({idemp u μ} : Set _) := by
@@ -228,18 +228,19 @@ private def tensorToDotAlgWithSpec :
   exact
     ⟨{ toRingHom := base.toRingHom
        commutes' := fun r' ↦ by
+         -- Unfold `algebraMap R' (R' ⊗[R] _)` as `r' ⊗ₜ[R] 1` and `toRingHom` as `base`.
          change base (r' ⊗ₜ[R] 1) = algebraMap R' _ r'
          rw [hbase, map_one, Algebra.smul_def, mul_one] },
      hbase⟩
 
 private def tensorToDotAlg :
     R' ⊗[R] DotAlgRing R u S →ₐ[R'] DotAlgRing R' (mappedU R' u) S :=
-  (tensorToDotAlgWithSpec u S).1
+  (tensorToDotAlgWithSpec u S).val
 
 private theorem tensorToDotAlg_tmul (r' : R') (x : DotAlgRing R u S) :
     tensorToDotAlg (R' := R') u S (r' ⊗ₜ[R] x) =
       r' • mapRingHom (algebraMap R R') x :=
-  (tensorToDotAlgWithSpec u S).2 r' x
+  (tensorToDotAlgWithSpec u S).property r' x
 
 /-- Inverse base-change map $\dot{\mathcal{A}}_{R'}(\varphi(u), S) \to
 R' \otimes_R \dot{\mathcal{A}}_R(u, S)$. -/
@@ -299,12 +300,15 @@ def tensorEquiv :
       | grade1 g =>
         cases g with
         | idemp ν =>
+          -- Unfold `AlgHom.comp` and fold `RingQuot.mkAlgHom (FreeAlgebra.ι _ _)` as `idemp`.
           change tensorToDotAlg u S (dotAlgToTensor u S (idemp _ ν)) = idemp _ ν
           rw [dotAlgToTensor, lift_idemp, tensorToDotAlg_tmul, one_smul, mapRingHom_idemp]
         | genE i =>
+          -- Unfold `AlgHom.comp` and fold `RingQuot.mkAlgHom (FreeAlgebra.ι _ _)` as `genE`.
           change tensorToDotAlg u S (dotAlgToTensor u S (genE _ i)) = genE _ i
           rw [dotAlgToTensor, lift_genE, tensorToDotAlg_tmul, one_smul, mapRingHom_genE]
         | genF i =>
+          -- Unfold `AlgHom.comp` and fold `RingQuot.mkAlgHom (FreeAlgebra.ι _ _)` as `genF`.
           change tensorToDotAlg u S (dotAlgToTensor u S (genF _ i)) = genF _ i
           rw [dotAlgToTensor, lift_genF, tensorToDotAlg_tmul, one_smul, mapRingHom_genF]
       | add a b ha hb => simp only [map_add] at ha hb ⊢; rw [ha, hb]
@@ -312,6 +316,7 @@ def tensorEquiv :
     (by
       apply Algebra.TensorProduct.ext
       · apply AlgHom.ext; intro r'
+        -- Unfold `AlgHom.comp` and `Algebra.TensorProduct.includeLeft` on `r'`.
         change dotAlgToTensor u S (tensorToDotAlg u S (r' ⊗ₜ[R] 1)) = r' ⊗ₜ[R] 1
         rw [tensorToDotAlg_tmul, map_one, map_smul, map_one,
           Algebra.TensorProduct.one_def, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
@@ -319,6 +324,7 @@ def tensorEquiv :
         obtain ⟨y, rfl⟩ := RingQuot.mkAlgHom_surjective R (DotAlgRel u S) x
         induction y using FreeAlgebra.induction with
         | grade0 r =>
+          -- Unfold `AlgHom.comp` and `Algebra.TensorProduct.includeRight` on scalar `r`.
           change dotAlgToTensor u S (tensorToDotAlg u S (1 ⊗ₜ[R] mkAlgHom (algebraMap R _ r))) =
             1 ⊗ₜ[R] mkAlgHom (algebraMap R _ r)
           rw [AlgHom.commutes, tensorToDotAlg_tmul, one_smul, mapRingHom_algebraMap,
@@ -329,12 +335,15 @@ def tensorEquiv :
         | grade1 g =>
           cases g with
           | idemp ν =>
+            -- Unfold `AlgHom.comp`/`includeRight` and fold `mkAlgHom (ι _)` as `idemp`.
             change dotAlgToTensor u S (tensorToDotAlg u S (1 ⊗ₜ[R] idemp u ν)) = 1 ⊗ₜ[R] idemp u ν
             rw [tensorToDotAlg_tmul, one_smul, mapRingHom_idemp, dotAlgToTensor, lift_idemp]
           | genE i =>
+            -- Unfold `AlgHom.comp`/`includeRight` and fold `mkAlgHom (ι _)` as `genE`.
             change dotAlgToTensor u S (tensorToDotAlg u S (1 ⊗ₜ[R] genE u i)) = 1 ⊗ₜ[R] genE u i
             rw [tensorToDotAlg_tmul, one_smul, mapRingHom_genE, dotAlgToTensor, lift_genE]
           | genF i =>
+            -- Unfold `AlgHom.comp`/`includeRight` and fold `mkAlgHom (ι _)` as `genF`.
             change dotAlgToTensor u S (tensorToDotAlg u S (1 ⊗ₜ[R] genF u i)) = 1 ⊗ₜ[R] genF u i
             rw [tensorToDotAlg_tmul, one_smul, mapRingHom_genF, dotAlgToTensor, lift_genF]
         | add a b ha hb =>
@@ -378,15 +387,16 @@ def tensorCyclicIdealEquiv (μ : S) :
             simp only [ιB, LinearMap.baseChange_tmul, e, tensorEquiv_tmul]
             rw [mem_cyclicIdeal_iff, smul_mul_assoc, ← mapRingHom_idemp (algebraMap R R') μ,
               ← map_mul]
-            change r' • mapRingHom (algebraMap R R') (x.1 * idemp u μ) =
-              r' • mapRingHom (algebraMap R R') x.1
-            rw [(mem_cyclicIdeal_iff μ x.1).mp x.2]
+            -- Unfold `(Submodule.restrictScalars R _).subtype x` to `x.val`.
+            change r' • mapRingHom (algebraMap R R') (x.val * idemp u μ) =
+              r' • mapRingHom (algebraMap R R') x.val
+            rw [(mem_cyclicIdeal_iff μ x.val).mp x.property]
           | add a b ha hb =>
             rw [map_add, map_add]; exact Submodule.add_mem _ ha hb⟩
       map_add' := fun a b ↦ Subtype.ext (by simp)
       map_smul' := fun r' a ↦ Subtype.ext (by simp) }
   let invF : cyclicIdeal R' (mappedU R' u) S μ →ₗ[R'] R' ⊗[R] cyclicIdeal R u S μ :=
-    { toFun := fun y ↦ πB (e.symm y.1)
+    { toFun := fun y ↦ πB (e.symm y.val)
       map_add' := fun a b ↦ by simp
       map_smul' := fun r' a ↦ by simp }
   have hcomp : ∀ z : R' ⊗[R] DotAlgRing R u S,
@@ -399,17 +409,19 @@ def tensorCyclicIdealEquiv (μ : S) :
     | add a b ha hb => rw [map_add, map_add, add_mul, ha, hb]
   refine LinearEquiv.ofLinearMap toF invF ?_ ?_
   · ext y
-    change e (ιB (πB (e.symm y.1))) = y.1
+    dsimp only [LinearMap.comp_apply, LinearMap.id_apply, toF, invF,
+      LinearMap.coe_mk, AddHom.coe_mk]
     rw [hcomp, map_mul, e.apply_symm_apply]
     simp only [e, tensorEquiv_tmul, one_smul, mapRingHom_idemp]
-    exact (mem_cyclicIdeal_iff μ y.1).mp y.2
+    exact (mem_cyclicIdeal_iff μ y.val).mp y.property
   · apply TensorProduct.AlgebraTensorModule.ext
     intro r' x
-    change πB (e.symm (e (ιB (r' ⊗ₜ[R] x)))) = r' ⊗ₜ[R] x
+    dsimp only [LinearMap.comp_apply, LinearMap.id_apply, toF, invF,
+      LinearMap.coe_mk, AddHom.coe_mk]
     rw [e.symm_apply_apply]
     simp only [ιB, πB, LinearMap.baseChange_tmul]
     congr 1
-    exact Subtype.ext ((mem_cyclicIdeal_iff μ x.1).mp x.2)
+    exact Subtype.ext ((mem_cyclicIdeal_iff μ x.val).mp x.property)
 
 end BaseChange
 
@@ -464,7 +476,7 @@ private theorem finrank_le_of_localRing_nakayama
     | tmul c m =>
       obtain ⟨r, rfl⟩ := hev1_surj c
       refine ⟨r • m, ?_⟩
-      change (1 : ℚ) ⊗ₜ[R] (r • m) = ev1 r ⊗ₜ[R] m
+      dsimp only
       rw [← TensorProduct.smul_tmul, Algebra.smul_def, mul_one]
       rfl
     | add a b ha hb =>
@@ -482,7 +494,7 @@ private theorem finrank_le_of_localRing_nakayama
     | _ q =>
       rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
       have hrm : r ∈ 𝔪 := by
-        change r ∈ IsLocalRing.maximalIdeal R
+        dsimp only [𝔪]
         rw [← hev1_ker, RingHom.mem_ker]; exact hr
       exact Submodule.smul_mem_smul hrm Submodule.mem_top
   let smulQ : ℚ → Qbar → Qbar := fun c z ↦ (hev1_surj c).choose • z
@@ -497,30 +509,37 @@ private theorem finrank_le_of_localRing_nakayama
   let _ : Module ℚ Qbar :=
     { smul := smulQ
       one_smul := fun z ↦ by
+        -- Unfold `ℚ`-action `•` as `smulQ`.
         change smulQ 1 z = z
         rw [← map_one ev1, hsmulQ_eq, one_smul]
       mul_smul := fun c₁ c₂ z ↦ by
         obtain ⟨r₁, rfl⟩ := hev1_surj c₁; obtain ⟨r₂, rfl⟩ := hev1_surj c₂
+        -- Unfold `ℚ`-action `•` as `smulQ`.
         change smulQ (ev1 r₁ * ev1 r₂) z = smulQ (ev1 r₁) (smulQ (ev1 r₂) z)
         rw [← map_mul, hsmulQ_eq, hsmulQ_eq, hsmulQ_eq, mul_smul]
       smul_zero := fun c ↦ by
         obtain ⟨r, rfl⟩ := hev1_surj c
+        -- Unfold `ℚ`-action `•` as `smulQ`.
         change smulQ (ev1 r) 0 = 0
         rw [hsmulQ_eq, smul_zero]
       smul_add := fun c z₁ z₂ ↦ by
         obtain ⟨r, rfl⟩ := hev1_surj c
+        -- Unfold `ℚ`-action `•` as `smulQ`.
         change smulQ (ev1 r) (z₁ + z₂) = smulQ (ev1 r) z₁ + smulQ (ev1 r) z₂
         rw [hsmulQ_eq, hsmulQ_eq, hsmulQ_eq, smul_add]
       add_smul := fun c₁ c₂ z ↦ by
         obtain ⟨r₁, rfl⟩ := hev1_surj c₁; obtain ⟨r₂, rfl⟩ := hev1_surj c₂
+        -- Unfold `ℚ`-action `•` as `smulQ`.
         change smulQ (ev1 r₁ + ev1 r₂) z = smulQ (ev1 r₁) z + smulQ (ev1 r₂) z
         rw [← map_add, hsmulQ_eq, hsmulQ_eq, hsmulQ_eq, add_smul]
       zero_smul := fun z ↦ by
+        -- Unfold `ℚ`-action `•` as `smulQ`.
         change smulQ 0 z = 0
         rw [← map_zero ev1, hsmulQ_eq, zero_smul] }
   have _ : IsScalarTower R ℚ Qbar :=
     ⟨fun r c z ↦ by
       obtain ⟨r', rfl⟩ := hev1_surj c
+      -- Unfold `R`-action on `ℚ` via `ev1` and `ℚ`-action on `Qbar` as `smulQ`.
       change smulQ (ev1 r * ev1 r') z = r • smulQ (ev1 r') z
       rw [← map_mul, hsmulQ_eq, hsmulQ_eq, mul_smul]⟩
   let qmap : M →ₗ[R] Qbar :=
@@ -532,6 +551,7 @@ private theorem finrank_le_of_localRing_nakayama
           map_smul' := fun r m ↦ by
             simp only [RingHom.id_apply, map_smul]
             obtain ⟨r', rfl⟩ := hev1_surj c
+            -- Unfold `ℚ`-action on `Qbar` as `smulQ`.
             change smulQ (ev1 r') (r • qmap m) = r • smulQ (ev1 r') (qmap m)
             rw [hsmulQ_eq, hsmulQ_eq, smul_comm] }
       map_add' := fun c₁ c₂ ↦ LinearMap.ext fun m ↦ add_smul c₁ c₂ (qmap m)
@@ -558,6 +578,7 @@ private theorem finrank_le_of_localRing_nakayama
     intro i
     rw [← hx i, hΦ_tmul, one_smul]
     have hxi : x i ∈ N := Submodule.subset_span ⟨i, rfl⟩
+    -- Unfold `qmap` as the double quotient projection `Qbar` of `Q` of `x i`.
     change Submodule.Quotient.mk (Submodule.Quotient.mk (x i) : Q) = 0
     rw [(Submodule.Quotient.mk_eq_zero N).mpr hxi, Submodule.Quotient.mk_zero]
   have hΦ_zero : ∀ t : ℚ ⊗[R] M, Φ t = 0 := by
@@ -585,7 +606,7 @@ private theorem finrank_le_of_localRing_nakayama
     rw [eq_top_iff, ← hψ_span, Submodule.span_le]
     rintro _ ⟨m, rfl⟩
     have hm : m ∈ N := hN_top.symm ▸ Submodule.mem_top
-    change m ∈ Submodule.span R (Set.range x) at hm
+    dsimp only [N] at hm
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hm
     · rintro _ ⟨i, rfl⟩; exact Submodule.subset_span ⟨i, rfl⟩
     · rw [map_zero]; exact Submodule.zero_mem _
@@ -624,6 +645,7 @@ private abbrev RatLocalOne : Type :=
 private def ratLocalU : RatLocalOneˣ :=
   (IsLocalization.map_units RatLocalOne
     (⟨Polynomial.X, by
+      -- Unfold membership in `Ideal.primeCompl` as non-membership in the kernel.
       change Polynomial.X ∉ RingHom.ker (Polynomial.evalRingHom (1 : ℚ))
       simp [RingHom.mem_ker]⟩ :
       (RingHom.ker (Polynomial.evalRingHom (1 : ℚ))).primeCompl)).unit
@@ -631,9 +653,9 @@ private def ratLocalU : RatLocalOneˣ :=
 private def ratLocalEv1 : RatLocalOne →+* ℚ :=
   IsLocalization.lift (M := (RingHom.ker (Polynomial.evalRingHom (1 : ℚ))).primeCompl)
     (g := Polynomial.evalRingHom (1 : ℚ)) fun s ↦ by
-      have hs : Polynomial.eval (1 : ℚ) s.1 ≠ 0 := by
+      have hs : Polynomial.eval (1 : ℚ) s.val ≠ 0 := by
         intro h
-        exact s.2 (RingHom.mem_ker.mpr h)
+        exact s.property (RingHom.mem_ker.mpr h)
       exact isUnit_iff_ne_zero.mpr hs
 
 private theorem ratLocalEv1_surjective : Function.Surjective ratLocalEv1 := fun a ↦
@@ -647,6 +669,7 @@ private theorem ratLocalEv1_ker :
 private theorem ratLocalEv1_u :
     Units.map (ratLocalEv1 : RatLocalOne →* ℚ) ratLocalU = 1 := by
   ext
+  -- Unfold `Units.map` and `ratLocalU` to `ratLocalEv1 (algebraMap _ _ Polynomial.X)`.
   change ratLocalEv1 (algebraMap (Polynomial ℚ) RatLocalOne Polynomial.X) = 1
   rw [ratLocalEv1, IsLocalization.lift_eq]; simp
 
@@ -654,16 +677,17 @@ private def ratLocalEvQ {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hu : Transcendental ℚ (u : K)) : RatLocalOne →+* K :=
   IsLocalization.lift (M := (RingHom.ker (Polynomial.evalRingHom (1 : ℚ))).primeCompl)
     (g := Polynomial.eval₂RingHom (algebraMap ℚ K) (u : K)) fun s ↦ by
-      have hs0 : s.1 ≠ 0 := by
+      have hs0 : s.val ≠ 0 := by
         intro h0
-        exact s.2 (by simp [h0])
-      have hne : Polynomial.aeval (u : K) s.1 ≠ 0 := fun h ↦ hu ⟨s.1, hs0, h⟩
+        exact s.property (by simp [h0])
+      have hne : Polynomial.aeval (u : K) s.val ≠ 0 := fun h ↦ hu ⟨s.val, hs0, h⟩
       exact isUnit_iff_ne_zero.mpr hne
 
 private theorem ratLocalEvQ_u {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hu : Transcendental ℚ (u : K)) :
     Units.map (ratLocalEvQ hu : RatLocalOne →* K) ratLocalU = u := by
   ext
+  -- Unfold `Units.map` and `ratLocalU` to `ratLocalEvQ hu (algebraMap _ _ Polynomial.X)`.
   change ratLocalEvQ hu (algebraMap (Polynomial ℚ) RatLocalOne Polynomial.X) = (u : K)
   rw [ratLocalEvQ, IsLocalization.lift_eq]; simp
 
@@ -678,6 +702,7 @@ private theorem ratLocalToDotAlg_smul {K : Type u} [Field K] [CharZero K] {u : K
     ratLocalToDotAlg hu S (r • x) = ratLocalEvQ hu r • ratLocalToDotAlg hu S x := by
   dsimp only [ratLocalToDotAlg, RingHom.comp_apply]
   rw [Algebra.smul_def, map_mul, mapRingHom_algebraMap, ← Algebra.smul_def]
+  -- Unfold `AlgEquiv.toRingHom` coercion to `castUnit` for `map_smul`.
   change castUnit (ratLocalEvQ_u hu) S (ratLocalEvQ hu r • mapRingHom (ratLocalEvQ hu) x) = _
   rw [map_smul]; rfl
 
@@ -695,11 +720,17 @@ private theorem span_range_ratLocalToDotAlg {K : Type u} [Field K] [CharZero K] 
     refine Submodule.subset_span ?_
     cases g with
     | idemp ν =>
-      exact ⟨idemp ratLocalU ν, by simp [ratLocalToDotAlg]; rfl⟩
+      exact ⟨idemp ratLocalU ν, by
+        dsimp only [ratLocalToDotAlg, RingHom.comp_apply]
+        rw [mapRingHom_idemp]; exact castUnit_idemp _ _ _⟩
     | genE i =>
-      exact ⟨genE ratLocalU i, by simp [ratLocalToDotAlg]; rfl⟩
+      exact ⟨genE ratLocalU i, by
+        dsimp only [ratLocalToDotAlg, RingHom.comp_apply]
+        rw [mapRingHom_genE]; exact castUnit_genE _ _ _⟩
     | genF i =>
-      exact ⟨genF ratLocalU i, by simp [ratLocalToDotAlg]; rfl⟩
+      exact ⟨genF ratLocalU i, by
+        dsimp only [ratLocalToDotAlg, RingHom.comp_apply]
+        rw [mapRingHom_genF]; exact castUnit_genF _ _ _⟩
   | add a b ha hb =>
     rw [map_add]; exact Submodule.add_mem _ (ha Submodule.mem_top) (hb Submodule.mem_top)
   | mul a b ha hb =>
@@ -778,13 +809,14 @@ theorem finrank_cyclicIdeal_le_classical {K : Type u} [Field K] [CharZero K] {u 
   let φ := ratLocalToDotAlg hu S
   have hφ_idemp : φ (idemp ratLocalU μ) = idemp u μ := by simp [φ, ratLocalToDotAlg]
   let ψ : cyclicIdeal RatLocalOne ratLocalU S μ →+ cyclicIdeal K u S μ :=
-    { toFun := fun x ↦ ⟨φ x.1, by
-        rw [mem_cyclicIdeal_iff, ← hφ_idemp, ← map_mul, (mem_cyclicIdeal_iff μ x.1).mp x.2]⟩
+    { toFun := fun x ↦ ⟨φ x.val, by
+        rw [mem_cyclicIdeal_iff, ← hφ_idemp, ← map_mul,
+          (mem_cyclicIdeal_iff μ x.val).mp x.property]⟩
       map_zero' := Subtype.ext (map_zero φ)
-      map_add' := fun a b ↦ Subtype.ext (map_add φ a.1 b.1) }
+      map_add' := fun a b ↦ Subtype.ext (map_add φ a.val b.val) }
   have hψ_smul : ∀ (r : RatLocalOne) (x : cyclicIdeal RatLocalOne ratLocalU S μ),
       ψ (r • x) = ratLocalEvQ hu r • ψ x :=
-    fun r x ↦ Subtype.ext (ratLocalToDotAlg_smul hu S r x.1)
+    fun r x ↦ Subtype.ext (ratLocalToDotAlg_smul hu S r x.val)
   have hφ_span : Submodule.span K (Set.range φ) = ⊤ := span_range_ratLocalToDotAlg hu S
   have hψ_span : Submodule.span K (Set.range ψ) = ⊤ := by
     rw [eq_top_iff]; rintro ⟨x, hx⟩ _

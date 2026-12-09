@@ -40,12 +40,14 @@ section FundamentalBraiding
 
 variable {K : Type u} [Field K] {q : K}
 
-private theorem smul_tensorHom {n : ℕ}
+/-- Scalar multiplication pulls out of the left factor of `⊗ₘ` in `FiniteHopfModuleCat`. -/
+theorem smul_tensorHom {n : ℕ}
     {X Y Z W : FiniteHopfModuleCat K (UqSl K q n)} (c : K) (f : X ⟶ Y) (g : Z ⟶ W) :
     (c • f) ⊗ₘ g = c • (f ⊗ₘ g) := by
   rw [tensorHom_def, MonoidalLinear.smul_whiskerRight, Linear.smul_comp, ← tensorHom_def]
 
-private theorem tensorHom_smul {n : ℕ}
+/-- Scalar multiplication pulls out of the right factor of `⊗ₘ` in `FiniteHopfModuleCat`. -/
+theorem tensorHom_smul {n : ℕ}
     {X Y Z W : FiniteHopfModuleCat K (UqSl K q n)} (f : X ⟶ Y) (c : K) (g : Z ⟶ W) :
     f ⊗ₘ (c • g) = c • (f ⊗ₘ g) := by
   rw [tensorHom_def, MonoidalLinear.whiskerLeft_smul, Linear.comp_smul, ← tensorHom_def]
@@ -206,7 +208,7 @@ theorem fundBraid_one_one (hq : IsGenericQuantumParameter q) (v : Kˣ) (n : ℕ)
     (fundBraid hq v n 1 1).hom = jimboR hq.sub_inv_ne_zero v n := by
   let hq' := hq.sub_inv_ne_zero
   have h1 : quantumFactorial q 1 = 1 := by simp [quantumFactorial_def, hq']
-  change (quantumFactorial q 1 * quantumFactorial q 1)⁻¹ • _ = _
+  dsimp only [fundBraid]
   rw [h1, mul_one, inv_one, one_smul, qExtToTensor_one, tensorToQExt_one]
   rw [ybBraid_succ, ybBraid_zero, ybBraidOne_succ, ybBraidOne_zero]
   simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom, jimboRIso_hom,
@@ -784,7 +786,7 @@ theorem fundBraid_zero_left (hq : IsGenericQuantumParameter q) (v : Kˣ) (n l : 
   let hq' := hq.sub_inv_ne_zero
   have hfl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
   have hf0 : quantumFactorial q 0 = 1 := by simp [quantumFactorial_def]
-  change (quantumFactorial q 0 * quantumFactorial q l)⁻¹ • _ = _
+  dsimp only [fundBraid]
   rw [hf0, one_mul, qExtToTensor_zero, tensorToQExt_zero, ybBraid_zero]
   simp only [Iso.trans_hom, Iso.symm_hom]
   have hnat :
@@ -841,7 +843,7 @@ theorem fundBraid_zero_right (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k :
         tensorHom_id, id_tensorHom]
       rw [ih]
       monoidal
-  change (quantumFactorial q k * quantumFactorial q 0)⁻¹ • _ = _
+  dsimp only [fundBraid]
   rw [hf0, mul_one, hyb0 k, qExtToTensor_zero, tensorToQExt_zero]
   have hnat :
       (qExtToTensor hq' n k ⊗ₘ (fundObjZeroIso hq' n).hom) ≫

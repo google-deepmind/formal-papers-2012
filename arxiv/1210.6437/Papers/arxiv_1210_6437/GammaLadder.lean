@@ -23,7 +23,7 @@ Completes the verification of all remaining spider relations under `gammaFree`:
   induction;
 
 and constructs the $K$-linear pivotal functor
-`gammaFunctor : Spider K q n ⥤ RepSLn hq.sub_inv_ne_zero n` (**Theorem 3.2 `thm:gamma`** of
+`gammaFunctor : Spider K q n ⥤ RepSLn hq.sub_inv_ne_zero n` (**Theorem 3.2.1 `thm:gamma`** of
 Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality*, `arXiv:1210.6437v4`).
 -/
 
@@ -54,37 +54,39 @@ theorem qExtComul_comp_qExtMul (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
   apply fundObj_ext; intro S
   simp only [hom_hom_comp_apply]
   rw [qExtComul_fundVec, hom_hom_tensor_smul, map_sum]
-  have hterm : ∀ A ∈ (powersetCard k S.1).attach,
+  have hterm : ∀ A ∈ (powersetCard k S.val).attach,
       (qExtMul hq n k l).hom.hom
-        ((-q) ^ (-(invCount (S.1 \ A.1) A.1 : ℤ)) •
+        ((-q) ^ (-(invCount (S.val \ A.val) A.val : ℤ)) •
           BialgebraModule.tmul K (UqSl K q n)
-            (fundVec (hq := hq) ⟨A.1, (mem_powersetCard.mp A.2).2⟩)
-            (fundVec (hq := hq) ⟨S.1 \ A.1, by
-              have h := mem_powersetCard.mp A.2
-              rw [card_sdiff_of_subset h.1, S.2, h.2]; omega⟩)) =
-      ((-1 : K) ^ (k * l) * q ^ (-(k * l : ℤ)) * q ^ (2 * (invCount A.1 (S.1 \ A.1) : ℤ))) •
+            (fundVec (hq := hq) ⟨A.val, (mem_powersetCard.mp A.property).right⟩)
+            (fundVec (hq := hq) ⟨S.val \ A.val, by
+              have h := mem_powersetCard.mp A.property
+              rw [card_sdiff_of_subset h.left, S.property, h.right]; omega⟩)) =
+      ((-1 : K) ^ (k * l) * q ^ (-(k * l : ℤ)) * q ^ (2 * (invCount A.val (S.val \ A.val) : ℤ))) •
         fundVec (hq := hq) S := by
     intro A _
-    have hA := mem_powersetCard.mp A.2
-    have hdisj : Disjoint A.1 (S.1 \ A.1) := disjoint_sdiff_self_right
-    have hunion : A.1 ∪ (S.1 \ A.1) = S.1 := union_sdiff_of_subset hA.1
+    have hA := mem_powersetCard.mp A.property
+    have hdisj : Disjoint A.val (S.val \ A.val) := disjoint_sdiff_self_right
+    have hunion : A.val ∪ (S.val \ A.val) = S.val := union_sdiff_of_subset hA.left
     rw [hom_hom_tensor_smul, qExtMul_fundVec]
     simp only [hdisj, ↓reduceDIte, smul_smul]
-    have hvec : (⟨A.1 ∪ (S.1 \ A.1), by
-        rw [card_union_of_disjoint hdisj, hA.2, card_sdiff_of_subset hA.1, S.2, hA.2]; omega⟩ :
+    have hvec : (⟨A.val ∪ (S.val \ A.val), by
+        rw [card_union_of_disjoint hdisj, hA.right, card_sdiff_of_subset hA.left, S.property,
+          hA.right]; omega⟩ :
         SubsetCard n (k + l)) = S := Subtype.ext hunion
     rw [hvec]
     congr 1
-    have hsw : invCount A.1 (S.1 \ A.1) + invCount (S.1 \ A.1) A.1 = k * l := by
+    have hsw : invCount A.val (S.val \ A.val) + invCount (S.val \ A.val) A.val = k * l := by
       have h := invCount_add_swap hdisj
-      rw [hA.2, card_sdiff_of_subset hA.1, S.2, hA.2] at h
+      rw [hA.right, card_sdiff_of_subset hA.left, S.property, hA.right] at h
       simpa only [Nat.add_sub_cancel_left] using h
-    have hswZ : (invCount A.1 (S.1 \ A.1) : ℤ) + invCount (S.1 \ A.1) A.1 = (k : ℤ) * l := by
+    have hswZ : (invCount A.val (S.val \ A.val) : ℤ) + invCount (S.val \ A.val) A.val =
+        (k : ℤ) * l := by
       exact_mod_cast hsw
     have hnq : (-q : K) ≠ 0 := neg_ne_zero.mpr hq0
     rw [← zpow_natCast (-q), ← zpow_add₀ hnq, show (-q : K) = (-1 : K) * q by ring, mul_zpow]
-    have hexp : -(invCount (S.1 \ A.1) A.1 : ℤ) + (invCount A.1 (S.1 \ A.1) : ℤ) =
-        2 * (invCount A.1 (S.1 \ A.1) : ℤ) - (k : ℤ) * l := by linarith
+    have hexp : -(invCount (S.val \ A.val) A.val : ℤ) + (invCount A.val (S.val \ A.val) : ℤ) =
+        2 * (invCount A.val (S.val \ A.val) : ℤ) - (k : ℤ) * l := by linarith
     rw [hexp, zpow_sub₀ (by norm_num), zpow_sub₀ hq0, zpow_mul, zpow_two, neg_one_mul, neg_neg,
       one_zpow, one_div]
     have hneg_inv : ((-1 : K) ^ ((k : ℤ) * l))⁻¹ = (-1 : K) ^ (k * l) := by
@@ -92,22 +94,22 @@ theorem qExtComul_comp_qExtMul (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
         rw [← zpow_natCast, Nat.cast_mul]
       rw [h1, ← inv_pow, inv_neg, inv_one]
     rw [hneg_inv]
-    have hsub : q ^ (2 * (invCount A.1 (S.1 \ A.1) : ℤ)) / q ^ ((k : ℤ) * l) =
-        q ^ (-(k * l : ℤ)) * q ^ (2 * (invCount A.1 (S.1 \ A.1) : ℤ)) := by
+    have hsub : q ^ (2 * (invCount A.val (S.val \ A.val) : ℤ)) / q ^ ((k : ℤ) * l) =
+        q ^ (-(k * l : ℤ)) * q ^ (2 * (invCount A.val (S.val \ A.val) : ℤ)) := by
       rw [div_eq_mul_inv, ← zpow_neg]; ring
     rw [hsub]; ring
   rw [sum_congr rfl hterm, ← sum_smul, smul_smul]
-  have hsum : (∑ A ∈ (powersetCard k S.1).attach,
-      (-1 : K) ^ (k * l) * q ^ (-(k * l : ℤ)) * q ^ (2 * (invCount A.1 (S.1 \ A.1) : ℤ))) =
+  have hsum : (∑ A ∈ (powersetCard k S.val).attach,
+      (-1 : K) ^ (k * l) * q ^ (-(k * l : ℤ)) * q ^ (2 * (invCount A.val (S.val \ A.val) : ℤ))) =
       (-1 : K) ^ (k * l) *
         (q ^ (-(k * l : ℤ)) *
-          ∑ A ∈ powersetCard k S.1, q ^ (2 * (invCount A (S.1 \ A) : ℤ))) := by
-    rw [← sum_attach (powersetCard k S.1) (fun A ↦ q ^ (2 * (invCount A (S.1 \ A) : ℤ))),
+          ∑ A ∈ powersetCard k S.val, q ^ (2 * (invCount A (S.val \ A) : ℤ))) := by
+    rw [← sum_attach (powersetCard k S.val) (fun A ↦ q ^ (2 * (invCount A (S.val \ A) : ℤ))),
       mul_sum, mul_sum]
     refine sum_congr rfl fun A _ ↦ by ring
   rw [hsum]
-  have hbin := qBinom_eq_sum_invCount_subset hq0 S.1 k
-  rw [S.2] at hbin
+  have hbin := qBinom_eq_sum_invCount_subset hq0 S.val k
+  rw [S.property] at hbin
   have hsub : ((k + l : ℕ) : ℤ) - (k : ℤ) = (l : ℤ) := by omega
   have hkl : -((k : ℤ) * ((k + l : ℕ) - k)) = -((k : ℤ) * l) := by rw [hsub]
   rw [hkl] at hbin
@@ -164,6 +166,7 @@ theorem gammaFree_bigon1 (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl :
       _ = qExtComul hq' n k l ≫ qExtMul hq' n k l := by
             rw [← Category.assoc ((δ F _ _).hom), ← Category.assoc ((F.map _).hom),
               ← Category.assoc ((strandIso _ _ _ _).inv), hsp]
+  -- Fold `gammaFree hq.sub_inv_ne_zero n` into `F` on both sides
   change (strandIso hq' n (k + l) hkl).inv ≫
       (F.map (FreeSpider.split0n K n k l hkl ≫ FreeSpider.merge0n K n k l hkl)).hom ≫
       (strandIso hq' n (k + l) hkl).hom =
@@ -177,6 +180,7 @@ theorem gammaFree_bigon1 (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl :
           𝟙 (F.obj (FreeSpider.strandObj K n (k + l) .up))).hom ≫
         (strandIso hq' n (k + l) hkl).hom =
       quantumBinomial q (k + l) l • 𝟙 (fundObj hq' n (k + l)) := by
+    -- Unfold `ObjectProperty.FullSubcategory` scalar multiplication and identity `.hom`
     change (strandIso hq' n (k + l) hkl).inv ≫
       (qBinom q ((k + l : ℕ) : ℤ) l • 𝟙 _) ≫ (strandIso hq' n (k + l) hkl).hom = _
     rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Iso.inv_hom_id, qBinom_natCast hq]
@@ -245,7 +249,7 @@ private lemma fundObj_eq_zero_of_gt (hq : q - q⁻¹ ≠ 0) {n m : ℕ} (hm : n 
     (v : fundObj hq n m) : v = 0 := by
   rw [fundObj_basis_decomp (hq := hq) v]
   refine sum_eq_zero fun S _ ↦ ?_
-  have := S.2 ▸ Finset.card_le_univ S.1
+  have := S.property ▸ Finset.card_le_univ S.val
   simp only [Fintype.card_fin] at this
   omega
 
@@ -527,14 +531,15 @@ theorem repLadderE_zero (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
   have h0 :
       (eqToIso (congrArg (fundObj hq n) (Nat.sub_add_cancel (Nat.zero_le k)).symm)).hom.hom.hom
       (fundVec (hq := hq) S) = fundVec (hq := hq) S := by
+    -- Reduce `(k - 0 + 0 = k)` to `rfl` by proof irrelevance
     change (eqToIso (congrArg (fundObj hq n) (rfl : k = k))).hom.hom.hom (fundVec S) = fundVec S
     simp
   rw [hom_hom_comp_apply, h0, qExtComul_fundVec]
-  have hsingle : powersetCard k S.1 = {S.1} := by
-    simpa only [S.2] using powersetCard_self S.1
-  have hSmem : (⟨S.1, mem_powersetCard.mpr ⟨Subset.rfl, S.2⟩⟩ : ↥(powersetCard k S.1)) ∈
-      (powersetCard k S.1).attach := mem_attach _ _
-  rw [sum_eq_single_of_mem ⟨S.1, mem_powersetCard.mpr ⟨Subset.rfl, S.2⟩⟩ hSmem]
+  have hsingle : powersetCard k S.val = {S.val} := by
+    simpa only [S.property] using powersetCard_self S.val
+  have hSmem : (⟨S.val, mem_powersetCard.mpr ⟨Subset.rfl, S.property⟩⟩ : ↥(powersetCard k S.val)) ∈
+      (powersetCard k S.val).attach := mem_attach _ _
+  rw [sum_eq_single_of_mem ⟨S.val, mem_powersetCard.mpr ⟨Subset.rfl, S.property⟩⟩ hSmem]
   · simp only [sdiff_self, bot_eq_empty, invCount_empty_left, Nat.cast_zero, neg_zero, zpow_zero,
       one_smul, mul_zero, pow_zero]
     erw [FiniteHopfModuleCat.associator_hom_tmul, FiniteHopfModuleCat.whiskerLeft_tmul]
@@ -543,11 +548,11 @@ theorem repLadderE_zero (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
       one_smul]
     have h1 : ∀ (a : ℕ) (ha : a = l) (X : SubsetCard n a),
         (eqToIso (congrArg (fundObj hq n) ha)).hom.hom.hom (fundVec (hq := hq) X) =
-          fundVec (hq := hq) ⟨X.1, X.2.trans ha⟩ := by intro a ha X; subst ha; rfl
+          fundVec (hq := hq) ⟨X.val, X.property.trans ha⟩ := by intro a ha X; subst ha; rfl
     rw [h1 (0 + l) (Nat.add_comm 0 l)]; rfl
   · intro A _ hne
     exfalso; apply hne; apply Subtype.ext
-    have hA : A.1 ∈ powersetCard k S.1 := A.2
+    have hA : A.val ∈ powersetCard k S.val := A.property
     rw [hsingle, mem_singleton] at hA; exact hA
 
 theorem repLadderF_zero (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
@@ -558,11 +563,11 @@ theorem repLadderF_zero (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
   erw [FiniteHopfModuleCat.whiskerLeft_tmul]
   have h0 : ∀ (a : ℕ) (ha : a = 0 + l) (X : SubsetCard n a),
       (eqToIso (congrArg (fundObj hq n) ha)).hom.hom.hom (fundVec (hq := hq) X) =
-        fundVec (hq := hq) ⟨X.1, X.2.trans ha⟩ := by intro a ha X; subst ha; rfl
+        fundVec (hq := hq) ⟨X.val, X.property.trans ha⟩ := by intro a ha X; subst ha; rfl
   rw [hom_hom_comp_apply, h0 l (Nat.add_sub_of_le (Nat.zero_le l)).symm T, qExtComul_fundVec]
-  have hsingle : powersetCard 0 T.1 = {∅} := powersetCard_zero T.1
+  have hsingle : powersetCard 0 T.val = {∅} := powersetCard_zero T.val
   have hEmem : (⟨∅, mem_powersetCard.mpr ⟨empty_subset _, card_empty⟩⟩ :
-      ↥(powersetCard 0 T.1)) ∈ (powersetCard 0 T.1).attach := mem_attach _ _
+      ↥(powersetCard 0 T.val)) ∈ (powersetCard 0 T.val).attach := mem_attach _ _
   rw [sum_eq_single_of_mem ⟨∅, mem_powersetCard.mpr ⟨empty_subset _, card_empty⟩⟩ hEmem]
   · simp only [sdiff_empty, invCount_empty_right, Nat.cast_zero, neg_zero, zpow_zero, one_smul,
       zero_mul, pow_zero]
@@ -573,7 +578,7 @@ theorem repLadderF_zero (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
     rfl
   · intro A _ hne
     exfalso; apply hne; apply Subtype.ext
-    exact mem_singleton.mp (by simpa only [powersetCard_zero] using A.2)
+    exact mem_singleton.mp (by simpa only [powersetCard_zero] using A.property)
 
 /-- **Square removal for $E$ (`eq:id1b`)** directly on `fundObj`, unconditionally for all
 `k l r s : ℕ`. -/

@@ -50,7 +50,7 @@ theorem mem_nonnegSumFinset {m r : ℕ} {ν : GlWeight m} :
   simp only [nonnegSumFinset, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Icc]
   constructor
   · rintro ⟨h, hsum⟩
-    exact ⟨fun j ↦ (h j).1, hsum⟩
+    exact ⟨fun j ↦ (h j).left, hsum⟩
   · rintro ⟨hnn, hsum⟩
     refine ⟨fun j ↦ ⟨hnn j, ?_⟩, hsum⟩
     have hle : ν j ≤ ∑ k : Fin m, ν k :=
@@ -78,7 +78,7 @@ def youngDiagramOfWeight {m : ℕ} (μ : GlWeight m) (hdom : IsDominant μ) : Yo
     omega
 
 theorem rowLen_youngDiagramOfWeight {m : ℕ} (μ : GlWeight m) (hdom : IsDominant μ) (i : Fin m) :
-    (youngDiagramOfWeight μ hdom).rowLen i.1 = (μ i).toNat := by
+    (youngDiagramOfWeight μ hdom).rowLen i.val = (μ i).toNat := by
   have h := YoungDiagram.rowLen_ofRowLens
     (w := List.ofFn fun j : Fin m ↦ (μ j).toNat)
     (hw := by
@@ -89,7 +89,7 @@ theorem rowLen_youngDiagramOfWeight {m : ℕ} (μ : GlWeight m) (hdom : IsDomina
       have hle : μ ⟨b, hb⟩ ≤ μ ⟨a, ha⟩ :=
         isDominant_antitone hdom (Fin.mk_le_mk.mpr (le_of_lt hab))
       omega)
-    ⟨i.1, by simp⟩
+    ⟨i.val, by simp⟩
   simpa [youngDiagramOfWeight] using h
 
 theorem colLen_youngDiagramOfWeight_le {m : ℕ} (μ : GlWeight m) (hdom : IsDominant μ) :
@@ -111,7 +111,7 @@ theorem finrank_glIrreducible_eq_weylModuleOfShape {m : ℕ} (μ : GlWeight m)
       Module.finrank ℂ
         (TauCeti.weylModuleOfShape ℂ m (youngDiagramOfWeight μ hdom)).toSubmodule := by
   have hcol := colLen_youngDiagramOfWeight_le μ hdom
-  have hwt : (fun j : Fin m ↦ (((youngDiagramOfWeight μ hdom).rowLen j.1 : ℕ) : ℂ)) =
+  have hwt : (fun j : Fin m ↦ (((youngDiagramOfWeight μ hdom).rowLen j.val : ℕ) : ℂ)) =
       (fun j : Fin m ↦ (μ j : ℂ)) := by
     funext j
     rw [rowLen_youngDiagramOfWeight μ hdom j]
@@ -187,7 +187,7 @@ private theorem lie_diagH_diagH (j k : Fin m) : ⁅diagH S j, diagH S k⁆ = 0 :
 
 private theorem lie_diagH_cheE (j : Fin m) (i : Fin (m - 1)) :
     ⁅diagH S j, cheE S i⁆ =
-      ((if j.1 = i.1 then (1 : ℂ) else if j.1 = i.1 + 1 then -1 else 0)) • cheE S i := by
+      ((if j.val = i.val then (1 : ℂ) else if j.val = i.val + 1 then -1 else 0)) • cheE S i := by
   rw [Ring.lie_def]
   have hl : diagH S j * cheE S i =
       ∑ ν : S, (ν.1 j : ℂ) • (idemp 1 ν * genE 1 i) := by
@@ -199,7 +199,7 @@ private theorem lie_diagH_cheE (j : Fin m) (i : Fin (m - 1)) :
     rw [hstep, Finset.sum_mul]
     refine Finset.sum_congr rfl fun ν _ ↦ ?_
     rw [← mul_assoc]
-    change idemp 1 ν * genE 1 i * diagH S j = _
+    dsimp only [cheE]
     rw [idemp_mul_e]
     split_ifs with hm
     · rw [mul_assoc, idemp_mul_diagH, mul_smul_comm]; rfl
@@ -211,13 +211,13 @@ private theorem lie_diagH_cheE (j : Fin m) (i : Fin (m - 1)) :
       (simpleRoot i j : ℂ) • (idemp 1 ν * genE 1 i) := fun ν ↦ by
     rw [← sub_smul]; push_cast; ring_nf
   simp_rw [hsub, ← Finset.smul_sum, ← Finset.sum_mul, sum_idemp, one_mul]
-  change (simpleRoot i j : ℂ) • cheE S i = _
+  dsimp only [cheE]
   simp only [simpleRoot]
   split_ifs <;> simp
 
 private theorem lie_diagH_cheF (j : Fin m) (i : Fin (m - 1)) :
     ⁅diagH S j, cheF S i⁆ =
-      ((if j.1 = i.1 then (-1 : ℂ) else if j.1 = i.1 + 1 then 1 else 0)) • cheF S i := by
+      ((if j.val = i.val then (-1 : ℂ) else if j.val = i.val + 1 then 1 else 0)) • cheF S i := by
   rw [Ring.lie_def]
   have hl : diagH S j * cheF S i =
       ∑ ν : S, (ν.1 j : ℂ) • (idemp 1 ν * genF 1 i) := by
@@ -229,7 +229,7 @@ private theorem lie_diagH_cheF (j : Fin m) (i : Fin (m - 1)) :
     rw [hstep, Finset.sum_mul]
     refine Finset.sum_congr rfl fun ν _ ↦ ?_
     rw [← mul_assoc]
-    change idemp 1 ν * genF 1 i * diagH S j = _
+    dsimp only [cheF]
     rw [idemp_mul_f]
     split_ifs with hm
     · rw [mul_assoc, idemp_mul_diagH, mul_smul_comm]; rfl
@@ -241,12 +241,12 @@ private theorem lie_diagH_cheF (j : Fin m) (i : Fin (m - 1)) :
       (-(simpleRoot i j : ℂ)) • (idemp 1 ν * genF 1 i) := fun ν ↦ by
     rw [← sub_smul]; push_cast; ring_nf
   simp_rw [hsub, ← Finset.smul_sum, ← Finset.sum_mul, sum_idemp, one_mul]
-  change (-(simpleRoot i j : ℂ)) • cheF S i = _
+  dsimp only [cheF]
   simp only [simpleRoot]
   split_ifs <;> simp
 
 private theorem lie_cheE_cheF_same (i : Fin (m - 1)) :
-    ⁅cheE S i, cheF S i⁆ = diagH S ⟨i.1, by omega⟩ - diagH S ⟨i.1 + 1, by omega⟩ := by
+    ⁅cheE S i, cheF S i⁆ = diagH S ⟨i.val, by omega⟩ - diagH S ⟨i.val + 1, by omega⟩ := by
   rw [Ring.lie_def, cheE, cheF, ef_comm_same]
   simp only [diagH, ← Finset.sum_sub_distrib, ringQInt_one_unit, weightPairing]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
@@ -256,15 +256,15 @@ private theorem lie_cheE_cheF_ne {i j : Fin (m - 1)} (hij : i ≠ j) :
     ⁅cheE S i, cheF S j⁆ = 0 := by
   rw [Ring.lie_def, cheE, cheF, ef_comm_ne hij, sub_self]
 
-private theorem lie_cheE_cheE_far {i j : Fin (m - 1)} (h : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+private theorem lie_cheE_cheE_far {i j : Fin (m - 1)} (h : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
     ⁅cheE S i, cheE S j⁆ = 0 := by
   rw [Ring.lie_def, cheE, cheE, ee_comm h, sub_self]
 
-private theorem lie_cheF_cheF_far {i j : Fin (m - 1)} (h : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+private theorem lie_cheF_cheF_far {i j : Fin (m - 1)} (h : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
     ⁅cheF S i, cheF S j⁆ = 0 := by
   rw [Ring.lie_def, cheF, cheF, ff_comm h, sub_self]
 
-private theorem lie_serre_cheE {i j : Fin (m - 1)} (h : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+private theorem lie_serre_cheE {i j : Fin (m - 1)} (h : i.val + 1 = j.val ∨ j.val + 1 = i.val) :
     ⁅cheE S i, ⁅cheE S i, cheE S j⁆⁆ = 0 := by
   have hs := serre_e (R := ℂ) (u := (1 : ℂˣ)) (S := S) h
   simp only [Units.val_one, inv_one] at hs
@@ -278,7 +278,7 @@ private theorem lie_serre_cheE {i j : Fin (m - 1)} (h : i.1 + 1 = j.1 ∨ j.1 + 
       (ei * ei * ej + ej * ei * ei) - (ei * (ej * ei) + ei * (ej * ei)) := by abel
   rw [show ei * ej * ei = ei * (ej * ei) from mul_assoc _ _ _, hsub, hs, sub_self]
 
-private theorem lie_serre_cheF {i j : Fin (m - 1)} (h : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+private theorem lie_serre_cheF {i j : Fin (m - 1)} (h : i.val + 1 = j.val ∨ j.val + 1 = i.val) :
     ⁅cheF S i, ⁅cheF S i, cheF S j⁆⁆ = 0 := by
   have hs := serre_f (R := ℂ) (u := (1 : ℂˣ)) (S := S) h
   simp only [Units.val_one, inv_one] at hs
@@ -305,7 +305,7 @@ private def downF : (b d : ℕ) → b + d + 1 < m → A1 S
 private theorem lie_diagH_upE (j : Fin m) :
     ∀ (d a : ℕ) (h : a + d + 1 < m),
       ⁅diagH S j, upE S a d h⁆ =
-        ((if j.1 = a then (1 : ℂ) else 0) - if j.1 = a + d + 1 then 1 else 0) • upE S a d h
+        ((if j.val = a then (1 : ℂ) else 0) - if j.val = a + d + 1 then 1 else 0) • upE S a d h
   | 0, a, h => by
     simp only [upE, add_zero, lie_diagH_cheE]
     congr 1; split_ifs <;> first | omega | ring
@@ -318,7 +318,7 @@ private theorem lie_diagH_upE (j : Fin m) :
 private theorem lie_diagH_downF (j : Fin m) :
     ∀ (d b : ℕ) (h : b + d + 1 < m),
       ⁅diagH S j, downF S b d h⁆ =
-        ((if j.1 = b + d + 1 then (1 : ℂ) else 0) - if j.1 = b then 1 else 0) • downF S b d h
+        ((if j.val = b + d + 1 then (1 : ℂ) else 0) - if j.val = b then 1 else 0) • downF S b d h
   | 0, b, h => by
     simp only [downF, add_zero, lie_diagH_cheF]
     congr 1; split_ifs <;> first | omega | ring
@@ -330,7 +330,7 @@ private theorem lie_diagH_downF (j : Fin m) :
 
 private theorem lie_upE_cheE_far :
     ∀ (d a : ℕ) (h : a + d + 1 < m) (i : Fin (m - 1)),
-      (i.1 + 1 < a ∨ a + d + 1 < i.1) → ⁅upE S a d h, cheE S i⁆ = 0
+      (i.val + 1 < a ∨ a + d + 1 < i.val) → ⁅upE S a d h, cheE S i⁆ = 0
   | 0, a, h, i, hfar => lie_cheE_cheE_far S (by dsimp only; omega)
   | d + 1, a, h, i, hfar => by
     rw [upE, lie_leibniz]
@@ -384,7 +384,7 @@ private theorem lie_upE_cheE_top :
 
 private theorem lie_upE_cheE_mid :
     ∀ (d a : ℕ) (h : a + d + 1 < m) (i : Fin (m - 1)),
-      a ≤ i.1 → i.1 < a + d → ⁅upE S a d h, cheE S i⁆ = 0
+      a ≤ i.val → i.val < a + d → ⁅upE S a d h, cheE S i⁆ = 0
   | 0, _, _, _, h1, h2 => by omega
   | 1, a, h, i, h1, h2 => by
     have hi : i = ⟨a, by omega⟩ := Fin.ext (by dsimp; omega)
@@ -393,7 +393,7 @@ private theorem lie_upE_cheE_mid :
     rw [lie_swap S ⁅cheE S ⟨a, _⟩, cheE S ⟨a + 1, _⟩⁆, neg_eq_zero]
     exact lie_serre_cheE S (Or.inl rfl)
   | d + 2, a, h, i, h1, h2 => by
-    by_cases hlt : i.1 < a + d + 1
+    by_cases hlt : i.val < a + d + 1
     · rw [upE, lie_leibniz]
       have ha := lie_upE_cheE_mid (d + 1) a (by omega) i h1 hlt
       have hb : ⁅cheE S ⟨a + (d + 1) + 1, by omega⟩, cheE S i⁆ = 0 :=
@@ -432,7 +432,7 @@ private theorem lie_upE_cheE_mid :
 
 private theorem lie_upE_cheF_far :
     ∀ (d a : ℕ) (h : a + d + 1 < m) (i : Fin (m - 1)),
-      (i.1 < a ∨ a + d < i.1) → ⁅upE S a d h, cheF S i⁆ = 0
+      (i.val < a ∨ a + d < i.val) → ⁅upE S a d h, cheF S i⁆ = 0
   | 0, a, h, i, hfar =>
     lie_cheE_cheF_ne S (by intro heq; have := congrArg Fin.val heq; dsimp at this; omega)
   | d + 1, a, h, i, hfar => by
@@ -481,7 +481,7 @@ private theorem lie_upE_cheF_left :
 
 private theorem lie_upE_cheF_mid :
     ∀ (d a : ℕ) (h : a + d + 1 < m) (i : Fin (m - 1)),
-      a < i.1 → i.1 < a + d → ⁅upE S a d h, cheF S i⁆ = 0
+      a < i.val → i.val < a + d → ⁅upE S a d h, cheF S i⁆ = 0
   | 0, _, _, _, h1, h2 => by omega
   | 1, _, _, _, h1, h2 => by omega
   | d + 2, a, h, i, h1, h2 => by
@@ -489,7 +489,7 @@ private theorem lie_upE_cheF_mid :
       lie_cheE_cheF_ne S (i := ⟨a + (d + 1) + 1, by omega⟩) (j := i)
         (by intro heq; have := congrArg Fin.val heq; dsimp at this; omega),
       lie_zero, add_zero]
-    by_cases hlt : i.1 < a + d + 1
+    by_cases hlt : i.val < a + d + 1
     · rw [lie_upE_cheF_mid (d + 1) a (by omega) i h1 hlt, zero_lie]
     · have hi : i = ⟨a + d + 1, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hi, lie_upE_cheF_right S d a (by omega)]
@@ -498,7 +498,7 @@ private theorem lie_upE_cheF_mid :
 
 private theorem lie_downF_cheF_far :
     ∀ (d b : ℕ) (h : b + d + 1 < m) (i : Fin (m - 1)),
-      (i.1 + 1 < b ∨ b + d + 1 < i.1) → ⁅downF S b d h, cheF S i⁆ = 0
+      (i.val + 1 < b ∨ b + d + 1 < i.val) → ⁅downF S b d h, cheF S i⁆ = 0
   | 0, b, h, i, hfar => lie_cheF_cheF_far S (by dsimp only; omega)
   | d + 1, b, h, i, hfar => by
     rw [downF, lie_leibniz]
@@ -549,7 +549,7 @@ private theorem lie_downF_cheF_top :
 
 private theorem lie_downF_cheF_mid :
     ∀ (d b : ℕ) (h : b + d + 1 < m) (i : Fin (m - 1)),
-      b ≤ i.1 → i.1 < b + d → ⁅downF S b d h, cheF S i⁆ = 0
+      b ≤ i.val → i.val < b + d → ⁅downF S b d h, cheF S i⁆ = 0
   | 0, _, _, _, h1, h2 => by omega
   | 1, b, h, i, h1, h2 => by
     have hi : i = ⟨b, by omega⟩ := Fin.ext (by dsimp; omega)
@@ -559,7 +559,7 @@ private theorem lie_downF_cheF_mid :
       lie_neg, neg_neg]
     exact lie_serre_cheF S (Or.inl rfl)
   | d + 2, b, h, i, h1, h2 => by
-    by_cases hlt : i.1 < b + d + 1
+    by_cases hlt : i.val < b + d + 1
     · rw [downF, lie_leibniz]
       have ha : ⁅cheF S ⟨b + (d + 1) + 1, by omega⟩, cheF S i⁆ = 0 :=
         lie_cheF_cheF_far S (Or.inr (by dsimp only; omega))
@@ -596,7 +596,7 @@ private theorem lie_downF_cheF_mid :
 
 private theorem lie_downF_cheE_far :
     ∀ (d b : ℕ) (h : b + d + 1 < m) (i : Fin (m - 1)),
-      (i.1 < b ∨ b + d < i.1) → ⁅downF S b d h, cheE S i⁆ = 0
+      (i.val < b ∨ b + d < i.val) → ⁅downF S b d h, cheE S i⁆ = 0
   | 0, b, h, i, hfar => by
     rw [downF, lie_swap S (cheF S _),
       lie_cheE_cheF_ne S (by intro heq; have := congrArg Fin.val heq; dsimp at this; omega),
@@ -657,7 +657,7 @@ private theorem lie_downF_cheE_left :
 
 private theorem lie_downF_cheE_mid :
     ∀ (d b : ℕ) (h : b + d + 1 < m) (i : Fin (m - 1)),
-      b < i.1 → i.1 < b + d → ⁅downF S b d h, cheE S i⁆ = 0
+      b < i.val → i.val < b + d → ⁅downF S b d h, cheE S i⁆ = 0
   | 0, _, _, _, h1, h2 => by omega
   | 1, _, _, _, h1, h2 => by omega
   | d + 2, b, h, i, h1, h2 => by
@@ -667,7 +667,7 @@ private theorem lie_downF_cheE_mid :
         lie_cheE_cheF_ne S (by intro heq; have := congrArg Fin.val heq; dsimp at this; omega),
         neg_zero]
     rw [ha, zero_lie, zero_add]
-    by_cases hlt : i.1 < b + d + 1
+    by_cases hlt : i.val < b + d + 1
     · rw [lie_downF_cheE_mid (d + 1) b (by omega) i h1 hlt, lie_zero]
     · have hi : i = ⟨b + d + 1, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hi, lie_downF_cheE_right S d b (by omega), lie_neg, lie_swap S (cheF S _) (downF S b d _),
@@ -677,29 +677,29 @@ private theorem lie_downF_cheE_mid :
 
 /-- Image of the matrix unit $E_{a, b} \in \mathfrak{gl}_m(\mathbb{C})$ in `DotAlgRing ℂ 1 S`. -/
 private def matE (a b : Fin m) : A1 S :=
-  if h1 : a.1 < b.1 then upE S a.1 (b.1 - a.1 - 1) (by omega)
-  else if h2 : b.1 < a.1 then downF S b.1 (a.1 - b.1 - 1) (by omega)
+  if h1 : a.val < b.val then upE S a.val (b.val - a.val - 1) (by omega)
+  else if h2 : b.val < a.val then downF S b.val (a.val - b.val - 1) (by omega)
   else diagH S a
 
 private theorem matE_diag (a : Fin m) : matE S a a = diagH S a := by
   simp [matE]
 
 private theorem matE_succ (i : Fin (m - 1)) :
-    matE S ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = cheE S i := by
-  have h1 : i.1 < i.1 + 1 := by omega
+    matE S ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = cheE S i := by
+  have h1 : i.val < i.val + 1 := by omega
   simp only [matE, h1, ↓reduceDIte]
-  have hsub : i.1 + 1 - i.1 - 1 = 0 := by omega
-  have hup : ∀ (d : ℕ) (hd : d = 0) (hm : i.1 + d + 1 < m), upE S i.1 d hm = cheE S i := by
+  have hsub : i.val + 1 - i.val - 1 = 0 := by omega
+  have hup : ∀ (d : ℕ) (hd : d = 0) (hm : i.val + d + 1 < m), upE S i.val d hm = cheE S i := by
     intro d hd hm; subst hd; rfl
   exact hup _ hsub _
 
 private theorem matE_pred (i : Fin (m - 1)) :
-    matE S ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ = cheF S i := by
-  have h1 : ¬ (i.1 + 1 < i.1) := by omega
-  have h2 : i.1 < i.1 + 1 := by omega
+    matE S ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ = cheF S i := by
+  have h1 : ¬ (i.val + 1 < i.val) := by omega
+  have h2 : i.val < i.val + 1 := by omega
   simp only [matE, h1, h2, ↓reduceDIte]
-  have hsub : i.1 + 1 - i.1 - 1 = 0 := by omega
-  have hdn : ∀ (d : ℕ) (hd : d = 0) (hm : i.1 + d + 1 < m), downF S i.1 d hm = cheF S i := by
+  have hsub : i.val + 1 - i.val - 1 = 0 := by omega
+  have hdn : ∀ (d : ℕ) (hd : d = 0) (hm : i.val + d + 1 < m), downF S i.val d hm = cheF S i := by
     intro d hd hm; subst hd; rfl
   exact hdn _ hsub _
 
@@ -718,58 +718,58 @@ private theorem matE_down_eq (b d : ℕ) (h : b + d + 1 < m) :
   have hsub : b + d + 1 - b - 1 = d := by omega
   congr 1
 
-private theorem matE_of_lt {a b : Fin m} (h : a.1 < b.1) :
-    matE S a b = upE S a.1 (b.1 - a.1 - 1) (by omega) := by
+private theorem matE_of_lt {a b : Fin m} (h : a.val < b.val) :
+    matE S a b = upE S a.val (b.val - a.val - 1) (by omega) := by
   simp [matE, h]
 
-private theorem matE_of_gt {a b : Fin m} (h : b.1 < a.1) :
-    matE S a b = downF S b.1 (a.1 - b.1 - 1) (by omega) := by
-  have h1 : ¬ (a.1 < b.1) := by omega
+private theorem matE_of_gt {a b : Fin m} (h : b.val < a.val) :
+    matE S a b = downF S b.val (a.val - b.val - 1) (by omega) := by
+  have h1 : ¬ (a.val < b.val) := by omega
   simp [matE, h1, h]
 
 private theorem lie_matE_diagH (a b c : Fin m) :
     ⁅matE S a b, diagH S c⁆ =
       (if b = c then matE S a c else 0) - (if c = a then matE S c b else 0) := by
   rw [lie_swap S (matE S a b) (diagH S c)]
-  by_cases h1 : a.1 < b.1
-  · set d := b.1 - a.1 - 1
-    have hme : matE S a b = upE S a.1 d (by omega) := matE_of_lt S h1
+  by_cases h1 : a.val < b.val
+  · set d := b.val - a.val - 1
+    have hme : matE S a b = upE S a.val d (by omega) := matE_of_lt S h1
     rw [hme, lie_diagH_upE]
     by_cases hbc : b = c
     · subst hbc
       have hne : b ≠ a := fun h ↦ by omega
       rw [ite_eq_left rfl, ite_eq_right hne, sub_zero]
-      have hba : ¬ (b.1 = a.1) := by omega
-      have hbd : b.1 = a.1 + d + 1 := by omega
+      have hba : ¬ (b.val = a.val) := by omega
+      have hbd : b.val = a.val + d + 1 := by omega
       rw [ite_eq_right hba, ite_eq_left hbd, zero_sub, neg_smul, one_smul, neg_neg, hme]
     · by_cases hca : c = a
       · subst hca
         rw [ite_eq_right hbc, ite_eq_left rfl, zero_sub]
-        have hne : ¬ (c.1 = c.1 + d + 1) := by omega
+        have hne : ¬ (c.val = c.val + d + 1) := by omega
         rw [ite_eq_left rfl, ite_eq_right hne, sub_zero, one_smul, hme]
       · rw [ite_eq_right hbc, ite_eq_right hca, sub_self]
-        have hca' : c.1 ≠ a.1 := fun h ↦ hca (Fin.ext h)
-        have hcb' : c.1 ≠ a.1 + d + 1 := fun h ↦ hbc (Fin.ext (by omega))
+        have hca' : c.val ≠ a.val := fun h ↦ hca (Fin.ext h)
+        have hcb' : c.val ≠ a.val + d + 1 := fun h ↦ hbc (Fin.ext (by omega))
         rw [ite_eq_right hca', ite_eq_right hcb', sub_self, zero_smul, neg_zero]
-  · by_cases h2 : b.1 < a.1
-    · set d := a.1 - b.1 - 1
-      have hme : matE S a b = downF S b.1 d (by omega) := matE_of_gt S h2
+  · by_cases h2 : b.val < a.val
+    · set d := a.val - b.val - 1
+      have hme : matE S a b = downF S b.val d (by omega) := matE_of_gt S h2
       rw [hme, lie_diagH_downF]
       by_cases hbc : b = c
       · subst hbc
         have hne : b ≠ a := fun h ↦ by omega
         rw [ite_eq_left rfl, ite_eq_right hne, sub_zero]
-        have hcb : ¬ (b.1 = b.1 + d + 1) := by omega
+        have hcb : ¬ (b.val = b.val + d + 1) := by omega
         rw [ite_eq_right hcb, ite_eq_left rfl, zero_sub, neg_smul, one_smul, neg_neg, hme]
       · by_cases hca : c = a
         · subst hca
           rw [ite_eq_right hbc, ite_eq_left rfl, zero_sub]
-          have hcd : c.1 = b.1 + d + 1 := by omega
-          have hne : ¬ (c.1 = b.1) := by omega
+          have hcd : c.val = b.val + d + 1 := by omega
+          have hne : ¬ (c.val = b.val) := by omega
           rw [ite_eq_left hcd, ite_eq_right hne, sub_zero, one_smul, hme]
         · rw [ite_eq_right hbc, ite_eq_right hca, sub_self]
-          have hcb' : c.1 ≠ b.1 := fun h ↦ hbc (Fin.ext h.symm)
-          have hca' : c.1 ≠ b.1 + d + 1 := fun h ↦ hca (Fin.ext (by omega))
+          have hcb' : c.val ≠ b.val := fun h ↦ hbc (Fin.ext h.symm)
+          have hca' : c.val ≠ b.val + d + 1 := fun h ↦ hca (Fin.ext (by omega))
           rw [ite_eq_right hca', ite_eq_right hcb', sub_self, zero_smul, neg_zero]
     · have hab : a = b := Fin.ext (by omega)
       subst hab
@@ -780,186 +780,187 @@ private theorem lie_matE_diagH (a b c : Fin m) :
 
 private theorem lie_matE_cheE (a b : Fin m) (i : Fin (m - 1)) :
     ⁅matE S a b, cheE S i⁆ =
-      (if b.1 = i.1 then matE S a ⟨i.1 + 1, by omega⟩ else 0) -
-        (if i.1 + 1 = a.1 then matE S ⟨i.1, by omega⟩ b else 0) := by
-  by_cases h1 : a.1 < b.1
-  · set d := b.1 - a.1 - 1
-    have hme : matE S a b = upE S a.1 d (by omega) := matE_of_lt S h1
+      (if b.val = i.val then matE S a ⟨i.val + 1, by omega⟩ else 0) -
+        (if i.val + 1 = a.val then matE S ⟨i.val, by omega⟩ b else 0) := by
+  by_cases h1 : a.val < b.val
+  · set d := b.val - a.val - 1
+    have hme : matE S a b = upE S a.val d (by omega) := matE_of_lt S h1
     rw [hme]
-    by_cases hbi : b.1 = i.1
-    · have hne : ¬ (i.1 + 1 = a.1) := by omega
+    by_cases hbi : b.val = i.val
+    · have hne : ¬ (i.val + 1 = a.val) := by omega
       rw [ite_eq_left hbi, ite_eq_right hne, sub_zero]
-      have htgt : matE S a ⟨i.1 + 1, by omega⟩ = upE S a.1 (d + 1) (by omega) := by
+      have htgt : matE S a ⟨i.val + 1, by omega⟩ = upE S a.val (d + 1) (by omega) := by
         rw [matE_of_lt S (by dsimp; omega)]; congr 1; dsimp; omega
       rw [htgt, upE]
       congr 2; exact Fin.ext (by dsimp [d]; omega)
-    · by_cases hai : i.1 + 1 = a.1
+    · by_cases hai : i.val + 1 = a.val
       · rw [ite_eq_right hbi, ite_eq_left hai, zero_sub]
-        have htgt : matE S ⟨i.1, by omega⟩ b = upE S i.1 (d + 1) (by omega) := by
+        have htgt : matE S ⟨i.val, by omega⟩ b = upE S i.val (d + 1) (by omega) := by
           rw [matE_of_lt S (by dsimp; omega)]; congr 1; dsimp; omega
         rw [htgt]
-        convert lie_upE_cheE_left S d i.1 (by omega) using 2
+        convert lie_upE_cheE_left S d i.val (by omega) using 2
         congr 1; omega
       · rw [ite_eq_right hbi, ite_eq_right hai, sub_self]
-        by_cases hfar : i.1 + 1 < a.1 ∨ a.1 + d + 1 < i.1
-        · exact lie_upE_cheE_far S d a.1 (by omega) i hfar
-        · by_cases htop : i.1 = a.1 + d
-          · convert lie_upE_cheE_top S d a.1 (by omega) using 2
+        by_cases hfar : i.val + 1 < a.val ∨ a.val + d + 1 < i.val
+        · exact lie_upE_cheE_far S d a.val (by omega) i hfar
+        · by_cases htop : i.val = a.val + d
+          · convert lie_upE_cheE_top S d a.val (by omega) using 2
             congr 1; exact Fin.ext (by dsimp; omega)
-          · exact lie_upE_cheE_mid S d a.1 (by omega) i (by omega) (by omega)
-  · by_cases h2 : b.1 < a.1
-    · set d := a.1 - b.1 - 1
-      have hme : matE S a b = downF S b.1 d (by omega) := matE_of_gt S h2
+          · exact lie_upE_cheE_mid S d a.val (by omega) i (by omega) (by omega)
+  · by_cases h2 : b.val < a.val
+    · set d := a.val - b.val - 1
+      have hme : matE S a b = downF S b.val d (by omega) := matE_of_gt S h2
       rw [hme]
-      by_cases hbi : b.1 = i.1
+      by_cases hbi : b.val = i.val
       · by_cases hd0 : d = 0
-        · have hai : i.1 + 1 = a.1 := by omega
+        · have hai : i.val + 1 = a.val := by omega
           rw [ite_eq_left hbi, ite_eq_left hai]
-          have h1' : matE S a ⟨i.1 + 1, by omega⟩ = diagH S ⟨i.1 + 1, by omega⟩ := by
-            convert matE_diag S ⟨i.1 + 1, by omega⟩ using 1
+          have h1' : matE S a ⟨i.val + 1, by omega⟩ = diagH S ⟨i.val + 1, by omega⟩ := by
+            convert matE_diag S ⟨i.val + 1, by omega⟩ using 1
             congr 1; exact Fin.ext (by dsimp; omega)
-          have h2' : matE S ⟨i.1, by omega⟩ b = diagH S ⟨i.1, by omega⟩ := by
-            convert matE_diag S ⟨i.1, by omega⟩ using 1
+          have h2' : matE S ⟨i.val, by omega⟩ b = diagH S ⟨i.val, by omega⟩ := by
+            convert matE_diag S ⟨i.val, by omega⟩ using 1
             congr 1; exact Fin.ext (by dsimp; omega)
-          have hdn0 : downF S b.1 d (by omega) = cheF S i := by
-            have h0 : downF S b.1 d (by omega) = downF S b.1 0 (by omega) := by congr 1
+          have hdn0 : downF S b.val d (by omega) = cheF S i := by
+            have h0 : downF S b.val d (by omega) = downF S b.val 0 (by omega) := by congr 1
             rw [h0, downF]; congr 1; exact Fin.ext (by dsimp; omega)
           rw [h1', h2', hdn0, lie_swap S (cheF S i), lie_cheE_cheF_same, neg_sub]
         · obtain ⟨d', hd'⟩ := Nat.exists_eq_succ_of_ne_zero hd0
-          have hai : ¬ (i.1 + 1 = a.1) := by omega
+          have hai : ¬ (i.val + 1 = a.val) := by omega
           rw [ite_eq_left hbi, ite_eq_right hai, sub_zero]
-          have htgt : matE S a ⟨i.1 + 1, by omega⟩ = downF S (b.1 + 1) d' (by omega) := by
+          have htgt : matE S a ⟨i.val + 1, by omega⟩ = downF S (b.val + 1) d' (by omega) := by
             rw [matE_of_gt S (by dsimp; omega)]; dsimp only; congr 1 <;> omega
           rw [htgt]
-          convert lie_downF_cheE_left S d' b.1 (by omega) using 2
+          convert lie_downF_cheE_left S d' b.val (by omega) using 2
           · congr 1
           · congr 1; exact Fin.ext (by dsimp; omega)
-      · by_cases hai : i.1 + 1 = a.1
+      · by_cases hai : i.val + 1 = a.val
         · rw [ite_eq_right hbi, ite_eq_left hai, zero_sub]
           have hd0 : d ≠ 0 := by omega
           obtain ⟨d', hd'⟩ := Nat.exists_eq_succ_of_ne_zero hd0
-          have htgt : matE S ⟨i.1, by omega⟩ b = downF S b.1 d' (by omega) := by
+          have htgt : matE S ⟨i.val, by omega⟩ b = downF S b.val d' (by omega) := by
             rw [matE_of_gt S (by dsimp; omega)]; dsimp only; congr 1; omega
           rw [htgt]
-          convert lie_downF_cheE_right S d' b.1 (by omega) using 2
+          convert lie_downF_cheE_right S d' b.val (by omega) using 2
           · congr 1
           · congr 1; exact Fin.ext (by dsimp; omega)
         · rw [ite_eq_right hbi, ite_eq_right hai, sub_self]
-          by_cases hfar : i.1 < b.1 ∨ b.1 + d < i.1
-          · exact lie_downF_cheE_far S d b.1 (by omega) i hfar
-          · exact lie_downF_cheE_mid S d b.1 (by omega) i (by omega) (by omega)
+          by_cases hfar : i.val < b.val ∨ b.val + d < i.val
+          · exact lie_downF_cheE_far S d b.val (by omega) i hfar
+          · exact lie_downF_cheE_mid S d b.val (by omega) i (by omega) (by omega)
     · have hab : a = b := Fin.ext (by omega)
       subst hab
       rw [matE_diag, lie_diagH_cheE]
-      by_cases h1' : a.1 = i.1
-      · have h2' : ¬ (i.1 + 1 = a.1) := by omega
+      by_cases h1' : a.val = i.val
+      · have h2' : ¬ (i.val + 1 = a.val) := by omega
         rw [ite_eq_left h1', ite_eq_left h1', ite_eq_right h2', one_smul, sub_zero]
         convert (matE_succ S i).symm using 1
         congr 1; exact Fin.ext (by dsimp; omega)
-      · by_cases h2' : a.1 = i.1 + 1
-        · have h2'' : i.1 + 1 = a.1 := h2'.symm
+      · by_cases h2' : a.val = i.val + 1
+        · have h2'' : i.val + 1 = a.val := h2'.symm
           rw [ite_eq_right h1', ite_eq_left h2', ite_eq_right h1', ite_eq_left h2'',
             neg_smul, one_smul, zero_sub]
           congr 1
           convert (matE_succ S i).symm using 1
           congr 1; exact Fin.ext (by dsimp; omega)
-        · have h2'' : ¬ (i.1 + 1 = a.1) := fun h ↦ h2' h.symm
+        · have h2'' : ¬ (i.val + 1 = a.val) := fun h ↦ h2' h.symm
           rw [ite_eq_right h1', ite_eq_right h2', ite_eq_right h1', ite_eq_right h2'',
             zero_smul, sub_self]
 
 private theorem lie_matE_cheF (a b : Fin m) (i : Fin (m - 1)) :
     ⁅matE S a b, cheF S i⁆ =
-      (if b.1 = i.1 + 1 then matE S a ⟨i.1, by omega⟩ else 0) -
-        (if i.1 = a.1 then matE S ⟨i.1 + 1, by omega⟩ b else 0) := by
-  by_cases h1 : a.1 < b.1
-  · set d := b.1 - a.1 - 1
-    have hme : matE S a b = upE S a.1 d (by omega) := matE_of_lt S h1
+      (if b.val = i.val + 1 then matE S a ⟨i.val, by omega⟩ else 0) -
+        (if i.val = a.val then matE S ⟨i.val + 1, by omega⟩ b else 0) := by
+  by_cases h1 : a.val < b.val
+  · set d := b.val - a.val - 1
+    have hme : matE S a b = upE S a.val d (by omega) := matE_of_lt S h1
     rw [hme]
-    by_cases hbi : b.1 = i.1 + 1
+    by_cases hbi : b.val = i.val + 1
     · by_cases hd0 : d = 0
-      · have hai : i.1 = a.1 := by omega
+      · have hai : i.val = a.val := by omega
         rw [ite_eq_left hbi, ite_eq_left hai]
-        have h1' : matE S a ⟨i.1, by omega⟩ = diagH S ⟨i.1, by omega⟩ := by
-          convert matE_diag S ⟨i.1, by omega⟩ using 1; congr 1; exact Fin.ext (by dsimp; omega)
-        have h2' : matE S ⟨i.1 + 1, by omega⟩ b = diagH S ⟨i.1 + 1, by omega⟩ := by
-          convert matE_diag S ⟨i.1 + 1, by omega⟩ using 1; congr 1; exact Fin.ext (by dsimp; omega)
-        have hup0 : upE S a.1 d (by omega) = cheE S i := by
-          have h0 : upE S a.1 d (by omega) = upE S a.1 0 (by omega) := by congr 1
+        have h1' : matE S a ⟨i.val, by omega⟩ = diagH S ⟨i.val, by omega⟩ := by
+          convert matE_diag S ⟨i.val, by omega⟩ using 1; congr 1; exact Fin.ext (by dsimp; omega)
+        have h2' : matE S ⟨i.val + 1, by omega⟩ b = diagH S ⟨i.val + 1, by omega⟩ := by
+          convert matE_diag S ⟨i.val + 1, by omega⟩ using 1
+          congr 1; exact Fin.ext (by dsimp; omega)
+        have hup0 : upE S a.val d (by omega) = cheE S i := by
+          have h0 : upE S a.val d (by omega) = upE S a.val 0 (by omega) := by congr 1
           rw [h0, upE]; congr 1; exact Fin.ext (by dsimp; omega)
         rw [h1', h2', hup0, lie_cheE_cheF_same]
       · obtain ⟨d', hd'⟩ := Nat.exists_eq_succ_of_ne_zero hd0
-        have hai : ¬ (i.1 = a.1) := by omega
+        have hai : ¬ (i.val = a.val) := by omega
         rw [ite_eq_left hbi, ite_eq_right hai, sub_zero]
-        have htgt : matE S a ⟨i.1, by omega⟩ = upE S a.1 d' (by omega) := by
+        have htgt : matE S a ⟨i.val, by omega⟩ = upE S a.val d' (by omega) := by
           rw [matE_of_lt S (by dsimp; omega)]; dsimp only; congr 1; omega
         rw [htgt]
-        convert lie_upE_cheF_right S d' a.1 (by omega) using 2
+        convert lie_upE_cheF_right S d' a.val (by omega) using 2
         · congr 1
         · congr 1; exact Fin.ext (by dsimp; omega)
-    · by_cases hai : i.1 = a.1
+    · by_cases hai : i.val = a.val
       · rw [ite_eq_right hbi, ite_eq_left hai, zero_sub]
         have hd0 : d ≠ 0 := by omega
         obtain ⟨d', hd'⟩ := Nat.exists_eq_succ_of_ne_zero hd0
-        have htgt : matE S ⟨i.1 + 1, by omega⟩ b = upE S (a.1 + 1) d' (by omega) := by
+        have htgt : matE S ⟨i.val + 1, by omega⟩ b = upE S (a.val + 1) d' (by omega) := by
           rw [matE_of_lt S (by dsimp; omega)]; dsimp only; congr 1 <;> omega
         rw [htgt]
-        convert lie_upE_cheF_left S d' a.1 (by omega) using 2
+        convert lie_upE_cheF_left S d' a.val (by omega) using 2
         · congr 1
         · congr 1; exact Fin.ext (by dsimp; omega)
       · rw [ite_eq_right hbi, ite_eq_right hai, sub_self]
-        by_cases hfar : i.1 < a.1 ∨ a.1 + d < i.1
-        · exact lie_upE_cheF_far S d a.1 (by omega) i hfar
-        · exact lie_upE_cheF_mid S d a.1 (by omega) i (by omega) (by omega)
-  · by_cases h2 : b.1 < a.1
-    · set d := a.1 - b.1 - 1
-      have hme : matE S a b = downF S b.1 d (by omega) := matE_of_gt S h2
+        by_cases hfar : i.val < a.val ∨ a.val + d < i.val
+        · exact lie_upE_cheF_far S d a.val (by omega) i hfar
+        · exact lie_upE_cheF_mid S d a.val (by omega) i (by omega) (by omega)
+  · by_cases h2 : b.val < a.val
+    · set d := a.val - b.val - 1
+      have hme : matE S a b = downF S b.val d (by omega) := matE_of_gt S h2
       rw [hme]
-      by_cases hbi : b.1 = i.1 + 1
-      · have hai : ¬ (i.1 = a.1) := by omega
+      by_cases hbi : b.val = i.val + 1
+      · have hai : ¬ (i.val = a.val) := by omega
         rw [ite_eq_left hbi, ite_eq_right hai, sub_zero]
-        have htgt : matE S a ⟨i.1, by omega⟩ = downF S i.1 (d + 1) (by omega) := by
+        have htgt : matE S a ⟨i.val, by omega⟩ = downF S i.val (d + 1) (by omega) := by
           rw [matE_of_gt S (by dsimp; omega)]; dsimp only; congr 1; omega
         rw [htgt]
-        convert lie_downF_cheF_left S d i.1 (by omega) using 2
+        convert lie_downF_cheF_left S d i.val (by omega) using 2
         congr 1
-      · by_cases hai : i.1 = a.1
+      · by_cases hai : i.val = a.val
         · rw [ite_eq_right hbi, ite_eq_left hai, zero_sub]
-          have htgt : matE S ⟨i.1 + 1, by omega⟩ b = downF S b.1 (d + 1) (by omega) := by
+          have htgt : matE S ⟨i.val + 1, by omega⟩ b = downF S b.val (d + 1) (by omega) := by
             rw [matE_of_gt S (by dsimp; omega)]; dsimp only; congr 1; omega
-          rw [htgt, downF, lie_swap S (downF S b.1 d _)]
+          rw [htgt, downF, lie_swap S (downF S b.val d _)]
           congr 3; exact Fin.ext (by dsimp [d]; omega)
         · rw [ite_eq_right hbi, ite_eq_right hai, sub_self]
-          by_cases hfar : i.1 + 1 < b.1 ∨ b.1 + d + 1 < i.1
-          · exact lie_downF_cheF_far S d b.1 (by omega) i hfar
-          · by_cases htop : i.1 = b.1 + d
-            · convert lie_downF_cheF_top S d b.1 (by omega) using 2
+          by_cases hfar : i.val + 1 < b.val ∨ b.val + d + 1 < i.val
+          · exact lie_downF_cheF_far S d b.val (by omega) i hfar
+          · by_cases htop : i.val = b.val + d
+            · convert lie_downF_cheF_top S d b.val (by omega) using 2
               congr 1; exact Fin.ext (by dsimp; omega)
-            · exact lie_downF_cheF_mid S d b.1 (by omega) i (by omega) (by omega)
+            · exact lie_downF_cheF_mid S d b.val (by omega) i (by omega) (by omega)
     · have hab : a = b := Fin.ext (by omega)
       subst hab
       rw [matE_diag, lie_diagH_cheF]
-      by_cases h1' : a.1 = i.1 + 1
-      · have h2' : ¬ (i.1 = a.1) := by omega
-        have h3' : ¬ (a.1 = i.1) := by omega
+      by_cases h1' : a.val = i.val + 1
+      · have h2' : ¬ (i.val = a.val) := by omega
+        have h3' : ¬ (a.val = i.val) := by omega
         rw [ite_eq_right h3', ite_eq_left h1', ite_eq_left h1', ite_eq_right h2',
           one_smul, sub_zero]
         convert (matE_pred S i).symm using 1
         congr 1; exact Fin.ext (by dsimp; omega)
-      · by_cases h2' : a.1 = i.1
-        · have h2'' : i.1 = a.1 := h2'.symm
+      · by_cases h2' : a.val = i.val
+        · have h2'' : i.val = a.val := h2'.symm
           rw [ite_eq_left h2', ite_eq_right h1', ite_eq_left h2'', neg_smul, one_smul, zero_sub]
           congr 1
           convert (matE_pred S i).symm using 1
           congr 1; exact Fin.ext (by dsimp; omega)
-        · have h2'' : ¬ (i.1 = a.1) := fun h ↦ h2' h.symm
+        · have h2'' : ¬ (i.val = a.val) := fun h ↦ h2' h.symm
           rw [ite_eq_right h2', ite_eq_right h1', ite_eq_right h1', ite_eq_right h2'',
             zero_smul, sub_self]
 
 private theorem lie_matE_upE (a b : Fin m) :
     ∀ (d c : ℕ) (h : c + d + 1 < m),
       ⁅matE S a b, upE S c d h⁆ =
-        (if b.1 = c then matE S a ⟨c + d + 1, h⟩ else 0) -
-          (if c + d + 1 = a.1 then matE S ⟨c, by omega⟩ b else 0)
+        (if b.val = c then matE S a ⟨c + d + 1, h⟩ else 0) -
+          (if c + d + 1 = a.val then matE S ⟨c, by omega⟩ b else 0)
   | 0, c, h => by
     simpa only [upE, add_zero] using lie_matE_cheE S a b ⟨c, by omega⟩
   | d + 1, c, h => by
@@ -967,33 +968,33 @@ private theorem lie_matE_upE (a b : Fin m) :
     set idx1 : Fin m := ⟨c + d + 1, by omega⟩
     set idx2 : Fin m := ⟨c + (d + 1) + 1, h⟩
     have hidx2 : (⟨c + d + 1 + 1, by omega⟩ : Fin m) = idx2 := Fin.ext (by dsimp [idx2]; omega)
-    have hcond_top : (c + d + 1 + 1 = a.1) ↔ (c + (d + 1) + 1 = a.1) := by omega
+    have hcond_top : (c + d + 1 + 1 = a.val) ↔ (c + (d + 1) + 1 = a.val) := by omega
     have hleft :
-        ⁅if b.1 = c then matE S a idx1 else 0, cheE S ⟨c + d + 1, by omega⟩⁆ =
-          if b.1 = c then
-            matE S a idx2 - (if c + (d + 1) + 1 = a.1 then matE S idx1 idx1 else 0)
+        ⁅if b.val = c then matE S a idx1 else 0, cheE S ⟨c + d + 1, by omega⟩⁆ =
+          if b.val = c then
+            matE S a idx2 - (if c + (d + 1) + 1 = a.val then matE S idx1 idx1 else 0)
           else 0 := by
-      by_cases hbc : b.1 = c
+      by_cases hbc : b.val = c
       · rw [ite_eq_left hbc, ite_eq_left hbc, lie_matE_cheE]
         dsimp only [idx1]; rw [ite_eq_left rfl, hidx2]; simp only [hcond_top]
       · rw [ite_eq_right hbc, ite_eq_right hbc, zero_lie]
     have hmid1 :
-        ⁅if c + d + 1 = a.1 then matE S ⟨c, by omega⟩ b else 0, cheE S ⟨c + d + 1, by omega⟩⁆ =
-          if c + d + 1 = a.1 then
-            (if b.1 = c + d + 1 then matE S ⟨c, by omega⟩ idx2 else 0)
+        ⁅if c + d + 1 = a.val then matE S ⟨c, by omega⟩ b else 0, cheE S ⟨c + d + 1, by omega⟩⁆ =
+          if c + d + 1 = a.val then
+            (if b.val = c + d + 1 then matE S ⟨c, by omega⟩ idx2 else 0)
           else 0 := by
-      by_cases ha : c + d + 1 = a.1
+      by_cases ha : c + d + 1 = a.val
       · rw [ite_eq_left ha, ite_eq_left ha, lie_matE_cheE]
         dsimp only; rw [hidx2]
         have hne : ¬ (c + d + 1 + 1 = c) := by omega
         rw [ite_eq_right hne, sub_zero]
       · rw [ite_eq_right ha, ite_eq_right ha, zero_lie]
     have hmid2 :
-        ⁅upE S c d (by omega), if b.1 = c + d + 1 then matE S a idx2 else 0⁆ =
-          if b.1 = c + d + 1 then
-            (if c + d + 1 = a.1 then matE S ⟨c, by omega⟩ idx2 else 0)
+        ⁅upE S c d (by omega), if b.val = c + d + 1 then matE S a idx2 else 0⁆ =
+          if b.val = c + d + 1 then
+            (if c + d + 1 = a.val then matE S ⟨c, by omega⟩ idx2 else 0)
           else 0 := by
-      by_cases hb : b.1 = c + d + 1
+      by_cases hb : b.val = c + d + 1
       · rw [ite_eq_left hb, ite_eq_left hb, lie_swap S (upE S c d _) (matE S a idx2),
           lie_matE_upE a idx2 d c (by omega), neg_sub]
         dsimp only [idx2]
@@ -1001,11 +1002,11 @@ private theorem lie_matE_upE (a b : Fin m) :
         rw [ite_eq_right hne, sub_zero]
       · rw [ite_eq_right hb, ite_eq_right hb, lie_zero]
     have hright :
-        ⁅upE S c d (by omega), if c + (d + 1) + 1 = a.1 then matE S idx1 b else 0⁆ =
-          if c + (d + 1) + 1 = a.1 then
-            matE S ⟨c, by omega⟩ b - (if b.1 = c then matE S idx1 idx1 else 0)
+        ⁅upE S c d (by omega), if c + (d + 1) + 1 = a.val then matE S idx1 b else 0⁆ =
+          if c + (d + 1) + 1 = a.val then
+            matE S ⟨c, by omega⟩ b - (if b.val = c then matE S idx1 idx1 else 0)
           else 0 := by
-      by_cases ha : c + (d + 1) + 1 = a.1
+      by_cases ha : c + (d + 1) + 1 = a.val
       · rw [ite_eq_left ha, ite_eq_left ha, lie_swap S (upE S c d _) (matE S idx1 b),
           lie_matE_upE idx1 b d c (by omega), neg_sub]
         dsimp only [idx1]; rw [ite_eq_left rfl]
@@ -1017,8 +1018,8 @@ private theorem lie_matE_upE (a b : Fin m) :
 private theorem lie_matE_downF (a b : Fin m) :
     ∀ (d c : ℕ) (h : c + d + 1 < m),
       ⁅matE S a b, downF S c d h⁆ =
-        (if b.1 = c + d + 1 then matE S a ⟨c, by omega⟩ else 0) -
-          (if c = a.1 then matE S ⟨c + d + 1, h⟩ b else 0)
+        (if b.val = c + d + 1 then matE S a ⟨c, by omega⟩ else 0) -
+          (if c = a.val then matE S ⟨c + d + 1, h⟩ b else 0)
   | 0, c, h => by
     simpa only [downF, add_zero] using lie_matE_cheF S a b ⟨c, by omega⟩
   | d + 1, c, h => by
@@ -1026,22 +1027,22 @@ private theorem lie_matE_downF (a b : Fin m) :
     set idx1 : Fin m := ⟨c + d + 1, by omega⟩
     set idx2 : Fin m := ⟨c + (d + 1) + 1, h⟩
     have hidx2 : (⟨c + d + 1 + 1, by omega⟩ : Fin m) = idx2 := Fin.ext (by dsimp [idx2]; omega)
-    have hcond_b : (b.1 = c + d + 1 + 1) ↔ (b.1 = c + (d + 1) + 1) := by omega
+    have hcond_b : (b.val = c + d + 1 + 1) ↔ (b.val = c + (d + 1) + 1) := by omega
     have h1 :
-        ⁅if b.1 = c + (d + 1) + 1 then matE S a idx1 else 0, downF S c d (by omega)⁆ =
-          if b.1 = c + (d + 1) + 1 then
-            matE S a ⟨c, by omega⟩ - (if c = a.1 then matE S idx1 idx1 else 0)
+        ⁅if b.val = c + (d + 1) + 1 then matE S a idx1 else 0, downF S c d (by omega)⁆ =
+          if b.val = c + (d + 1) + 1 then
+            matE S a ⟨c, by omega⟩ - (if c = a.val then matE S idx1 idx1 else 0)
           else 0 := by
-      by_cases hb : b.1 = c + (d + 1) + 1
+      by_cases hb : b.val = c + (d + 1) + 1
       · rw [ite_eq_left hb, ite_eq_left hb, lie_matE_downF]
         dsimp only [idx1]; rw [ite_eq_left rfl]
       · rw [ite_eq_right hb, ite_eq_right hb, zero_lie]
     have h2 :
-        ⁅if c + d + 1 = a.1 then matE S idx2 b else 0, downF S c d (by omega)⁆ =
-          if c + d + 1 = a.1 then
-            (if b.1 = c + d + 1 then matE S idx2 ⟨c, by omega⟩ else 0)
+        ⁅if c + d + 1 = a.val then matE S idx2 b else 0, downF S c d (by omega)⁆ =
+          if c + d + 1 = a.val then
+            (if b.val = c + d + 1 then matE S idx2 ⟨c, by omega⟩ else 0)
           else 0 := by
-      by_cases ha : c + d + 1 = a.1
+      by_cases ha : c + d + 1 = a.val
       · rw [ite_eq_left ha, ite_eq_left ha, lie_matE_downF]
         dsimp only [idx2]
         have hne : ¬ (c = c + (d + 1) + 1) := by omega
@@ -1049,11 +1050,11 @@ private theorem lie_matE_downF (a b : Fin m) :
       · rw [ite_eq_right ha, ite_eq_right ha, zero_lie]
     have h3 :
         ⁅cheF S ⟨c + d + 1, by omega⟩,
-          if b.1 = c + d + 1 then matE S a ⟨c, by omega⟩ else 0⁆ =
-          if b.1 = c + d + 1 then
-            if c + d + 1 = a.1 then matE S idx2 ⟨c, by omega⟩ else 0
+          if b.val = c + d + 1 then matE S a ⟨c, by omega⟩ else 0⁆ =
+          if b.val = c + d + 1 then
+            if c + d + 1 = a.val then matE S idx2 ⟨c, by omega⟩ else 0
           else 0 := by
-      by_cases hb : b.1 = c + d + 1
+      by_cases hb : b.val = c + d + 1
       · rw [ite_eq_left hb, ite_eq_left hb, lie_swap S (cheF S _) (matE S a _), lie_matE_cheF,
           neg_sub]
         dsimp only; rw [hidx2]
@@ -1061,11 +1062,11 @@ private theorem lie_matE_downF (a b : Fin m) :
         rw [ite_eq_right hne, sub_zero]
       · rw [ite_eq_right hb, ite_eq_right hb, lie_zero]
     have h4 :
-        ⁅cheF S ⟨c + d + 1, by omega⟩, if c = a.1 then matE S idx1 b else 0⁆ =
-          if c = a.1 then
-            matE S idx2 b - (if b.1 = c + (d + 1) + 1 then matE S idx1 idx1 else 0)
+        ⁅cheF S ⟨c + d + 1, by omega⟩, if c = a.val then matE S idx1 b else 0⁆ =
+          if c = a.val then
+            matE S idx2 b - (if b.val = c + (d + 1) + 1 then matE S idx1 idx1 else 0)
           else 0 := by
-      by_cases ha : c = a.1
+      by_cases ha : c = a.val
       · rw [ite_eq_left ha, ite_eq_left ha, lie_swap S (cheF S _) (matE S idx1 b), lie_matE_cheF,
           neg_sub]
         dsimp only [idx1]; rw [hidx2, ite_eq_left rfl]; simp only [hcond_b]
@@ -1077,35 +1078,39 @@ private theorem lie_matE_downF (a b : Fin m) :
 private theorem lie_matE_matE (a b c d : Fin m) :
     ⁅matE S a b, matE S c d⁆ =
       (if b = c then matE S a d else 0) - (if d = a then matE S c b else 0) := by
-  by_cases h1 : c.1 < d.1
+  by_cases h1 : c.val < d.val
   · rw [matE_of_lt S h1, lie_matE_upE]
-    have hbc : (b.1 = c.1) ↔ (b = c) := Fin.ext_iff.symm
-    have hda : (c.1 + (d.1 - c.1 - 1) + 1 = a.1) ↔ (d = a) := by
-      rw [show c.1 + (d.1 - c.1 - 1) + 1 = d.1 from by omega]; exact Fin.ext_iff.symm
-    have h1' : (⟨c.1 + (d.1 - c.1 - 1) + 1, by omega⟩ : Fin m) = d := Fin.ext (by dsimp; omega)
-    have h2' : (⟨c.1, by omega⟩ : Fin m) = c := rfl
+    have hbc : (b.val = c.val) ↔ (b = c) := Fin.ext_iff.symm
+    have hda : (c.val + (d.val - c.val - 1) + 1 = a.val) ↔ (d = a) := by
+      rw [show c.val + (d.val - c.val - 1) + 1 = d.val from by omega]; exact Fin.ext_iff.symm
+    have h1' : (⟨c.val + (d.val - c.val - 1) + 1, by omega⟩ : Fin m) = d :=
+      Fin.ext (by dsimp; omega)
+    have h2' : (⟨c.val, by omega⟩ : Fin m) = c := rfl
     simp only [hbc, hda, h1', h2']
-  · by_cases h2 : d.1 < c.1
+  · by_cases h2 : d.val < c.val
     · rw [matE_of_gt S h2, lie_matE_downF]
-      have hbc : (b.1 = d.1 + (c.1 - d.1 - 1) + 1) ↔ (b = c) := by
-        rw [show d.1 + (c.1 - d.1 - 1) + 1 = c.1 from by omega]; exact Fin.ext_iff.symm
-      have hda : (d.1 = a.1) ↔ (d = a) := Fin.ext_iff.symm
-      have h1' : (⟨d.1 + (c.1 - d.1 - 1) + 1, by omega⟩ : Fin m) = c := Fin.ext (by dsimp; omega)
-      have h2' : (⟨d.1, by omega⟩ : Fin m) = d := rfl
+      have hbc : (b.val = d.val + (c.val - d.val - 1) + 1) ↔ (b = c) := by
+        rw [show d.val + (c.val - d.val - 1) + 1 = c.val from by omega]; exact Fin.ext_iff.symm
+      have hda : (d.val = a.val) ↔ (d = a) := Fin.ext_iff.symm
+      have h1' : (⟨d.val + (c.val - d.val - 1) + 1, by omega⟩ : Fin m) = c :=
+        Fin.ext (by dsimp; omega)
+      have h2' : (⟨d.val, by omega⟩ : Fin m) = d := rfl
       simp only [hbc, hda, h1', h2']
     · have hcd : c = d := Fin.ext (by omega)
       subst hcd
       rw [matE_diag, lie_matE_diagH]
 
-private theorem sum_lie_left {ι : Type*} (s : Finset ι) (f : ι → A1 S) (Y : A1 S) :
-    ⁅∑ i ∈ s, f i, Y⁆ = ∑ i ∈ s, ⁅f i, Y⁆ := by
+/-- Left-distributivity of the Lie bracket over a finite sum. -/
+theorem sum_lie_left {ι A : Type*} [LieRing A] (s : Finset ι) (f : ι → A) (y : A) :
+    ⁅∑ i ∈ s, f i, y⁆ = ∑ i ∈ s, ⁅f i, y⁆ := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a t ha ih => rw [Finset.sum_insert ha, add_lie, ih, Finset.sum_insert ha]
 
-private theorem sum_lie_right {ι : Type*} (s : Finset ι) (X : A1 S) (f : ι → A1 S) :
-    ⁅X, ∑ i ∈ s, f i⁆ = ∑ i ∈ s, ⁅X, f i⁆ := by
+/-- Right-distributivity of the Lie bracket over a finite sum. -/
+theorem sum_lie_right {ι A : Type*} [LieRing A] (s : Finset ι) (x : A) (f : ι → A) :
+    ⁅x, ∑ i ∈ s, f i⁆ = ∑ i ∈ s, ⁅x, f i⁆ := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -1122,6 +1127,7 @@ def glToDotAlgOne : Matrix (Fin m) (Fin m) ℂ →ₗ⁅ℂ⁆ DotAlgRing ℂ (1
   map_smul' c M := by
     simp only [Matrix.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.smul_sum, mul_smul]
   map_lie' {M N} := by
+    -- Unfold `glToDotAlgOne` on `⁅M, N⁆` and expose the double sums on both sides.
     change (∑ a : Fin m, ∑ b : Fin m, ⁅M, N⁆ a b • matE S a b) =
       ⁅∑ a : Fin m, ∑ b : Fin m, M a b • matE S a b,
        ∑ c : Fin m, ∑ d : Fin m, N c d • matE S c d⁆
@@ -1179,7 +1185,7 @@ def glToDotAlgOne : Matrix (Fin m) (Fin m) ℂ →ₗ⁅ℂ⁆ DotAlgRing ℂ (1
 
 private theorem glToDotAlgOne_single (a b : Fin m) :
     glToDotAlgOne S (Matrix.single a b 1) = matE S a b := by
-  change ∑ i : Fin m, ∑ j : Fin m, Matrix.single a b (1 : ℂ) i j • matE S i j = matE S a b
+  dsimp only [glToDotAlgOne, LieHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
   rw [Finset.sum_eq_single a]
   · rw [Finset.sum_eq_single b]
     · simp [Matrix.single]
@@ -1195,11 +1201,13 @@ theorem glToDotAlgOne_single_self (j : Fin m) :
   rw [glToDotAlgOne_single, matE_diag]; rfl
 
 theorem glToDotAlgOne_single_succ (i : Fin (m - 1)) :
-    glToDotAlgOne S (Matrix.single ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ 1) = genE (1 : ℂˣ) i := by
+    glToDotAlgOne S (Matrix.single ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ 1) =
+      genE (1 : ℂˣ) i := by
   rw [glToDotAlgOne_single, matE_succ]; rfl
 
 theorem glToDotAlgOne_single_pred (i : Fin (m - 1)) :
-    glToDotAlgOne S (Matrix.single ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ 1) = genF (1 : ℂˣ) i := by
+    glToDotAlgOne S (Matrix.single ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ 1) =
+      genF (1 : ℂˣ) i := by
   rw [glToDotAlgOne_single, matE_pred]; rfl
 
 /-- For `a < b`, the raising matrix unit `E_{a, b}` maps into the `ℂ`-subalgebra generated by
@@ -1224,7 +1232,7 @@ theorem glToDotAlgOne_single_lt_mem_adjoin_genE {a b : Fin m} (hab : a < b) :
         (Subalgebra.mul_mem _
           (Algebra.subset_adjoin ⟨⟨x + k + 1, by omega⟩, rfl⟩)
           (ih x (by omega)))
-  exact hup (b.1 - a.1 - 1) a.1 (by omega)
+  exact hup (b.val - a.val - 1) a.val (by omega)
 
 theorem glToDotAlgOne_one {c : ℤ} (hsum : ∀ ν ∈ S, weightSum ν = c) :
     glToDotAlgOne S (1 : Matrix (Fin m) (Fin m) ℂ) = (c : ℂ) • (1 : DotAlgRing ℂ (1 : ℂˣ) S) := by
@@ -1242,7 +1250,7 @@ theorem glToDotAlgOne_one {c : ℤ} (hsum : ∀ ν ∈ S, weightSum ν = c) :
     intro ν
     rw [← Finset.sum_smul]
     congr 1
-    have h := hsum ν.1 ν.2
+    have h := hsum ν.val ν.property
     simp only [weightSum] at h
     exact_mod_cast h
   simp_rw [hterm, ← Finset.smul_sum, sum_idemp]
@@ -1314,7 +1322,7 @@ theorem adjoin_range_glToDotAlgOne :
           rcases List.mem_map.mp hy with ⟨μ, hμ, rfl⟩
           rw [Finset.mem_toList, Finset.mem_filter] at hμ
           have hne : ((η.1 j - μ j : ℤ) : ℂ) ≠ 0 := by
-            exact_mod_cast sub_ne_zero.mpr (Ne.symm hμ.2)
+            exact_mod_cast sub_ne_zero.mpr (Ne.symm hμ.right)
           exact inv_mul_cancel₀ hne
         rw [hone, one_smul]
       · rw [ite_eq_right hη]
@@ -1326,8 +1334,8 @@ theorem adjoin_range_glToDotAlgOne :
             ((S.filter (fun μ ↦ μ k ≠ ν.1 k)).toList.map fun μ ↦
               (((ν.1 k - μ k : ℤ) : ℂ)⁻¹ * ((η.1 k - μ k : ℤ) : ℂ))).prod).prod = 0 := by
           refine List.prod_eq_zero (List.mem_map.mpr ⟨j, List.mem_finRange j, ?_⟩)
-          refine List.prod_eq_zero (List.mem_map.mpr ⟨η.1,
-            Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨η.2, hj⟩), ?_⟩)
+          refine List.prod_eq_zero (List.mem_map.mpr ⟨η.val,
+            Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨η.property, hj⟩), ?_⟩)
           simp
         rw [hzero, zero_smul]
     have heq : poly = idemp 1 ν := by
@@ -1347,10 +1355,10 @@ theorem adjoin_range_glToDotAlgOne :
     cases g with
     | idemp ν => exact hidemp ν
     | genE i =>
-      exact Algebra.subset_adjoin ⟨Matrix.single ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ 1,
+      exact Algebra.subset_adjoin ⟨Matrix.single ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ 1,
         glToDotAlgOne_single_succ S i⟩
     | genF i =>
-      exact Algebra.subset_adjoin ⟨Matrix.single ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ 1,
+      exact Algebra.subset_adjoin ⟨Matrix.single ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ 1,
         glToDotAlgOne_single_pred S i⟩
   | add a b ha hb => rw [map_add]; exact Subalgebra.add_mem _ (ha trivial) (hb trivial)
   | mul a b ha hb => rw [map_mul]; exact Subalgebra.mul_mem _ (ha trivial) (hb trivial)

@@ -272,6 +272,7 @@ theorem fundTensorPrependIso_succ_hom (hq : q - q⁻¹ ≠ 0) {n m₁ m₂ : ℕ
       (α_ (fundObj hq n (k 0))
         (fundTensorObj hq n (fun j : Fin m₁ ↦ k j.succ))
         (fundTensorObj hq n l)).inv := by
+  -- Unfold `fundTensorPrependIso` at `m₁ + 1` (`Iso.trans`, `tensorIso`, `Iso.refl`)
   change (𝟙 (fundObj hq n (k 0)) ⊗ₘ
       (fundTensorPrependIso hq n (fun j : Fin m₁ ↦ k j.succ) l).hom) ≫ _ = _
   rw [id_tensorHom]; rfl
@@ -284,13 +285,14 @@ theorem fundTensorPrependIso_succ_inv (hq : q - q⁻¹ ≠ 0) {n m₁ m₂ : ℕ
         (fundTensorObj hq n l)).hom ≫
       (fundObj hq n (k 0) ◁
         (fundTensorPrependIso hq n (fun j : Fin m₁ ↦ k j.succ) l).inv) := by
+  -- Unfold `(fundTensorPrependIso ...).inv` at `m₁ + 1` (`Iso.trans`, `tensorIso`, `Iso.refl`)
   change _ ≫ (𝟙 (fundObj hq n (k 0)) ⊗ₘ
       (fundTensorPrependIso hq n (fun j : Fin m₁ ↦ k j.succ) l).inv) = _
   rw [id_tensorHom]; rfl
 
 /-- Equality of `fundTensorObj` under reindexing equal lengths. -/
 theorem fundTensorObj_cast (hq : q - q⁻¹ ≠ 0) {n m₁ m₂ : ℕ} (h : m₁ = m₂)
-    (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ) (hkl : ∀ i : Fin m₁, k i = l ⟨i.1, h ▸ i.2⟩) :
+    (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ) (hkl : ∀ i : Fin m₁, k i = l ⟨i.val, h ▸ i.isLt⟩) :
     fundTensorObj hq n k = fundTensorObj hq n l := by
   subst h
   congr 1
@@ -381,6 +383,7 @@ theorem fundTensorBraidOne_succ_hom (hq : IsGenericQuantumParameter q) (v : Kˣ)
       (α_ (fundObj hq.sub_inv_ne_zero n (l 0))
         (fundTensorObj hq.sub_inv_ne_zero n (fun j : Fin m ↦ l j.succ))
         (fundObj hq.sub_inv_ne_zero n a)).inv := by
+  -- Unfold `fundTensorBraidOne` at `m + 1` (`Iso.trans`, `tensorIso`, `Iso.refl`)
   change _ ≫ ((fundBraid hq v n a (l 0)).hom ⊗ₘ 𝟙 _) ≫ _ ≫
       (𝟙 _ ⊗ₘ (fundTensorBraidOne hq v n a (fun j : Fin m ↦ l j.succ)).hom) ≫ _ = _
   rw [tensorHom_id, id_tensorHom]; rfl
@@ -405,6 +408,7 @@ theorem fundTensorBraidRight_succ_hom (hq : IsGenericQuantumParameter q) (v : K�
         fundTensorObj hq.sub_inv_ne_zero n (fun j : Fin m ↦ k j.succ)) ≫
       (α_ (fundObj hq.sub_inv_ne_zero n b) (fundObj hq.sub_inv_ne_zero n (k 0))
         (fundTensorObj hq.sub_inv_ne_zero n (fun j : Fin m ↦ k j.succ))).hom := by
+  -- Unfold `fundTensorBraidRight` at `m + 1` (`Iso.trans`, `tensorIso`, `Iso.refl`)
   change _ ≫ (𝟙 _ ⊗ₘ (fundTensorBraidRight hq v n (fun j : Fin m ↦ k j.succ) b).hom) ≫ _ ≫
       ((fundBraid hq v n (k 0) b).hom ⊗ₘ 𝟙 _) ≫ _ = _
   rw [tensorHom_id, id_tensorHom]; rfl
@@ -429,6 +433,7 @@ theorem fundTensorBraid_succ_hom (hq : IsGenericQuantumParameter q) (v : Kˣ) {n
         fundTensorObj hq.sub_inv_ne_zero n (fun j : Fin m₁ ↦ k j.succ)) ≫
       (α_ (fundTensorObj hq.sub_inv_ne_zero n l) (fundObj hq.sub_inv_ne_zero n (k 0))
         (fundTensorObj hq.sub_inv_ne_zero n (fun j : Fin m₁ ↦ k j.succ))).hom := by
+  -- Unfold `fundTensorBraid` at `m₁ + 1` (`Iso.trans`, `tensorIso`, `Iso.refl`)
   change _ ≫ (𝟙 _ ⊗ₘ (fundTensorBraid hq v n (fun j : Fin m₁ ↦ k j.succ) l).hom) ≫ _ ≫
       ((fundTensorBraidOne hq v n (k 0) l).hom ⊗ₘ 𝟙 _) ≫ _ = _
   rw [tensorHom_id, id_tensorHom]; rfl
@@ -440,7 +445,7 @@ theorem fundTensorBraid_nil_right (hq : IsGenericQuantumParameter q) (v : Kˣ) {
           (λ_ (fundTensorObj hq.sub_inv_ne_zero n k)).inv
   | 0, k, l => by
     rw [fundTensorBraid_zero_hom]
-    change (λ_ (𝟙_ _)).hom ≫ (ρ_ (𝟙_ _)).inv = (ρ_ (𝟙_ _)).hom ≫ (λ_ (𝟙_ _)).inv
+    dsimp only [fundTensorObj]
     monoidal_coherence
   | m₁ + 1, k, l => by
     rw [fundTensorBraid_succ_hom, fundTensorBraid_nil_right hq v (fun j ↦ k j.succ) l,
@@ -530,6 +535,7 @@ theorem fundTensorBraidOne_prepend (hq : IsGenericQuantumParameter q) (v : Kˣ) 
       fundTensorPrependIso_succ_hom, fundTensorPrependIso_succ_inv,
       fundTensorBraidOne_succ_hom]
     have ih := fundTensorBraidOne_prepend hq v (n := n) a (fun j : Fin m₁ ↦ l₁ j.succ) l₂
+    -- Fold local abbreviations (`A`, `L0`, `L1`, `L2`, `L12`, `e`, `b0`, `b1`, `b2`) & `finPrepend`
     change (α_ A L0 L12).inv ≫ (b0 ▷ L12) ≫ (α_ L0 A L12).hom ≫
         (L0 ◁ (fundTensorBraidOne hq v n a (finPrepend (fun j : Fin m₁ ↦ l₁ j.succ) l₂)).hom) ≫
         (α_ L0 L12 A).inv =
@@ -552,6 +558,7 @@ theorem fundTensorBraidOne_prepend (hq : IsGenericQuantumParameter q) (v : Kˣ) 
       (L0 ◁ (α_ L1 A L2).hom) ≫ (L0 ◁ (L1 ◁ b2)) ≫ (L0 ◁ (α_ L1 L2 A).inv) ≫
       (L0 ◁ (e.inv ▷ A)) ≫ (α_ L0 L12 A).inv) hL
     simp only [Category.assoc] at hL'
+    -- Fold local abbreviations after `rw [ih]` to match `hL'`
     change (α_ A L0 L12).inv ≫ (b0 ▷ L12) ≫ (α_ L0 A L12).hom ≫ (L0 ◁ (A ◁ e.hom)) ≫
         (L0 ◁ (α_ A L1 L2).inv) ≫ (L0 ◁ (b1 ▷ L2)) ≫ (L0 ◁ (α_ L1 A L2).hom) ≫
         (L0 ◁ (L1 ◁ b2)) ≫ (L0 ◁ (α_ L1 L2 A).inv) ≫ (L0 ◁ (e.inv ▷ A)) ≫ (α_ L0 L12 A).inv = _
@@ -633,6 +640,7 @@ theorem fundTensorBraid_prepend_left (hq : IsGenericQuantumParameter q) (v : Kˣ
     rw [fundTensorBraid_succ_hom, fundTensorPrependIso_succ_hom, fundTensorPrependIso_succ_inv,
       fundTensorBraid_succ_hom]
     have ih := fundTensorBraid_prepend_left hq v (n := n) (fun j : Fin m₁ ↦ k₁ j.succ) k₂ l
+    -- Fold local abbreviations (`A`, `K1`, `K2`, `K12`, `L`, `e`, `b1`, `b2`, `bA`) & `finPrepend`
     change (α_ A K12 L).hom ≫
         (A ◁ (fundTensorBraid hq v n (finPrepend (fun j : Fin m₁ ↦ k₁ j.succ) k₂) l).hom) ≫
         (α_ A L K12).inv ≫ (bA ▷ K12) ≫ (α_ L A K12).hom =
@@ -650,6 +658,7 @@ theorem fundTensorBraid_prepend_left (hq : IsGenericQuantumParameter q) (v : Kˣ
           (L ◁ (A ◁ e.inv)) := by
       rw [associator_inv_naturality_right_assoc, whisker_exchange_assoc,
         associator_naturality_right]
+    -- Fold local abbreviations after `rw [ih]` to match `hstart` and `he`
     change (α_ A K12 L).hom ≫ (A ◁ (e.hom ▷ L)) ≫ (A ◁ (α_ K1 K2 L).hom) ≫ (A ◁ (K1 ◁ b2)) ≫
         (A ◁ (α_ K1 L K2).inv) ≫ (A ◁ (b1 ▷ K2)) ≫ (A ◁ (α_ L K1 K2).hom) ≫
         (A ◁ (L ◁ e.inv)) ≫ (α_ A L K12).inv ≫ (bA ▷ K12) ≫ (α_ L A K12).hom = _
@@ -677,22 +686,7 @@ theorem fundTensorBraid_prepend_right (hq : IsGenericQuantumParameter q) (v : K�
           fundTensorObj hq.sub_inv_ne_zero n k)
   | 0, _, _, _, l₁, l₂ => by
     rw [fundTensorBraid_zero_hom, fundTensorBraid_zero_hom, fundTensorBraid_zero_hom]
-    change (λ_ (fundTensorObj hq.sub_inv_ne_zero n (finPrepend l₁ l₂))).hom ≫
-        (ρ_ (fundTensorObj hq.sub_inv_ne_zero n (finPrepend l₁ l₂))).inv =
-      (𝟙_ _ ◁ (fundTensorPrependIso hq.sub_inv_ne_zero n l₁ l₂).hom) ≫
-      (α_ (𝟙_ _) (fundTensorObj hq.sub_inv_ne_zero n l₁)
-        (fundTensorObj hq.sub_inv_ne_zero n l₂)).inv ≫
-      (((λ_ (fundTensorObj hq.sub_inv_ne_zero n l₁)).hom ≫
-          (ρ_ (fundTensorObj hq.sub_inv_ne_zero n l₁)).inv) ▷
-        fundTensorObj hq.sub_inv_ne_zero n l₂) ≫
-      (α_ (fundTensorObj hq.sub_inv_ne_zero n l₁) (𝟙_ _)
-        (fundTensorObj hq.sub_inv_ne_zero n l₂)).hom ≫
-      (fundTensorObj hq.sub_inv_ne_zero n l₁ ◁
-        ((λ_ (fundTensorObj hq.sub_inv_ne_zero n l₂)).hom ≫
-          (ρ_ (fundTensorObj hq.sub_inv_ne_zero n l₂)).inv)) ≫
-      (α_ (fundTensorObj hq.sub_inv_ne_zero n l₁) (fundTensorObj hq.sub_inv_ne_zero n l₂)
-        (𝟙_ _)).inv ≫
-      ((fundTensorPrependIso hq.sub_inv_ne_zero n l₁ l₂).inv ▷ 𝟙_ _)
+    dsimp only [fundTensorObj]
     have h1 : (𝟙_ _ ◁ (fundTensorPrependIso hq.sub_inv_ne_zero n l₁ l₂).hom) ≫
         (α_ (𝟙_ _) (fundTensorObj hq.sub_inv_ne_zero n l₁)
           (fundTensorObj hq.sub_inv_ne_zero n l₂)).inv ≫
@@ -744,6 +738,7 @@ theorem fundTensorBraid_prepend_right (hq : IsGenericQuantumParameter q) (v : K�
       fundTensorBraid_prepend_right hq v (fun j : Fin m₁ ↦ k j.succ) l₁ l₂,
       fundTensorBraidOne_prepend hq v (k 0) l₁ l₂,
       fundTensorBraid_succ_hom, fundTensorBraid_succ_hom]
+    -- Fold local abbreviations (`A`, `K'`, `L1`, `L2`, `L12`, `e`, `bK'1`, `bK'2`, `bA1`, `bA2`)
     change (α_ A K' L12).hom ≫
         (A ◁ ((K' ◁ e.hom) ≫ (α_ K' L1 L2).inv ≫ (bK'1 ▷ L2) ≫ (α_ L1 K' L2).hom ≫
           (L1 ◁ bK'2) ≫ (α_ L1 L2 K').inv ≫ (e.inv ▷ K'))) ≫

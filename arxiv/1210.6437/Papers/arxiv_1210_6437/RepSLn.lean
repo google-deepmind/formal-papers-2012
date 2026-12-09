@@ -28,14 +28,6 @@ section RepSLnDef
 
 variable {K : Type*} [Field K] {q : K}
 
-private theorem uqSl_eq_on_qExtMod' {hq : q - q⁻¹ ≠ 0} {n k : ℕ}
-    {W : Type*} [AddCommGroup W] [Module K W] [Module (UqSl K q n) W]
-    [IsScalarTower K (UqSl K q n) W] (φ : QExtMod hq n k →ₗ[K] W) (a : UqSl K q n)
-    (h : ∀ S : SubsetCard n k, φ (a • QExtMod.basisVec S) = a • φ (QExtMod.basisVec S)) :
-    ∀ v, φ (a • v) = a • φ v :=
-  qExtMod_induction (by simp) (fun _ _ hx hy ↦ by simp [hx, hy])
-    (fun c _ hx ↦ by rw [smul_comm, map_smul, hx, ← smul_comm, map_smul]) h
-
 /-- Canonical isomorphism $\bigwedge_q^0 \mathbb{C}_q^n \cong \mathbf{1}$. -/
 def fundObjZeroIso (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     fundObj hq n 0 ≅ 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) := by
@@ -47,22 +39,22 @@ def fundObjZeroIso (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
   let ofTriv : BialgebraModule.Trivial K (UqSl K q n) →ₗ[K] QExtMod hq n 0 :=
     LinearMap.smulRight (BialgebraModule.trivialEquiv K (UqSl K q n)).toLinearMap
       (QExtMod.basisVec emptyS)
-  have huniq : ∀ S : SubsetCard n 0, S = emptyS := fun S ↦ Subtype.ext (card_eq_zero.mp S.2)
+  have huniq : ∀ S : SubsetCard n 0, S = emptyS := fun S ↦ Subtype.ext (card_eq_zero.mp S.property)
   have hsmul : ∀ (a : UqSl K q n) v, toTriv (a • v) = a • toTriv v := by
     apply uqSl_linear_of_generators toTriv
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmE q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmE q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmE_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmE]
       simp [emptyS]
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmF q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmF q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmF_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmF]
       simp [emptyS]
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmK q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmK q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmK_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmK]
       simp [emptyS, qExtKWeight]
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmKInv q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmKInv q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmKInv_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmKInv]
       simp [emptyS, qExtKWeight]
@@ -103,7 +95,7 @@ theorem fundObjZeroIso_inv_apply (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
 theorem fundObjZeroIso_hom_apply (hq : q - q⁻¹ ≠ 0) (n : ℕ) (S : SubsetCard n 0) :
     (fundObjZeroIso hq n).hom.hom.hom ((fundObjEquiv hq n 0).symm (QExtMod.basisVec S)) =
       (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-  have huniq : S = ⟨∅, card_empty⟩ := Subtype.ext (card_eq_zero.mp S.2)
+  have huniq : S = ⟨∅, card_empty⟩ := Subtype.ext (card_eq_zero.mp S.property)
   subst huniq
   rw [← fundObjZeroIso_inv_apply hq n]
   have h := congrArg (fun f : 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) ⟶ 𝟙_ _ ↦
@@ -124,22 +116,22 @@ def fundObjTopIso (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     LinearMap.smulRight (BialgebraModule.trivialEquiv K (UqSl K q n)).toLinearMap
       (QExtMod.basisVec univS)
   have huniq : ∀ S : SubsetCard n n, S = univS := fun S ↦
-    Subtype.ext (Finset.eq_univ_of_card S.1 (S.2.trans (Fintype.card_fin n).symm))
+    Subtype.ext (Finset.eq_univ_of_card S.val (S.property.trans (Fintype.card_fin n).symm))
   have hsmul : ∀ (a : UqSl K q n) v, toTriv (a • v) = a • toTriv v := by
     apply uqSl_linear_of_generators toTriv
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmE q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmE q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmE_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmE]
       simp [univS]
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmF q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmF q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmF_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmF]
       simp [univS]
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmK q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmK q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmK_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmK]
       simp [univS, qExtKWeight]
-    · intro i; refine uqSl_eq_on_qExtMod' toTriv (ckmKInv q i) fun S ↦ ?_
+    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmKInv q i) fun S ↦ ?_
       apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
       rw [huniq S, QExtMod.ckmKInv_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmKInv]
       simp [univS, qExtKWeight]
@@ -182,7 +174,7 @@ theorem fundObjTopIso_hom_apply (hq : q - q⁻¹ ≠ 0) (n : ℕ) (S : SubsetCar
     (fundObjTopIso hq n).hom.hom.hom ((fundObjEquiv hq n n).symm (QExtMod.basisVec S)) =
       (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
   have huniq : S = ⟨univ, by rw [card_univ, Fintype.card_fin]⟩ :=
-    Subtype.ext (Finset.eq_univ_of_card S.1 (S.2.trans (Fintype.card_fin n).symm))
+    Subtype.ext (Finset.eq_univ_of_card S.val (S.property.trans (Fintype.card_fin n).symm))
   subst huniq
   rw [← fundObjTopIso_inv_apply hq n]
   have h := congrArg (fun f : 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) ⟶ 𝟙_ _ ↦
@@ -303,6 +295,7 @@ theorem repSLnPivotalNatIso_isMonoidal :
       apply (cancel_mono uF.hom).mp
       rw [Iso.inv_hom_id, ← hu_hom]
       exact congrArg (repSLnProp hq n).ι.map uR.inv_hom_id
+    -- Unfold `repSLnPivotalNatIso` and `doubleRightDualFunctor` unit component in `RepSLn`
     change (FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg _).hom =
       uR.inv.hom ≫ (@rightAdjointMate _ _ _ _ _ (RightRigidCategory.rightDual _)
         (RightRigidCategory.rightDual (𝟙_ (RepSLn hq n))) uR.hom).hom
@@ -329,11 +322,12 @@ theorem repSLnPivotalNatIso_isMonoidal :
       apply (cancel_mono (rightDualTensorIso A.obj B.obj).hom).mp
       rw [Iso.inv_hom_id, ← hhom]
       exact congrArg (repSLnProp hq n).ι.map (rightDualTensorIso A B).inv_hom_id
+    -- Unfold `repSLnPivotalNatIso` and `doubleRightDualFunctor` tensor component in `RepSLn`
     change (FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg (X.obj ⊗ Y.obj)).hom =
       ((FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg X.obj).hom ⊗ₘ
         (FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg Y.obj).hom) ≫
       (rightDualTensorIso Yᘁ Xᘁ).inv.hom ≫ ((rightDualTensorIso X Y).homᘁ).hom
-    rw [(hrt Yᘁ Xᘁ).2, hmate, (hrt X Y).1]
+    rw [(hrt Yᘁ Xᘁ).right, hmate, (hrt X Y).left]
     exact ht
 
 /-- Rigid category structure on $\mathcal{R}ep(\mathrm{SL}_n)$ (left dual = right dual via

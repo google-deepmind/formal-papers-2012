@@ -38,25 +38,10 @@ section TagIso
 
 variable {K : Type u} [Field K] {q : K} {n : ℕ}
 
-private theorem eqToIso_hom_comp {C : Type*} [Category* C] {A B D : C}
-    (h1 : A = B) (h2 : B = D) :
-    (eqToIso h1).hom ≫ (eqToIso h2).hom = (eqToIso (h1.trans h2)).hom := by
-  subst h1 h2; simp
-
-private theorem eqToIso_hom_comp_assoc {C : Type*} [Category* C] {A B D E : C}
-    (h1 : A = B) (h2 : B = D) (f : D ⟶ E) :
-    (eqToIso h1).hom ≫ (eqToIso h2).hom ≫ f = (eqToIso (h1.trans h2)).hom ≫ f := by
-  subst h1 h2; simp
-
 private theorem eqToIso_conj_cancel {C : Type*} [Category* C] {A B D E : C}
     (h1 : A = B) (h2 : B = A) (h3 : D = E) (h4 : E = D) (f : A ⟶ D) :
     (eqToIso h1).hom ≫ ((eqToIso h2).hom ≫ f ≫ (eqToIso h3).hom) ≫ (eqToIso h4).hom = f := by
   subst h1 h3; simp
-
-private theorem toSpider_map_eqToIso' {A B : FreeSpider K n} (h : A = B) :
-    (toSpider K q n).map (eqToIso h).hom =
-      (eqToIso (congrArg (toSpider K q n).obj h)).hom := by
-  subst h; simp
 
 private theorem toSpider_map_tensorHom {A₁ B₁ A₂ B₂ : FreeSpider K n}
     (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
@@ -90,12 +75,14 @@ theorem Spider.strandObj_down_eq (k : ℕ) (hk : 0 < k) (hkn : k < n) :
 
 theorem Spider.up_rightDual (k : ℕ) (hk : 0 < k) (hkn : k < n) :
     (Spider.up K q n k hk hkn)ᘁ = Spider.down K q n k hk hkn := by
+  -- Unfold `Spider.up`/`Spider.down` and right dual `(Xᘁ)` on `Spider` via `toSpider.obj`.
   change (toSpider K q n).obj ((FreeSpider.up K n k hk hkn)ᘁ) =
     (toSpider K q n).obj (FreeSpider.down K n k hk hkn)
   exact congrArg (toSpider K q n).obj (FreeSpider.up_rightDual k hk hkn)
 
 theorem Spider.down_rightDual (k : ℕ) (hk : 0 < k) (hkn : k < n) :
     (Spider.down K q n k hk hkn)ᘁ = Spider.up K q n k hk hkn := by
+  -- Unfold `Spider.down`/`Spider.up` and right dual `(Xᘁ)` on `Spider` via `toSpider.obj`.
   change (toSpider K q n).obj ((FreeSpider.down K n k hk hkn)ᘁ) =
     (toSpider K q n).obj (FreeSpider.up K n k hk hkn)
   exact congrArg (toSpider K q n).obj (FreeSpider.down_rightDual k hk hkn)
@@ -136,10 +123,10 @@ theorem Spider.doubleRightDual_map {X Y : Spider K q n} (f : X ⟶ Y) :
         (eqToIso (FreeSpider.doubleRightDual_eq K n X)).hom ≫
         f ≫ (eqToIso (FreeSpider.doubleRightDual_eq K n Y).symm).hom :=
       congrArg ((eqToIso (FreeSpider.doubleRightDual_eq K n X)).hom ≫ ·) hpiv.symm
-    rw [eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom, Category.id_comp] at h3
+    rw [eqToIso.hom, eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at h3
     exact h3
-  rw [hfree, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-    toSpider_map_eqToIso', toSpider_map_eqToIso']
+  rw [hfree, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp]
+  simp only [eqToIso.hom, eqToHom_map]
 
 theorem Spider.rightAdjointMate_eqToIso {A B : Spider K q n} (h : A = B) :
     rightAdjointMate (eqToIso h).hom =
@@ -201,6 +188,7 @@ theorem Spider.tagUpR_eq_mate (k : ℕ) (hk : 0 < k) (hkn : k < n) :
       rightAdjointMate (Spider.tagUpL K q n (n - k) (by omega) (by omega)) ≫
       (eqToIso (Spider.up_rightDual (K := K) (q := q) (n := n) (n - k)
         (by omega) (by omega))).hom := by
+  -- Unfold `Spider.tagUpR` as `(toSpider K q n).map _` and align object endpoints.
   change (toSpider K q n).map (FreeSpider.tagUpR k hk hkn) = _
   have hfree : FreeSpider.tagUpR (K := K) (n := n) k hk hkn =
       (eqToIso ((show FreeSpider.up K n k hk hkn =
@@ -216,7 +204,7 @@ theorem Spider.tagUpR_eq_mate (k : ℕ) (hk : 0 < k) (hkn : k < n) :
       (Category.comp_id (obj := FreeSpider K n)
         (rightAdjointMate (FreeSpider.tagUpL (K := K) (n := n) (n - k) (by omega) (by omega)))).symm
   rw [hfree, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-    toSpider_map_eqToIso', toSpider_map_eqToIso',
+    eqToIso.hom, eqToHom_map, eqToIso.hom, eqToHom_map,
     ← MonoidalQuotient.rightAdjointMate_map (I := spiderIdeal K q n)]
   rfl
 
@@ -229,6 +217,7 @@ theorem Spider.tagDownR_eq_mate (k : ℕ) (hk : 0 < k) (hkn : k < n) :
       rightAdjointMate (Spider.tagDownL K q n (n - k) (by omega) (by omega)) ≫
       (eqToIso (Spider.down_rightDual (K := K) (q := q) (n := n) (n - k)
         (by omega) (by omega))).hom := by
+  -- Unfold `Spider.tagDownR` as `(toSpider K q n).map _` and align object endpoints.
   change (toSpider K q n).map (FreeSpider.tagDownR k hk hkn) = _
   have hfree : FreeSpider.tagDownR (K := K) (n := n) k hk hkn =
       (eqToIso ((show FreeSpider.down K n k hk hkn =
@@ -245,7 +234,7 @@ theorem Spider.tagDownR_eq_mate (k : ℕ) (hk : 0 < k) (hkn : k < n) :
         (rightAdjointMate (FreeSpider.tagDownL (K := K) (n := n) (n - k)
           (by omega) (by omega)))).symm
   rw [hfree, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-    toSpider_map_eqToIso', toSpider_map_eqToIso',
+    eqToIso.hom, eqToHom_map, eqToIso.hom, eqToHom_map,
     ← MonoidalQuotient.rightAdjointMate_map (I := spiderIdeal K q n)]
   rfl
 
@@ -259,7 +248,7 @@ theorem Spider.rightAdjointMate_tagDownR (k : ℕ) (hk : 0 < k) (hkn : k < n) :
         (Spider.down_rightDual (K := K) (q := q) (n := n) k hk hkn).symm)).hom := by
   rw [Spider.tagDownR_eq_mate k hk hkn, comp_rightAdjointMate, comp_rightAdjointMate,
     Spider.rightAdjointMate_eqToIso, Spider.rightAdjointMate_eqToIso, Spider.doubleRightDual_map]
-  simp only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc]
+  simp only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc]
 
 /-- Right adjoint mate of `Spider.tagUpL` is `Spider.tagUpR` (up to `eqToIso`). -/
 theorem Spider.rightAdjointMate_tagUpL (k : ℕ) (hk : 0 < k) (hkn : k < n) :
@@ -290,7 +279,7 @@ theorem Spider.rightAdjointMate_tagUpL (k : ℕ) (hk : 0 < k) (hkn : k < n) :
     ≫ g ≫
     (eqToIso ((spider_down_eq_of_eq hnk (by omega) (by omega) hk hkn).trans
       (Spider.up_rightDual (K := K) (q := q) (n := n) k hk hkn).symm)).hom) h
-  simp only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+  simp only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp, Category.comp_id] at h'
   exact h'.symm
 
@@ -310,7 +299,7 @@ private theorem cancel_tags_down_aux (hq : IsGenericQuantumParameter q)
   rw [Spider.tagDownL_eq_of_eq (by omega : n - (n - (n - m)) = n - m)
       (by omega) (by omega) (by omega) (by omega),
     Spider.tagUpR_eq_of_eq hnm (by omega) (by omega) hm hmn] at hm'
-  simp only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc] at hm'
+  simp only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc] at hm'
   rw [Spider.switch_down (n - m) (by omega) (by omega)] at hm'
   have hup_sw' : Spider.tagUpR K q n m hm hmn =
       ((-1 : K) ^ (m * (n - m))) • Spider.tagUpL K q n m hm hmn := by
@@ -325,13 +314,13 @@ private theorem cancel_tags_down_aux (hq : IsGenericQuantumParameter q)
       (by omega)).symm).hom ≫ g ≫
     (eqToIso (Spider.up_rightDual (K := K) (q := q) (n := n) (n - m) (by omega)
       (by omega))).hom) hm'
-  simp only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+  simp only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp, Category.comp_id] at hconj1
   rw [Spider.tagUpL_eq_of_eq hnm (by omega) (by omega) hm hmn]
-  simpa only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+  simpa only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp, Category.comp_id] using hconj1
 
-/-- Companion to Lemma 2.1(2.12): a right downward tag followed by a left upward tag cancels to
+/-- Companion to Lemma 2.2.1(2.12): a right downward tag followed by a left upward tag cancels to
 the identity on $k^-$. -/
 theorem Spider.cancel_tags_down (hq : IsGenericQuantumParameter q)
     (k : ℕ) (hk : 0 < k) (hkn : k < n) :
@@ -347,7 +336,7 @@ theorem Spider.cancel_tags_down (hq : IsGenericQuantumParameter q)
   have hconj := congrArg (fun g ↦
     (eqToIso (spider_down_eq_of_eq hnk.symm hk hkn (by omega) (by omega))).hom ≫ g ≫
     (eqToIso (spider_down_eq_of_eq hnk (by omega) (by omega) hk hkn)).hom) hinst
-  simpa only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+  simpa only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp, Category.comp_id] using hconj
 
 /-- Canonical isomorphism $k^- \cong (n - k)^+$ in `Spider K q n` given by `tagDownR` and
@@ -363,8 +352,8 @@ def Spider.tagDownIso (hq : IsGenericQuantumParameter q) (k : ℕ) (hk : 0 < k) 
     have h := Spider.cancel_tags (K := K) (q := q) (n := n) hq (n - k) (by omega) (by omega)
     have hnk : n - (n - k) = k := Nat.sub_sub_self hkn.le
     rw [Spider.tagDownR_eq_of_eq hnk (by omega) (by omega) hk hkn] at h
-    simpa only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc, eqToIso_refl,
-      Iso.refl_hom, Category.comp_id] using h
+    simpa only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
+      Category.comp_id] using h
 
 /-- Upward weight assigned to a single oriented strand: `k⁺ ↦ k`, `k⁻ ↦ n - k`. -/
 @[expose] def strandUpWeight {n : ℕ} (s : Strand n) : ℕ :=
@@ -455,6 +444,7 @@ theorem Spider.merge0n_top_eq (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l
       (eqToIso (by
         rw [hkl]
         exact (Spider.strandObj_top (K := K) (q := q) (n := n)).symm)).hom := by
+  -- Unfold `Spider.merge0n` as `(toSpider K q n).map _` and align `(Spider.strandObj _).as`.
   change (toSpider K q n).map (FreeSpider.merge0n K n k l hkl.le) = _
   have h1 : ¬ k = 0 := by omega
   have h2 : ¬ l = 0 := by omega
@@ -477,7 +467,7 @@ theorem Spider.merge0n_top_eq (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l
     rfl
   rw [hfree]
   simp only [CategoryTheory.Functor.map_comp, toSpider_map_tensorHom, toSpider_map_whiskerRight,
-    toSpider_map_eqToIso', toSpider_map_eval]
+    eqToIso.hom, eqToHom_map, toSpider_map_eval]
   rfl
 
 theorem Spider.split0n_top_eq (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l = n) :
@@ -490,20 +480,22 @@ theorem Spider.split0n_top_eq (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l
           (eqToIso (spider_up_eq_of_eq (by omega) (by omega) (by omega) hl (by omega))).hom)) ≫
       ((eqToIso (Spider.strandObj_up_eq k hk (by omega)).symm).hom ⊗ₘ
         (eqToIso (Spider.strandObj_up_eq l hl (by omega)).symm).hom) := by
+  -- Unfold `Spider.split0n` as `(toSpider K q n).map _` and align `(Spider.strandObj _).as`.
   change (toSpider K q n).map (FreeSpider.split0n K n k l hkl.le) = _
   have h1 : ¬ k = 0 := by omega
   have h2 : ¬ l = 0 := by omega
   have h3 : ¬ k + l < n := by omega
   let Uk := FreeSpider.up K n k hk (by omega)
+  have hlast : FreeSpider.up K n (n - k) (by omega) (by omega) =
+      FreeSpider.up K n l hl (by omega) := by
+    have hnk : n - k = l := by omega
+    simp only [FreeSpider.up, FreeSpider.ofList, Strand.up, hnk]
   have hfree : FreeSpider.split0n K n k l hkl.le =
       (eqToIso (by rw [hkl]; exact FreeSpider.strandObj_top (K := K) (n := n) .up)).hom ≫
       η_ Uk Ukᘁ ≫
       (Uk ◁
         ((eqToIso (FreeSpider.up_rightDual k hk (by omega))).hom ≫
-          FreeSpider.tagDownL k hk (by omega) ≫
-          (eqToIso (by
-            have hnk : n - k = l := by omega
-            simp [FreeSpider.up, FreeSpider.ofList, Strand.up, hnk])).hom)) ≫
+          FreeSpider.tagDownL k hk (by omega) ≫ (eqToIso hlast).hom)) ≫
       ((eqToIso (FreeSpider.strandObj_up_eq k hk (by omega)).symm).hom ⊗ₘ
         (eqToIso (FreeSpider.strandObj_up_eq l hl (by omega)).symm).hom) := by
     unfold FreeSpider.split0n
@@ -511,14 +503,7 @@ theorem Spider.split0n_top_eq (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l
     rfl
   rw [hfree]
   simp only [CategoryTheory.Functor.map_comp, toSpider_map_tensorHom, toSpider_map_whiskerLeft,
-    toSpider_map_eqToIso', toSpider_map_coeval]
-  have hlast : (toSpider K q n).map (eqToIso (by
-      have hnk : n - k = l := by omega
-      simp [FreeSpider.up, FreeSpider.ofList, Strand.up, hnk] :
-      FreeSpider.up K n (n - k) (by omega) (by omega) = FreeSpider.up K n l hl (by omega))).hom =
-      (eqToIso (spider_up_eq_of_eq (by omega) (by omega) (by omega) hl (by omega))).hom :=
-    toSpider_map_eqToIso' _
-  rw [hlast]
+    eqToIso.hom, eqToHom_map, toSpider_map_coeval]
   rfl
 
 /-- Canonical unitor isomorphism $0^+ \otimes x^+ \cong x^+ \otimes 0^+$ in `Spider K q n`. -/
@@ -732,7 +717,7 @@ theorem Spider.ladderF_top_right (hq : IsGenericQuantumParameter q) (x : ℕ) (h
         (eqToIso (spider_up_eq_of_eq (Nat.sub_sub_self hx) (by omega) (by omega) hxpos hxlt)).hom
       have hfg : f ≫ g = ((-1 : K) ^ (x * (n - x))) • 𝟙 Ux := by
         dsimp only [f, g]
-        simp only [Category.assoc, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+        simp only [Category.assoc, eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl,
           Category.id_comp]
         rw [Spider.switch_down (n - x) (by omega) (by omega), Linear.smul_comp, Linear.comp_smul]
         have hsign : (-1 : K) ^ ((n - x) * (n - (n - x))) = (-1 : K) ^ (x * (n - x)) := by
@@ -882,8 +867,8 @@ theorem Spider.ladderE_top_left (hq : IsGenericQuantumParameter q) (x : ℕ) (hx
         have hconj := congrArg (fun m ↦
           (eqToIso (Spider.up_rightDual (K := K) (q := q) (n := n) x hxpos hxlt)).hom ≫ m ≫
           (eqToIso (Spider.up_rightDual (K := K) (q := q) (n := n) x hxpos hxlt).symm).hom) hc
-        simpa only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc, eqToIso_refl,
-          Iso.refl_hom, Category.id_comp, Category.comp_id] using hconj
+        simpa only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
+          Category.id_comp, Category.comp_id] using hconj
       have hzz : (λ_ Ux).inv ≫ ((η_ Ux Uxᘁ ≫ (Ux ◁ f)) ▷ Ux) ≫ (α_ Ux Unx Ux).hom ≫
           (Ux ◁ ((g ▷ Ux) ≫ ε_ Ux Uxᘁ)) ≫ (ρ_ Ux).hom =
           ((-1 : K) ^ (x * (n - x))) • 𝟙 Ux := by
@@ -1064,14 +1049,14 @@ theorem Spider.eval_down_eq_merge0n (k : ℕ) (hk : 0 < k) (hkn : k < n) :
         ((-1 : K) ^ (k * (n - k))) • Spider.tagUpL K q n k hk hkn := by
       rw [Spider.switch_up k hk hkn, smul_smul, ← pow_add, ← two_mul, pow_mul]; simp
     rw [hsw]
-    simp only [Linear.smul_comp, Linear.comp_smul, Category.assoc, eqToIso_hom_comp,
-      eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom, Category.id_comp]
+    simp only [Linear.smul_comp, Linear.comp_smul, Category.assoc, eqToIso.hom, eqToHom_trans,
+      eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   rw [hf_mate, MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
   congr 1
   rw [Spider.merge0n_top_eq k (n - k) hk (by omega) (Nat.add_sub_of_le hkn.le)]
   simp only [MonoidalCategory.comp_whiskerRight, Category.assoc]
   rw [← Category.assoc ((eqToIso _).hom ⊗ₘ _), MonoidalCategory.tensorHom_comp_tensorHom]
-  simp only [eqToIso_hom_comp, eqToIso_refl, Iso.refl_hom,
+  simp only [eqToIso.hom, eqToHom_trans, eqToHom_refl,
     MonoidalCategory.id_tensorHom_id, Category.id_comp, Category.comp_id]
   rfl
 
@@ -1094,10 +1079,10 @@ theorem Spider.coeval_down_eq_split0n (k : ℕ) (hk : 0 < k) (hkn : k < n) :
   rw [← Category.assoc, ← hmate, Category.assoc, ← MonoidalCategory.whiskerLeft_comp,
     Spider.rightAdjointMate_tagDownR,
     Spider.split0n_top_eq (n - k) k (by omega) hk (Nat.sub_add_cancel hkn.le)]
-  simp only [Category.assoc, eqToIso_hom_comp, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+  simp only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp]
   rw [MonoidalCategory.tensorHom_comp_tensorHom]
-  simp only [eqToIso_hom_comp, eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_tensorHom_id,
+  simp only [eqToHom_trans, eqToHom_refl, MonoidalCategory.id_tensorHom_id,
     Category.comp_id]
   rfl
 

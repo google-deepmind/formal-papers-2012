@@ -31,16 +31,6 @@ section PaddingAndSwaps
 
 variable {K : Type u} [Field K] {q : K}
 
-private theorem eqToIso_hom_comp {C : Type*} [Category* C] {A B D : C}
-    (h1 : A = B) (h2 : B = D) :
-    (eqToIso h1).hom ≫ (eqToIso h2).hom = (eqToIso (h1.trans h2)).hom := by
-  subst h1 h2; simp
-
-private theorem eqToIso_hom_comp_assoc {C : Type*} [Category* C] {A B D E : C}
-    (h1 : A = B) (h2 : B = D) (f : D ⟶ E) :
-    (eqToIso h1).hom ≫ (eqToIso h2).hom ≫ f = (eqToIso (h1.trans h2)).hom ≫ f := by
-  subst h1 h2; simp
-
 /-- Prepend `a` zero-strands on the left of `k`. -/
 @[expose] def padZero : ∀ (a : ℕ) {m : ℕ}, (Fin m → ℕ) → (Fin (m + a) → ℕ)
   | 0, _, k => k
@@ -79,6 +69,7 @@ theorem sum_padZero :
     ∀ (a : ℕ) {m : ℕ} (k : Fin m → ℕ), ∑ i : Fin (m + a), padZero a k i = ∑ i : Fin m, k i
   | 0, _, _ => rfl
   | a + 1, m, k => by
+    -- Unfold `padZero` and reassociate `Fin (m + (a + 1))` as `Fin ((m + a) + 1)`.
     change ∑ i : Fin ((m + a) + 1), finCons 0 (padZero a k) i = ∑ i : Fin m, k i
     rw [Fin.sum_univ_succ (n := m + a)]
     simp only [finCons_zero, finCons_succ, zero_add]
@@ -89,6 +80,7 @@ theorem sum_padTop (n : ℕ) :
       ∑ i : Fin (m + b), padTop n b k i = b * n + ∑ i : Fin m, k i
   | 0, _, _ => by simp [padTop]
   | b + 1, m, k => by
+    -- Unfold `padTop` and reassociate `Fin (m + (b + 1))` as `Fin ((m + b) + 1)`.
     change ∑ i : Fin ((m + b) + 1), finCons n (padTop n b k) i = _
     rw [Fin.sum_univ_succ (n := m + b)]
     simp only [finCons_zero, finCons_succ]
@@ -142,7 +134,7 @@ def IsLadderIso (K : Type u) [Field K] (q : K) (n : ℕ) {m₁ m₂ : ℕ}
     (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ)
     (e : spiderUpTensor K q n k ≅ spiderUpTensor K q n l) : Prop :=
   ∃ (hm : m₁ = m₂),
-    let l' : Fin m₁ → ℕ := fun i ↦ l ⟨i.1, hm ▸ i.2⟩
+    let l' : Fin m₁ → ℕ := fun i ↦ l ⟨i.val, hm ▸ i.isLt⟩
     ∃ (hk : IsNBounded n (natToGlWeight k)) (hl' : IsNBounded n (natToGlWeight l'))
       (E₁ : LadderCat.ofWeight (natToGlWeight k) hk ⟶
         (LadderCat.ofWeight (natToGlWeight l') hl' : LadderCat K m₁ n))
@@ -153,7 +145,8 @@ def IsLadderIso (K : Type u) [Field K] (q : K) (n : ℕ) {m₁ m₂ : ℕ}
       (eqToIso (spiderUpTensorCast hm l' l (fun _ ↦ rfl))).inv ≫
         (ladderToSpider K q m₁ n).map E₂ = e.inv
 
-private theorem elimZeroIso_natural {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+/-- Naturality of `elimZeroIso` with respect to morphisms in `Spider K q n`. -/
+theorem elimZeroIso_natural {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
     (f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l) :
     (Spider.strandObj K q n 0 .up ◁ f) ≫ (elimZeroIso K q n l).hom =
       (elimZeroIso K q n k).hom ≫ f := by
@@ -165,7 +158,8 @@ private theorem elimZeroIso_natural {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {
     exact leftUnitor_naturality g
   exact hgen (Spider.strandObj_zero (K := K) (q := q) (n := n)) f
 
-private theorem elimTopIso_natural {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+/-- Naturality of `elimTopIso` with respect to morphisms in `Spider K q n`. -/
+theorem elimTopIso_natural {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
     (f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l) :
     (Spider.strandObj K q n n .up ◁ f) ≫ (elimTopIso K q n l).hom =
       (elimTopIso K q n k).hom ≫ f := by
@@ -226,16 +220,6 @@ private theorem assoc_cast_cancel_right {n m : ℕ} {a a' b b' : ℕ} (ha : a = 
   simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_tensorHom_id,
     MonoidalCategory.id_whiskerRight, Category.id_comp]
   exact Category.comp_id _
-
-private theorem functor_map_eqToHom {C D : Type*} [Category* C] [Category* D]
-    (F : C ⥤ D) {X Y : C} (h : X = Y) :
-    F.map (eqToHom h) = (eqToIso (congrArg F.obj h)).hom := by
-  subst h; simp
-
-private theorem whiskerLeft_eqToIso_hom {C : Type*} [Category* C] [MonoidalCategory C]
-    (X : C) {Y Z : C} (h : Y = Z) :
-    X ◁ (eqToIso h).hom = (eqToIso (congrArg (X ⊗ ·) h)).hom := by
-  subst h; simp
 
 theorem IsLadderIso.of_same_len {n m : ℕ} {k l : Fin m → ℕ}
     {e : spiderUpTensor K q n k ≅ spiderUpTensor K q n l}
@@ -314,12 +298,12 @@ theorem IsLadderIso.cons {n m₁ m₂ : ℕ} (a : ℕ) (ha : a ≤ n)
         (eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons a k) hk' _)) =
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight k) hk)).symm).hom :=
-      functor_map_eqToHom (ladderToSpider K q (m₁ + 1) n) _
+      eqToHom_map (ladderToSpider K q (m₁ + 1) n) _
     have hm2 : (ladderToSpider K q (m₁ + 1) n).map
         (eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons a l).symm _ hl')) =
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight l) hl))).hom :=
-      functor_map_eqToHom (ladderToSpider K q (m₁ + 1) n) _
+      eqToHom_map (ladderToSpider K q (m₁ + 1) n) _
     have hcomp : (ladderToSpider K q (m₁ + 1) n).map E₁' =
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight k) hk)).symm).hom ≫
@@ -338,7 +322,7 @@ theorem IsLadderIso.cons {n m₁ m₂ : ℕ} (a : ℕ) (ha : a ≤ n)
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight l) hl))).hom =
         Spider.strandObj K q n a .up ◁ (ladderToSpider K q m₁ n).map E₁ := by
-      simpa only [Category.assoc, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+      simpa only [Category.assoc, eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl,
         Category.id_comp] using hstep
     exact hcomp.trans (hstep2.trans
       ((congrArg (Spider.strandObj K q n a .up ◁ ·) h1c).trans
@@ -348,12 +332,12 @@ theorem IsLadderIso.cons {n m₁ m₂ : ℕ} (a : ℕ) (ha : a ≤ n)
         (eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons a l) hl' _)) =
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight l) hl)).symm).hom :=
-      functor_map_eqToHom (ladderToSpider K q (m₁ + 1) n) _
+      eqToHom_map (ladderToSpider K q (m₁ + 1) n) _
     have hm2 : (ladderToSpider K q (m₁ + 1) n).map
         (eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons a k).symm _ hk')) =
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight k) hk))).hom :=
-      functor_map_eqToHom (ladderToSpider K q (m₁ + 1) n) _
+      eqToHom_map (ladderToSpider K q (m₁ + 1) n) _
     have hcomp : (ladderToSpider K q (m₁ + 1) n).map E₂' =
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight l) hl)).symm).hom ≫
@@ -372,7 +356,7 @@ theorem IsLadderIso.cons {n m₁ m₂ : ℕ} (a : ℕ) (ha : a ≤ n)
         (eqToIso (ladderToSpider_cons_obj K (q := q) a ha
           (LadderCat.ofWeight (natToGlWeight k) hk))).hom =
         Spider.strandObj K q n a .up ◁ (ladderToSpider K q m₁ n).map E₂ := by
-      simpa only [Category.assoc, eqToIso_hom_comp_assoc, eqToIso_refl, Iso.refl_hom,
+      simpa only [Category.assoc, eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl,
         Category.id_comp] using hstep
     exact hcomp.trans (hstep2.trans
       ((congrArg (Spider.strandObj K q n a .up ◁ ·) h2c).trans
@@ -452,8 +436,10 @@ theorem isLadderIso_swapZero_head {n m : ℕ} (x : ℕ) (hx : x ≤ n)
         (LadderCat.rungF ⟨0, by omega⟩ x (natToGlWeight k) hk (isNBounded_of_eq hF hl))
         (eqToHom (ladder_ofWeight_eq hF (isNBounded_of_eq hF hl) hl)))
       have h2 := h1.trans (congrArg (· ≫ _) (ladderToSpider_map_rungF _ _ _ _ _))
-      have h3 := h2.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m + 2) n) _))
-      exact h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)))
+      have h3 := h2.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m + 2) n) _))
+      exact h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        (eqToHom_trans (congrArg (spiderUpTensor K q n)
+          (toNat_add_nsmul_simpleRoot hk (isNBounded_of_eq hF hl)).symm) _)))
     have hstep2 : spiderTensorLadderF K q n k ⟨0, by omega⟩ x =
         (α_ (Spider.strandObj K q n 0 .up) (Spider.strandObj K q n x .up)
           (spiderUpTensor K q n t)).inv ≫
@@ -489,8 +475,10 @@ theorem isLadderIso_swapZero_head {n m : ℕ} (x : ℕ) (hx : x ≤ n)
         (LadderCat.rungE ⟨0, by omega⟩ x (natToGlWeight l) hl (isNBounded_of_eq hE hk))
         (eqToHom (ladder_ofWeight_eq hE (isNBounded_of_eq hE hk) hk)))
       have h2 := h1.trans (congrArg (· ≫ _) (ladderToSpider_map_rungE _ _ _ _ _))
-      have h3 := h2.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m + 2) n) _))
-      exact h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)))
+      have h3 := h2.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m + 2) n) _))
+      exact h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        (eqToHom_trans (congrArg (spiderUpTensor K q n)
+          (toNat_sub_nsmul_simpleRoot hl (isNBounded_of_eq hE hk)).symm) _)))
     have hstep2 : spiderTensorLadderE K q n l ⟨0, by omega⟩ x =
         (α_ (Spider.strandObj K q n x .up) (Spider.strandObj K q n 0 .up)
           (spiderUpTensor K q n t)).inv ≫
@@ -563,7 +551,8 @@ theorem isLadderIso_swapTop_head (hq : IsGenericQuantumParameter q) {n m : ℕ}
       natToGlWeight l := by
     ext ⟨j, hj⟩; rw [add_nsmul_simpleRoot_apply]
     cases j with
-    | zero => simp [k, l, natToGlWeight]; omega
+    | zero =>
+      simp only [↓reduceIte, k, l, natToGlWeight, finCons, Int.ofNat_eq_natCast]; omega
     | succ j' => cases j' with
       | zero =>
         simp only [Fin.mk.injEq, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
@@ -576,7 +565,8 @@ theorem isLadderIso_swapTop_head (hq : IsGenericQuantumParameter q) {n m : ℕ}
       natToGlWeight k := by
     ext ⟨j, hj⟩; rw [sub_nsmul_simpleRoot_apply]
     cases j with
-    | zero => simp [k, l, natToGlWeight]; omega
+    | zero =>
+      simp only [↓reduceIte, k, l, natToGlWeight, finCons, Int.ofNat_eq_natCast]; omega
     | succ j' => cases j' with
       | zero =>
         simp only [Fin.mk.injEq, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
@@ -614,8 +604,10 @@ theorem isLadderIso_swapTop_head (hq : IsGenericQuantumParameter q) {n m : ℕ}
         (LadderCat.rungF ⟨0, by omega⟩ (n - x) (natToGlWeight k) hk (isNBounded_of_eq hF hl))
         (eqToHom (ladder_ofWeight_eq hF (isNBounded_of_eq hF hl) hl)))
       have h2 := h1.trans (congrArg (· ≫ _) (ladderToSpider_map_rungF _ _ _ _ _))
-      have h3 := h2.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m + 2) n) _))
-      have h4 := h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)))
+      have h3 := h2.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m + 2) n) _))
+      have h4 := h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        (eqToHom_trans (congrArg (spiderUpTensor K q n)
+          (toNat_add_nsmul_simpleRoot hk (isNBounded_of_eq hF hl)).symm) _)))
       exact h0.trans (congrArg (sgn • ·) h4)
     have hstep2 : spiderTensorLadderF K q n k ⟨0, by omega⟩ (n - x) =
         (α_ (Spider.strandObj K q n x .up) (Spider.strandObj K q n n .up)
@@ -666,8 +658,10 @@ theorem isLadderIso_swapTop_head (hq : IsGenericQuantumParameter q) {n m : ℕ}
         (LadderCat.rungE ⟨0, by omega⟩ (n - x) (natToGlWeight l) hl (isNBounded_of_eq hE hk))
         (eqToHom (ladder_ofWeight_eq hE (isNBounded_of_eq hE hk) hk)))
       have h2 := h1.trans (congrArg (· ≫ _) (ladderToSpider_map_rungE _ _ _ _ _))
-      have h3 := h2.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m + 2) n) _))
-      have h4 := h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)))
+      have h3 := h2.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m + 2) n) _))
+      have h4 := h3.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        (eqToHom_trans (congrArg (spiderUpTensor K q n)
+          (toNat_sub_nsmul_simpleRoot hl (isNBounded_of_eq hE hk)).symm) _)))
       exact h0.trans (congrArg (sgn • ·) h4)
     have hstep2 : spiderTensorLadderE K q n l ⟨0, by omega⟩ (n - x) =
         (α_ (Spider.strandObj K q n n .up) (Spider.strandObj K q n x .up)

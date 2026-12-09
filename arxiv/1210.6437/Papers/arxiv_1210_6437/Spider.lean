@@ -23,10 +23,11 @@ and arrow reversals:
 - (2.9) `eq:id1b`: square removal on ladder rungs;
 - (2.10) `eq:commutation`: square switch on ladder rungs.
 
-Also proves **Lemma 2.1** (`lem:consequences`):
-- (2.11) `Spider.loop_eq_qBinom`: circle evaluation equals $\qBinomial{n}{k}$;
+Also proves **Lemma 2.2.1** (`lem:consequences`):
+- (2.11) `Spider.loop_eq_qBinom`: circle evaluation equals $\begin{bmatrix} n \\ k \end{bmatrix}_q$;
 - (2.12) `Spider.cancel_tags`: cancelling opposite tags;
-- (2.13) `Spider.serre_web`: the quantum Serre relation on ladder webs.
+- (2.13) `Spider.serre_web`: the quantum Serre relation on ladder webs
+  (proved in `SpiderSerre.lean`).
 -/
 
 public noncomputable section
@@ -66,6 +67,7 @@ theorem FreeSpider.strandObj_top (dir : StrandDir := .up) :
 /-- Equality `(FreeSpider.up K n k hk hkn)ᘁ = FreeSpider.down K n k hk hkn`. -/
 theorem FreeSpider.up_rightDual (k : ℕ) (hk : 0 < k) (hkn : k < n) :
     (FreeSpider.up K n k hk hkn)ᘁ = FreeSpider.down K n k hk hkn := by
+  -- Unfold `FreeSpider.up`, `FreeSpider.down`, and right dual `ᘁ` to `dualList`.
   change (toFreeSpider K n).obj ⟨dualList [Strand.up k hk hkn]⟩ =
     (toFreeSpider K n).obj ⟨[Strand.down k hk hkn]⟩
   simp [dualList, Strand.dual, StrandDir.flip, Strand.up, Strand.down]
@@ -73,6 +75,7 @@ theorem FreeSpider.up_rightDual (k : ℕ) (hk : 0 < k) (hkn : k < n) :
 /-- Equality `(FreeSpider.down K n k hk hkn)ᘁ = FreeSpider.up K n k hk hkn`. -/
 theorem FreeSpider.down_rightDual (k : ℕ) (hk : 0 < k) (hkn : k < n) :
     (FreeSpider.down K n k hk hkn)ᘁ = FreeSpider.up K n k hk hkn := by
+  -- Unfold `FreeSpider.down`, `FreeSpider.up`, and right dual `ᘁ` to `dualList`.
   change (toFreeSpider K n).obj ⟨dualList [Strand.down k hk hkn]⟩ =
     (toFreeSpider K n).obj ⟨[Strand.up k hk hkn]⟩
   simp [dualList, Strand.dual, StrandDir.flip, Strand.up, Strand.down]
@@ -81,8 +84,8 @@ theorem FreeSpider.down_rightDual (k : ℕ) (hk : 0 < k) (hkn : k < n) :
 theorem FreeSpider.strandObj_up_rightDual (k : ℕ) :
     (FreeSpider.strandObj K n k .up)ᘁ = FreeSpider.strandObj K n k .down := by
   by_cases h : 0 < k ∧ k < n
-  · rw [FreeSpider.strandObj_up_eq k h.1 h.2, FreeSpider.strandObj_down_eq k h.1 h.2]
-    exact FreeSpider.up_rightDual k h.1 h.2
+  · rw [FreeSpider.strandObj_up_eq k h.left h.right, FreeSpider.strandObj_down_eq k h.left h.right]
+    exact FreeSpider.up_rightDual k h.left h.right
   · have h1 : FreeSpider.strandObj K n k .up = 𝟙_ (FreeSpider K n) := by
       simp [FreeSpider.strandObj, h]
     have h2 : FreeSpider.strandObj K n k .down = 𝟙_ (FreeSpider K n) := by
@@ -169,7 +172,7 @@ def FreeSpider.ladderE (K : Type u) [Field K] (n : ℕ) (k l s : ℕ) :
     FreeSpider.strandObj K n k .up ⊗ FreeSpider.strandObj K n l .up ⟶
       FreeSpider.strandObj K n (k - s) .up ⊗ FreeSpider.strandObj K n (l + s) .up :=
   if h : k ≤ n ∧ l ≤ n ∧ s ≤ k ∧ l + s ≤ n then
-    (((eqToIso (by rw [Nat.sub_add_cancel h.2.2.1])).hom ≫
+    (((eqToIso (by rw [Nat.sub_add_cancel h.right.right.left])).hom ≫
         FreeSpider.split0n K n (k - s) s (by omega)) ▷
       FreeSpider.strandObj K n l .up) ≫
     (α_ _ _ _).hom ≫
@@ -186,7 +189,7 @@ def FreeSpider.ladderF (K : Type u) [Field K] (n : ℕ) (k l r : ℕ) :
       FreeSpider.strandObj K n (k + r) .up ⊗ FreeSpider.strandObj K n (l - r) .up :=
   if h : k ≤ n ∧ l ≤ n ∧ r ≤ l ∧ k + r ≤ n then
     (FreeSpider.strandObj K n k .up ◁
-      ((eqToIso (by rw [Nat.add_sub_of_le h.2.2.1])).hom ≫
+      ((eqToIso (by rw [Nat.add_sub_of_le h.right.right.left])).hom ≫
         FreeSpider.split0n K n r (l - r) (by omega))) ≫
     (α_ _ _ _).inv ≫
     (FreeSpider.merge0n K n k r (by omega) ▷
@@ -449,7 +452,8 @@ inductive SpiderRelPred : ∀ {X Y : FreeSpider K n}, (X ⟶ Y) → Prop
       SpiderRelPred
         (FreeSpider.tagMig2MirrorLHS K n k l hk hl hkl -
           FreeSpider.tagMig2MirrorRHS K n k l hk hl hkl)
-  /-- Eq. (2.9) `eq:id1b`: square removal $E^{(r)} E^{(s)} = \qBinomial{r+s}{r} E^{(r+s)}$. -/
+  /-- Eq. (2.9) `eq:id1b`: square removal
+  $E^{(r)} E^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q E^{(r+s)}$. -/
   | square_removal_E (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
       (hrs : r + s ≤ k) (hlrs : l + (r + s) ≤ n) :
       SpiderRelPred
@@ -457,7 +461,8 @@ inductive SpiderRelPred : ∀ {X Y : FreeSpider K n}, (X ⟶ Y) → Prop
             ((eqToIso (by rw [Nat.sub_sub, Nat.add_comm s r])).hom ⊗ₘ
               (eqToIso (by rw [Nat.add_assoc, Nat.add_comm s r])).hom) -
           qBinom q ((r + s : ℕ) : ℤ) r • FreeSpider.ladderE K n k l (r + s))
-  /-- Mirror reflection of Eq. (2.9): $F^{(r)} F^{(s)} = \qBinomial{r+s}{r} F^{(r+s)}$. -/
+  /-- Mirror reflection of Eq. (2.9):
+  $F^{(r)} F^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q F^{(r+s)}$. -/
   | square_removal_F (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
       (hrs : r + s ≤ l) (hkrs : k + (r + s) ≤ n) :
       SpiderRelPred
@@ -465,7 +470,8 @@ inductive SpiderRelPred : ∀ {X Y : FreeSpider K n}, (X ⟶ Y) → Prop
             ((eqToIso (by rw [Nat.add_assoc, Nat.add_comm s r])).hom ⊗ₘ
               (eqToIso (by rw [Nat.sub_sub, Nat.add_comm s r])).hom) -
           qBinom q ((r + s : ℕ) : ℤ) r • FreeSpider.ladderF K n k l (r + s))
-  /-- Eq. (2.10) `eq:commutation`: square switch $F^{(r)} E^{(s)} = \sum_t \qBinomial{k-l+r-s}{t}
+  /-- Eq. (2.10) `eq:commutation`: square switch
+  $F^{(r)} E^{(s)} = \sum_t \begin{bmatrix} k-l+r-s \\ t \end{bmatrix}_q
   E^{(s-t)} F^{(r-t)}$. Out-of-range summands vanish (`webs.tex`, line 250). -/
   | square_switch_FE (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
       (hs : s ≤ k) (hls : l + s ≤ n) (hr : r ≤ l + s) (hkr : k - s + r ≤ n) :
@@ -661,7 +667,7 @@ theorem Spider.lift_comp_toSpider (d : FreeSpiderData K n D)
 
 end SpiderLift
 
-/-! ### 4. Named spider relations and Lemma 2.1 (`lem:consequences`) -/
+/-! ### 4. Named spider relations and Lemma 2.2.1 (`lem:consequences`) -/
 
 section SpiderRelations
 
@@ -710,7 +716,8 @@ theorem Spider.bigon2_left (k l : ℕ) (hkl : k + l ≤ n) :
     CategoryTheory.Functor.map_id, sub_eq_zero] at hz
   exact hz
 
-/-- Eq. (2.9) `eq:id1b` in `Spider K q n`: $E^{(r)} E^{(s)} = \qBinomial{r+s}{r} E^{(r+s)}$. -/
+/-- Eq. (2.9) `eq:id1b` in `Spider K q n`:
+$E^{(r)} E^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q E^{(r+s)}$. -/
 theorem Spider.square_removal_E (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
     (hrs : r + s ≤ k) (hlrs : l + (r + s) ≤ n) :
     Spider.ladderE K q n k l s ≫ Spider.ladderE K q n (k - s) (l + s) r ≫
@@ -734,13 +741,14 @@ theorem Spider.square_removal_E (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
   have hten : (toSpider K q n).map ((eqToIso h1).hom ⊗ₘ (eqToIso h2).hom) =
       ((eqToIso (congrArg (toSpider K q n).obj h1)).hom ⊗ₘ
         (eqToIso (congrArg (toSpider K q n).obj h2)).hom) := by
+    -- Unfold `(toSpider K q n).map` on `⊗ₘ` (strict monoidal quotient functor).
     change (toSpider K q n).map (eqToIso h1).hom ⊗ₘ (toSpider K q n).map (eqToIso h2).hom = _
     rw [heq h1, heq h2]
   rw [hten] at hz
   exact hz
 
-/-- **Lemma 2.1, Eq. (2.11)** (`lem:consequences`, `eq:loop`): evaluating a closed $k$-labelled
-circle in $\mathcal{S}p(\mathrm{SL}_n)$ gives $\qBinomial{n}{k}$. -/
+/-- **Lemma 2.2.1, Eq. (2.11)** (`lem:consequences`, `eq:loop`): evaluating a closed $k$-labelled
+circle in $\mathcal{S}p(\mathrm{SL}_n)$ gives $\begin{bmatrix} n \\ k \end{bmatrix}_q$. -/
 theorem Spider.loop_eq_qBinom (k : ℕ) (hk : 0 < k) (hkn : k < n) :
     @ExactPairing.coevaluation _ _ _ (Spider.up K q n k hk hkn)ᘁ (Spider.up K q n k hk hkn)
         (pivotalExactPairing (Spider.up K q n k hk hkn)) ≫
@@ -823,6 +831,7 @@ theorem Spider.loop_eq_qBinom (k : ℕ) (hk : 0 < k) (hkn : k < n) :
           η_ (Spider.strandObj K q n k .up)ᘁ (Spider.strandObj K q n k .up)ᘁᘁ :=
         (MonoidalQuotient.coevaluation_rightDual_obj (I := spiderIdeal K q n)
           (FreeSpider.strandObj K n k .up)ᘁ).symm
+      -- Unfold `(toSpider K q n).map` on left whiskering `◁`.
       change (toSpider K q n).map
           (η_ (FreeSpider.strandObj K n k .up)ᘁ (FreeSpider.strandObj K n k .up)ᘁᘁ) ≫
           (Spider.strandObj K q n k .up)ᘁ ◁
@@ -838,9 +847,11 @@ theorem Spider.loop_eq_qBinom (k : ℕ) (hk : 0 < k) (hkn : k < n) :
         have hp := Functor.map_pivotalIsoApp_hom_comp_mapRightDualIso_hom
           (toSpider K q n) (FreeSpider.strandObj K n k .up)
         rw [hδ _, hδ _, rightAdjointMate_id] at hp
+        -- Unfold `(toSpider K q n).map` and `𝟙 _` in `hp` after rewriting `hδ`.
         change (toSpider K q n).map (pivotalIsoApp (FreeSpider.strandObj K n k .up)).hom ≫ 𝟙 _ =
           (pivotalIsoApp ((toSpider K q n).obj (FreeSpider.strandObj K n k .up))).hom ≫ 𝟙 _ at hp
         simpa only [Category.comp_id] using hp
+      -- Unfold `Spider.strandObj` on the RHS to `(toSpider K q n).obj (...)`.
       change (toSpider K q n).map (pivotalIsoApp (FreeSpider.strandObj K n k .up)).inv =
         (pivotalIsoApp ((toSpider K q n).obj (FreeSpider.strandObj K n k .up))).inv
       apply (cancel_epi
@@ -934,7 +945,7 @@ private theorem eval_comp_coev_right_eq {C : Type*} [Category* C] [MonoidalCateg
   rw [h1, ExactPairing.coevaluation_evaluation_assoc]
   simp
 
-/-- **Lemma 2.1, Eq. (2.12)** (`lem:consequences`, `eq:cancel-tags`): a left upward tag followed
+/-- **Lemma 2.2.1, Eq. (2.12)** (`lem:consequences`, `eq:cancel-tags`): a left upward tag followed
 by a right downward tag cancels to the identity. -/
 theorem Spider.cancel_tags (hq : IsGenericQuantumParameter q) (k : ℕ) (hk : 0 < k) (hkn : k < n) :
     Spider.tagUpL K q n k hk hkn ≫ Spider.tagDownR K q n (n - k) (by omega) (by omega) ≫
@@ -1076,6 +1087,7 @@ theorem Spider.cancel_tags (hq : IsGenericQuantumParameter q) (k : ℕ) (hk : 0 
         rw [hφ, hmate_eq, ← Category.assoc]
         have hdom_eq : Uk =
             (FreeSpider.down K n (n - (n - k)) (by omega) (by omega))ᘁ := by
+          -- Unfold `Uk`, `FreeSpider.down`, and right dual `ᘁ` to `FreeSpider.ofList`.
           change FreeSpider.ofList K n [Strand.up k hk hkn] =
             FreeSpider.ofList K n (dualList [Strand.down (n - (n - k)) (by omega) (by omega)])
           simp [dualList, Strand.dual, StrandDir.flip, Strand.up, Strand.down,
@@ -1088,6 +1100,7 @@ theorem Spider.cancel_tags (hq : IsGenericQuantumParameter q) (k : ℕ) (hk : 0 
         rw [hdom]
         have hcod : (eqToIso (FreeSpider.up_rightDual (n - k) hnk_pos hnk_lt).symm).hom =
             𝟙 (FreeSpider.up K n (n - k) hnk_pos hnk_lt)ᘁ := rfl
+        -- Reassociate the RHS to expose `≫ (eqToIso ...).hom` for `rw [hcod]`.
         change (eqToIso hdom_eq).hom ≫
             rightAdjointMate (FreeSpider.tagUpL (K := K) (n := n) (n - k) hnk_pos hnk_lt) =
           ((eqToIso hdom_eq).hom ≫

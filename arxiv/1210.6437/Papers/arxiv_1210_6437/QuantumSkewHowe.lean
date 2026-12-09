@@ -12,14 +12,14 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# The Skew Howe Functor $\Phi_m^n$ and Theorem 4.1 (`th:functorfullyfaithful`)
+# The Skew Howe Functor $\Phi_m^n$ and Theorem 4.4.1 (`th:functorfullyfaithful`)
 
 Completes §4.3–§4.4 of Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality*
 (`arXiv:1210.6437v4`):
 
 1. **The functors $\Phi_m$ and $\Phi_m^n$**: constructs `phiTruncFunctor` and `phiFunctor`
    from `DotUqGlTrunc K (u : K) m n` to `FiniteHopfModuleCat K (UqSl K (u : K) n)`.
-2. **Theorem 4.1 (`th:functorfullyfaithful`)**: proves `phiTruncFunctor_faithful` (faithfulness
+2. **Theorem 4.4.1 (`th:functorfullyfaithful`)**: proves `phiTruncFunctor_faithful` (faithfulness
    on all objects) and `phiTruncFunctor_map_bijective_of_weightSum_eq` (bijectivity on every
    Hom-space $\mathrm{Hom}(\underline{k}, \underline{l})$ with $\sum k_j = \sum l_j$, or when
    either weight is not $n$-bounded), together with the sharpness counterexample
@@ -45,24 +45,24 @@ variable {K : Type u} [Field K]
 /-- Single-entry matrix element in `DotAlgOfFinset K q P S`. -/
 def DotAlgOfFinset.singleEntry {q : K} {m : ℕ} {P : GlWeight m → Prop}
     {S : Finset (GlWeight m)} (l k : S)
-    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj k.1) ⟶
-      (toDotSubQuot K q m P).obj (DotUqGl.obj l.1)) :
+    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj k.val) ⟶
+      (toDotSubQuot K q m P).obj (DotUqGl.obj l.val)) :
     DotAlgOfFinset K q P S :=
-  fun p ↦ if h : p.1 = l ∧ p.2 = k then
-    eqToHom (by rw [h.2]) ≫ f ≫ eqToHom (by rw [h.1])
+  fun p ↦ if h : p.fst = l ∧ p.snd = k then
+    eqToHom (by rw [h.right]) ≫ f ≫ eqToHom (by rw [h.left])
   else 0
 
 theorem DotAlgOfFinset.singleEntry_apply_self {q : K} {m : ℕ} {P : GlWeight m → Prop}
     {S : Finset (GlWeight m)} (l k : S)
-    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj k.1) ⟶
-      (toDotSubQuot K q m P).obj (DotUqGl.obj l.1)) :
+    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj k.val) ⟶
+      (toDotSubQuot K q m P).obj (DotUqGl.obj l.val)) :
     DotAlgOfFinset.singleEntry l k f (l, k) = f := by
   simp [DotAlgOfFinset.singleEntry]
 
 theorem DotAlgOfFinset.singleEntry_id {q : K} {m : ℕ} {P : GlWeight m → Prop}
     {S : Finset (GlWeight m)} (k : S) :
     DotAlgOfFinset.singleEntry (K := K) (q := q) (P := P) k k
-        (𝟙 ((toDotSubQuot K q m P).obj (DotUqGl.obj k.1))) =
+        (𝟙 ((toDotSubQuot K q m P).obj (DotUqGl.obj k.val))) =
       DotAlgOfFinset.idemp k := by
   funext ⟨l', k'⟩
   simp only [DotAlgOfFinset.singleEntry, DotAlgOfFinset.idemp]
@@ -72,10 +72,10 @@ theorem DotAlgOfFinset.singleEntry_id {q : K} {m : ℕ} {P : GlWeight m → Prop
 
 theorem DotAlgOfFinset.singleEntry_mul {q : K} {m : ℕ} {P : GlWeight m → Prop}
     {S : Finset (GlWeight m)} (a b c : S)
-    (g : (toDotSubQuot K q m P).obj (DotUqGl.obj b.1) ⟶
-      (toDotSubQuot K q m P).obj (DotUqGl.obj a.1))
-    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj c.1) ⟶
-      (toDotSubQuot K q m P).obj (DotUqGl.obj b.1)) :
+    (g : (toDotSubQuot K q m P).obj (DotUqGl.obj b.val) ⟶
+      (toDotSubQuot K q m P).obj (DotUqGl.obj a.val))
+    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj c.val) ⟶
+      (toDotSubQuot K q m P).obj (DotUqGl.obj b.val)) :
     DotAlgOfFinset.singleEntry a b g * DotAlgOfFinset.singleEntry b c f =
       DotAlgOfFinset.singleEntry a c (f ≫ g) := by
   funext ⟨l', k'⟩
@@ -193,14 +193,15 @@ theorem phiObj_of_not_isNBounded {q : K} (hq : q - q⁻¹ ≠ 0) {m n : ℕ} {k 
 theorem natSum_of_isNBounded {m n : ℕ} {k : GlWeight m} (hk : IsNBounded n k) :
     ((∑ j : Fin m, (k j).toNat : ℕ) : ℤ) = weightSum k := by
   rw [weightSum, Nat.cast_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ Int.toNat_of_nonneg (hk j).1
+  exact Finset.sum_congr rfl fun j _ ↦ Int.toNat_of_nonneg (hk j).left
 
 theorem mem_nBoundedSumFinset_of_isNBounded {m n : ℕ} {k : GlWeight m} (hk : IsNBounded n k) :
     k ∈ nBoundedSumFinset m n (∑ j : Fin m, (k j).toNat) := by
   rw [mem_nBoundedSumFinset]
   exact ⟨hk, (natSum_of_isNBounded hk).symm⟩
 
-private theorem dotTrunc_id_eq_zero_of_not_isNBounded {q : K} {m n : ℕ}
+/-- The identity morphism on a non-`n`-bounded object of `DotUqGlTrunc` is zero. -/
+theorem dotTrunc_id_eq_zero_of_not_isNBounded {q : K} {m n : ℕ}
     {X : DotUqGlTrunc K q m n} (hX : ¬ IsNBounded n (dotTruncWeight X)) :
     𝟙 X = 0 := by
   rcases X with ⟨⟨⟨⟨w⟩⟩⟩⟩
@@ -219,13 +220,13 @@ def phiTruncMap {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : ℕ)
   · let K_deg := ∑ j : Fin m, (kX j).toNat
     have hKX : (∑ j : Fin m, (kX j).toNat) = K_deg := rfl
     have hKY : (∑ j : Fin m, (kY j).toNat) = K_deg := by
-      exact Int.ofNat.inj ((natSum_of_isNBounded hXY.2.1).trans
-        (hXY.2.2.symm.trans (natSum_of_isNBounded hXY.1).symm))
+      exact Int.ofNat.inj ((natSum_of_isNBounded hXY.right.left).trans
+        (hXY.right.right.symm.trans (natSum_of_isNBounded hXY.left).symm))
     let S := nBoundedSumFinset m n K_deg
-    have hkX_mem : kX ∈ S := mem_nBoundedSumFinset_of_isNBounded hXY.1
+    have hkX_mem : kX ∈ S := mem_nBoundedSumFinset_of_isNBounded hXY.left
     have hkY_mem : kY ∈ S := by
       rw [mem_nBoundedSumFinset]
-      exact ⟨hXY.2.1, hXY.2.2.symm.trans (natSum_of_isNBounded hXY.1).symm⟩
+      exact ⟨hXY.right.left, hXY.right.right.symm.trans (natSum_of_isNBounded hXY.left).symm⟩
     let f' : (toDotSubQuot K (u : K) m (IsNBounded n)).obj (DotUqGl.obj kX) ⟶
         (toDotSubQuot K (u : K) m (IsNBounded n)).obj (DotUqGl.obj kY) :=
       eqToHom (dotTrunc_obj_eq_of_weight X).symm ≫ f ≫ eqToHom (dotTrunc_obj_eq_of_weight Y)
@@ -255,8 +256,8 @@ def phiTruncMap {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : ℕ)
         fundTensorObj hq' n (fun j ↦ (kY j).toNat) :=
       ObjectProperty.homMk (HopfModuleCat.ofHom
         { toFun := linK, map_add' := linK.map_add, map_smul' := hsmul })
-    exact (eqToIso (phiObj_of_isNBounded hq' hXY.1)).hom ≫ hom ≫
-      (eqToIso (phiObj_of_isNBounded hq' hXY.2.1)).inv
+    exact (eqToIso (phiObj_of_isNBounded hq' hXY.left)).hom ≫ hom ≫
+      (eqToIso (phiObj_of_isNBounded hq' hXY.right.left)).inv
   · exact 0
 
 theorem phiTruncMap_eq_of_isNBounded {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : ℕ)
@@ -297,6 +298,7 @@ theorem phiTruncMap_eq_of_isNBounded {u : Kˣ} (hq : IsGenericQuantumParameter (
         ((toDotSubQuot K (u : K) m (IsNBounded n)).obj (DotUqGl.obj l))) = f := by
     simp
   let hq' := hq.sub_inv_ne_zero
+  -- Unfold `HopfModuleCat.ofHom` composition into `qExtNMToFundTensor` / `fundTensorToQExtNM`
   change qExtNMToFundTensor hq' (fun j ↦ (l j).toNat)
       (qExtNMDegDotAlgRep hq' n m (∑ j : Fin m, (k j).toNat)
         ((dotAlgRingEquivDotAlgOfFinset (K := K) (u := u) hq (IsNBounded n) _ _ _).symm
@@ -342,18 +344,19 @@ def phiTruncFunctor {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : �
         rw [AlgEquiv.apply_symm_apply, dotAlgRingEquivDotAlgOfFinset_apply]
         exact (dotAlgToOfFinset_idemp hq _ _ _ _ _).symm
       refine FiniteHopfModuleCat.hom_ext (LinearMap.ext fun v ↦ ?_)
+      -- Unfold `HopfModuleCat.ofHom` composition and identity on `v`
       change qExtNMToFundTensor hq' (fun j ↦ (k j).toNat)
         (qExtNMDegDotAlgRep hq' n m _ _ (fundTensorToQExtNM hq' (fun j ↦ (k j).toNat) rfl v)) = v
       rw [hid, hid_ring, qExtNMDegDotAlgRep_idemp]
       have hk_eq : k = fun j : Fin m ↦ ((k j).toNat : ℤ) := by
-        funext j; exact (Int.toNat_of_nonneg (hk j).1).symm
+        funext j; exact (Int.toNat_of_nonneg (hk j).left).symm
       rw [show (⟨k, mem_nBoundedSumFinset_of_isNBounded hk⟩ :
-          nBoundedSumFinset m n (∑ j : Fin m, (k j).toNat)).1 = fun j : Fin m ↦ ((k j).toNat : ℤ)
+          nBoundedSumFinset m n (∑ j : Fin m, (k j).toNat)).val = fun j : Fin m ↦ ((k j).toNat : ℤ)
           from hk_eq,
         ← fundTensorToQExtNM_comp_qExtNMToFundTensor hq' _ rfl,
         qExtNMToFundTensor_comp_fundTensorToQExtNM, qExtNMToFundTensor_comp_fundTensorToQExtNM]
     · have hXY : ¬ (IsNBounded n k ∧ IsNBounded n k ∧ weightSum k = weightSum k) :=
-        fun h ↦ hk h.1
+        fun h ↦ hk h.left
       dsimp only [phiTruncMap]
       rw [dite_eq_right_of_eq_false (eq_false hXY)]
       have hobj := phiObj_of_not_isNBounded hq' hk
@@ -419,6 +422,7 @@ def phiTruncFunctor {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : �
         apply eBridge.injective
         rw [AlgEquiv.apply_symm_apply, dotAlgRingEquivDotAlgOfFinset_apply]
         exact (dotAlgToOfFinset_idemp hq _ _ _ _ _).symm
+      -- Unfold `HopfModuleCat.ofHom` compositions and fold `K_deg`, `eBridge`, `f'`
       change qExtNMToFundTensor hq' (fun j ↦ (kZ j).toNat)
           (qExtNMDegDotAlgRep hq' n m K_deg
             (eBridge.symm (DotAlgOfFinset.singleEntry ⟨kZ, hkZ_mem⟩ ⟨kX, hkX_mem⟩ _))
@@ -444,7 +448,7 @@ def phiTruncFunctor {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : �
                   (fundTensorToQExtNM hq' (fun j ↦ (kX j).toNat) rfl v))) := by
         rw [fundTensorToQExtNM_comp_qExtNMToFundTensor hq' _ hKY_eq]
         have hkY_eq : (fun j : Fin m ↦ ((kY j).toNat : ℤ)) = kY := by
-          funext j; exact Int.toNat_of_nonneg (hkY j).1
+          funext j; exact Int.toNat_of_nonneg (hkY j).left
         rw [hkY_eq, ← qExtNMDegDotAlgRep_idemp hq' n m K_deg ⟨kY, hkY_mem⟩, ← hidY_ring,
           ← mul_apply_eq_comp, ← map_mul, ← map_mul, ← hmul_id]
       conv_lhs => rw [hprojY]
@@ -468,7 +472,7 @@ def phiTruncFunctor {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : �
         · have hf0 : f = 0 := by
             by_cases hkY : IsNBounded n kY
             · have hsum_ne : weightSum kX ≠ weightSum kY := fun hs ↦
-                hXYZ ⟨hXZ.1, hkY, hXZ.2.1, hs, hs.symm.trans hXZ.2.2⟩
+                hXYZ ⟨hXZ.left, hkY, hXZ.right.left, hs, hs.symm.trans hXZ.right.right⟩
               have h0 := dotSubQuot_hom_eq_zero_of_weightSum_ne (IsNBounded n) hsum_ne
                 (eqToHom (dotTrunc_obj_eq_of_weight X).symm ≫ f ≫
                   eqToHom (dotTrunc_obj_eq_of_weight Y))
@@ -483,14 +487,15 @@ def phiTruncFunctor {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : �
           conv_rhs => rw [Limits.zero_comp]
           apply FiniteHopfModuleCat.hom_ext
           apply LinearMap.ext; intro v
+          -- Unfold `HopfModuleCat.ofHom` composition and zero morphism on `v`
           change qExtNMToFundTensor hq' (fun j ↦ (kZ j).toNat)
             (qExtNMDegDotAlgRep hq' n m (∑ j : Fin m, (kX j).toNat) _
               (fundTensorToQExtNM hq' (fun j ↦ (kX j).toNat) rfl v)) = 0
           have ha0 : DotAlgOfFinset.singleEntry (K := K) (q := (u : K)) (P := IsNBounded n)
               (S := nBoundedSumFinset m n (∑ j : Fin m, (kX j).toNat))
-              ⟨kZ, by rw [mem_nBoundedSumFinset]; exact ⟨hXZ.2.1, hXZ.2.2.symm.trans
-                (natSum_of_isNBounded hXZ.1).symm⟩⟩
-              ⟨kX, mem_nBoundedSumFinset_of_isNBounded hXZ.1⟩
+              ⟨kZ, by rw [mem_nBoundedSumFinset]; exact ⟨hXZ.right.left, hXZ.right.right.symm.trans
+                (natSum_of_isNBounded hXZ.left).symm⟩⟩
+              ⟨kX, mem_nBoundedSumFinset_of_isNBounded hXZ.left⟩
               (eqToHom (dotTrunc_obj_eq_of_weight X).symm ≫ (0 : X ⟶ Z) ≫
                 eqToHom (dotTrunc_obj_eq_of_weight Z)) = 0 := by
             funext p; simp [DotAlgOfFinset.singleEntry]
@@ -499,18 +504,19 @@ def phiTruncFunctor {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : �
       have hzero_rhs : phiTruncMap hq m n f ≫ phiTruncMap hq m n g = 0 := by
         by_cases hXY : IsNBounded n kX ∧ IsNBounded n kY ∧ weightSum kX = weightSum kY
         · have hYZ : ¬ (IsNBounded n kY ∧ IsNBounded n kZ ∧ weightSum kY = weightSum kZ) :=
-            fun h ↦ hXYZ ⟨hXY.1, hXY.2.1, h.2.1, hXY.2.2, h.2.2⟩
+            fun h ↦ hXYZ ⟨hXY.left, hXY.right.left, h.right.left, hXY.right.right, h.right.right⟩
           dsimp only [phiTruncMap]; rw [dite_eq_right_of_eq_false (eq_false hYZ), Limits.comp_zero]
         · dsimp only [phiTruncMap]; rw [dite_eq_right_of_eq_false (eq_false hXY), Limits.zero_comp]
       rw [hzero_lhs, hzero_rhs]
 
 private theorem singleEntry_add {q : K} {m : ℕ} {P : GlWeight m → Prop}
     {S : Finset (GlWeight m)} (l k : S)
-    (f g : (toDotSubQuot K q m P).obj (DotUqGl.obj k.1) ⟶
-      (toDotSubQuot K q m P).obj (DotUqGl.obj l.1)) :
+    (f g : (toDotSubQuot K q m P).obj (DotUqGl.obj k.val) ⟶
+      (toDotSubQuot K q m P).obj (DotUqGl.obj l.val)) :
     DotAlgOfFinset.singleEntry l k (f + g) =
       DotAlgOfFinset.singleEntry l k f + DotAlgOfFinset.singleEntry l k g := by
   funext p
+  -- Unfold pointwise addition on `DotAlgOfFinset`
   change DotAlgOfFinset.singleEntry l k (f + g) p =
     DotAlgOfFinset.singleEntry l k f p + DotAlgOfFinset.singleEntry l k g p
   simp only [DotAlgOfFinset.singleEntry]
@@ -520,10 +526,11 @@ private theorem singleEntry_add {q : K} {m : ℕ} {P : GlWeight m → Prop}
 
 private theorem singleEntry_smul {q : K} {m : ℕ} {P : GlWeight m → Prop}
     {S : Finset (GlWeight m)} (l k : S) (c : K)
-    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj k.1) ⟶
-      (toDotSubQuot K q m P).obj (DotUqGl.obj l.1)) :
+    (f : (toDotSubQuot K q m P).obj (DotUqGl.obj k.val) ⟶
+      (toDotSubQuot K q m P).obj (DotUqGl.obj l.val)) :
     DotAlgOfFinset.singleEntry l k (c • f) = c • DotAlgOfFinset.singleEntry l k f := by
   funext p
+  -- Unfold pointwise scalar multiplication on `DotAlgOfFinset`
   change DotAlgOfFinset.singleEntry l k (c • f) p = c • DotAlgOfFinset.singleEntry l k f p
   simp only [DotAlgOfFinset.singleEntry]
   split_ifs
@@ -535,36 +542,38 @@ instance phiTruncFunctor_additive {u : Kˣ} (hq : IsGenericQuantumParameter (u :
   map_add {X Y} {f g} := by
     classical
     rcases X with ⟨⟨⟨⟨kX⟩⟩⟩⟩; rcases Y with ⟨⟨⟨⟨kY⟩⟩⟩⟩
+    -- Unfold `phiTruncFunctor.map` and `dotTruncWeight` on the unpacked objects
     change phiTruncMap hq m n (f + g) = phiTruncMap hq m n f + phiTruncMap hq m n g
     by_cases hXY : IsNBounded n kX ∧ IsNBounded n kY ∧ weightSum kX = weightSum kY
-    · have h1 := phiTruncMap_eq_of_isNBounded hq m n hXY.1 hXY.2.1 hXY.2.2 (f + g)
-      have h2 := phiTruncMap_eq_of_isNBounded hq m n hXY.1 hXY.2.1 hXY.2.2 f
-      have h3 := phiTruncMap_eq_of_isNBounded hq m n hXY.1 hXY.2.1 hXY.2.2 g
-      have hconj : (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+    · have h1 := phiTruncMap_eq_of_isNBounded hq m n hXY.left hXY.right.left hXY.right.right (f + g)
+      have h2 := phiTruncMap_eq_of_isNBounded hq m n hXY.left hXY.right.left hXY.right.right f
+      have h3 := phiTruncMap_eq_of_isNBounded hq m n hXY.left hXY.right.left hXY.right.right g
+      have hconj : (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
           phiTruncMap hq m n (f + g) ≫
-          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom =
-          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom =
+          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
           (phiTruncMap hq m n f + phiTruncMap hq m n g) ≫
-          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom := by
+          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom := by
         rw [Preadditive.add_comp, Preadditive.comp_add]
         refine FiniteHopfModuleCat.hom_ext (LinearMap.ext fun v ↦ ?_)
-        have hsum_v : ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+        have hsum_v : ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
             phiTruncMap hq m n f ≫
-            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom +
-            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom +
+            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
             phiTruncMap hq m n g ≫
-            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom).hom.hom v =
-            ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom).hom.hom v =
+            ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
               phiTruncMap hq m n f ≫
-              (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom).hom.hom v +
-            ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+              (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom).hom.hom v +
+            ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
               phiTruncMap hq m n g ≫
-              (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom).hom.hom v := rfl
+              (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom).hom.hom v :=
+          rfl
         rw [hsum_v, h1 v, h2 v, h3 v, singleEntry_add, map_add, map_add, LinearMap.add_apply,
           map_add]
       have hres := congrArg (fun h ↦
-        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).hom ≫ h ≫
-        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).inv) hconj
+        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).hom ≫ h ≫
+        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).inv) hconj
       simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id] using hres
     · dsimp only [phiTruncMap, dotTruncWeight]
       simp only [hXY, ↓reduceDIte, add_zero]
@@ -574,28 +583,30 @@ instance phiTruncFunctor_linear {u : Kˣ} (hq : IsGenericQuantumParameter (u : K
   map_smul {X Y} f c := by
     classical
     rcases X with ⟨⟨⟨⟨kX⟩⟩⟩⟩; rcases Y with ⟨⟨⟨⟨kY⟩⟩⟩⟩
+    -- Unfold `phiTruncFunctor.map` and `dotTruncWeight` on the unpacked objects
     change phiTruncMap hq m n (c • f) = c • phiTruncMap hq m n f
     by_cases hXY : IsNBounded n kX ∧ IsNBounded n kY ∧ weightSum kX = weightSum kY
-    · have h1 := phiTruncMap_eq_of_isNBounded hq m n hXY.1 hXY.2.1 hXY.2.2 (c • f)
-      have h2 := phiTruncMap_eq_of_isNBounded hq m n hXY.1 hXY.2.1 hXY.2.2 f
-      have hconj : (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+    · have h1 := phiTruncMap_eq_of_isNBounded hq m n hXY.left hXY.right.left hXY.right.right (c • f)
+      have h2 := phiTruncMap_eq_of_isNBounded hq m n hXY.left hXY.right.left hXY.right.right f
+      have hconj : (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
           phiTruncMap hq m n (c • f) ≫
-          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom =
-          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom =
+          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
           (c • phiTruncMap hq m n f) ≫
-          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom := by
+          (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom := by
         rw [Linear.smul_comp, Linear.comp_smul]
         refine FiniteHopfModuleCat.hom_ext (LinearMap.ext fun v ↦ ?_)
-        have hsm_v : (c • ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+        have hsm_v : (c • ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
             phiTruncMap hq m n f ≫
-            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom)).hom.hom v =
-            c • ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).inv ≫
+            (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom)).hom.hom v =
+            c • ((eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).inv ≫
               phiTruncMap hq m n f ≫
-              (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).hom).hom.hom v := rfl
+              (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).hom).hom.hom v :=
+          rfl
         rw [hsm_v, h1 v, h2 v, singleEntry_smul, map_smul, map_smul, LinearMap.smul_apply, map_smul]
       have hres := congrArg (fun h ↦
-        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.1)).hom ≫ h ≫
-        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.2.1)).inv) hconj
+        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.left)).hom ≫ h ≫
+        (eqToIso (phiObj_of_isNBounded hq.sub_inv_ne_zero hXY.right.left)).inv) hconj
       simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id] using hres
     · dsimp only [phiTruncMap, dotTruncWeight]
       simp only [hXY, ↓reduceDIte, smul_zero]
@@ -606,7 +617,7 @@ def phiFunctor {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (m n : ℕ) :
     DotUqGl K (u : K) m ⥤ FiniteHopfModuleCat K (UqSl K (u : K) n) :=
   toDotSubQuot K (u : K) m (IsNBounded n) ⋙ phiTruncFunctor hq m n
 
-/-- **Theorem 4.1 (`th:functorfullyfaithful`, blockwise bijectivity)**: for transcendental `u`,
+/-- **Theorem 4.4.1 (`th:functorfullyfaithful`, blockwise bijectivity)**: for transcendental `u`,
 `phiTruncFunctor` induces a bijection on $\mathrm{Hom}(\underline{k}, \underline{l})$ whenever
 $\sum k_j = \sum l_j$ (and whenever either weight is not $n$-bounded). -/
 theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
@@ -625,23 +636,23 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
   · have hsum_eq : weightSum kX = weightSum kY := by
       rcases hsum with h | h | h
       · exact h
-      · exact absurd hnb.1 h
-      · exact absurd hnb.2 h
+      · exact absurd hnb.left h
+      · exact absurd hnb.right h
     let K_deg := ∑ j : Fin m, (kX j).toNat
     have hK_le : K_deg ≤ m * n := by
       have : ∀ j : Fin m, (kX j).toNat ≤ n := fun j ↦ by
-        have := (hnb.1 j).2; omega
+        have := (hnb.left j).right; omega
       calc K_deg = ∑ j : Fin m, (kX j).toNat := rfl
         _ ≤ ∑ _j : Fin m, n := Finset.sum_le_sum fun j _ ↦ this j
         _ = m * n := by simp
     have hKY : (∑ j : Fin m, (kY j).toNat) = K_deg :=
-      Int.ofNat.inj ((natSum_of_isNBounded hnb.2).trans
-        (hsum_eq.symm.trans (natSum_of_isNBounded hnb.1).symm))
+      Int.ofNat.inj ((natSum_of_isNBounded hnb.right).trans
+        (hsum_eq.symm.trans (natSum_of_isNBounded hnb.left).symm))
     let S := nBoundedSumFinset m n K_deg
-    have hkX_mem : kX ∈ S := mem_nBoundedSumFinset_of_isNBounded hnb.1
+    have hkX_mem : kX ∈ S := mem_nBoundedSumFinset_of_isNBounded hnb.left
     have hkY_mem : kY ∈ S := by
       rw [mem_nBoundedSumFinset]
-      exact ⟨hnb.2, hsum_eq.symm.trans (natSum_of_isNBounded hnb.1).symm⟩
+      exact ⟨hnb.right, hsum_eq.symm.trans (natSum_of_isNBounded hnb.left).symm⟩
     let eBridge := dotAlgRingEquivDotAlgOfFinset (K := K) (u := u) hgen (IsNBounded n) S (K_deg : ℤ)
       (fun _ ↦ mem_nBoundedSumFinset)
     let eDC := quantumSkewHoweDoubleCentralizerUqSl hq n m K_deg hK_le
@@ -649,6 +660,7 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
       Module.compHom _ (qExtNMDegUqSlAlgHom hq' n m K_deg).toRingHom
     let _ : IsScalarTower K (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
       ⟨fun c a v ↦ by
+        -- Unfold `Module.compHom` scalar action of `UqSl` via `qExtNMDegUqSlAlgHom`
         change qExtNMDegUqSlAlgHom hq' n m K_deg (c • a) v =
           c • qExtNMDegUqSlAlgHom hq' n m K_deg a v
         rw [map_smul, LinearMap.smul_apply]⟩
@@ -656,11 +668,11 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
       intro ν; apply eBridge.injective
       rw [AlgEquiv.apply_symm_apply, dotAlgRingEquivDotAlgOfFinset_apply]
       exact (dotAlgToOfFinset_idemp hgen _ _ _ _ _).symm
-    have heDC_idemp : ∀ ν : S, (eDC (DotAlgOfFinset.idemp ν)).1 = qExtNMWeightProj ν.1 := by
+    have heDC_idemp : ∀ ν : S, (eDC (DotAlgOfFinset.idemp ν)).val = qExtNMWeightProj ν.val := by
       intro ν
       rw [quantumSkewHoweDoubleCentralizerUqSl_coe, hid_bridge ν, qExtNMDegDotAlgRep_idemp]
     have hXY : IsNBounded n kX ∧ IsNBounded n kY ∧ weightSum kX = weightSum kY :=
-      ⟨hnb.1, hnb.2, hsum_eq⟩
+      ⟨hnb.left, hnb.right, hsum_eq⟩
     constructor
     · -- Injectivity
       intro f₁ f₂ hfeq
@@ -672,7 +684,8 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
       let a₂ := DotAlgOfFinset.singleEntry ⟨kY, hkY_mem⟩ ⟨kX, hkX_mem⟩ f₂'
       have ha_eq : a₁ = a₂ := by
         apply eDC.injective; apply Subtype.ext; apply LinearMap.ext; intro w
-        have hproj1 : (eDC a₁).1 = qExtNMWeightProj kY ∘ₗ (eDC a₁).1 ∘ₗ qExtNMWeightProj kX := by
+        have hproj1 :
+            (eDC a₁).val = qExtNMWeightProj kY ∘ₗ (eDC a₁).val ∘ₗ qExtNMWeightProj kX := by
           have ha1 : a₁ = DotAlgOfFinset.idemp ⟨kY, hkY_mem⟩ * a₁ *
               DotAlgOfFinset.idemp ⟨kX, hkX_mem⟩ := by
             rw [DotAlgOfFinset.idemp_mul_mul_idemp]
@@ -680,7 +693,8 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
           conv_lhs => rw [ha1]
           simp only [map_mul, Subalgebra.coe_mul, heDC_idemp, Module.End.mul_eq_comp,
             LinearMap.comp_assoc]
-        have hproj2 : (eDC a₂).1 = qExtNMWeightProj kY ∘ₗ (eDC a₂).1 ∘ₗ qExtNMWeightProj kX := by
+        have hproj2 :
+            (eDC a₂).val = qExtNMWeightProj kY ∘ₗ (eDC a₂).val ∘ₗ qExtNMWeightProj kX := by
           have ha2 : a₂ = DotAlgOfFinset.idemp ⟨kY, hkY_mem⟩ * a₂ *
               DotAlgOfFinset.idemp ⟨kX, hkX_mem⟩ := by
             rw [DotAlgOfFinset.idemp_mul_mul_idemp]
@@ -690,21 +704,22 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
             LinearMap.comp_assoc]
         rw [hproj1, hproj2]
         have hkX_eq : kX = fun j : Fin m ↦ ((kX j).toNat : ℤ) := by
-          funext j; exact (Int.toNat_of_nonneg (hnb.1 j).1).symm
+          funext j; exact (Int.toNat_of_nonneg (hnb.left j).left).symm
         have hkY_eq : kY = fun j : Fin m ↦ ((kY j).toNat : ℤ) := by
-          funext j; exact (Int.toNat_of_nonneg (hnb.2 j).1).symm
+          funext j; exact (Int.toNat_of_nonneg (hnb.right j).left).symm
         simp only [LinearMap.comp_apply]
         rw [hkX_eq, hkY_eq]
         simp only [← fundTensorToQExtNM_comp_qExtNMToFundTensor hq' _ rfl,
           ← fundTensorToQExtNM_comp_qExtNMToFundTensor hq' _ hKY]
         apply congrArg (fundTensorToQExtNM hq' (fun j ↦ (kY j).toNat) hKY)
         have hhom := congrArg (fun h ↦
-          ((eqToIso (phiObj_of_isNBounded hq' hnb.1)).inv ≫ h ≫
-            (eqToIso (phiObj_of_isNBounded hq' hnb.2)).hom).hom.hom
+          ((eqToIso (phiObj_of_isNBounded hq' hnb.left)).inv ≫ h ≫
+            (eqToIso (phiObj_of_isNBounded hq' hnb.right)).hom).hom.hom
             (qExtNMToFundTensor hq' (fun j ↦ (kX j).toNat) w)) hfeq
         dsimp only [phiTruncFunctor, phiTruncMap] at hhom
         rw [dite_eq_left_of_eq_true (eq_true hXY), dite_eq_left_of_eq_true (eq_true hXY)] at hhom
         simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id] at hhom
+        -- Unfold `HopfModuleCat.ofHom` and fold `K_deg`, `eBridge`, `a₁`, `a₂` in `hhom`
         change qExtNMToFundTensor hq' (fun j ↦ (kY j).toNat)
             (qExtNMDegDotAlgRep hq' n m K_deg (eBridge.symm a₁)
               (fundTensorToQExtNM hq' (fun j ↦ (kX j).toNat) rfl
@@ -725,8 +740,8 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
       intro g
       let g0 : fundTensorObj hq' n (fun j ↦ (kX j).toNat) ⟶
           fundTensorObj hq' n (fun j ↦ (kY j).toNat) :=
-        (eqToIso (phiObj_of_isNBounded hq' hnb.1)).inv ≫ g ≫
-          (eqToIso (phiObj_of_isNBounded hq' hnb.2)).hom
+        (eqToIso (phiObj_of_isNBounded hq' hnb.left)).inv ≫ g ≫
+          (eqToIso (phiObj_of_isNBounded hq' hnb.right)).hom
       let T : Module.End K (QExtNMDeg K n m K_deg) :=
         fundTensorToQExtNM hq' (fun j ↦ (kY j).toNat) hKY ∘ₗ
           g0.hom.hom.restrictScalars K ∘ₗ
@@ -736,6 +751,7 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
         rw [Subalgebra.mem_centralizer_iff]
         rintro _ ⟨a, rfl⟩
         apply LinearMap.ext; intro w
+        -- Unfold `Algebra.lsmul` and `Module.compHom` action via `qExtNMDegUqSlAlgHom`
         change qExtNMDegUqSlAlgHom hq' n m K_deg a (T w) = T (qExtNMDegUqSlAlgHom hq' n m K_deg a w)
         simp only [T, LinearMap.comp_apply, LinearMap.coe_restrictScalars]
         rw [qExtNMToFundTensor_smul hq' _ rfl, g0.hom.hom.map_smul,
@@ -745,7 +761,7 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
       let f : X ⟶ Y :=
         eqToHom (dotTrunc_obj_eq_of_weight X) ≫ f' ≫ eqToHom (dotTrunc_obj_eq_of_weight Y).symm
       refine ⟨f, ?_⟩
-      have hT_eq : (eDC aCat).1 = T := congrArg Subtype.val (eDC.apply_symm_apply ⟨T, hT_mem⟩)
+      have hT_eq : (eDC aCat).val = T := congrArg Subtype.val (eDC.apply_symm_apply ⟨T, hT_mem⟩)
       have ha_single : DotAlgOfFinset.singleEntry ⟨kY, hkY_mem⟩ ⟨kX, hkX_mem⟩
           (eqToHom (dotTrunc_obj_eq_of_weight X).symm ≫ f ≫
             eqToHom (dotTrunc_obj_eq_of_weight Y)) =
@@ -754,36 +770,36 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
         congr 1; simp [f, f']
       let g' : phiObj hq' m n kX ⟶ phiObj hq' m n kY := g
       have hg_eq : g' =
-          (eqToIso (phiObj_of_isNBounded hq' hnb.1)).hom ≫ g0 ≫
-            (eqToIso (phiObj_of_isNBounded hq' hnb.2)).inv := by
+          (eqToIso (phiObj_of_isNBounded hq' hnb.left)).hom ≫ g0 ≫
+            (eqToIso (phiObj_of_isNBounded hq' hnb.right)).inv := by
+        -- Unfold `g0` and keep `g'` typed between `phiObj` endpoints
         change g' = (eqToIso _).hom ≫ ((eqToIso _).inv ≫ g' ≫ (eqToIso _).hom) ≫ (eqToIso _).inv
         simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id]
+      -- Unfold `phiTruncFunctor.map` and fold `g'`
       change phiTruncMap hgen m n f = g'
       dsimp only [phiTruncMap]
       rw [dite_eq_left_of_eq_true (eq_true hXY), hg_eq]
       congr 1; congr 1
       apply FiniteHopfModuleCat.hom_ext
       apply LinearMap.ext; intro v
+      -- Unfold `HopfModuleCat.ofHom` composition and fold `K_deg`, `eBridge`
       change qExtNMToFundTensor hq' (fun j ↦ (kY j).toNat)
           (qExtNMDegDotAlgRep hq' n m K_deg
             (eBridge.symm (DotAlgOfFinset.singleEntry ⟨kY, hkY_mem⟩ ⟨kX, hkX_mem⟩ _))
             (fundTensorToQExtNM hq' (fun j ↦ (kX j).toNat) rfl v)) = g0.hom.hom v
-      rw [ha_single,
-        show qExtNMDegDotAlgRep hq' n m K_deg
+      have hcoe : qExtNMDegDotAlgRep hq' n m K_deg
             (eBridge.symm (DotAlgOfFinset.idemp ⟨kY, hkY_mem⟩ * aCat *
               DotAlgOfFinset.idemp ⟨kX, hkX_mem⟩)) =
-            (eDC (DotAlgOfFinset.idemp ⟨kY, hkY_mem⟩ * aCat *
-              DotAlgOfFinset.idemp ⟨kX, hkX_mem⟩)).1 from
-          (quantumSkewHoweDoubleCentralizerUqSl_coe hq n m K_deg hK_le _).symm]
+          (eDC (DotAlgOfFinset.idemp ⟨kY, hkY_mem⟩ * aCat *
+            DotAlgOfFinset.idemp ⟨kX, hkX_mem⟩)).val :=
+        (quantumSkewHoweDoubleCentralizerUqSl_coe hq n m K_deg hK_le _).symm
+      rw [ha_single, hcoe]
       simp only [map_mul, Subalgebra.coe_mul, heDC_idemp, hT_eq, mul_apply_eq_comp]
       have hkX_eq : kX = fun j : Fin m ↦ ((kX j).toNat : ℤ) := by
-        funext j; exact (Int.toNat_of_nonneg (hnb.1 j).1).symm
+        funext j; exact (Int.toNat_of_nonneg (hnb.left j).left).symm
       have hkY_eq : kY = fun j : Fin m ↦ ((kY j).toNat : ℤ) := by
-        funext j; exact (Int.toNat_of_nonneg (hnb.2 j).1).symm
-      rw [show qExtNMWeightProj kX = qExtNMWeightProj (fun j : Fin m ↦ ((kX j).toNat : ℤ)) from
-          congrArg qExtNMWeightProj hkX_eq,
-        show qExtNMWeightProj kY = qExtNMWeightProj (fun j : Fin m ↦ ((kY j).toNat : ℤ)) from
-          congrArg qExtNMWeightProj hkY_eq,
+        funext j; exact (Int.toNat_of_nonneg (hnb.right j).left).symm
+      rw [congrArg qExtNMWeightProj hkX_eq, congrArg qExtNMWeightProj hkY_eq,
         ← fundTensorToQExtNM_comp_qExtNMToFundTensor hq' _ rfl,
         ← fundTensorToQExtNM_comp_qExtNMToFundTensor hq' _ hKY]
       simp only [T, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
@@ -811,14 +827,14 @@ theorem phiTruncFunctor_map_bijective_of_weightSum_eq [CharZero K] {u : Kˣ}
     exact ⟨fun f₁ f₂ _ ↦ (hdom0 f₁).trans (hdom0 f₂).symm,
       fun g ↦ ⟨0, (hcod0 _).trans (hcod0 g).symm⟩⟩
 
-/-- **Theorem 4.1 (`th:functorfullyfaithful`, faithfulness)**: for transcendental `u`,
+/-- **Theorem 4.4.1 (`th:functorfullyfaithful`, faithfulness)**: for transcendental `u`,
 `phiTruncFunctor` is faithful on the entire category `DotUqGlTrunc K (u : K) m n`. -/
 theorem phiTruncFunctor_faithful [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) (m n : ℕ) :
     (phiTruncFunctor (isGenericQuantumParameter_of_transcendental hq) m n).Faithful where
   map_injective {X Y} f₁ f₂ hfeq := by
     by_cases hsum : weightSum (dotTruncWeight X) = weightSum (dotTruncWeight Y)
-    · exact (phiTruncFunctor_map_bijective_of_weightSum_eq hq m n (Or.inl hsum)).1 hfeq
+    · exact (phiTruncFunctor_map_bijective_of_weightSum_eq hq m n (Or.inl hsum)).left hfeq
     · have h0 : ∀ f : X ⟶ Y, f = 0 := fun f ↦ by
         have hz := dotSubQuot_hom_eq_zero_of_weightSum_ne (IsNBounded n) hsum
           (eqToHom (dotTrunc_obj_eq_of_weight X).symm ≫ f ≫ eqToHom (dotTrunc_obj_eq_of_weight Y))
@@ -827,7 +843,7 @@ theorem phiTruncFunctor_faithful [CharZero K] {u : Kˣ}
             eqToHom (dotTrunc_obj_eq_of_weight Y).symm) hz
       exact (h0 f₁).trans (h0 f₂).symm
 
-/-- Sharpness remark for Theorem 4.1 (`th:functorfullyfaithful`): when `n ≥ 1`, `m = 1`,
+/-- Sharpness remark for Theorem 4.4.1 (`th:functorfullyfaithful`): when `n ≥ 1`, `m = 1`,
 `k = (0)`, and `l = (n)`, $\sum k_j \neq \sum l_j$ differ by $n$, so `Hom((0), (n)) = 0` in
 $\dot{U}^n(\mathfrak{gl}_1)$ while $\mathrm{Hom}_{U_q(\mathfrak{sl}_n)}(\Phi_1^n(0), \Phi_1^n(n))
 \neq 0$; thus `phiTruncFunctor` is not full across distinct degree blocks of different sums. -/
@@ -847,7 +863,7 @@ theorem phiTruncFunctor_not_full_of_sum_ne {u : Kˣ}
       fundObj hq' n n ⊗ 𝟙_ (FiniteHopfModuleCat K (UqSl K (u : K) n)) := by
     rw [show (phiTruncFunctor hq 1 n).obj Y = phiObj hq' 1 n (fun _ : Fin 1 ↦ (n : ℤ)) from rfl,
       phiObj_of_isNBounded hq' hnbY]
-    change fundObj hq' n ((n : ℤ).toNat) ⊗ 𝟙_ _ = _
+    dsimp only [fundTensorObj]
     simp
   let isoX : (phiTruncFunctor hq 1 n).obj X ≅ 𝟙_ (FiniteHopfModuleCat K (UqSl K (u : K) n)) :=
     (eqToIso hXeq).trans ((tensorIso (fundObjZeroIso hq' n) (Iso.refl _)).trans (ρ_ _))
@@ -864,7 +880,7 @@ theorem phiTruncFunctor_not_full_of_sum_ne {u : Kˣ}
     rw [hf0]
     dsimp only [phiTruncFunctor, phiTruncMap]
     have hnot : ¬ (IsNBounded n (dotTruncWeight X) ∧ IsNBounded n (dotTruncWeight Y) ∧
-        weightSum (dotTruncWeight X) = weightSum (dotTruncWeight Y)) := fun h ↦ hsum h.2.2
+        weightSum (dotTruncWeight X) = weightSum (dotTruncWeight Y)) := fun h ↦ hsum h.right.right
     exact dite_eq_right_of_eq_false (eq_false hnot)
   rw [hmap0] at hf
   have hid0 : 𝟙 (𝟙_ (FiniteHopfModuleCat K (UqSl K (u : K) n))) = 0 := by
@@ -882,21 +898,21 @@ theorem toNat_add_simpleRoot {m n : ℕ} {k : GlWeight m} {p : Fin (m - 1)}
     (fun j : Fin m ↦ ((k + 1 • simpleRoot p) j).toNat) =
       natWeightAdd (fun j ↦ (k j).toNat) p := by
   funext j
-  have hkp1 := (hl ⟨p.1 + 1, by omega⟩).1
-  have hk0 := (hk j).1
+  have hkp1 := (hl ⟨p.val + 1, by omega⟩).left
+  have hk0 := (hk j).left
   simp only [Pi.add_apply, one_smul, simpleRoot] at hkp1 ⊢
   rw [natWeightAdd_apply]
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
-  · have hne : ¬ (p.1 + 1 = p.1) := by omega
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
+  · have hne : ¬ (p.val + 1 = p.val) := by omega
     simp only [h1, hne, ↓reduceIte] at hkp1 ⊢
     omega
-  · by_cases h2 : j = ⟨p.1, by omega⟩
-    · have hne : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := by
+  · by_cases h2 : j = ⟨p.val, by omega⟩
+    · have hne : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := by
         intro h; have := congrArg Fin.val h; omega
       simp only [h2, hne, ↓reduceIte] at hk0 ⊢
       omega
-    · have hv1 : j.1 ≠ p.1 := fun h ↦ h2 (Fin.ext h)
-      have hv2 : j.1 ≠ p.1 + 1 := fun h ↦ h1 (Fin.ext h)
+    · have hv1 : j.val ≠ p.val := fun h ↦ h2 (Fin.ext h)
+      have hv2 : j.val ≠ p.val + 1 := fun h ↦ h1 (Fin.ext h)
       simp only [h1, h2, hv1, hv2, ↓reduceIte, add_zero]
 
 theorem toNat_sub_simpleRoot {m n : ℕ} {k : GlWeight m} {p : Fin (m - 1)}
@@ -904,21 +920,21 @@ theorem toNat_sub_simpleRoot {m n : ℕ} {k : GlWeight m} {p : Fin (m - 1)}
     (fun j : Fin m ↦ ((k - 1 • simpleRoot p) j).toNat) =
       natWeightSub (fun j ↦ (k j).toNat) p := by
   funext j
-  have hkp0 := (hl ⟨p.1, by omega⟩).1
-  have hk0 := (hk j).1
+  have hkp0 := (hl ⟨p.val, by omega⟩).left
+  have hk0 := (hk j).left
   simp only [Pi.sub_apply, one_smul, simpleRoot] at hkp0 ⊢
   rw [natWeightSub_apply]
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
-  · have hne : ¬ (p.1 + 1 = p.1) := by omega
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
+  · have hne : ¬ (p.val + 1 = p.val) := by omega
     simp only [h1, hne, ↓reduceIte] at hk0 ⊢
     omega
-  · by_cases h2 : j = ⟨p.1, by omega⟩
-    · have hne : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := by
+  · by_cases h2 : j = ⟨p.val, by omega⟩
+    · have hne : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := by
         intro h; have := congrArg Fin.val h; omega
       simp only [h2, hne, ↓reduceIte] at hkp0 ⊢
       omega
-    · have hv1 : j.1 ≠ p.1 := fun h ↦ h2 (Fin.ext h)
-      have hv2 : j.1 ≠ p.1 + 1 := fun h ↦ h1 (Fin.ext h)
+    · have hv1 : j.val ≠ p.val := fun h ↦ h2 (Fin.ext h)
+      have hv2 : j.val ≠ p.val + 1 := fun h ↦ h1 (Fin.ext h)
       simp only [h1, h2, hv1, hv2, ↓reduceIte, sub_zero]
 
 /-- Action of `phiTruncFunctor` on the raising generator `DotUqGl.eDiv p 1 k` matches
@@ -938,10 +954,10 @@ theorem phiTruncFunctor_map_eDiv_one {u : Kˣ} (hq : IsGenericQuantumParameter (
   have hnat := toNat_add_simpleRoot hk hl
   have hsum : weightSum k = weightSum (k + 1 • simpleRoot p) := by
     rw [weightSum_add, one_smul, weightSum_simpleRoot, add_zero]
-  have hpos : 1 ≤ kn ⟨p.1 + 1, by omega⟩ := by
-    have hkp1 := (hl ⟨p.1 + 1, by omega⟩).1
+  have hpos : 1 ≤ kn ⟨p.val + 1, by omega⟩ := by
+    have hkp1 := (hl ⟨p.val + 1, by omega⟩).left
     simp only [Pi.add_apply, one_smul, simpleRoot] at hkp1
-    have hne : ¬ (p.1 + 1 = p.1) := by omega
+    have hne : ¬ (p.val + 1 = p.val) := by omega
     simp only [hne, ↓reduceIte] at hkp1
     dsimp only [kn]; omega
   let K_deg := ∑ j : Fin m, kn j
@@ -980,9 +996,9 @@ theorem phiTruncFunctor_map_eDiv_one {u : Kˣ} (hq : IsGenericQuantumParameter (
     simp only [map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply,
       qExtNMDegDotAlgRep_idemp, qExtNMDegDotAlgRep_genE]
     have hk_eq : k = fun j : Fin m ↦ (kn j : ℤ) := by
-      funext j; exact (Int.toNat_of_nonneg (hk j).1).symm
+      funext j; exact (Int.toNat_of_nonneg (hk j).left).symm
     have hl_eq : k + 1 • simpleRoot p = fun j : Fin m ↦ (natWeightAdd kn p j : ℤ) := by
-      funext j; rw [← hnat]; exact (Int.toNat_of_nonneg (hl j).1).symm
+      funext j; rw [← hnat]; exact (Int.toNat_of_nonneg (hl j).left).symm
     have hinner : qExtNMWeightProj (k + 1 • simpleRoot p)
         (qExtNMLadderE (u : K) p (qExtNMWeightProj k (fundTensorToQExtNM hq' kn rfl v))) =
         fundTensorToQExtNM hq' (natWeightAdd kn p) hK'
@@ -999,6 +1015,7 @@ theorem phiTruncFunctor_map_eDiv_one {u : Kˣ} (hq : IsGenericQuantumParameter (
           qExtNMToFundTensor hq' f2 x := by
       intro f1 f2 hf x; subst hf; rfl
     rw [hcast _ _ hnat, qExtNMToFundTensor_comp_fundTensorToQExtNM]
+  -- Unfold `Category.comp` and `phiTruncFunctor.map` on `v` to match `hstep`
   change ((eqToIso (congrArg (fundTensorObj hq' n) hnat)).hom.hom.hom
     (((eqToIso (phiObj_of_isNBounded hq' hk)).inv ≫
       phiTruncMap hq m n ((toDotSubQuot K (u : K) m (IsNBounded n)).map (DotUqGl.eDiv p 1 k)) ≫
@@ -1022,8 +1039,8 @@ theorem phiTruncFunctor_map_fDiv_one {u : Kˣ} (hq : IsGenericQuantumParameter (
   have hnat := toNat_sub_simpleRoot hk hl
   have hsum : weightSum k = weightSum (k - 1 • simpleRoot p) := by
     rw [weightSum_sub, one_smul, weightSum_simpleRoot, sub_zero]
-  have hpos : 1 ≤ kn ⟨p.1, by omega⟩ := by
-    have hkp0 := (hl ⟨p.1, by omega⟩).1
+  have hpos : 1 ≤ kn ⟨p.val, by omega⟩ := by
+    have hkp0 := (hl ⟨p.val, by omega⟩).left
     simp only [Pi.sub_apply, one_smul, simpleRoot, ↓reduceIte] at hkp0
     dsimp only [kn]; omega
   let K_deg := ∑ j : Fin m, kn j
@@ -1062,9 +1079,9 @@ theorem phiTruncFunctor_map_fDiv_one {u : Kˣ} (hq : IsGenericQuantumParameter (
     simp only [map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply,
       qExtNMDegDotAlgRep_idemp, qExtNMDegDotAlgRep_genF]
     have hk_eq : k = fun j : Fin m ↦ (kn j : ℤ) := by
-      funext j; exact (Int.toNat_of_nonneg (hk j).1).symm
+      funext j; exact (Int.toNat_of_nonneg (hk j).left).symm
     have hl_eq : k - 1 • simpleRoot p = fun j : Fin m ↦ (natWeightSub kn p j : ℤ) := by
-      funext j; rw [← hnat]; exact (Int.toNat_of_nonneg (hl j).1).symm
+      funext j; rw [← hnat]; exact (Int.toNat_of_nonneg (hl j).left).symm
     have hinner : qExtNMWeightProj (k - 1 • simpleRoot p)
         (qExtNMLadderF (u : K) p (qExtNMWeightProj k (fundTensorToQExtNM hq' kn rfl v))) =
         fundTensorToQExtNM hq' (natWeightSub kn p) hK'
@@ -1081,6 +1098,7 @@ theorem phiTruncFunctor_map_fDiv_one {u : Kˣ} (hq : IsGenericQuantumParameter (
           qExtNMToFundTensor hq' f2 x := by
       intro f1 f2 hf x; subst hf; rfl
     rw [hcast _ _ hnat, qExtNMToFundTensor_comp_fundTensorToQExtNM]
+  -- Unfold `Category.comp` and `phiTruncFunctor.map` on `v` to match `hstep`
   change ((eqToIso (congrArg (fundTensorObj hq' n) hnat)).hom.hom.hom
     (((eqToIso (phiObj_of_isNBounded hq' hk)).inv ≫
       phiTruncMap hq m n ((toDotSubQuot K (u : K) m (IsNBounded n)).map (DotUqGl.fDiv p 1 k)) ≫

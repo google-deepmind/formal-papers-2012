@@ -18,11 +18,11 @@ import Mathlib.Tactic.Ring
 
 Defines `spiderUpTensor K q n k` and the multi-strand ladder operators
 `spiderTensorLadderF` and `spiderTensorLadderE` on upward-oriented objects in `Spider K q n`,
-and verifies the diagrammatic ladder relations (5.1)–(5.3) and (5.5) (zero-rung, divided-power
+and verifies the diagrammatic ladder relations (5.1)–(5.4) (zero-rung, divided-power
 composition, distant-rung isotopy, adjacent and distant $E/F$ commutation, and the in-bounds and
 out-of-bounds square-switch relations).
 
-The divided-power Serre relations (5.4) on `spiderUpTensor` are proved in `SpiderLaddersSerre.lean`.
+The divided-power Serre relations (5.5) on `spiderUpTensor` are proved in `SpiderLaddersSerre.lean`.
 -/
 
 public noncomputable section
@@ -187,7 +187,7 @@ theorem Spider.square_switch_FE_of_out (hq : IsGenericQuantumParameter q) {n : �
       by_cases ht : t ≤ min r s ∧ r - t ≤ l ∧ k + (r - t) ≤ n
       · rw [dite_eq_left_of_eq_true (eq_true ht)]
         have hsw := Spider.square_switch_EF (K := K) (q := q) (n := n)
-          k l (r - t) (s - t) hk hl ht.2.1 ht.2.2 (by omega) (by omega)
+          k l (r - t) (s - t) hk hl ht.right.left ht.right.right (by omega) (by omega)
         have hmin : min (r - t) (s - t) + 1 = min r s + 1 - t := by omega
         rw [← Category.assoc, hsw, Preadditive.sum_comp, Finset.smul_sum, hmin]
         refine Finset.sum_congr rfl fun u hu ↦ ?_
@@ -338,8 +338,8 @@ def natWeightSubR : ∀ {m : ℕ}, (Fin m → ℕ) → Fin (m - 1) → ℕ → (
 theorem natWeightAddR_apply :
     ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (r : ℕ) (j : Fin m),
       natWeightAddR k p r j =
-        if j = ⟨p.1 + 1, by omega⟩ then k ⟨p.1 + 1, by omega⟩ - r
-        else if j = ⟨p.1, by omega⟩ then k ⟨p.1, by omega⟩ + r
+        if j = ⟨p.val + 1, by omega⟩ then k ⟨p.val + 1, by omega⟩ - r
+        else if j = ⟨p.val, by omega⟩ then k ⟨p.val, by omega⟩ + r
         else k j
   | 0, _, p, _, _ => Fin.elim0 p
   | 1, _, p, _, _ => Fin.elim0 p
@@ -363,8 +363,8 @@ theorem natWeightAddR_apply :
 theorem natWeightSubR_apply :
     ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (r : ℕ) (j : Fin m),
       natWeightSubR k p r j =
-        if j = ⟨p.1 + 1, by omega⟩ then k ⟨p.1 + 1, by omega⟩ + r
-        else if j = ⟨p.1, by omega⟩ then k ⟨p.1, by omega⟩ - r
+        if j = ⟨p.val + 1, by omega⟩ then k ⟨p.val + 1, by omega⟩ + r
+        else if j = ⟨p.val, by omega⟩ then k ⟨p.val, by omega⟩ - r
         else k j
   | 0, _, p, _, _ => Fin.elim0 p
   | 1, _, p, _, _ => Fin.elim0 p
@@ -408,15 +408,15 @@ theorem toNat_add_nsmul_simpleRoot {m n : ℕ} {k : GlWeight m} {p : Fin (m - 1)
   ext j; rw [natWeightAddR_apply]
   have hkj := hk j; have hlj := hl j
   simp only [Pi.add_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply, simpleRoot] at hlj ⊢
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
-  · have hne : p.1 + 1 ≠ p.1 := by omega
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
+  · have hne : p.val + 1 ≠ p.val := by omega
     rw [h1] at hkj hlj ⊢
     simp only [hne, ↓reduceIte] at hlj ⊢; omega
-  · have h1v : j.1 ≠ p.1 + 1 := fun h ↦ h1 (Fin.ext h)
-    by_cases h2 : j = ⟨p.1, by omega⟩
+  · have h1v : j.val ≠ p.val + 1 := fun h ↦ h1 (Fin.ext h)
+    by_cases h2 : j = ⟨p.val, by omega⟩
     · rw [h2] at h1 hkj hlj ⊢
       simp only [h1, ↓reduceIte] at hlj ⊢; omega
-    · have h2v : j.1 ≠ p.1 := fun h ↦ h2 (Fin.ext h)
+    · have h2v : j.val ≠ p.val := fun h ↦ h2 (Fin.ext h)
       simp only [h1, h2, h1v, h2v, ↓reduceIte] at hkj hlj ⊢; omega
 
 theorem toNat_sub_nsmul_simpleRoot {m n : ℕ} {k : GlWeight m} {p : Fin (m - 1)} {r : ℕ}
@@ -426,15 +426,15 @@ theorem toNat_sub_nsmul_simpleRoot {m n : ℕ} {k : GlWeight m} {p : Fin (m - 1)
   ext j; rw [natWeightSubR_apply]
   have hkj := hk j; have hlj := hl j
   simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply, simpleRoot] at hlj ⊢
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
-  · have hne : p.1 + 1 ≠ p.1 := by omega
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
+  · have hne : p.val + 1 ≠ p.val := by omega
     rw [h1] at hkj hlj ⊢
     simp only [hne, ↓reduceIte] at hlj ⊢; omega
-  · have h1v : j.1 ≠ p.1 + 1 := fun h ↦ h1 (Fin.ext h)
-    by_cases h2 : j = ⟨p.1, by omega⟩
+  · have h1v : j.val ≠ p.val + 1 := fun h ↦ h1 (Fin.ext h)
+    by_cases h2 : j = ⟨p.val, by omega⟩
     · rw [h2] at h1 hkj hlj ⊢
       simp only [h1, ↓reduceIte] at hlj ⊢; omega
-    · have h2v : j.1 ≠ p.1 := fun h ↦ h2 (Fin.ext h)
+    · have h2v : j.val ≠ p.val := fun h ↦ h2 (Fin.ext h)
       simp only [h1, h2, h1v, h2v, ↓reduceIte] at hkj hlj ⊢; omega
 
 /-- Right-nested upward tensor product of strands in `Spider K q n`, matching `fundTensorObj`. -/
@@ -656,6 +656,7 @@ theorem spiderTensorLadderF_zero_r {n : ℕ} :
   | 0, _, _, p => Fin.elim0 p
   | 1, _, _, p => Fin.elim0 p
   | m + 2, k, hk, ⟨0, _⟩ => by
+    -- Unfold `spiderTensorLadderF` at index `0` and reduce reflexive `eqToIso` to `eqToHom rfl`
     change (α_ _ _ _).inv ≫ (Spider.ladderF K q n (k 0) (k 1) 0 ▷ _) ≫ (α_ _ _ _).hom =
       eqToHom (rfl : Spider.strandObj K q n (k 0) .up ⊗
         (Spider.strandObj K q n (k 1) .up ⊗
@@ -664,8 +665,7 @@ theorem spiderTensorLadderF_zero_r {n : ℕ} :
     simp only [Nat.add_zero, Nat.sub_zero, eqToIso_refl, Iso.refl_hom, tensorHom_id,
       MonoidalCategory.id_whiskerRight, Category.id_comp, Iso.inv_hom_id]
   | m + 2, k, hk, ⟨i + 1, hi⟩ => by
-    change Spider.strandObj K q n (k 0) .up ◁
-      spiderTensorLadderF K q n (fun j ↦ k j.succ) ⟨i, by omega⟩ 0 = _
+    dsimp only [spiderTensorLadderF]
     rw [spiderTensorLadderF_zero_r (fun j ↦ k j.succ) (fun j ↦ hk j.succ) ⟨i, by omega⟩]
     exact (eqToIso_spiderUpTensor_cons (K := K) (q := q) (n := n) (k 0)
       (natWeightAddR_zero (fun j ↦ k j.succ) ⟨i, by omega⟩).symm).symm
@@ -678,6 +678,7 @@ theorem spiderTensorLadderE_zero_r {n : ℕ} :
   | 0, _, _, p => Fin.elim0 p
   | 1, _, _, p => Fin.elim0 p
   | m + 2, k, hk, ⟨0, _⟩ => by
+    -- Unfold `spiderTensorLadderE` at index `0` and reduce reflexive `eqToIso` to `eqToHom rfl`
     change (α_ _ _ _).inv ≫ (Spider.ladderE K q n (k 0) (k 1) 0 ▷ _) ≫ (α_ _ _ _).hom =
       eqToHom (rfl : Spider.strandObj K q n (k 0) .up ⊗
         (Spider.strandObj K q n (k 1) .up ⊗
@@ -686,8 +687,7 @@ theorem spiderTensorLadderE_zero_r {n : ℕ} :
     simp only [Nat.add_zero, Nat.sub_zero, eqToIso_refl, Iso.refl_hom, tensorHom_id,
       MonoidalCategory.id_whiskerRight, Category.id_comp, Iso.inv_hom_id]
   | m + 2, k, hk, ⟨i + 1, hi⟩ => by
-    change Spider.strandObj K q n (k 0) .up ◁
-      spiderTensorLadderE K q n (fun j ↦ k j.succ) ⟨i, by omega⟩ 0 = _
+    dsimp only [spiderTensorLadderE]
     rw [spiderTensorLadderE_zero_r (fun j ↦ k j.succ) (fun j ↦ hk j.succ) ⟨i, by omega⟩]
     exact (eqToIso_spiderUpTensor_cons (K := K) (q := q) (n := n) (k 0)
       (natWeightSubR_zero (fun j ↦ k j.succ) ⟨i, by omega⟩).symm).symm
@@ -695,16 +695,18 @@ theorem spiderTensorLadderE_zero_r {n : ℕ} :
 /-- `spiderTensorLadderF` vanishes when `r > k_{p+1}` or `k_p + r > n`. -/
 theorem spiderTensorLadderF_eq_zero_of_out {n : ℕ} :
     ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (r : ℕ),
-      ¬ (k ⟨p.1, by omega⟩ ≤ n ∧ k ⟨p.1 + 1, by omega⟩ ≤ n ∧
-        r ≤ k ⟨p.1 + 1, by omega⟩ ∧ k ⟨p.1, by omega⟩ + r ≤ n) →
+      ¬ (k ⟨p.val, by omega⟩ ≤ n ∧ k ⟨p.val + 1, by omega⟩ ≤ n ∧
+        r ≤ k ⟨p.val + 1, by omega⟩ ∧ k ⟨p.val, by omega⟩ + r ≤ n) →
       spiderTensorLadderF K q n k p r = 0
   | 0, _, p, _, _ => Fin.elim0 p
   | 1, _, p, _, _ => Fin.elim0 p
   | m + 2, k, ⟨0, _⟩, r, hout => by
+    -- Unfold `spiderTensorLadderF` at `0` and align `spiderUpTensor`/`natWeightAddR` endpoints
     change (α_ _ _ _).inv ≫ (Spider.ladderF K q n (k 0) (k 1) r ▷ _) ≫ (α_ _ _ _).hom = 0
     have hout0 : ¬ (k 0 ≤ n ∧ k 1 ≤ n ∧ r ≤ k 1 ∧ k 0 + r ≤ n) := hout
     rw [Spider.ladderF_eq_zero hout0]; simp
   | m + 2, k, ⟨i + 1, hi⟩, r, hout => by
+    -- Unfold `spiderTensorLadderF` at `i+1` and align `spiderUpTensor`/`natWeightAddR` endpoints
     change Spider.strandObj K q n (k 0) .up ◁
       spiderTensorLadderF K q n (fun j ↦ k j.succ) ⟨i, by omega⟩ r = 0
     rw [spiderTensorLadderF_eq_zero_of_out (fun j ↦ k j.succ) ⟨i, by omega⟩ r hout]; simp
@@ -712,16 +714,18 @@ theorem spiderTensorLadderF_eq_zero_of_out {n : ℕ} :
 /-- `spiderTensorLadderE` vanishes when `r > k_p` or `k_{p+1} + r > n`. -/
 theorem spiderTensorLadderE_eq_zero_of_out {n : ℕ} :
     ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (r : ℕ),
-      ¬ (k ⟨p.1, by omega⟩ ≤ n ∧ k ⟨p.1 + 1, by omega⟩ ≤ n ∧
-        r ≤ k ⟨p.1, by omega⟩ ∧ k ⟨p.1 + 1, by omega⟩ + r ≤ n) →
+      ¬ (k ⟨p.val, by omega⟩ ≤ n ∧ k ⟨p.val + 1, by omega⟩ ≤ n ∧
+        r ≤ k ⟨p.val, by omega⟩ ∧ k ⟨p.val + 1, by omega⟩ + r ≤ n) →
       spiderTensorLadderE K q n k p r = 0
   | 0, _, p, _, _ => Fin.elim0 p
   | 1, _, p, _, _ => Fin.elim0 p
   | m + 2, k, ⟨0, _⟩, r, hout => by
+    -- Unfold `spiderTensorLadderE` at `0` and align `spiderUpTensor`/`natWeightSubR` endpoints
     change (α_ _ _ _).inv ≫ (Spider.ladderE K q n (k 0) (k 1) r ▷ _) ≫ (α_ _ _ _).hom = 0
     have hout0 : ¬ (k 0 ≤ n ∧ k 1 ≤ n ∧ r ≤ k 0 ∧ k 1 + r ≤ n) := hout
     rw [Spider.ladderE_eq_zero hout0]; simp
   | m + 2, k, ⟨i + 1, hi⟩, r, hout => by
+    -- Unfold `spiderTensorLadderE` at `i+1` and align `spiderUpTensor`/`natWeightSubR` endpoints
     change Spider.strandObj K q n (k 0) .up ◁
       spiderTensorLadderE K q n (fun j ↦ k j.succ) ⟨i, by omega⟩ r = 0
     rw [spiderTensorLadderE_eq_zero_of_out (fun j ↦ k j.succ) ⟨i, by omega⟩ r hout]; simp
@@ -729,22 +733,22 @@ theorem spiderTensorLadderE_eq_zero_of_out {n : ℕ} :
 theorem natWeightAddR_add {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (r s : ℕ) :
     natWeightAddR (natWeightAddR k p r) p s = natWeightAddR k p (r + s) := by
   ext j; simp only [natWeightAddR_apply]
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
   · simp only [h1, ↓reduceIte]; omega
-  · by_cases h2 : j = ⟨p.1, by omega⟩
-    · have hne : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := by
-        intro h; simp [Fin.ext_iff] at h
+  · by_cases h2 : j = ⟨p.val, by omega⟩
+    · have hne : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := by
+        intro h; simp only [Fin.mk.injEq] at h; omega
       simp only [h2, hne, ↓reduceIte]; omega
     · simp only [h1, h2, ↓reduceIte]
 
 theorem natWeightSubR_add {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (r s : ℕ) :
     natWeightSubR (natWeightSubR k p r) p s = natWeightSubR k p (r + s) := by
   ext j; simp only [natWeightSubR_apply]
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
   · simp only [h1, ↓reduceIte]; omega
-  · by_cases h2 : j = ⟨p.1, by omega⟩
-    · have hne : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := by
-        intro h; simp [Fin.ext_iff] at h
+  · by_cases h2 : j = ⟨p.val, by omega⟩
+    · have hne : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := by
+        intro h; simp only [Fin.mk.injEq] at h; omega
       simp only [h2, hne, ↓reduceIte]; omega
     · simp only [h1, h2, ↓reduceIte]
 
@@ -786,10 +790,11 @@ theorem spiderTensorLadderE_one_eq {n m : ℕ} (k : Fin (m + 3) → ℕ) (r : �
         (α_ (Spider.strandObj K q n (k 1 - r) .up) (Spider.strandObj K q n (k 2 + r) .up)
           (spiderUpTensor K q n (fun j : Fin m ↦ k j.succ.succ.succ))).hom) := rfl
 
-/-- Eq. (5.1) for $F$: $F_p^{(r)} F_p^{(s)} = \qBinomial{r+s}{r} F_p^{(r+s)}$. -/
+/-- Eq. (5.3) for $F$:
+$F_p^{(r)} F_p^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q F_p^{(r+s)}$. -/
 theorem spiderTensorLadderF_comp_F (hq : IsGenericQuantumParameter q) {n : ℕ} :
     ∀ {m : ℕ} (k : Fin m → ℕ), (∀ j, k j ≤ n) → ∀ (p : Fin (m - 1)) (r s : ℕ),
-      r + s ≤ k ⟨p.1 + 1, by omega⟩ → k ⟨p.1, by omega⟩ + (r + s) ≤ n →
+      r + s ≤ k ⟨p.val + 1, by omega⟩ → k ⟨p.val, by omega⟩ + (r + s) ≤ n →
       spiderTensorLadderF K q n k p r ≫
         spiderTensorLadderF K q n (natWeightAddR k p r) p s ≫
         (eqToIso (congrArg (spiderUpTensor K q n) (natWeightAddR_add k p r s))).hom =
@@ -805,6 +810,7 @@ theorem spiderTensorLadderF_comp_F (hq : IsGenericQuantumParameter q) {n : ℕ} 
           (Nat.sub_sub (k 1) r s))).hom ⊗ₘ
           𝟙 (spiderUpTensor K q n (fun j : Fin m ↦ k j.succ.succ))) :=
       eqToIso_spiderUpTensor_cons2 (Nat.add_assoc (k 0) r s) (Nat.sub_sub (k 1) r s) _
+    -- Unfold `spiderTensorLadderF` at index `0` and evaluate `natWeightAddR` at `0` and `1`
     change ((α_ _ _ _).inv ≫ (Spider.ladderF K q n (k 0) (k 1) r ▷ _) ≫ (α_ _ _ _).hom) ≫
       ((α_ _ _ _).inv ≫ (Spider.ladderF K q n (k 0 + r) (k 1 - r) s ▷ _) ≫ (α_ _ _ _).hom) ≫ _ =
       qBinom q ((r + s : ℕ) : ℤ) r •
@@ -837,10 +843,11 @@ theorem spiderTensorLadderF_comp_F (hq : IsGenericQuantumParameter q) {n : ℕ} 
       at hcon
     exact hcon
 
-/-- Mirror of Eq. (5.1) for $E$: $E_p^{(r)} E_p^{(s)} = \qBinomial{r+s}{r} E_p^{(r+s)}$. -/
+/-- Eq. (5.3) for $E$:
+$E_p^{(r)} E_p^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q E_p^{(r+s)}$. -/
 theorem spiderTensorLadderE_comp_E (hq : IsGenericQuantumParameter q) {n : ℕ} :
     ∀ {m : ℕ} (k : Fin m → ℕ), (∀ j, k j ≤ n) → ∀ (p : Fin (m - 1)) (r s : ℕ),
-      r + s ≤ k ⟨p.1, by omega⟩ → k ⟨p.1 + 1, by omega⟩ + (r + s) ≤ n →
+      r + s ≤ k ⟨p.val, by omega⟩ → k ⟨p.val + 1, by omega⟩ + (r + s) ≤ n →
       spiderTensorLadderE K q n k p r ≫
         spiderTensorLadderE K q n (natWeightSubR k p r) p s ≫
         (eqToIso (congrArg (spiderUpTensor K q n) (natWeightSubR_add k p r s))).hom =
@@ -856,6 +863,7 @@ theorem spiderTensorLadderE_comp_E (hq : IsGenericQuantumParameter q) {n : ℕ} 
           (Nat.add_assoc (k 1) r s))).hom ⊗ₘ
           𝟙 (spiderUpTensor K q n (fun j : Fin m ↦ k j.succ.succ))) :=
       eqToIso_spiderUpTensor_cons2 (Nat.sub_sub (k 0) r s) (Nat.add_assoc (k 1) r s) _
+    -- Unfold `spiderTensorLadderE` at index `0` and evaluate `natWeightSubR` at `0` and `1`
     change ((α_ _ _ _).inv ≫ (Spider.ladderE K q n (k 0) (k 1) r ▷ _) ≫ (α_ _ _ _).hom) ≫
       ((α_ _ _ _).inv ≫ (Spider.ladderE K q n (k 0 - r) (k 1 + r) s ▷ _) ≫ (α_ _ _ _).hom) ≫ _ =
       qBinom q ((r + s : ℕ) : ℤ) r •
@@ -889,36 +897,36 @@ theorem spiderTensorLadderE_comp_E (hq : IsGenericQuantumParameter q) {n : ℕ} 
     exact hcon
 
 theorem natWeightAddR_comm_far {m : ℕ} (k : Fin m → ℕ) (p p' : Fin (m - 1))
-    (hfar : p.1 + 1 < p'.1 ∨ p'.1 + 1 < p.1) (r s : ℕ) :
+    (hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val) (r s : ℕ) :
     natWeightAddR (natWeightAddR k p r) p' s = natWeightAddR (natWeightAddR k p' s) p r := by
   ext j; simp only [natWeightAddR_apply]
-  have : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p'.1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
-  have : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p'.1 + 1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
-  have : (⟨p.1 + 1, by omega⟩ : Fin m) ≠ ⟨p'.1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
-  have : (⟨p.1 + 1, by omega⟩ : Fin m) ≠ ⟨p'.1 + 1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
+  have : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p'.val, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
+  have : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p'.val + 1, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
+  have : (⟨p.val + 1, by omega⟩ : Fin m) ≠ ⟨p'.val, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
+  have : (⟨p.val + 1, by omega⟩ : Fin m) ≠ ⟨p'.val + 1, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
   split_ifs <;> simp_all
 
 theorem natWeightSubR_comm_far {m : ℕ} (k : Fin m → ℕ) (p p' : Fin (m - 1))
-    (hfar : p.1 + 1 < p'.1 ∨ p'.1 + 1 < p.1) (r s : ℕ) :
+    (hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val) (r s : ℕ) :
     natWeightSubR (natWeightSubR k p r) p' s = natWeightSubR (natWeightSubR k p' s) p r := by
   ext j; simp only [natWeightSubR_apply]
-  have : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p'.1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
-  have : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p'.1 + 1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
-  have : (⟨p.1 + 1, by omega⟩ : Fin m) ≠ ⟨p'.1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
-  have : (⟨p.1 + 1, by omega⟩ : Fin m) ≠ ⟨p'.1 + 1, by omega⟩ := by
-    intro h; simp [Fin.ext_iff] at h; omega
+  have : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p'.val, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
+  have : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p'.val + 1, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
+  have : (⟨p.val + 1, by omega⟩ : Fin m) ≠ ⟨p'.val, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
+  have : (⟨p.val + 1, by omega⟩ : Fin m) ≠ ⟨p'.val + 1, by omega⟩ := by
+    intro h; simp only [Fin.mk.injEq] at h; omega
   split_ifs <;> simp_all
 
 /-- Distant-rung commutativity for $F_p^{(r)}$ and $F_{p'}^{(s)}$ (`|p - p'| ≥ 2`). -/
 theorem spiderTensorLadderF_comm_far {n : ℕ} :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (p p' : Fin (m - 1)) (hfar : p.1 + 1 < p'.1 ∨ p'.1 + 1 < p.1)
+    ∀ {m : ℕ} (k : Fin m → ℕ) (p p' : Fin (m - 1)) (hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val)
       (r s : ℕ),
       spiderTensorLadderF K q n k p' s ≫
         spiderTensorLadderF K q n (natWeightAddR k p' s) p r =
@@ -927,11 +935,12 @@ theorem spiderTensorLadderF_comm_far {n : ℕ} :
         (eqToIso (congrArg (spiderUpTensor K q n) (natWeightAddR_comm_far k p p' hfar r s))).hom
   | 0, _, p, _, _, _, _ => Fin.elim0 p
   | 1, _, p, _, _, _, _ => Fin.elim0 p
-  | m + 2, k, ⟨0, _⟩, ⟨0, _⟩, hfar, _, _ => by simp at hfar
-  | m + 2, k, ⟨0, _⟩, ⟨1, _⟩, hfar, _, _ => by simp at hfar
-  | m + 2, k, ⟨1, _⟩, ⟨0, _⟩, hfar, _, _ => by simp at hfar
+  | m + 2, k, ⟨0, _⟩, ⟨0, _⟩, hfar, _, _ => by omega
+  | m + 2, k, ⟨0, _⟩, ⟨1, _⟩, hfar, _, _ => by dsimp only at hfar; omega
+  | m + 2, k, ⟨1, _⟩, ⟨0, _⟩, hfar, _, _ => by dsimp only at hfar; omega
   | m + 2, k, ⟨0, _⟩, ⟨i + 2, hi⟩, hfar, r, s => by
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 2 := ⟨m - 2, by omega⟩
+    -- Unfold `spiderTensorLadderF` at `0`/`i + 2`, evaluate `natWeightAddR`, reduce `eqToIso`
     change (Spider.strandObj K q n (k 0) .up ◁ (Spider.strandObj K q n (k 1) .up ◁
         spiderTensorLadderF K q n (fun j : Fin (m' + 2) ↦ k j.succ.succ) ⟨i, by omega⟩ s)) ≫
       ((α_ _ _ _).inv ≫ (Spider.ladderF K q n (k 0) (k 1) r ▷ _) ≫ (α_ _ _ _).hom) =
@@ -950,6 +959,7 @@ theorem spiderTensorLadderF_comm_far {n : ℕ} :
     simp only [Category.assoc]
   | m + 2, k, ⟨i + 2, hi⟩, ⟨0, _⟩, hfar, r, s => by
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 2 := ⟨m - 2, by omega⟩
+    -- Unfold `spiderTensorLadderF` at `i + 2`/`0`, evaluate `natWeightAddR`, reduce `eqToIso`
     change ((α_ _ _ _).inv ≫ (Spider.ladderF K q n (k 0) (k 1) s ▷ _) ≫ (α_ _ _ _).hom) ≫
       (Spider.strandObj K q n (k 0 + s) .up ◁ (Spider.strandObj K q n (k 1 - s) .up ◁
         spiderTensorLadderF K q n (fun j : Fin (m' + 2) ↦ k j.succ.succ) ⟨i, by omega⟩ r)) =
@@ -980,7 +990,7 @@ theorem spiderTensorLadderF_comm_far {n : ℕ} :
 
 /-- Distant-rung commutativity for $E_p^{(r)}$ and $E_{p'}^{(s)}$ (`|p - p'| ≥ 2`). -/
 theorem spiderTensorLadderE_comm_far {n : ℕ} :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (p p' : Fin (m - 1)) (hfar : p.1 + 1 < p'.1 ∨ p'.1 + 1 < p.1)
+    ∀ {m : ℕ} (k : Fin m → ℕ) (p p' : Fin (m - 1)) (hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val)
       (r s : ℕ),
       spiderTensorLadderE K q n k p' s ≫
         spiderTensorLadderE K q n (natWeightSubR k p' s) p r =
@@ -989,11 +999,12 @@ theorem spiderTensorLadderE_comm_far {n : ℕ} :
         (eqToIso (congrArg (spiderUpTensor K q n) (natWeightSubR_comm_far k p p' hfar r s))).hom
   | 0, _, p, _, _, _, _ => Fin.elim0 p
   | 1, _, p, _, _, _, _ => Fin.elim0 p
-  | m + 2, k, ⟨0, _⟩, ⟨0, _⟩, hfar, _, _ => by simp at hfar
-  | m + 2, k, ⟨0, _⟩, ⟨1, _⟩, hfar, _, _ => by simp at hfar
-  | m + 2, k, ⟨1, _⟩, ⟨0, _⟩, hfar, _, _ => by simp at hfar
+  | m + 2, k, ⟨0, _⟩, ⟨0, _⟩, hfar, _, _ => by omega
+  | m + 2, k, ⟨0, _⟩, ⟨1, _⟩, hfar, _, _ => by dsimp only at hfar; omega
+  | m + 2, k, ⟨1, _⟩, ⟨0, _⟩, hfar, _, _ => by dsimp only at hfar; omega
   | m + 2, k, ⟨0, _⟩, ⟨i + 2, hi⟩, hfar, r, s => by
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 2 := ⟨m - 2, by omega⟩
+    -- Unfold `spiderTensorLadderE` at `0`/`i + 2`, evaluate `natWeightSubR`, reduce `eqToIso`
     change (Spider.strandObj K q n (k 0) .up ◁ (Spider.strandObj K q n (k 1) .up ◁
         spiderTensorLadderE K q n (fun j : Fin (m' + 2) ↦ k j.succ.succ) ⟨i, by omega⟩ s)) ≫
       ((α_ _ _ _).inv ≫ (Spider.ladderE K q n (k 0) (k 1) r ▷ _) ≫ (α_ _ _ _).hom) =
@@ -1012,6 +1023,7 @@ theorem spiderTensorLadderE_comm_far {n : ℕ} :
     simp only [Category.assoc]
   | m + 2, k, ⟨i + 2, hi⟩, ⟨0, _⟩, hfar, r, s => by
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 2 := ⟨m - 2, by omega⟩
+    -- Unfold `spiderTensorLadderE` at `i + 2`/`0`, evaluate `natWeightSubR`, reduce `eqToIso`
     change ((α_ _ _ _).inv ≫ (Spider.ladderE K q n (k 0) (k 1) s ▷ _) ≫ (α_ _ _ _).hom) ≫
       (Spider.strandObj K q n (k 0 - s) .up ◁ (Spider.strandObj K q n (k 1 + s) .up ◁
         spiderTensorLadderE K q n (fun j : Fin (m' + 2) ↦ k j.succ.succ) ⟨i, by omega⟩ r)) =
@@ -1042,59 +1054,60 @@ theorem spiderTensorLadderE_comm_far {n : ℕ} :
 
 theorem natWeight_switch_lhs_eq {m : ℕ} {k l : Fin m → ℕ} {p : Fin (m - 1)} {r s : ℕ}
     (hl : ∀ j, l j =
-      if j = ⟨p.1 + 1, by omega⟩ then ((k j : ℤ) + s - r).toNat
-      else if j = ⟨p.1, by omega⟩ then ((k j : ℤ) - s + r).toNat
+      if j = ⟨p.val + 1, by omega⟩ then ((k j : ℤ) + s - r).toNat
+      else if j = ⟨p.val, by omega⟩ then ((k j : ℤ) - s + r).toNat
       else k j)
-    (hmid : s ≤ k ⟨p.1, by omega⟩) (hls0 : (0 : ℤ) ≤ (k ⟨p.1 + 1, by omega⟩ : ℤ) + s - r) :
+    (hmid : s ≤ k ⟨p.val, by omega⟩) (hls0 : (0 : ℤ) ≤ (k ⟨p.val + 1, by omega⟩ : ℤ) + s - r) :
     natWeightAddR (natWeightSubR k p s) p r = l := by
   ext j; rw [hl j]; simp only [natWeightAddR_apply, natWeightSubR_apply]
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
   · subst h1; simp only [↓reduceIte]; omega
-  · by_cases h2 : j = ⟨p.1, by omega⟩
+  · by_cases h2 : j = ⟨p.val, by omega⟩
     · subst h2; simp only [h1, ↓reduceIte]; omega
     · simp only [h1, h2, ↓reduceIte]
 
 theorem natWeight_switch_rhs_eq {m : ℕ} {k l : Fin m → ℕ} {p : Fin (m - 1)} {r s t : ℕ}
     (hl : ∀ j, l j =
-      if j = ⟨p.1 + 1, by omega⟩ then ((k j : ℤ) + s - r).toNat
-      else if j = ⟨p.1, by omega⟩ then ((k j : ℤ) - s + r).toNat
+      if j = ⟨p.val + 1, by omega⟩ then ((k j : ℤ) + s - r).toNat
+      else if j = ⟨p.val, by omega⟩ then ((k j : ℤ) - s + r).toNat
       else k j)
-    (ht : t ≤ min r s ∧ r - t ≤ k ⟨p.1 + 1, by omega⟩)
-    (hkr0 : (0 : ℤ) ≤ (k ⟨p.1, by omega⟩ : ℤ) - s + r)
-    (hls0 : (0 : ℤ) ≤ (k ⟨p.1 + 1, by omega⟩ : ℤ) + s - r) :
+    (ht : t ≤ min r s ∧ r - t ≤ k ⟨p.val + 1, by omega⟩)
+    (hkr0 : (0 : ℤ) ≤ (k ⟨p.val, by omega⟩ : ℤ) - s + r)
+    (hls0 : (0 : ℤ) ≤ (k ⟨p.val + 1, by omega⟩ : ℤ) + s - r) :
     natWeightSubR (natWeightAddR k p (r - t)) p (s - t) = l := by
   ext j; rw [hl j]; simp only [natWeightSubR_apply, natWeightAddR_apply]
-  by_cases h1 : j = ⟨p.1 + 1, by omega⟩
+  by_cases h1 : j = ⟨p.val + 1, by omega⟩
   · subst h1; simp only [↓reduceIte]; omega
-  · by_cases h2 : j = ⟨p.1, by omega⟩
+  · by_cases h2 : j = ⟨p.val, by omega⟩
     · subst h2; simp only [h1, ↓reduceIte]; omega
     · simp only [h1, h2, ↓reduceIte]
 
-/-- Eq. (5.3) square switch on `spiderUpTensor`, covering both in-bounds (`Spider.square_switch_FE`)
+/-- Eq. (5.4) square switch on `spiderUpTensor`, covering both in-bounds (`Spider.square_switch_FE`)
 and out-of-bounds (`Spider.square_switch_FE_of_out`) intermediate weights. -/
 theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
     ∀ {m : ℕ} (k l : Fin m → ℕ) (_hk : ∀ j, k j ≤ n) (p : Fin (m - 1)) (r s : ℕ)
       (hl : ∀ j, l j =
-        if j = ⟨p.1 + 1, by omega⟩ then ((k j : ℤ) + s - r).toNat
-        else if j = ⟨p.1, by omega⟩ then ((k j : ℤ) - s + r).toNat
+        if j = ⟨p.val + 1, by omega⟩ then ((k j : ℤ) + s - r).toNat
+        else if j = ⟨p.val, by omega⟩ then ((k j : ℤ) - s + r).toNat
         else k j)
-      (hkr0 : (0 : ℤ) ≤ (k ⟨p.1, by omega⟩ : ℤ) - s + r)
-      (_hkrn : (k ⟨p.1, by omega⟩ : ℤ) - s + r ≤ n)
-      (hls0 : (0 : ℤ) ≤ (k ⟨p.1 + 1, by omega⟩ : ℤ) + s - r)
-      (_hlsn : (k ⟨p.1 + 1, by omega⟩ : ℤ) + s - r ≤ n),
-      (if hmid : s ≤ k ⟨p.1, by omega⟩ ∧ k ⟨p.1 + 1, by omega⟩ + s ≤ n then
+      (hkr0 : (0 : ℤ) ≤ (k ⟨p.val, by omega⟩ : ℤ) - s + r)
+      (_hkrn : (k ⟨p.val, by omega⟩ : ℤ) - s + r ≤ n)
+      (hls0 : (0 : ℤ) ≤ (k ⟨p.val + 1, by omega⟩ : ℤ) + s - r)
+      (_hlsn : (k ⟨p.val + 1, by omega⟩ : ℤ) + s - r ≤ n),
+      (if hmid : s ≤ k ⟨p.val, by omega⟩ ∧ k ⟨p.val + 1, by omega⟩ + s ≤ n then
         spiderTensorLadderE K q n k p s ≫
           spiderTensorLadderF K q n (natWeightSubR k p s) p r ≫
           (eqToIso (congrArg (spiderUpTensor K q n)
-            (natWeight_switch_lhs_eq hl hmid.1 hls0))).hom
+            (natWeight_switch_lhs_eq hl hmid.left hls0))).hom
       else 0) =
       ∑ t ∈ Finset.range (min r s + 1),
-        if ht : t ≤ min r s ∧ r - t ≤ k ⟨p.1 + 1, by omega⟩ ∧ k ⟨p.1, by omega⟩ + (r - t) ≤ n then
-          qBinom q ((k ⟨p.1, by omega⟩ : ℤ) - k ⟨p.1 + 1, by omega⟩ + r - s) t •
+        if ht : t ≤ min r s ∧ r - t ≤ k ⟨p.val + 1, by omega⟩ ∧
+            k ⟨p.val, by omega⟩ + (r - t) ≤ n then
+          qBinom q ((k ⟨p.val, by omega⟩ : ℤ) - k ⟨p.val + 1, by omega⟩ + r - s) t •
             (spiderTensorLadderF K q n k p (r - t) ≫
               spiderTensorLadderE K q n (natWeightAddR k p (r - t)) p (s - t) ≫
               (eqToIso (congrArg (spiderUpTensor K q n)
-                (natWeight_switch_rhs_eq hl ⟨ht.1, ht.2.1⟩ hkr0 hls0))).hom)
+                (natWeight_switch_rhs_eq hl ⟨ht.left, ht.right.left⟩ hkr0 hls0))).hom)
         else 0
   | 0, _, _, _, p, _, _, _, _, _, _, _ => Fin.elim0 p
   | 1, _, _, _, p, _, _, _, _, _, _, _ => Fin.elim0 p
@@ -1108,6 +1121,7 @@ theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
     set T := spiderUpTensor K q n (fun j : Fin m ↦ k j.succ.succ)
     set a := ((k 0 : ℤ) - s + r).toNat
     set b := ((k 1 : ℤ) + s - r).toNat
+    -- Unfold `spiderTensorLadderE`/`F` at `0`, evaluate `natWeightSubR`/`AddR`, and fold `T, a, b`
     change (if hmid : s ≤ k 0 ∧ k 1 + s ≤ n then
         ((α_ _ _ T).inv ≫ (Spider.ladderE K q n (k 0) (k 1) s ▷ T) ≫ (α_ _ _ T).hom) ≫
         ((α_ _ _ T).inv ≫ (Spider.ladderF K q n (k 0 - s) (k 1 + s) r ▷ T) ≫ (α_ _ _ T).hom) ≫
@@ -1184,7 +1198,7 @@ theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
       have hkrn0 : (k 0 : ℤ) - s + r ≤ n := hkrn
       have hls00 : (0 : ℤ) ≤ (k 1 : ℤ) + s - r := hls0
       have hsw := Spider.square_switch_FE (K := K) (q := q) (n := n) (k 0) (k 1) r s
-        (hk 0) (hk 1) hmid.1 hmid.2 (by omega) (by omega)
+        (hk 0) (hk 1) hmid.left hmid.right (by omega) (by omega)
       rw [← Category.assoc, hsw, Preadditive.sum_comp]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
       split_ifs with ht
@@ -1203,7 +1217,7 @@ theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
         if j = ⟨i + 1, by omega⟩ then ((k j.succ : ℤ) + s - r).toNat
         else if j = ⟨i, by omega⟩ then ((k j.succ : ℤ) - s + r).toNat
         else k j.succ := fun j ↦ by
-      change l j.succ = _
+      dsimp only [l']
       rw [hl j.succ]
       have h1 : (j.succ = ⟨i + 1 + 1, by omega⟩) ↔ (j = ⟨i + 1, by omega⟩) := by
         simp [Fin.ext_iff]
@@ -1229,7 +1243,7 @@ theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
                   (natWeightSubR (fun j ↦ k j.succ) ⟨i, by omega⟩ s) ⟨i, by omega⟩ r ≫
                 (eqToIso (congrArg (spiderUpTensor K q n)
                   (natWeight_switch_lhs_eq (k := fun j ↦ k j.succ) (l := l') (p := ⟨i, by omega⟩)
-                    hl' h.1 hls0))).hom
+                    hl' h.left hls0))).hom
             else 0) =
             (Spider.strandObj K q n (k 0) .up ◁
               spiderTensorLadderE K q n (fun j ↦ k j.succ) ⟨i, by omega⟩ s) ≫
@@ -1242,12 +1256,12 @@ theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
                     ⟨i, by omega⟩ r) =
               Spider.strandObj K q n (k 0) .up ⊗ spiderUpTensor K q n l' by
                 rw [natWeight_switch_lhs_eq (k := fun j ↦ k j.succ) (l := l') (p := ⟨i, by omega⟩)
-                  hl' hmid'.1 hls0])).hom := by
+                  hl' hmid'.left hls0])).hom := by
           rw [dite_eq_left_of_eq_true (eq_true hmid'), MonoidalCategory.whiskerLeft_comp,
             MonoidalCategory.whiskerLeft_comp,
             whiskerLeft_eqToIso_cons (k 0)
               (natWeight_switch_lhs_eq (k := fun j ↦ k j.succ) (l := l') (p := ⟨i, by omega⟩)
-                hl' hmid'.1 hls0)]
+                hl' hmid'.left hls0)]
         exact hstep.symm
       · rw [dite_eq_right_of_eq_false (eq_false hmid)]
         have hmid' : ¬ (s ≤ k (⟨i, by omega⟩ : Fin (m + 1)).succ ∧
@@ -1272,7 +1286,7 @@ theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
                     ⟨i, by omega⟩ (s - t) ≫
                   (eqToIso (congrArg (spiderUpTensor K q n)
                     (natWeight_switch_rhs_eq (k := fun j ↦ k j.succ) (l := l') (p := ⟨i, by omega⟩)
-                      hl' ⟨h.1, h.2.1⟩ hkr0 hls0))).hom)
+                      hl' ⟨h.left, h.right.left⟩ hkr0 hls0))).hom)
             else 0) =
             qBinom q ((k (⟨i, by omega⟩ : Fin (m + 1)).succ : ℤ) -
                 k (⟨i + 1, by omega⟩ : Fin (m + 1)).succ + r - s) t •
@@ -1288,12 +1302,12 @@ theorem spiderTensorLadder_switch (hq : IsGenericQuantumParameter q) {n : ℕ} :
                       ⟨i, by omega⟩ (s - t)) =
                 Spider.strandObj K q n (k 0) .up ⊗ spiderUpTensor K q n l' by
                   rw [natWeight_switch_rhs_eq (k := fun j ↦ k j.succ) (l := l') (p := ⟨i, by omega⟩)
-                    hl' ⟨ht'.1, ht'.2.1⟩ hkr0 hls0])).hom) := by
+                    hl' ⟨ht'.left, ht'.right.left⟩ hkr0 hls0])).hom) := by
           rw [dite_eq_left_of_eq_true (eq_true ht'), MonoidalLinear.whiskerLeft_smul,
             MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp,
             whiskerLeft_eqToIso_cons (k 0)
               (natWeight_switch_rhs_eq (k := fun j ↦ k j.succ) (l := l') (p := ⟨i, by omega⟩)
-                hl' ⟨ht'.1, ht'.2.1⟩ hkr0 hls0)]
+                hl' ⟨ht'.left, ht'.right.left⟩ hkr0 hls0)]
         exact hstep
       · have ht' : ¬ (t ≤ min r s ∧ r - t ≤ k (⟨i + 1, by omega⟩ : Fin (m + 1)).succ ∧
             k (⟨i, by omega⟩ : Fin (m + 1)).succ + (r - t) ≤ n) := ht

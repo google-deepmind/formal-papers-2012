@@ -109,6 +109,7 @@ def phiBulletMapOfEq {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) {n : ℕ
         rcases X with ⟨lx, wx, hwx⟩; rcases Y with ⟨ly, wy, hwy⟩; rcases Z with ⟨lz, wz, hwz⟩
         dsimp only at hXY hYZ hXZ; subst hXY; subst hYZ
         simp only [↓reduceDIte, phiBulletMapOfEq]
+        -- Unfold `ObjectProperty.FullSubcategory.comp_hom` and `ObjectProperty.homMk`
         change (repFundTensorIso _ n wx hwx).hom ≫
             (eqToIso _).hom ≫ (phiTruncFunctor hq lx n).map ((f ≫ g).toTrunc rfl) ≫
             (eqToIso _).inv ≫ (eqToIso _).hom ≫ (repFundTensorIso _ n wz hwz).inv =
@@ -131,23 +132,25 @@ def phiBulletMapOfEq {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) {n : ℕ
     · by_cases hXY : X.len = Y.len
       · have hYZ : Y.len ≠ Z.len := fun h ↦ hXZ (hXY.trans h)
         simp only [hXY, hYZ, ↓reduceDIte]
+        -- Unfold `ObjectProperty.FullSubcategory.comp_hom` and zero morphism `.hom`
         change (0 : _ ⟶ _) = _ ≫ (0 : _ ⟶ _)
         simp
       · simp only [hXZ, hXY, ↓reduceDIte]
+        -- Unfold `ObjectProperty.FullSubcategory.comp_hom` and zero morphism `.hom`
         change (0 : _ ⟶ _) = (0 : _ ⟶ _) ≫ _
         simp
 
 theorem phiBullet_map_of_eq {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) {n : ℕ}
     {X Y : DotUqGlBullet K (u : K) n} (f : X ⟶ Y) (h : X.len = Y.len) :
     (phiBullet hq n).map f = phiBulletMapOfEq hq f h := by
-  change (if h' : X.len = Y.len then phiBulletMapOfEq hq f h' else 0) = _
+  dsimp only [phiBullet]
   simp [h]
 
 theorem phiBullet_map_of_ne {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) {n : ℕ}
     {X Y : DotUqGlBullet K (u : K) n} (f : X ⟶ Y) (h : X.len ≠ Y.len) :
     (phiBullet hq n).map f = 0 := by
-  change (if h' : X.len = Y.len then phiBulletMapOfEq hq f h' else 0) = 0
-  simp [h]
+  dsimp only [phiBullet]
+  simp only [h, ↓reduceDIte]; rfl
 
 instance phiBullet_additive {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (n : ℕ) :
     (phiBullet hq n).Additive where
@@ -155,6 +158,7 @@ instance phiBullet_additive {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (
     apply ObjectProperty.hom_ext
     by_cases h : X.len = Y.len
     · rw [phiBullet_map_of_eq hq _ h, phiBullet_map_of_eq hq _ h, phiBullet_map_of_eq hq _ h]
+      -- Unfold `ObjectProperty.FullSubcategory` addition `.hom`
       change (phiBulletMapOfEq hq (f + g) h).hom =
         (phiBulletMapOfEq hq f h).hom + (phiBulletMapOfEq hq g h).hom
       simp only [phiBulletMapOfEq, dotBullet_add_toTrunc h, Functor.map_add,
@@ -168,13 +172,14 @@ instance phiBullet_linear {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (n 
     apply ObjectProperty.hom_ext
     by_cases h : X.len = Y.len
     · rw [phiBullet_map_of_eq hq _ h, phiBullet_map_of_eq hq _ h]
+      -- Unfold `ObjectProperty.FullSubcategory` scalar multiplication `.hom`
       change (phiBulletMapOfEq hq (c • f) h).hom = c • (phiBulletMapOfEq hq f h).hom
       simp only [phiBulletMapOfEq, dotBullet_smul_toTrunc h, Functor.map_smul,
         Linear.smul_comp, Linear.comp_smul]; rfl
     · rw [phiBullet_map_of_ne hq _ h, phiBullet_map_of_ne hq _ h]
       simp
 
-/-- Faithfulness of $\Phi_\bullet^n$ for transcendental $u$ (from Theorem 4.1). -/
+/-- Faithfulness of $\Phi_\bullet^n$ for transcendental $u$ (from Theorem 4.4.1). -/
 instance phiBullet_faithful [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) (n : ℕ) :
     (phiBullet (isGenericQuantumParameter_of_transcendental hq) n).Faithful where
@@ -237,356 +242,406 @@ def phiBulletMuIso {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (n : ℕ)
       (fundTensorPrependIso hq' n X.weight Y.weight).symm ≪≫
       (repFundTensorIso hq' n (finPrepend X.weight Y.weight) (finPrepend_le X.le Y.le)).symm)
 
+private def phiBulletEpsIso {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (n : ℕ) :
+    𝟙_ _ ≅ (phiBullet hq n).obj (𝟙_ (DotUqGlBullet K (u : K) n)) :=
+  (repSLnProp hq.sub_inv_ne_zero n).isoMk
+    (repFundTensorIso hq.sub_inv_ne_zero n Fin.elim0 (fun i ↦ i.elim0)).symm
+
+private theorem phiBulletCoreMonoidal_μ_natural_left {u : Kˣ}
+    (hq : IsGenericQuantumParameter (u : K)) (n : ℕ)
+    {X₁ X₂ : DotUqGlBullet K (u : K) n} (f : X₁ ⟶ X₂) (Y : DotUqGlBullet K (u : K) n) :
+    ((phiBullet hq n).map f ▷ (phiBullet hq n).obj Y) ≫ (phiBulletMuIso hq n X₂ Y).hom =
+      (phiBulletMuIso hq n X₁ Y).hom ≫ (phiBullet hq n).map (f ▷ Y) := by
+  let hq' := hq.sub_inv_ne_zero
+  apply ObjectProperty.hom_ext
+  by_cases h : X₁.len = X₂.len
+  · rcases X₁ with ⟨l1, w1, hw1⟩; rcases X₂ with ⟨l2, w2, hw2⟩
+    dsimp only at h; subst h
+    rw [phiBullet_map_of_eq hq f rfl, phiBullet_map_of_eq hq (f ▷ Y) rfl]
+    -- Unfold `ObjectProperty.FullSubcategory` composition/whiskering `.hom` and fold `hq'`
+    change (((phiBulletMapOfEq hq f rfl).hom ▷ (repFundTensor hq' n Y.weight).obj) ≫
+      (phiBulletMuIso hq n ⟨l1, w2, hw2⟩ Y).hom.hom) =
+      (phiBulletMuIso hq n ⟨l1, w1, hw1⟩ Y).hom.hom ≫ (phiBulletMapOfEq hq (f ▷ Y) rfl).hom
+    have htoT := dotBullet_whiskerRight_toTrunc
+      (X₁ := ⟨l1, w1, hw1⟩) (X₂ := ⟨l1, w2, hw2⟩) rfl f Y
+    dsimp only [phiBulletMapOfEq, phiBulletMuIso, phiBullet, ObjectProperty.isoMk,
+      ObjectProperty.homMk]
+    rw [htoT]
+    dsimp only [MonoidalCategory.tensorObj, dotBulletTensorObj]
+    simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, comp_whiskerRight, Category.assoc]
+    have hL1 : ((repFundTensorIso hq' n w2 hw2).inv ▷ (repFundTensor hq' n Y.weight).obj) ≫
+        ((repFundTensorIso hq' n w2 hw2).hom ⊗ₘ (repFundTensorIso hq' n Y.weight Y.le).hom) =
+        fundTensorObj hq' n w2 ◁ (repFundTensorIso hq' n Y.weight Y.le).hom := by
+      rw [tensorHom_def, ← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight,
+        Category.id_comp]
+    rw [← Category.assoc ((repFundTensorIso hq' n w2 hw2).inv ▷ _), hL1]
+    have hL2 : (repFundTensorIso hq' n w1 hw1).hom ⊗ₘ (repFundTensorIso hq' n Y.weight Y.le).hom =
+        ((repFundTensorIso hq' n w1 hw1).hom ▷ (repFundTensor hq' n Y.weight).obj) ≫
+          (fundTensorObj hq' n w1 ◁ (repFundTensorIso hq' n Y.weight Y.le).hom) :=
+      tensorHom_def _ _
+    rw [hL2]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    congr 1
+    have hL3 : ∀ {A B : FiniteHopfModuleCat K (UqSl K (u : K) n)} (u0 : A ⟶ B),
+        (u0 ▷ (repFundTensor hq' n Y.weight).obj) ≫
+          (B ◁ (repFundTensorIso hq' n Y.weight Y.le).hom) =
+        (A ◁ (repFundTensorIso hq' n Y.weight Y.le).hom) ≫ (u0 ▷ fundTensorObj hq' n Y.weight) :=
+      fun u0 ↦ (whisker_exchange u0 _).symm
+    rw [← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc,
+      reassoc_of% (hL3 _)]
+    simp only [Category.assoc]
+    congr 1
+    have hwr := phiTruncFunctor_map_dotTruncWR hq Y.weight Y.le
+      (isNBounded_natToGlWeight hw1) (isNBounded_natToGlWeight hw2) (f.toTrunc rfl)
+    have h1_eq : (eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom =
+        (eqToIso (congrArg (fundTensorObj hq' n)
+          (by ext j; exact (Int.toNat_natCast _).symm))).hom ≫
+          (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw1))).inv := by
+      simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
+    have h2_eq : (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv =
+        (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw2))).hom ≫
+          (eqToIso (congrArg (fundTensorObj hq' n)
+            (by ext j; exact Int.toNat_natCast _))).hom := by
+      simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
+    have hwr' : (((eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom ≫
+          (phiTruncFunctor hq l1 n).map (f.toTrunc rfl) ≫
+          (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv) ▷ fundTensorObj hq' n Y.weight) ≫
+        (fundTensorPrependIso hq' n w2 Y.weight).inv =
+      (fundTensorPrependIso hq' n w1 Y.weight).inv ≫
+        (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend w1 Y.weight)
+          (finPrepend_le hw1 Y.le))).hom ≫
+        (phiTruncFunctor hq (Y.len + l1) n).map
+          (eqToHom (congrArg (dotTruncObj (Y.len + l1) n)
+              (natToGlWeight_finPrepend w1 Y.weight)) ≫
+            dotTruncWRMap (natToGlWeight Y.weight) (f.toTrunc rfl) ≫
+            eqToHom (congrArg (dotTruncObj (Y.len + l1) n) (by
+              ext j
+              by_cases hj : j.val < l1
+              · rw [glPrepend_apply_lt _ _ _ hj]
+                -- Unfold `natToGlWeight` and reduce `Fin.cast` on `w2`
+                change (w2 ⟨j.val, hj⟩ : ℤ) = (finPrepend w2 Y.weight j : ℤ)
+                rw [finPrepend_apply_lt _ _ _ hj]
+              · rw [glPrepend_apply_ge _ _ _ (by omega)]
+                -- Unfold `natToGlWeight` and reduce `Fin.cast` on `Y.weight`
+                change (Y.weight ⟨j.val - l1, by omega⟩ : ℤ) = (finPrepend w2 Y.weight j : ℤ)
+                rw [finPrepend_apply_ge _ _ _ (by omega)]))) ≫
+        (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend w2 Y.weight)
+          (finPrepend_le hw2 Y.le))).inv := by
+      have htoNat : ∀ (w : Fin l1 → ℕ), (fun j ↦ (natToGlWeight w j).toNat) = w :=
+        fun w ↦ funext fun j ↦ Int.toNat_natCast (w j)
+      rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+      rw [h1_eq, h2_eq]
+      simp only [comp_whiskerRight, Category.assoc]
+      have hpush := fundTensorPrependIso_inv_eq_left hq' n (htoNat w2) Y.weight
+      have hpush1 := fundTensorPrependIso_inv_eq_left hq' n (htoNat w1) Y.weight
+      have hwr2 := congrArg (fun g ↦
+        ((eqToIso (congrArg (fundTensorObj hq' n) (htoNat w1).symm)).hom ▷
+          fundTensorObj hq' n Y.weight) ≫ g ≫
+        (eqToIso (congrArg (fundTensorObj hq' n)
+          (congrArg (finPrepend · Y.weight) (htoNat w2)))).hom) hwr
+      rw [hpush, hpush1] at hwr2
+      simp only [comp_whiskerRight, Category.assoc, eqToIso.hom, eqToIso.inv,
+        eqToHom_whiskerRight_comp, eqToHom_trans_assoc, eqToHom_trans,
+        eqToHom_refl, id_whiskerRight, Category.id_comp, Category.comp_id] at hwr2 ⊢
+      exact hwr2
+    simp only [eqToIso.hom, eqToIso.inv, eqToHom_refl, Category.comp_id,
+      Category.id_comp] at hwr' ⊢
+    rw [← Category.assoc _ (fundTensorPrependIso hq' n w2 Y.weight).inv, hwr']
+    simp only [Category.assoc]
+  · have hlen : (X₁ ⊗ Y).len ≠ (X₂ ⊗ Y).len := by
+      dsimp only [MonoidalCategory.tensorObj, dotBulletTensorObj]; omega
+    rw [phiBullet_map_of_ne hq f h, phiBullet_map_of_ne hq (f ▷ Y) hlen]
+    -- Unfold `ObjectProperty.FullSubcategory` composition, whiskering, and zero `.hom`
+    change ((0 : _ ⟶ _) ▷ _) ≫ _ = _ ≫ (0 : _ ⟶ _)
+    simp
+
+private theorem phiBulletCoreMonoidal_μ_natural_right {u : Kˣ}
+    (hq : IsGenericQuantumParameter (u : K)) (n : ℕ)
+    (X : DotUqGlBullet K (u : K) n) {Y₁ Y₂ : DotUqGlBullet K (u : K) n} (g : Y₁ ⟶ Y₂) :
+    ((phiBullet hq n).obj X ◁ (phiBullet hq n).map g) ≫ (phiBulletMuIso hq n X Y₂).hom =
+      (phiBulletMuIso hq n X Y₁).hom ≫ (phiBullet hq n).map (X ◁ g) := by
+  let hq' := hq.sub_inv_ne_zero
+  apply ObjectProperty.hom_ext
+  by_cases h : Y₁.len = Y₂.len
+  · rcases Y₁ with ⟨l1, w1, hw1⟩; rcases Y₂ with ⟨l2, w2, hw2⟩
+    dsimp only at h; subst h
+    rw [phiBullet_map_of_eq hq g rfl, phiBullet_map_of_eq hq (X ◁ g) rfl]
+    -- Unfold `ObjectProperty.FullSubcategory` composition/whiskering `.hom` and fold `hq'`
+    change (((repFundTensor hq' n X.weight).obj ◁ (phiBulletMapOfEq hq g rfl).hom) ≫
+      (phiBulletMuIso hq n X ⟨l1, w2, hw2⟩).hom.hom) =
+      (phiBulletMuIso hq n X ⟨l1, w1, hw1⟩).hom.hom ≫ (phiBulletMapOfEq hq (X ◁ g) rfl).hom
+    have htoT := dotBullet_whiskerLeft_toTrunc X
+      (Y₁ := ⟨l1, w1, hw1⟩) (Y₂ := ⟨l1, w2, hw2⟩) rfl g
+    dsimp only [phiBulletMapOfEq, phiBulletMuIso, phiBullet, ObjectProperty.isoMk,
+      ObjectProperty.homMk]
+    rw [htoT]
+    dsimp only [MonoidalCategory.tensorObj, dotBulletTensorObj]
+    simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, whiskerLeft_comp, Category.assoc]
+    have hL1 : ((repFundTensor hq' n X.weight).obj ◁ (repFundTensorIso hq' n w2 hw2).inv) ≫
+        ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ (repFundTensorIso hq' n w2 hw2).hom) =
+        (repFundTensorIso hq' n X.weight X.le).hom ▷ fundTensorObj hq' n w2 := by
+      rw [tensorHom_def', ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
+        Category.id_comp]
+    rw [← Category.assoc (_ ◁ (repFundTensorIso hq' n w2 hw2).inv), hL1]
+    have hL2 : (repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ (repFundTensorIso hq' n w1 hw1).hom =
+        ((repFundTensor hq' n X.weight).obj ◁ (repFundTensorIso hq' n w1 hw1).hom) ≫
+          ((repFundTensorIso hq' n X.weight X.le).hom ▷ fundTensorObj hq' n w1) :=
+      tensorHom_def' _ _
+    rw [hL2]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    congr 1
+    have hL3 : ∀ {A B : FiniteHopfModuleCat K (UqSl K (u : K) n)} (u0 : A ⟶ B),
+        ((repFundTensor hq' n X.weight).obj ◁ u0) ≫
+          ((repFundTensorIso hq' n X.weight X.le).hom ▷ B) =
+        ((repFundTensorIso hq' n X.weight X.le).hom ▷ A) ≫ (fundTensorObj hq' n X.weight ◁ u0) :=
+      fun u0 ↦ whisker_exchange _ u0
+    rw [← whiskerLeft_comp_assoc, ← whiskerLeft_comp_assoc, ← whiskerLeft_comp_assoc,
+      reassoc_of% (hL3 _)]
+    simp only [Category.assoc]
+    congr 1
+    have hwl := phiTruncFunctor_map_dotTruncWL hq X.weight X.le
+      (isNBounded_natToGlWeight hw1) (isNBounded_natToGlWeight hw2) (g.toTrunc rfl)
+    have h1_eq : (eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom =
+        (eqToIso (congrArg (fundTensorObj hq' n)
+          (by ext j; exact (Int.toNat_natCast _).symm))).hom ≫
+          (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw1))).inv := by
+      simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
+    have h2_eq : (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv =
+        (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw2))).hom ≫
+          (eqToIso (congrArg (fundTensorObj hq' n)
+            (by ext j; exact Int.toNat_natCast _))).hom := by
+      simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
+    have hwl' : (fundTensorObj hq' n X.weight ◁
+          ((eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom ≫
+          (phiTruncFunctor hq l1 n).map (g.toTrunc rfl) ≫
+          (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv)) ≫
+        (fundTensorPrependIso hq' n X.weight w2).inv =
+      (fundTensorPrependIso hq' n X.weight w1).inv ≫
+        (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend X.weight w1)
+          (finPrepend_le X.le hw1))).hom ≫
+        (phiTruncFunctor hq (l1 + X.len) n).map
+          (eqToHom (congrArg (dotTruncObj (l1 + X.len) n)
+              (natToGlWeight_finPrepend X.weight w1)) ≫
+            dotTruncWLMap (natToGlWeight X.weight) (g.toTrunc rfl) ≫
+            eqToHom (congrArg (dotTruncObj (l1 + X.len) n) (by
+              ext j
+              by_cases hj : j.val < X.len
+              · rw [glPrepend_apply_lt _ _ _ hj]
+                -- Unfold `natToGlWeight` and reduce `Fin.cast` on `X.weight`
+                change (X.weight ⟨j.val, hj⟩ : ℤ) = (finPrepend X.weight w2 j : ℤ)
+                rw [finPrepend_apply_lt _ _ _ hj]
+              · rw [glPrepend_apply_ge _ _ _ (by omega)]
+                -- Unfold `natToGlWeight` and reduce `Fin.cast` on `w2`
+                change (w2 ⟨j.val - X.len, by omega⟩ : ℤ) = (finPrepend X.weight w2 j : ℤ)
+                rw [finPrepend_apply_ge _ _ _ (by omega)]))) ≫
+        (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend X.weight w2)
+          (finPrepend_le X.le hw2))).inv := by
+      have htoNat : ∀ (w : Fin l1 → ℕ), (fun j ↦ (natToGlWeight w j).toNat) = w :=
+        fun w ↦ funext fun j ↦ Int.toNat_natCast (w j)
+      rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+      rw [h1_eq, h2_eq]
+      simp only [whiskerLeft_comp, Category.assoc]
+      have hpush := fundTensorPrependIso_inv_eq_right hq' n X.weight (htoNat w2)
+      have hpush1 := fundTensorPrependIso_inv_eq_right hq' n X.weight (htoNat w1)
+      have hwl2 := congrArg (fun u1 ↦
+        (fundTensorObj hq' n X.weight ◁
+          (eqToIso (congrArg (fundTensorObj hq' n) (htoNat w1).symm)).hom) ≫ u1 ≫
+        (eqToIso (congrArg (fundTensorObj hq' n)
+          (congrArg (finPrepend X.weight) (htoNat w2)))).hom)
+        hwl
+      rw [hpush, hpush1] at hwl2
+      simp only [whiskerLeft_comp, Category.assoc, eqToIso.hom, eqToIso.inv,
+        eqToHom_whiskerLeft_comp, eqToHom_trans_assoc, eqToHom_trans,
+        eqToHom_refl, whiskerLeft_id, Category.id_comp, Category.comp_id] at hwl2 ⊢
+      exact hwl2
+    simp only [eqToIso.hom, eqToIso.inv, eqToHom_refl, Category.comp_id,
+      Category.id_comp] at hwl' ⊢
+    rw [← Category.assoc _ (fundTensorPrependIso hq' n X.weight w2).inv, hwl']
+    simp only [Category.assoc]
+  · have hlen : (X ⊗ Y₁).len ≠ (X ⊗ Y₂).len := by
+      dsimp only [MonoidalCategory.tensorObj, dotBulletTensorObj]; omega
+    rw [phiBullet_map_of_ne hq g h, phiBullet_map_of_ne hq (X ◁ g) hlen]
+    -- Unfold `ObjectProperty.FullSubcategory` composition, whiskering, and zero `.hom`
+    change (_ ◁ (0 : _ ⟶ _)) ≫ _ = _ ≫ (0 : _ ⟶ _)
+    simp
+
+private theorem phiBulletCoreMonoidal_associativity {u : Kˣ}
+    (hq : IsGenericQuantumParameter (u : K)) (n : ℕ)
+    (X Y Z : DotUqGlBullet K (u : K) n) :
+    ((phiBulletMuIso hq n X Y).hom ▷ (phiBullet hq n).obj Z) ≫
+        (phiBulletMuIso hq n (X ⊗ Y) Z).hom ≫ (phiBullet hq n).map (α_ X Y Z).hom =
+      (α_ ((phiBullet hq n).obj X) ((phiBullet hq n).obj Y) ((phiBullet hq n).obj Z)).hom ≫
+        ((phiBullet hq n).obj X ◁ (phiBulletMuIso hq n Y Z).hom) ≫
+        (phiBulletMuIso hq n X (Y ⊗ Z)).hom := by
+  let hq' := hq.sub_inv_ne_zero
+  apply ObjectProperty.hom_ext
+  rw [phiBullet_map_of_eq hq (α_ X Y Z).hom (Nat.add_assoc Z.len Y.len X.len).symm]
+  -- Unfold `ObjectProperty.FullSubcategory` monoidal structure `.hom` and fold `hq'`
+  change (((phiBulletMuIso hq n X Y).hom.hom ▷ (repFundTensor hq' n Z.weight).obj) ≫
+      (phiBulletMuIso hq n (X ⊗ Y) Z).hom.hom ≫ (phiBulletMapOfEq hq (α_ X Y Z).hom _).hom) =
+    (α_ (repFundTensor hq' n X.weight).obj (repFundTensor hq' n Y.weight).obj
+        (repFundTensor hq' n Z.weight).obj).hom ≫
+      ((repFundTensor hq' n X.weight).obj ◁ (phiBulletMuIso hq n Y Z).hom.hom) ≫
+      (phiBulletMuIso hq n X (Y ⊗ Z)).hom.hom
+  dsimp only [phiBulletMuIso, phiBulletMapOfEq, phiBullet, ObjectProperty.isoMk,
+    ObjectProperty.homMk, MonoidalCategory.tensorObj, dotBulletTensorObj]
+  rw [dotBullet_associator_hom_toTrunc, eqToHom_map]
+  simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, comp_whiskerRight, whiskerLeft_comp,
+    Category.assoc, Iso.inv_hom_id_assoc, eqToIso.hom, eqToIso.inv, eqToHom_trans_assoc]
+  have hL1 : (((repFundTensorIso hq' n (finPrepend X.weight Y.weight)
+        (finPrepend_le X.le Y.le)).inv ▷ (repFundTensor hq' n Z.weight).obj) ≫
+      ((repFundTensorIso hq' n (finPrepend X.weight Y.weight)
+        (finPrepend_le X.le Y.le)).hom ⊗ₘ (repFundTensorIso hq' n Z.weight Z.le).hom)) =
+      fundTensorObj hq' n (finPrepend X.weight Y.weight) ◁
+        (repFundTensorIso hq' n Z.weight Z.le).hom := by
+    rw [tensorHom_def, ← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight,
+      Category.id_comp]
+  rw [reassoc_of% hL1]
+  have hR1 : (((repFundTensor hq' n X.weight).obj ◁
+        (repFundTensorIso hq' n (finPrepend Y.weight Z.weight)
+          (finPrepend_le Y.le Z.le)).inv) ≫
+      ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
+        (repFundTensorIso hq' n (finPrepend Y.weight Z.weight)
+          (finPrepend_le Y.le Z.le)).hom)) =
+      (repFundTensorIso hq' n X.weight X.le).hom ▷
+        fundTensorObj hq' n (finPrepend Y.weight Z.weight) := by
+    rw [tensorHom_def', ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
+      Category.id_comp]
+  rw [reassoc_of% hR1]
+  have hL2 : (((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
+        (repFundTensorIso hq' n Y.weight Y.le).hom) ▷ (repFundTensor hq' n Z.weight).obj) ≫
+      ((fundTensorPrependIso hq' n X.weight Y.weight).inv ▷ (repFundTensor hq' n Z.weight).obj) ≫
+      (fundTensorObj hq' n (finPrepend X.weight Y.weight) ◁
+        (repFundTensorIso hq' n Z.weight Z.le).hom) =
+      (((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
+        (repFundTensorIso hq' n Y.weight Y.le).hom) ⊗ₘ
+        (repFundTensorIso hq' n Z.weight Z.le).hom) ≫
+      ((fundTensorPrependIso hq' n X.weight Y.weight).inv ▷ fundTensorObj hq' n Z.weight) := by
+    rw [tensorHom_def ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
+        (repFundTensorIso hq' n Y.weight Y.le).hom), Category.assoc, ← whisker_exchange]
+  rw [reassoc_of% hL2]
+  have hR2 : ((repFundTensor hq' n X.weight).obj ◁
+        ((repFundTensorIso hq' n Y.weight Y.le).hom ⊗ₘ
+          (repFundTensorIso hq' n Z.weight Z.le).hom)) ≫
+      ((repFundTensor hq' n X.weight).obj ◁
+        (fundTensorPrependIso hq' n Y.weight Z.weight).inv) ≫
+      ((repFundTensorIso hq' n X.weight X.le).hom ▷
+        fundTensorObj hq' n (finPrepend Y.weight Z.weight)) =
+      ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
+        ((repFundTensorIso hq' n Y.weight Y.le).hom ⊗ₘ
+          (repFundTensorIso hq' n Z.weight Z.le).hom)) ≫
+      (fundTensorObj hq' n X.weight ◁ (fundTensorPrependIso hq' n Y.weight Z.weight).inv) := by
+    rw [tensorHom_def' (repFundTensorIso hq' n X.weight X.le).hom, Category.assoc,
+      whisker_exchange]
+  rw [reassoc_of% hR2, ← associator_naturality_assoc]
+  congr 1
+  have hass : ((fundTensorPrependIso hq' n X.weight Y.weight).inv ▷
+        fundTensorObj hq' n Z.weight) ≫
+      (fundTensorPrependIso hq' n (finPrepend X.weight Y.weight) Z.weight).inv ≫
+      eqToHom (fundTensorObj_cast hq' (Nat.add_assoc Z.len Y.len X.len).symm
+        (finPrepend (finPrepend X.weight Y.weight) Z.weight)
+        (finPrepend X.weight (finPrepend Y.weight Z.weight))
+        (fun i ↦ finPrepend_assoc_val X.weight Y.weight Z.weight i)) =
+      (α_ (fundTensorObj hq' n X.weight) (fundTensorObj hq' n Y.weight)
+        (fundTensorObj hq' n Z.weight)).hom ≫
+      (fundTensorObj hq' n X.weight ◁ (fundTensorPrependIso hq' n Y.weight Z.weight).inv) ≫
+      (fundTensorPrependIso hq' n X.weight (finPrepend Y.weight Z.weight)).inv := by
+    simpa only [Category.assoc, eqToIso.hom] using
+      fundTensorPrependIso_assoc hq' n X.weight Y.weight Z.weight
+  rw [reassoc_of% hass]
+
+private theorem phiBulletCoreMonoidal_left_unitality {u : Kˣ}
+    (hq : IsGenericQuantumParameter (u : K)) (n : ℕ) (X : DotUqGlBullet K (u : K) n) :
+    (λ_ ((phiBullet hq n).obj X)).hom =
+      ((phiBulletEpsIso hq n).hom ▷ (phiBullet hq n).obj X) ≫
+        (phiBulletMuIso hq n (𝟙_ _) X).hom ≫ (phiBullet hq n).map (λ_ X).hom := by
+  let hq' := hq.sub_inv_ne_zero
+  apply ObjectProperty.hom_ext
+  -- Unfold `ObjectProperty.FullSubcategory` left unitor, `εIso.hom`, and composition `.hom`
+  change (λ_ (repFundTensor hq' n X.weight).obj).hom =
+    ((repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv ▷
+        (repFundTensor hq' n X.weight).obj) ≫
+      (phiBulletMuIso hq n (𝟙_ _) X).hom.hom ≫ ((phiBullet hq n).map (λ_ X).hom).hom
+  rw [phiBullet_map_of_eq hq (λ_ X).hom (Nat.add_zero X.len)]
+  have hw : (𝟙_ (DotUqGlBullet K (u : K) n) ⊗ X).weight =
+      fun i ↦ X.weight (Fin.cast (Nat.add_zero X.len) i) := funext fun _ ↦ rfl
+  have hto : (λ_ X).hom.toTrunc (Nat.add_zero X.len) =
+      eqToHom (congrArg (fun w ↦ dotTruncObj (K := K) (q := (u : K))
+        (𝟙_ (DotUqGlBullet K (u : K) n) ⊗ X).len n (natToGlWeight w)) hw) :=
+    dotBullet_leftUnitor_hom_toTrunc X
+  dsimp only [phiBulletMuIso, phiBulletMapOfEq, phiBullet, ObjectProperty.isoMk,
+    ObjectProperty.homMk]
+  rw [hto, eqToHom_map]
+  dsimp only [MonoidalCategory.tensorObj, MonoidalCategory.tensorUnit, dotBulletTensorObj,
+    dotBulletTensorUnit]
+  simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Category.assoc, Iso.inv_hom_id_assoc,
+    eqToIso.hom, eqToIso.inv, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  have hL : ((repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv ▷
+        (repFundTensor hq' n X.weight).obj) ≫
+      ((repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).hom ⊗ₘ
+        (repFundTensorIso hq' n X.weight X.le).hom) =
+      fundTensorObj hq' n Fin.elim0 ◁ (repFundTensorIso hq' n X.weight X.le).hom := by
+    rw [tensorHom_def, ← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight,
+      Category.id_comp]
+  rw [← Category.assoc ((repFundTensorIso hq' n Fin.elim0 _).inv ▷ _), hL,
+    fundTensorPrependIso_zero_inv]
+  -- Unfold length-0 `fundTensorObj` to `𝟙_ _` and reduce reflexive `eqToHom`
+  change (λ_ (repFundTensor hq' n X.weight).obj).hom =
+    (𝟙_ _ ◁ (repFundTensorIso hq' n X.weight X.le).hom) ≫
+      (λ_ (fundTensorObj hq' n X.weight)).hom ≫ (repFundTensorIso hq' n X.weight X.le).inv
+  rw [leftUnitor_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+
+private theorem phiBulletCoreMonoidal_right_unitality {u : Kˣ}
+    (hq : IsGenericQuantumParameter (u : K)) (n : ℕ) (X : DotUqGlBullet K (u : K) n) :
+    (ρ_ ((phiBullet hq n).obj X)).hom =
+      ((phiBullet hq n).obj X ◁ (phiBulletEpsIso hq n).hom) ≫
+        (phiBulletMuIso hq n X (𝟙_ _)).hom ≫ (phiBullet hq n).map (ρ_ X).hom := by
+  let hq' := hq.sub_inv_ne_zero
+  apply ObjectProperty.hom_ext
+  -- Unfold `ObjectProperty.FullSubcategory` right unitor, `εIso.hom`, and composition `.hom`
+  change (ρ_ (repFundTensor hq' n X.weight).obj).hom =
+    ((repFundTensor hq' n X.weight).obj ◁
+        (repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv) ≫
+      (phiBulletMuIso hq n X (𝟙_ _)).hom.hom ≫ ((phiBullet hq n).map (ρ_ X).hom).hom
+  rw [phiBullet_map_of_eq hq (ρ_ X).hom (Nat.zero_add X.len)]
+  dsimp only [phiBulletMuIso, phiBulletMapOfEq, phiBullet, ObjectProperty.isoMk,
+    ObjectProperty.homMk]
+  rw [dotBullet_rightUnitor_hom_toTrunc, eqToHom_map]
+  dsimp only [MonoidalCategory.tensorObj, MonoidalCategory.tensorUnit, dotBulletTensorObj,
+    dotBulletTensorUnit]
+  simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Category.assoc, Iso.inv_hom_id_assoc,
+    eqToIso.hom, eqToIso.inv, eqToHom_trans_assoc]
+  have hR : ((repFundTensor hq' n X.weight).obj ◁
+        (repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv) ≫
+      ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
+        (repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).hom) =
+      (repFundTensorIso hq' n X.weight X.le).hom ▷ fundTensorObj hq' n Fin.elim0 := by
+    rw [tensorHom_def', ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
+      Category.id_comp]
+  rw [← Category.assoc (_ ◁ (repFundTensorIso hq' n Fin.elim0 _).inv), hR]
+  have h0 : (fundTensorPrependIso hq' n X.weight Fin.elim0).inv ≫
+      eqToHom (fundTensorObj_cast hq' (Nat.zero_add X.len)
+        (finPrepend X.weight Fin.elim0) X.weight
+        (fun i ↦ finPrepend_zero_right_val X.weight i)) =
+      (ρ_ (fundTensorObj hq' n X.weight)).hom :=
+    fundTensorPrependIso_zero_right hq' n X.weight
+  rw [← Category.assoc (fundTensorPrependIso hq' n X.weight Fin.elim0).inv, h0]
+  -- Unfold length-0 `fundTensorObj` to `𝟙_ _` and align tensor instances
+  change (ρ_ (repFundTensor hq' n X.weight).obj).hom =
+    ((repFundTensorIso hq' n X.weight X.le).hom ▷ 𝟙_ _) ≫
+      (ρ_ (fundTensorObj hq' n X.weight)).hom ≫ (repFundTensorIso hq' n X.weight X.le).inv
+  rw [rightUnitor_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+
 /-- Strong monoidal structure on `phiBullet` (`Functor.CoreMonoidal`). -/
 def phiBulletCoreMonoidal {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (n : ℕ) :
     (phiBullet hq n).CoreMonoidal where
-  εIso := (repSLnProp hq.sub_inv_ne_zero n).isoMk
-    (repFundTensorIso hq.sub_inv_ne_zero n Fin.elim0 (fun i ↦ i.elim0)).symm
+  εIso := phiBulletEpsIso hq n
   μIso := phiBulletMuIso hq n
-  μIso_hom_natural_left {X₁ X₂} f Y := by
-    let hq' := hq.sub_inv_ne_zero
-    apply ObjectProperty.hom_ext
-    by_cases h : X₁.len = X₂.len
-    · rcases X₁ with ⟨l1, w1, hw1⟩; rcases X₂ with ⟨l2, w2, hw2⟩
-      dsimp only at h; subst h
-      rw [phiBullet_map_of_eq hq f rfl, phiBullet_map_of_eq hq (f ▷ Y) rfl]
-      change (((phiBulletMapOfEq hq f rfl).hom ▷ (repFundTensor hq' n Y.weight).obj) ≫
-        (phiBulletMuIso hq n ⟨l1, w2, hw2⟩ Y).hom.hom) =
-        (phiBulletMuIso hq n ⟨l1, w1, hw1⟩ Y).hom.hom ≫ (phiBulletMapOfEq hq (f ▷ Y) rfl).hom
-      have htoT := dotBullet_whiskerRight_toTrunc
-        (X₁ := ⟨l1, w1, hw1⟩) (X₂ := ⟨l1, w2, hw2⟩) rfl f Y
-      dsimp only [phiBulletMapOfEq, phiBulletMuIso, phiBullet, ObjectProperty.isoMk,
-        ObjectProperty.homMk]
-      rw [htoT]
-      dsimp only [MonoidalCategory.tensorObj, dotBulletTensorObj]
-      simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, comp_whiskerRight, Category.assoc]
-      have hL1 : ((repFundTensorIso hq' n w2 hw2).inv ▷ (repFundTensor hq' n Y.weight).obj) ≫
-          ((repFundTensorIso hq' n w2 hw2).hom ⊗ₘ (repFundTensorIso hq' n Y.weight Y.le).hom) =
-          fundTensorObj hq' n w2 ◁ (repFundTensorIso hq' n Y.weight Y.le).hom := by
-        rw [tensorHom_def, ← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight,
-          Category.id_comp]
-      rw [← Category.assoc ((repFundTensorIso hq' n w2 hw2).inv ▷ _), hL1]
-      have hL2 : (repFundTensorIso hq' n w1 hw1).hom ⊗ₘ (repFundTensorIso hq' n Y.weight Y.le).hom =
-          ((repFundTensorIso hq' n w1 hw1).hom ▷ (repFundTensor hq' n Y.weight).obj) ≫
-            (fundTensorObj hq' n w1 ◁ (repFundTensorIso hq' n Y.weight Y.le).hom) :=
-        tensorHom_def _ _
-      rw [hL2]
-      simp only [Category.assoc, Iso.inv_hom_id_assoc]
-      congr 1
-      have hL3 : ∀ {A B : FiniteHopfModuleCat K (UqSl K (u : K) n)} (u0 : A ⟶ B),
-          (u0 ▷ (repFundTensor hq' n Y.weight).obj) ≫
-            (B ◁ (repFundTensorIso hq' n Y.weight Y.le).hom) =
-          (A ◁ (repFundTensorIso hq' n Y.weight Y.le).hom) ≫ (u0 ▷ fundTensorObj hq' n Y.weight) :=
-        fun u0 ↦ (whisker_exchange u0 _).symm
-      rw [← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc,
-        reassoc_of% (hL3 _)]
-      simp only [Category.assoc]
-      congr 1
-      have hwr := phiTruncFunctor_map_dotTruncWR hq Y.weight Y.le
-        (isNBounded_natToGlWeight hw1) (isNBounded_natToGlWeight hw2) (f.toTrunc rfl)
-      have h1_eq : (eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom =
-          (eqToIso (congrArg (fundTensorObj hq' n)
-            (by ext j; exact (Int.toNat_natCast _).symm))).hom ≫
-            (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw1))).inv := by
-        simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
-      have h2_eq : (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv =
-          (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw2))).hom ≫
-            (eqToIso (congrArg (fundTensorObj hq' n)
-              (by ext j; exact Int.toNat_natCast _))).hom := by
-        simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
-      have hwr' : (((eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom ≫
-            (phiTruncFunctor hq l1 n).map (f.toTrunc rfl) ≫
-            (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv) ▷ fundTensorObj hq' n Y.weight) ≫
-          (fundTensorPrependIso hq' n w2 Y.weight).inv =
-        (fundTensorPrependIso hq' n w1 Y.weight).inv ≫
-          (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend w1 Y.weight)
-            (finPrepend_le hw1 Y.le))).hom ≫
-          (phiTruncFunctor hq (Y.len + l1) n).map
-            (eqToHom (congrArg (dotTruncObj (Y.len + l1) n)
-                (natToGlWeight_finPrepend w1 Y.weight)) ≫
-              dotTruncWRMap (natToGlWeight Y.weight) (f.toTrunc rfl) ≫
-              eqToHom (congrArg (dotTruncObj (Y.len + l1) n) (by
-                ext j
-                by_cases hj : j.1 < l1
-                · rw [glPrepend_apply_lt _ _ _ hj]
-                  change (w2 ⟨j.1, hj⟩ : ℤ) = (finPrepend w2 Y.weight j : ℤ)
-                  rw [finPrepend_apply_lt _ _ _ hj]
-                · rw [glPrepend_apply_ge _ _ _ (by omega)]
-                  change (Y.weight ⟨j.1 - l1, by omega⟩ : ℤ) = (finPrepend w2 Y.weight j : ℤ)
-                  rw [finPrepend_apply_ge _ _ _ (by omega)]))) ≫
-          (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend w2 Y.weight)
-            (finPrepend_le hw2 Y.le))).inv := by
-        have htoNat : ∀ (w : Fin l1 → ℕ), (fun j ↦ (natToGlWeight w j).toNat) = w :=
-          fun w ↦ funext fun j ↦ Int.toNat_natCast (w j)
-        rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
-        rw [h1_eq, h2_eq]
-        simp only [comp_whiskerRight, Category.assoc]
-        have hpush := fundTensorPrependIso_inv_eq_left hq' n (htoNat w2) Y.weight
-        have hpush1 := fundTensorPrependIso_inv_eq_left hq' n (htoNat w1) Y.weight
-        have hwr2 := congrArg (fun g ↦
-          ((eqToIso (congrArg (fundTensorObj hq' n) (htoNat w1).symm)).hom ▷
-            fundTensorObj hq' n Y.weight) ≫ g ≫
-          (eqToIso (congrArg (fundTensorObj hq' n)
-            (congrArg (finPrepend · Y.weight) (htoNat w2)))).hom) hwr
-        rw [hpush, hpush1] at hwr2
-        simp only [comp_whiskerRight, Category.assoc, eqToIso.hom, eqToIso.inv,
-          eqToHom_whiskerRight_comp, eqToHom_trans_assoc, eqToHom_trans,
-          eqToHom_refl, id_whiskerRight, Category.id_comp, Category.comp_id] at hwr2 ⊢
-        exact hwr2
-      simp only [eqToIso.hom, eqToIso.inv, eqToHom_refl, Category.comp_id,
-        Category.id_comp] at hwr' ⊢
-      rw [← Category.assoc _ (fundTensorPrependIso hq' n w2 Y.weight).inv, hwr']
-      simp only [Category.assoc]
-    · have hlen : (X₁ ⊗ Y).len ≠ (X₂ ⊗ Y).len := by
-        change Y.len + X₁.len ≠ Y.len + X₂.len; omega
-      rw [phiBullet_map_of_ne hq f h, phiBullet_map_of_ne hq (f ▷ Y) hlen]
-      change ((0 : _ ⟶ _) ▷ _) ≫ _ = _ ≫ (0 : _ ⟶ _)
-      simp
-  μIso_hom_natural_right {Y₁ Y₂} X g := by
-    let hq' := hq.sub_inv_ne_zero
-    apply ObjectProperty.hom_ext
-    by_cases h : Y₁.len = Y₂.len
-    · rcases Y₁ with ⟨l1, w1, hw1⟩; rcases Y₂ with ⟨l2, w2, hw2⟩
-      dsimp only at h; subst h
-      rw [phiBullet_map_of_eq hq g rfl, phiBullet_map_of_eq hq (X ◁ g) rfl]
-      change (((repFundTensor hq' n X.weight).obj ◁ (phiBulletMapOfEq hq g rfl).hom) ≫
-        (phiBulletMuIso hq n X ⟨l1, w2, hw2⟩).hom.hom) =
-        (phiBulletMuIso hq n X ⟨l1, w1, hw1⟩).hom.hom ≫ (phiBulletMapOfEq hq (X ◁ g) rfl).hom
-      have htoT := dotBullet_whiskerLeft_toTrunc X
-        (Y₁ := ⟨l1, w1, hw1⟩) (Y₂ := ⟨l1, w2, hw2⟩) rfl g
-      dsimp only [phiBulletMapOfEq, phiBulletMuIso, phiBullet, ObjectProperty.isoMk,
-        ObjectProperty.homMk]
-      rw [htoT]
-      dsimp only [MonoidalCategory.tensorObj, dotBulletTensorObj]
-      simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, whiskerLeft_comp, Category.assoc]
-      have hL1 : ((repFundTensor hq' n X.weight).obj ◁ (repFundTensorIso hq' n w2 hw2).inv) ≫
-          ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ (repFundTensorIso hq' n w2 hw2).hom) =
-          (repFundTensorIso hq' n X.weight X.le).hom ▷ fundTensorObj hq' n w2 := by
-        rw [tensorHom_def', ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
-          Category.id_comp]
-      rw [← Category.assoc (_ ◁ (repFundTensorIso hq' n w2 hw2).inv), hL1]
-      have hL2 : (repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ (repFundTensorIso hq' n w1 hw1).hom =
-          ((repFundTensor hq' n X.weight).obj ◁ (repFundTensorIso hq' n w1 hw1).hom) ≫
-            ((repFundTensorIso hq' n X.weight X.le).hom ▷ fundTensorObj hq' n w1) :=
-        tensorHom_def' _ _
-      rw [hL2]
-      simp only [Category.assoc, Iso.inv_hom_id_assoc]
-      congr 1
-      have hL3 : ∀ {A B : FiniteHopfModuleCat K (UqSl K (u : K) n)} (u0 : A ⟶ B),
-          ((repFundTensor hq' n X.weight).obj ◁ u0) ≫
-            ((repFundTensorIso hq' n X.weight X.le).hom ▷ B) =
-          ((repFundTensorIso hq' n X.weight X.le).hom ▷ A) ≫ (fundTensorObj hq' n X.weight ◁ u0) :=
-        fun u0 ↦ whisker_exchange _ u0
-      rw [← whiskerLeft_comp_assoc, ← whiskerLeft_comp_assoc, ← whiskerLeft_comp_assoc,
-        reassoc_of% (hL3 _)]
-      simp only [Category.assoc]
-      congr 1
-      have hwl := phiTruncFunctor_map_dotTruncWL hq X.weight X.le
-        (isNBounded_natToGlWeight hw1) (isNBounded_natToGlWeight hw2) (g.toTrunc rfl)
-      have h1_eq : (eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom =
-          (eqToIso (congrArg (fundTensorObj hq' n)
-            (by ext j; exact (Int.toNat_natCast _).symm))).hom ≫
-            (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw1))).inv := by
-        simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
-      have h2_eq : (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv =
-          (eqToIso (phiTruncFunctor_obj_eq hq (isNBounded_natToGlWeight hw2))).hom ≫
-            (eqToIso (congrArg (fundTensorObj hq' n)
-              (by ext j; exact Int.toNat_natCast _))).hom := by
-        simp [eqToIso.hom, eqToIso.inv, eqToHom_trans]
-      have hwl' : (fundTensorObj hq' n X.weight ◁
-            ((eqToIso (phiTruncFunctor_obj_nat hq w1 hw1)).hom ≫
-            (phiTruncFunctor hq l1 n).map (g.toTrunc rfl) ≫
-            (eqToIso (phiTruncFunctor_obj_nat hq w2 hw2)).inv)) ≫
-          (fundTensorPrependIso hq' n X.weight w2).inv =
-        (fundTensorPrependIso hq' n X.weight w1).inv ≫
-          (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend X.weight w1)
-            (finPrepend_le X.le hw1))).hom ≫
-          (phiTruncFunctor hq (l1 + X.len) n).map
-            (eqToHom (congrArg (dotTruncObj (l1 + X.len) n)
-                (natToGlWeight_finPrepend X.weight w1)) ≫
-              dotTruncWLMap (natToGlWeight X.weight) (g.toTrunc rfl) ≫
-              eqToHom (congrArg (dotTruncObj (l1 + X.len) n) (by
-                ext j
-                by_cases hj : j.1 < X.len
-                · rw [glPrepend_apply_lt _ _ _ hj]
-                  change (X.weight ⟨j.1, hj⟩ : ℤ) = (finPrepend X.weight w2 j : ℤ)
-                  rw [finPrepend_apply_lt _ _ _ hj]
-                · rw [glPrepend_apply_ge _ _ _ (by omega)]
-                  change (w2 ⟨j.1 - X.len, by omega⟩ : ℤ) = (finPrepend X.weight w2 j : ℤ)
-                  rw [finPrepend_apply_ge _ _ _ (by omega)]))) ≫
-          (eqToIso (phiTruncFunctor_obj_nat hq (finPrepend X.weight w2)
-            (finPrepend_le X.le hw2))).inv := by
-        have htoNat : ∀ (w : Fin l1 → ℕ), (fun j ↦ (natToGlWeight w j).toNat) = w :=
-          fun w ↦ funext fun j ↦ Int.toNat_natCast (w j)
-        rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
-        rw [h1_eq, h2_eq]
-        simp only [whiskerLeft_comp, Category.assoc]
-        have hpush := fundTensorPrependIso_inv_eq_right hq' n X.weight (htoNat w2)
-        have hpush1 := fundTensorPrependIso_inv_eq_right hq' n X.weight (htoNat w1)
-        have hwl2 := congrArg (fun u1 ↦
-          (fundTensorObj hq' n X.weight ◁
-            (eqToIso (congrArg (fundTensorObj hq' n) (htoNat w1).symm)).hom) ≫ u1 ≫
-          (eqToIso (congrArg (fundTensorObj hq' n)
-            (congrArg (finPrepend X.weight) (htoNat w2)))).hom)
-          hwl
-        rw [hpush, hpush1] at hwl2
-        simp only [whiskerLeft_comp, Category.assoc, eqToIso.hom, eqToIso.inv,
-          eqToHom_whiskerLeft_comp, eqToHom_trans_assoc, eqToHom_trans,
-          eqToHom_refl, whiskerLeft_id, Category.id_comp, Category.comp_id] at hwl2 ⊢
-        exact hwl2
-      simp only [eqToIso.hom, eqToIso.inv, eqToHom_refl, Category.comp_id,
-        Category.id_comp] at hwl' ⊢
-      rw [← Category.assoc _ (fundTensorPrependIso hq' n X.weight w2).inv, hwl']
-      simp only [Category.assoc]
-    · have hlen : (X ⊗ Y₁).len ≠ (X ⊗ Y₂).len := by
-        change Y₁.len + X.len ≠ Y₂.len + X.len; omega
-      rw [phiBullet_map_of_ne hq g h, phiBullet_map_of_ne hq (X ◁ g) hlen]
-      change (_ ◁ (0 : _ ⟶ _)) ≫ _ = _ ≫ (0 : _ ⟶ _)
-      simp
-  associativity X Y Z := by
-    let hq' := hq.sub_inv_ne_zero
-    apply ObjectProperty.hom_ext
-    rw [phiBullet_map_of_eq hq (α_ X Y Z).hom (Nat.add_assoc Z.len Y.len X.len).symm]
-    change (((phiBulletMuIso hq n X Y).hom.hom ▷ (repFundTensor hq' n Z.weight).obj) ≫
-        (phiBulletMuIso hq n (X ⊗ Y) Z).hom.hom ≫ (phiBulletMapOfEq hq (α_ X Y Z).hom _).hom) =
-      (α_ (repFundTensor hq' n X.weight).obj (repFundTensor hq' n Y.weight).obj
-          (repFundTensor hq' n Z.weight).obj).hom ≫
-        ((repFundTensor hq' n X.weight).obj ◁ (phiBulletMuIso hq n Y Z).hom.hom) ≫
-        (phiBulletMuIso hq n X (Y ⊗ Z)).hom.hom
-    dsimp only [phiBulletMuIso, phiBulletMapOfEq, phiBullet, ObjectProperty.isoMk,
-      ObjectProperty.homMk, MonoidalCategory.tensorObj, dotBulletTensorObj]
-    rw [dotBullet_associator_hom_toTrunc, eqToHom_map]
-    simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, comp_whiskerRight, whiskerLeft_comp,
-      Category.assoc, Iso.inv_hom_id_assoc, eqToIso.hom, eqToIso.inv, eqToHom_trans_assoc]
-    have hL1 : (((repFundTensorIso hq' n (finPrepend X.weight Y.weight)
-          (finPrepend_le X.le Y.le)).inv ▷ (repFundTensor hq' n Z.weight).obj) ≫
-        ((repFundTensorIso hq' n (finPrepend X.weight Y.weight)
-          (finPrepend_le X.le Y.le)).hom ⊗ₘ (repFundTensorIso hq' n Z.weight Z.le).hom)) =
-        fundTensorObj hq' n (finPrepend X.weight Y.weight) ◁
-          (repFundTensorIso hq' n Z.weight Z.le).hom := by
-      rw [tensorHom_def, ← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight,
-        Category.id_comp]
-    rw [reassoc_of% hL1]
-    have hR1 : (((repFundTensor hq' n X.weight).obj ◁
-          (repFundTensorIso hq' n (finPrepend Y.weight Z.weight)
-            (finPrepend_le Y.le Z.le)).inv) ≫
-        ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
-          (repFundTensorIso hq' n (finPrepend Y.weight Z.weight)
-            (finPrepend_le Y.le Z.le)).hom)) =
-        (repFundTensorIso hq' n X.weight X.le).hom ▷
-          fundTensorObj hq' n (finPrepend Y.weight Z.weight) := by
-      rw [tensorHom_def', ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
-        Category.id_comp]
-    rw [reassoc_of% hR1]
-    have hL2 : (((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
-          (repFundTensorIso hq' n Y.weight Y.le).hom) ▷ (repFundTensor hq' n Z.weight).obj) ≫
-        ((fundTensorPrependIso hq' n X.weight Y.weight).inv ▷ (repFundTensor hq' n Z.weight).obj) ≫
-        (fundTensorObj hq' n (finPrepend X.weight Y.weight) ◁
-          (repFundTensorIso hq' n Z.weight Z.le).hom) =
-        (((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
-          (repFundTensorIso hq' n Y.weight Y.le).hom) ⊗ₘ
-          (repFundTensorIso hq' n Z.weight Z.le).hom) ≫
-        ((fundTensorPrependIso hq' n X.weight Y.weight).inv ▷ fundTensorObj hq' n Z.weight) := by
-      rw [tensorHom_def ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
-          (repFundTensorIso hq' n Y.weight Y.le).hom), Category.assoc, ← whisker_exchange]
-    rw [reassoc_of% hL2]
-    have hR2 : ((repFundTensor hq' n X.weight).obj ◁
-          ((repFundTensorIso hq' n Y.weight Y.le).hom ⊗ₘ
-            (repFundTensorIso hq' n Z.weight Z.le).hom)) ≫
-        ((repFundTensor hq' n X.weight).obj ◁
-          (fundTensorPrependIso hq' n Y.weight Z.weight).inv) ≫
-        ((repFundTensorIso hq' n X.weight X.le).hom ▷
-          fundTensorObj hq' n (finPrepend Y.weight Z.weight)) =
-        ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
-          ((repFundTensorIso hq' n Y.weight Y.le).hom ⊗ₘ
-            (repFundTensorIso hq' n Z.weight Z.le).hom)) ≫
-        (fundTensorObj hq' n X.weight ◁ (fundTensorPrependIso hq' n Y.weight Z.weight).inv) := by
-      rw [tensorHom_def' (repFundTensorIso hq' n X.weight X.le).hom, Category.assoc,
-        whisker_exchange]
-    rw [reassoc_of% hR2, ← associator_naturality_assoc]
-    congr 1
-    have hass : ((fundTensorPrependIso hq' n X.weight Y.weight).inv ▷
-          fundTensorObj hq' n Z.weight) ≫
-        (fundTensorPrependIso hq' n (finPrepend X.weight Y.weight) Z.weight).inv ≫
-        eqToHom (fundTensorObj_cast hq' (Nat.add_assoc Z.len Y.len X.len).symm
-          (finPrepend (finPrepend X.weight Y.weight) Z.weight)
-          (finPrepend X.weight (finPrepend Y.weight Z.weight))
-          (fun i ↦ finPrepend_assoc_val X.weight Y.weight Z.weight i)) =
-        (α_ (fundTensorObj hq' n X.weight) (fundTensorObj hq' n Y.weight)
-          (fundTensorObj hq' n Z.weight)).hom ≫
-        (fundTensorObj hq' n X.weight ◁ (fundTensorPrependIso hq' n Y.weight Z.weight).inv) ≫
-        (fundTensorPrependIso hq' n X.weight (finPrepend Y.weight Z.weight)).inv := by
-      simpa only [Category.assoc, eqToIso.hom] using
-        fundTensorPrependIso_assoc hq' n X.weight Y.weight Z.weight
-    rw [reassoc_of% hass]
-  left_unitality X := by
-    let hq' := hq.sub_inv_ne_zero
-    apply ObjectProperty.hom_ext
-    change (λ_ (repFundTensor hq' n X.weight).obj).hom =
-      ((repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv ▷
-          (repFundTensor hq' n X.weight).obj) ≫
-        (phiBulletMuIso hq n (𝟙_ _) X).hom.hom ≫ ((phiBullet hq n).map (λ_ X).hom).hom
-    rw [phiBullet_map_of_eq hq (λ_ X).hom (Nat.add_zero X.len)]
-    have hw : (𝟙_ (DotUqGlBullet K (u : K) n) ⊗ X).weight =
-        fun i ↦ X.weight (Fin.cast (Nat.add_zero X.len) i) := funext fun _ ↦ rfl
-    have hto : (λ_ X).hom.toTrunc (Nat.add_zero X.len) =
-        eqToHom (congrArg (fun w ↦ dotTruncObj (K := K) (q := (u : K))
-          (𝟙_ (DotUqGlBullet K (u : K) n) ⊗ X).len n (natToGlWeight w)) hw) :=
-      dotBullet_leftUnitor_hom_toTrunc X
-    dsimp only [phiBulletMuIso, phiBulletMapOfEq, phiBullet, ObjectProperty.isoMk,
-      ObjectProperty.homMk]
-    rw [hto, eqToHom_map]
-    dsimp only [MonoidalCategory.tensorObj, MonoidalCategory.tensorUnit, dotBulletTensorObj,
-      dotBulletTensorUnit]
-    simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Category.assoc, Iso.inv_hom_id_assoc,
-      eqToIso.hom, eqToIso.inv, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    have hL : ((repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv ▷
-          (repFundTensor hq' n X.weight).obj) ≫
-        ((repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).hom ⊗ₘ
-          (repFundTensorIso hq' n X.weight X.le).hom) =
-        fundTensorObj hq' n Fin.elim0 ◁ (repFundTensorIso hq' n X.weight X.le).hom := by
-      rw [tensorHom_def, ← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight,
-        Category.id_comp]
-    rw [← Category.assoc ((repFundTensorIso hq' n Fin.elim0 _).inv ▷ _), hL,
-      fundTensorPrependIso_zero_inv]
-    change (λ_ (repFundTensor hq' n X.weight).obj).hom =
-      (𝟙_ _ ◁ (repFundTensorIso hq' n X.weight X.le).hom) ≫
-        (λ_ (fundTensorObj hq' n X.weight)).hom ≫ (repFundTensorIso hq' n X.weight X.le).inv
-    rw [leftUnitor_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-  right_unitality X := by
-    let hq' := hq.sub_inv_ne_zero
-    apply ObjectProperty.hom_ext
-    change (ρ_ (repFundTensor hq' n X.weight).obj).hom =
-      ((repFundTensor hq' n X.weight).obj ◁
-          (repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv) ≫
-        (phiBulletMuIso hq n X (𝟙_ _)).hom.hom ≫ ((phiBullet hq n).map (ρ_ X).hom).hom
-    rw [phiBullet_map_of_eq hq (ρ_ X).hom (Nat.zero_add X.len)]
-    dsimp only [phiBulletMuIso, phiBulletMapOfEq, phiBullet, ObjectProperty.isoMk,
-      ObjectProperty.homMk]
-    rw [dotBullet_rightUnitor_hom_toTrunc, eqToHom_map]
-    dsimp only [MonoidalCategory.tensorObj, MonoidalCategory.tensorUnit, dotBulletTensorObj,
-      dotBulletTensorUnit]
-    simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Category.assoc, Iso.inv_hom_id_assoc,
-      eqToIso.hom, eqToIso.inv, eqToHom_trans_assoc]
-    have hR : ((repFundTensor hq' n X.weight).obj ◁
-          (repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).inv) ≫
-        ((repFundTensorIso hq' n X.weight X.le).hom ⊗ₘ
-          (repFundTensorIso hq' n Fin.elim0 (fun i ↦ i.elim0)).hom) =
-        (repFundTensorIso hq' n X.weight X.le).hom ▷ fundTensorObj hq' n Fin.elim0 := by
-      rw [tensorHom_def', ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
-        Category.id_comp]
-    rw [← Category.assoc (_ ◁ (repFundTensorIso hq' n Fin.elim0 _).inv), hR]
-    have h0 : (fundTensorPrependIso hq' n X.weight Fin.elim0).inv ≫
-        eqToHom (fundTensorObj_cast hq' (Nat.zero_add X.len)
-          (finPrepend X.weight Fin.elim0) X.weight
-          (fun i ↦ finPrepend_zero_right_val X.weight i)) =
-        (ρ_ (fundTensorObj hq' n X.weight)).hom :=
-      fundTensorPrependIso_zero_right hq' n X.weight
-    rw [← Category.assoc (fundTensorPrependIso hq' n X.weight Fin.elim0).inv, h0]
-    change (ρ_ (repFundTensor hq' n X.weight).obj).hom =
-      ((repFundTensorIso hq' n X.weight X.le).hom ▷ 𝟙_ _) ≫
-        (ρ_ (fundTensorObj hq' n X.weight)).hom ≫ (repFundTensorIso hq' n X.weight X.le).inv
-    rw [rightUnitor_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+  μIso_hom_natural_left f Y := phiBulletCoreMonoidal_μ_natural_left hq n f Y
+  μIso_hom_natural_right X g := phiBulletCoreMonoidal_μ_natural_right hq n X g
+  associativity X Y Z := phiBulletCoreMonoidal_associativity hq n X Y Z
+  left_unitality X := phiBulletCoreMonoidal_left_unitality hq n X
+  right_unitality X := phiBulletCoreMonoidal_right_unitality hq n X
 
 instance phiBulletMonoidal {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)) (n : ℕ) :
     (phiBullet hq n).Monoidal :=
@@ -934,6 +989,7 @@ private theorem phiBullet_map_dotBulletBraidOne [CharZero K] {u : Kˣ}
     let C' : DotUqGlBullet K (u : K) n := dotBulletTail w hw
     let Y : DotUqGlBullet K (u : K) n := ⟨m + 1, w, hw⟩
     let e : Y ≅ B ⊗ C' := dotBulletConsIso (u : K) w hw
+    -- Fold local abbreviations `F`, `A`, `Y` in the goal
     change Functor.LaxMonoidal.μ F A Y ≫ F.map (dotBulletBraidOne hq v a ha w hw).hom =
       (β_ (F.obj A) (F.obj Y)).hom ≫ Functor.LaxMonoidal.μ F Y A
     let fSingle : A ⊗ B ⟶ B ⊗ A := (dotBulletBraidSingle hq v a (w 0) ha (hw 0)).hom
@@ -990,6 +1046,7 @@ theorem phiBullet_map_dotBulletBraiding [CharZero K] {u : Kˣ}
     (β_ ((phiBullet hqg n).obj X) ((phiBullet hqg n).obj Y)).hom ≫
       Functor.LaxMonoidal.μ (phiBullet hqg n) Y X := by
   rcases X with ⟨m, w, hw⟩
+  -- Unfold `dotBulletBraiding` to `dotBulletBraidingAux` on `⟨m, w, hw⟩`
   change let hqg := isGenericQuantumParameter_of_transcendental hq
     letI := repSLnBraidedCategory hq hv
     Functor.LaxMonoidal.μ (phiBullet hqg n) ⟨m, w, hw⟩ Y ≫
@@ -1040,6 +1097,7 @@ theorem phiBullet_map_dotBulletBraiding [CharZero K] {u : Kˣ}
     let fTail : B ⊗ Y ⟶ Y ⊗ B :=
       (dotBulletBraidingAux hq v (fun j ↦ w j.succ) (fun j ↦ hw j.succ) Y).hom
     let fOne : A ⊗ Y ⟶ Y ⊗ A := (dotBulletBraidOne hq v (w 0) (hw 0) Y.weight Y.le).hom
+    -- Fold local abbreviations `F`, `X1` in the goal
     change Functor.LaxMonoidal.μ F X1 Y ≫ F.map (dotBulletBraidingAux hq v w hw Y).hom =
       (β_ (F.obj X1) (F.obj Y)).hom ≫ Functor.LaxMonoidal.μ F Y X1
     have ih' : Functor.LaxMonoidal.μ F B Y ≫ F.map fTail =

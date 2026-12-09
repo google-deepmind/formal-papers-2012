@@ -38,13 +38,15 @@ attribute [local instance] repSLnRigidCategory repSLnPivotalCategory
 
 /-! ### 1. `strandIso` helpers and universal evaluation of `merge0n` and `split0n` -/
 
-private theorem eqToIso_hom_obj_hom {hq : q - q⁻¹ ≠ 0} {n : ℕ}
+/-- Transport `eqToIso` under `gammaFree` to the underlying `FiniteHopfModuleCat` morphism. -/
+theorem eqToIso_hom_obj_hom {hq : q - q⁻¹ ≠ 0} {n : ℕ}
     {X Y : FreeSpider K n} (h : X = Y) :
     ((gammaFree hq n).map (eqToIso h).hom).hom =
       (eqToIso (congrArg (fun Z ↦ ((gammaFree hq n).obj Z).obj) h)).hom := by
   subst h; rfl
 
-private theorem tensor_hom_ext_tmul {n : ℕ}
+/-- Extensionality on `M ⊗ N ⟶ P` in `FiniteHopfModuleCat` via `BialgebraModule.tmul`. -/
+theorem tensor_hom_ext_tmul {n : ℕ}
     {M N P : FiniteHopfModuleCat K (UqSl K q n)} {f g : M ⊗ N ⟶ P}
     (h : ∀ (v : M) (w : N), f.hom.hom (BialgebraModule.tmul K (UqSl K q n) v w) =
       g.hom.hom (BialgebraModule.tmul K (UqSl K q n) v w)) : f = g := by
@@ -66,10 +68,11 @@ private theorem fundObjEquiv_symm_basisVec {hq : q - q⁻¹ ≠ 0} {n k : ℕ} (
   apply (fundObjEquiv hq n k).injective
   rw [LinearEquiv.apply_symm_apply, fundObjEquiv_fundVec]
 
-private theorem eqToIso_fundObj_apply {hq : q - q⁻¹ ≠ 0} {n a b : ℕ} (h : a = b)
+/-- Action of `eqToIso (congrArg (fundObj hq n) h)` on a basis vector `fundVec U`. -/
+theorem eqToIso_fundObj_apply {hq : q - q⁻¹ ≠ 0} {n a b : ℕ} (h : a = b)
     (U : SubsetCard n a) :
     (eqToIso (congrArg (fundObj hq n) h)).hom.hom.hom (fundVec (hq := hq) U) =
-      fundVec (hq := hq) ⟨U.1, U.2.trans h⟩ := by
+      fundVec (hq := hq) ⟨U.val, U.property.trans h⟩ := by
   subst h; rfl
 
 private theorem hom_hom_smul_map {n : ℕ} {X Y : FiniteHopfModuleCat K (UqSl K q n)}
@@ -335,7 +338,8 @@ private theorem strandIso_eq_congr {hq : q - q⁻¹ ≠ 0} {n a b : ℕ} (h : a 
       (strandIso hq n a ha).hom ≫ (eqToIso (congrArg (fundObj hq n) h)).hom := by
   subst h; simp
 
-private theorem qExtMul_zero_left {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
+/-- Left unitality of `qExtMul` at degree `0` via `fundObjZeroIso`. -/
+theorem qExtMul_zero_left {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
     ((fundObjZeroIso hq n).inv ⊗ₘ 𝟙 (fundObj hq n l)) ≫ qExtMul hq n 0 l =
       (λ_ (fundObj hq n l)).hom ≫
         (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l).symm)).hom := by
@@ -354,17 +358,17 @@ private theorem qExtMul_zero_left {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
   congr 1
   rw [hom_hom_comp_apply, hom_hom_comp_apply]
   erw [FiniteHopfModuleCat.tensorHom_tmul, fundObjZeroIso_inv_apply]
-  change (qExtMul hq n 0 l).hom.hom
-      (BialgebraModule.tmul K (UqSl K q n)
-        ((fundObjEquiv hq n 0).symm (QExtMod.basisVec ⟨∅, card_empty⟩))
-        (fundVec S)) = _
+  -- Re-fold `DFunLike.coe` on `qExtMul` and reduce `(𝟙 _).hom.hom (fundVec S)` after `erw`.
+  change (qExtMul hq n 0 l).hom.hom (BialgebraModule.tmul K (UqSl K q n)
+      ((fundObjEquiv hq n 0).symm (QExtMod.basisVec ⟨∅, card_empty⟩)) (fundVec S)) = _
   rw [fundObjEquiv_symm_basisVec, qExtMul_fundVec]
   simp only [disjoint_empty_left, ↓reduceDIte, invCount_empty_left, pow_zero, one_smul]
   erw [FiniteHopfModuleCat.leftUnitor_hom_tmul]
   rw [LinearEquiv.apply_symm_apply, one_smul, eqToIso_fundObj_apply (Nat.zero_add l).symm S]
   congr 1; apply Subtype.ext; simp
 
-private theorem qExtMul_zero_right {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
+/-- Right unitality of `qExtMul` at degree `0` via `fundObjZeroIso`. -/
+theorem qExtMul_zero_right {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
     (𝟙 (fundObj hq n k) ⊗ₘ (fundObjZeroIso hq n).inv) ≫ qExtMul hq n k 0 =
       (ρ_ (fundObj hq n k)).hom := by
   apply tensor_hom_ext_tmul
@@ -382,10 +386,9 @@ private theorem qExtMul_zero_right {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
   congr 1
   rw [hom_hom_comp_apply]
   erw [FiniteHopfModuleCat.tensorHom_tmul, fundObjZeroIso_inv_apply]
-  change (qExtMul hq n k 0).hom.hom
-      (BialgebraModule.tmul K (UqSl K q n)
-        (fundVec S)
-        ((fundObjEquiv hq n 0).symm (QExtMod.basisVec ⟨∅, card_empty⟩))) = _
+  -- Re-fold `DFunLike.coe` on `qExtMul` and reduce `(𝟙 _).hom.hom (fundVec S)` after `erw`.
+  change (qExtMul hq n k 0).hom.hom (BialgebraModule.tmul K (UqSl K q n) (fundVec S)
+      ((fundObjEquiv hq n 0).symm (QExtMod.basisVec ⟨∅, card_empty⟩))) = _
   rw [fundObjEquiv_symm_basisVec, qExtMul_fundVec]
   simp only [disjoint_empty_right, ↓reduceDIte, invCount_empty_right, pow_zero, one_smul]
   erw [FiniteHopfModuleCat.rightUnitor_hom_tmul]
@@ -408,14 +411,14 @@ private theorem qExtMul_top_eq {hq : q - q⁻¹ ≠ 0} {n k l : ℕ} (hkl : k + 
       BialgebraModule.dualEquiv K (UqSl K q n) (fundObj hq n l)
         ((eqToIso (congrArg (fun j ↦ (fundObj hq n j)ᘁ) hm)).hom.hom.hom φ) (fundVec T) =
       BialgebraModule.dualEquiv K (UqSl K q n) (fundObj hq n m) φ
-        (fundVec ⟨T.1, T.2.trans hm.symm⟩) := by
+        (fundVec ⟨T.val, T.property.trans hm.symm⟩) := by
     intro m hm φ; subst hm; rfl
   rw [hcast (n - k) (by omega) ((qExtDual hq n k (by omega)).hom.hom (fundVec S)),
     qExtDual_fundVec, qExtMul_fundVec]
-  by_cases hd : Disjoint S.1 T.1
+  by_cases hd : Disjoint S.val T.val
   · simp only [hd, ↓reduceIte, ↓reduceDIte]
-    have hsm : (BialgebraModule.trivialEquiv K (UqSl K q n)).symm ((-q) ^ invCount S.1 T.1) =
-        ((-q) ^ invCount S.1 T.1) • (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
+    have hsm : (BialgebraModule.trivialEquiv K (UqSl K q n)).symm ((-q) ^ invCount S.val T.val) =
+        ((-q) ^ invCount S.val T.val) • (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
       rw [← map_smul, smul_eq_mul, mul_one]
     rw [hsm]
     erw [hom_hom_smul, hom_hom_smul, fundObjTopIso_inv_apply]
@@ -424,10 +427,11 @@ private theorem qExtMul_top_eq {hq : q - q⁻¹ ≠ 0} {n k l : ℕ} (hkl : k + 
     congr 1; apply Subtype.ext
     symm
     exact eq_of_subset_of_card_le (subset_univ _)
-      (by rw [card_union_of_disjoint hd, S.2, T.2, card_univ, Fintype.card_fin, hkl])
+      (by rw [card_union_of_disjoint hd, S.property, T.property, card_univ, Fintype.card_fin, hkl])
   · simp only [hd, ↓reduceIte, ↓reduceDIte, map_zero]
 
-private theorem qExtComul_zero_left {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
+/-- Left counitality of `qExtComul` at degree `0` via `fundObjZeroIso`. -/
+theorem qExtComul_zero_left {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
     qExtComul hq n 0 l =
       (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l))).hom ≫
         (λ_ (fundObj hq n l)).inv ≫
@@ -440,33 +444,34 @@ private theorem qExtComul_zero_left {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
     rw [hom_hom_comp_apply, hom_hom_comp_apply, eqToIso_fundObj_apply (Nat.zero_add l) S]
     erw [FiniteHopfModuleCat.leftUnitor_inv_apply, FiniteHopfModuleCat.tensorHom_tmul,
       hom_hom_id_apply]
+    -- Unify `⟨∅, _⟩` proof and expose `(fundObjZeroIso hq n).inv` on `trivialEquiv.symm 1`.
     change BialgebraModule.tmul K (UqSl K q n) (fundVec (hq := hq) ⟨∅, card_empty⟩) _ =
       BialgebraModule.tmul K (UqSl K q n)
         ((fundObjZeroIso hq n).inv.hom.hom ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1))
-        (fundVec (hq := hq) ⟨S.1, S.2.trans (Nat.zero_add l)⟩)
+        (fundVec (hq := hq) ⟨S.val, S.property.trans (Nat.zero_add l)⟩)
     rw [fundObjZeroIso_inv_apply, fundObjEquiv_symm_basisVec]
   · intro T _ hne
-    exfalso; exact hne (Subtype.ext (card_eq_zero.mp (mem_powersetCard.mp T.2).2))
+    exfalso; exact hne (Subtype.ext (card_eq_zero.mp (mem_powersetCard.mp T.property).right))
 
-private theorem qExtComul_zero_right {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
+/-- Right counitality of `qExtComul` at degree `0` via `fundObjZeroIso`. -/
+theorem qExtComul_zero_right {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
     qExtComul hq n k 0 =
       (ρ_ (fundObj hq n k)).inv ≫ (𝟙 (fundObj hq n k) ⊗ₘ (fundObjZeroIso hq n).inv) := by
   apply fundObj_ext; intro S
   rw [qExtComul_fundVec]
   simp only [mul_zero, pow_zero, one_smul]
-  rw [sum_eq_single_of_mem ⟨S.1, mem_powersetCard.mpr ⟨Subset.rfl, S.2.trans (Nat.add_zero k)⟩⟩
+  rw [sum_eq_single_of_mem
+    ⟨S.val, mem_powersetCard.mpr ⟨Subset.rfl, S.property.trans (Nat.add_zero k)⟩⟩
     (mem_attach _ _)]
   · simp only [sdiff_self, Finset.bot_eq_empty, invCount_empty_left, Nat.cast_zero, neg_zero,
       zpow_zero, one_smul]
     rw [hom_hom_comp_apply]
     erw [FiniteHopfModuleCat.rightUnitor_inv_apply, FiniteHopfModuleCat.tensorHom_tmul,
       hom_hom_id_apply]
-    rw [fundObjZeroIso_inv_apply, fundObjEquiv_symm_basisVec]
-    rfl
-  · intro T _ hne
-    exfalso
-    have h := mem_powersetCard.mp T.2
-    exact hne (Subtype.ext (eq_of_subset_of_card_le h.1 (by rw [S.2, h.2]; omega)))
+    rw [fundObjZeroIso_inv_apply, fundObjEquiv_symm_basisVec]; rfl
+  · intro T _ hne; exfalso
+    have h := mem_powersetCard.mp T.property
+    exact hne (Subtype.ext (eq_of_subset_of_card_le h.left (by rw [S.property, h.right]; omega)))
 
 private theorem qExtComul_top_eq {hq : q - q⁻¹ ≠ 0} {n k l : ℕ} (hkl : k + l = n) :
     (eqToIso (congrArg (fundObj hq n) hkl)).hom ≫
@@ -480,20 +485,20 @@ private theorem qExtComul_top_eq {hq : q - q⁻¹ ≠ 0} {n k l : ℕ} (hkl : k 
             (eqToIso (congrArg (fundObj hq n) (show n - k = l by omega))).hom))) =
       qExtComul hq n k l := by
   apply fundObj_ext; intro S
-  have hSuniv : S.1 = univ := eq_of_subset_of_card_le (subset_univ _)
-    (by rw [card_univ, Fintype.card_fin, S.2, hkl])
+  have hSuniv : S.val = univ := eq_of_subset_of_card_le (subset_univ _)
+    (by rw [card_univ, Fintype.card_fin, S.property, hkl])
   rw [hom_hom_comp_apply, hom_hom_comp_apply, hom_hom_comp_apply, eqToIso_fundObj_apply hkl S]
-  have htop_eq : (⟨S.1, S.2.trans hkl⟩ : SubsetCard n n) = ⟨univ, by simp⟩ :=
+  have htop_eq : (⟨S.val, S.property.trans hkl⟩ : SubsetCard n n) = ⟨univ, by simp⟩ :=
     Subtype.ext hSuniv
   rw [htop_eq, ← fundObjEquiv_symm_basisVec, fundObjTopIso_hom_apply, coeval_fundObj_apply,
     map_sum]
   rw [qExtComul_fundVec, smul_sum]
-  have hpow : (-1 : K) ^ (k * (n - k)) = (-1 : K) ^ (k * l) := by
-    rw [show n - k = l by omega]
+  have hpow : (-1 : K) ^ (k * (n - k)) = (-1 : K) ^ (k * l) := by rw [show n - k = l by omega]
   -- Reindex `∑ T : SubsetCard n k` against `∑ T ∈ (powersetCard k S.1).attach`
   refine Finset.sum_equiv
-    { toFun := fun T ↦ ⟨T.1, mem_powersetCard.mpr ⟨by rw [hSuniv]; exact subset_univ _, T.2⟩⟩
-      invFun := fun T ↦ ⟨T.1, (mem_powersetCard.mp T.2).2⟩
+    { toFun := fun T ↦
+        ⟨T.val, mem_powersetCard.mpr ⟨by rw [hSuniv]; exact subset_univ _, T.property⟩⟩
+      invFun := fun T ↦ ⟨T.val, (mem_powersetCard.mp T.property).right⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
     (fun _ ↦ by simp) (fun T _ ↦ ?_)
@@ -503,7 +508,7 @@ private theorem qExtComul_top_eq {hq : q - q⁻¹ ≠ 0} {n k l : ℕ} (hkl : k 
   have hcast_d : ∀ (a : ℕ) (ha : a = k) (U : SubsetCard n k),
       (eqToIso (congrArg (fun m ↦ (fundObj hq n m)ᘁ) ha.symm)).hom.hom.hom
         (fundDualVec (hq := hq) U) =
-      fundDualVec (hq := hq) ⟨U.1, U.2.trans ha.symm⟩ := by
+      fundDualVec (hq := hq) ⟨U.val, U.property.trans ha.symm⟩ := by
     intro a ha U; subst ha; rfl
   rw [hcast_d (n - (n - k)) (Nat.sub_sub_self (show k ≤ n by omega)) T,
     qExtDualIso_inv_fundDualVec, hom_hom_smul, BialgebraModule.tmul_smul,
@@ -522,6 +527,7 @@ theorem gammaFree_map_merge0n (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (hkl : k + l
       ((strandIso hq n k (by omega)).hom ⊗ₘ (strandIso hq n l (by omega)).hom) ≫
         qExtMul hq n k l := by
   let F := gammaFree hq n
+  -- Fold `gammaFree hq n` as `F` for rewriting with `F.map_comp`.
   change (μ F (FreeSpider.strandObj K n k .up) (FreeSpider.strandObj K n l .up)).hom ≫
       (F.map (FreeSpider.merge0n K n k l hkl)).hom ≫ (strandIso hq n (k + l) hkl).hom = _
   unfold FreeSpider.merge0n
@@ -716,6 +722,7 @@ theorem gammaFree_map_split0n (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (hkl : k + l
       ((strandIso hq n k (by omega)).hom ⊗ₘ (strandIso hq n l (by omega)).hom) =
       qExtComul hq n k l := by
   let F := gammaFree hq n
+  -- Fold `gammaFree hq n` as `F` for rewriting with `F.map_comp`.
   change (strandIso hq n (k + l) hkl).inv ≫
       (F.map (FreeSpider.split0n K n k l hkl)).hom ≫
       (δ F (FreeSpider.strandObj K n k .up) (FreeSpider.strandObj K n l .up)).hom ≫
@@ -964,31 +971,31 @@ theorem qExtMul_assoc (hq : q - q⁻¹ ≠ 0) (n k l m : ℕ) :
       erw [FiniteHopfModuleCat.whiskerRight_tmul, FiniteHopfModuleCat.associator_hom_tmul,
         FiniteHopfModuleCat.whiskerLeft_tmul]
       rw [qExtMul_fundVec, qExtMul_fundVec]
-      by_cases hST : Disjoint S.1 T.1 <;> by_cases hTU : Disjoint T.1 U.1 <;>
-        by_cases hSU : Disjoint S.1 U.1
-      · have hSTU : Disjoint (S.1 ∪ T.1) U.1 := disjoint_union_left.mpr ⟨hSU, hTU⟩
-        have hS_TU : Disjoint S.1 (T.1 ∪ U.1) := disjoint_union_right.mpr ⟨hST, hSU⟩
+      by_cases hST : Disjoint S.val T.val <;> by_cases hTU : Disjoint T.val U.val <;>
+        by_cases hSU : Disjoint S.val U.val
+      · have hSTU : Disjoint (S.val ∪ T.val) U.val := disjoint_union_left.mpr ⟨hSU, hTU⟩
+        have hS_TU : Disjoint S.val (T.val ∪ U.val) := disjoint_union_right.mpr ⟨hST, hSU⟩
         simp only [hST, hTU, ↓reduceDIte, ← BialgebraModule.smul_tmul', BialgebraModule.tmul_smul,
           hom_hom_tensor_smul, hom_hom_smul, qExtMul_fundVec, hSTU, hS_TU, smul_smul]
         rw [eqToIso_fundObj_apply (Nat.add_assoc k l m).symm]
         congr 1
         · rw [← pow_add, ← pow_add, invCount_union_left hST, invCount_union_right hTU]
           congr 1; omega
-        · congr 1; apply Subtype.ext; exact union_assoc S.1 T.1 U.1
-      · have h1 : ¬ Disjoint (S.1 ∪ T.1) U.1 := fun h ↦ hSU (disjoint_union_left.mp h).1
-        have h2 : ¬ Disjoint S.1 (T.1 ∪ U.1) := fun h ↦ hSU (disjoint_union_right.mp h).2
+        · congr 1; apply Subtype.ext; exact union_assoc S.val T.val U.val
+      · have h1 : ¬ Disjoint (S.val ∪ T.val) U.val := fun h ↦ hSU (disjoint_union_left.mp h).left
+        have h2 : ¬ Disjoint S.val (T.val ∪ U.val) := fun h ↦ hSU (disjoint_union_right.mp h).right
         simp [hST, hTU, h1, h2, ← BialgebraModule.smul_tmul', BialgebraModule.tmul_smul,
           hom_hom_tensor_smul, qExtMul_fundVec]
-      · have h1 : ¬ Disjoint (S.1 ∪ T.1) U.1 := fun h ↦ hTU (disjoint_union_left.mp h).2
+      · have h1 : ¬ Disjoint (S.val ∪ T.val) U.val := fun h ↦ hTU (disjoint_union_left.mp h).right
         simp [hST, hTU, h1, ← BialgebraModule.smul_tmul', BialgebraModule.tmul_zero,
           hom_hom_tensor_smul, qExtMul_fundVec]
-      · have h1 : ¬ Disjoint (S.1 ∪ T.1) U.1 := fun h ↦ hTU (disjoint_union_left.mp h).2
+      · have h1 : ¬ Disjoint (S.val ∪ T.val) U.val := fun h ↦ hTU (disjoint_union_left.mp h).right
         simp [hST, hTU, h1, ← BialgebraModule.smul_tmul', BialgebraModule.tmul_zero,
           hom_hom_tensor_smul, qExtMul_fundVec]
-      · have h2 : ¬ Disjoint S.1 (T.1 ∪ U.1) := fun h ↦ hST (disjoint_union_right.mp h).1
+      · have h2 : ¬ Disjoint S.val (T.val ∪ U.val) := fun h ↦ hST (disjoint_union_right.mp h).left
         simp [hST, hTU, h2, BialgebraModule.zero_tmul, BialgebraModule.tmul_smul,
           hom_hom_tensor_smul, qExtMul_fundVec]
-      · have h2 : ¬ Disjoint S.1 (T.1 ∪ U.1) := fun h ↦ hST (disjoint_union_right.mp h).1
+      · have h2 : ¬ Disjoint S.val (T.val ∪ U.val) := fun h ↦ hST (disjoint_union_right.mp h).left
         simp [hST, hTU, h2, BialgebraModule.zero_tmul, BialgebraModule.tmul_smul,
           hom_hom_tensor_smul, qExtMul_fundVec]
       · simp [hST, hTU, BialgebraModule.zero_tmul, BialgebraModule.tmul_zero]
@@ -1015,6 +1022,7 @@ theorem gammaFree_assoc_merge (hq : q - q⁻¹ ≠ 0) {n k l m : ℕ} (hklm : k 
   apply ObjectProperty.hom_ext
   apply (cancel_epi (((μ F Xk Xl).hom ▷ (F.obj Xm).obj) ≫ (μ F (Xk ⊗ Xl) Xm).hom)).mp
   apply (cancel_mono (strandIso hq n (k + l + m) hklm).hom).mp
+  -- Fold `gammaFree` / `strandObj` as `F` / `Xk` / `Xl` / `Xm` and reassociate `≫`.
   change ((μ F Xk Xl).hom ▷ (F.obj Xm).obj) ≫ (μ F (Xk ⊗ Xl) Xm).hom ≫
       (F.map ((FreeSpider.merge0n K n k l (by omega) ▷ Xm) ≫
         FreeSpider.merge0n K n (k + l) m hklm)).hom ≫
@@ -1140,27 +1148,27 @@ theorem qExtComul_coassoc (hq : q - q⁻¹ ≠ 0) (n k l m : ℕ) :
   -- Expand LHS inner sum
   let T3 := BialgebraModule.Tensor K (UqSl K q n)
     (BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n k) (fundObj hq n l)) (fundObj hq n m)
-  have hL : (∑ U ∈ (powersetCard (k + l) W.1).attach,
+  have hL : (∑ U ∈ (powersetCard (k + l) W.val).attach,
       (qExtComul hq n k l ▷ fundObj hq n m).hom.hom
-        (((-q) ^ (-(invCount (W.1 \ U.1) U.1 : ℤ))) •
+        (((-q) ^ (-(invCount (W.val \ U.val) U.val : ℤ))) •
           BialgebraModule.tmul K (UqSl K q n)
-            (fundVec (hq := hq) ⟨U.1, (mem_powersetCard.mp U.2).2⟩)
-            (fundVec (hq := hq) ⟨W.1 \ U.1, by
-              have h := mem_powersetCard.mp U.2
-              rw [card_sdiff_of_subset h.1, W.2, h.2]; omega⟩)) : T3) =
+            (fundVec (hq := hq) ⟨U.val, (mem_powersetCard.mp U.property).right⟩)
+            (fundVec (hq := hq) ⟨W.val \ U.val, by
+              have h := mem_powersetCard.mp U.property
+              rw [card_sdiff_of_subset h.left, W.property, h.right]; omega⟩)) : T3) =
       ((-1 : K) ^ (k * l)) •
-        ∑ U ∈ (powersetCard (k + l) W.1).attach, ∑ S ∈ (powersetCard k U.1).attach,
-          ((-q) ^ (-(invCount (W.1 \ U.1) U.1 : ℤ) - (invCount (U.1 \ S.1) S.1 : ℤ))) •
+        ∑ U ∈ (powersetCard (k + l) W.val).attach, ∑ S ∈ (powersetCard k U.val).attach,
+          ((-q) ^ (-(invCount (W.val \ U.val) U.val : ℤ) - (invCount (U.val \ S.val) S.val : ℤ))) •
             BialgebraModule.tmul K (UqSl K q n)
               (BialgebraModule.tmul K (UqSl K q n)
-                (fundVec (hq := hq) ⟨S.1, (mem_powersetCard.mp S.2).2⟩)
-                (fundVec (hq := hq) ⟨U.1 \ S.1, by
-                  have hU := mem_powersetCard.mp U.2
-                  have hS := mem_powersetCard.mp S.2
-                  rw [card_sdiff_of_subset hS.1, hU.2, hS.2]; omega⟩))
-              (fundVec (hq := hq) ⟨W.1 \ U.1, by
-                have h := mem_powersetCard.mp U.2
-                rw [card_sdiff_of_subset h.1, W.2, h.2]; omega⟩) := by
+                (fundVec (hq := hq) ⟨S.val, (mem_powersetCard.mp S.property).right⟩)
+                (fundVec (hq := hq) ⟨U.val \ S.val, by
+                  have hU := mem_powersetCard.mp U.property
+                  have hS := mem_powersetCard.mp S.property
+                  rw [card_sdiff_of_subset hS.left, hU.right, hS.right]; omega⟩))
+              (fundVec (hq := hq) ⟨W.val \ U.val, by
+                have h := mem_powersetCard.mp U.property
+                rw [card_sdiff_of_subset h.left, W.property, h.right]; omega⟩) := by
     rw [smul_sum]
     refine sum_congr rfl fun U _ ↦ ?_
     rw [hom_hom_tensor_smul]
@@ -1173,123 +1181,119 @@ theorem qExtComul_coassoc (hq : q - q⁻¹ ≠ 0) (n k l m : ℕ) :
     congr 1
     rw [mul_comm ((-q) ^ _), mul_assoc, ← zpow_add₀ hnq, sub_eq_add_neg]
   -- Expand RHS inner sum
-  have hR : (∑ S ∈ (powersetCard k W.1).attach,
+  have hR : (∑ S ∈ (powersetCard k W.val).attach,
       (α_ (fundObj hq n k) (fundObj hq n l) (fundObj hq n m)).inv.hom.hom
         ((fundObj hq n k ◁ qExtComul hq n l m).hom.hom
-          (((-q) ^ (-(invCount (W.1 \ S.1) S.1 : ℤ))) •
+          (((-q) ^ (-(invCount (W.val \ S.val) S.val : ℤ))) •
             BialgebraModule.tmul K (UqSl K q n)
-              (fundVec (hq := hq) ⟨S.1, (mem_powersetCard.mp S.2).2⟩)
-              (fundVec (hq := hq) ⟨W.1 \ S.1, by
-                have h := mem_powersetCard.mp S.2
-                rw [card_sdiff_of_subset h.1, W.2, h.2]; omega⟩))) : T3) =
+              (fundVec (hq := hq) ⟨S.val, (mem_powersetCard.mp S.property).right⟩)
+              (fundVec (hq := hq) ⟨W.val \ S.val, by
+                have h := mem_powersetCard.mp S.property
+                rw [card_sdiff_of_subset h.left, W.property, h.right]; omega⟩))) : T3) =
       ((-1 : K) ^ (l * m)) •
-        ∑ S ∈ (powersetCard k W.1).attach, ∑ T ∈ (powersetCard l (W.1 \ S.1)).attach,
-          ((-q) ^ (-(invCount (W.1 \ S.1) S.1 : ℤ) - (invCount ((W.1 \ S.1) \ T.1) T.1 : ℤ))) •
+        ∑ S ∈ (powersetCard k W.val).attach, ∑ T ∈ (powersetCard l (W.val \ S.val)).attach,
+          ((-q) ^ (-(invCount (W.val \ S.val) S.val : ℤ) -
+              (invCount ((W.val \ S.val) \ T.val) T.val : ℤ))) •
             BialgebraModule.tmul K (UqSl K q n)
               (BialgebraModule.tmul K (UqSl K q n)
-                (fundVec (hq := hq) ⟨S.1, (mem_powersetCard.mp S.2).2⟩)
-                (fundVec (hq := hq) ⟨T.1, (mem_powersetCard.mp T.2).2⟩))
-              (fundVec (hq := hq) ⟨(W.1 \ S.1) \ T.1, by
-                have hS := mem_powersetCard.mp S.2
-                have hT := mem_powersetCard.mp T.2
-                rw [card_sdiff_of_subset hT.1, card_sdiff_of_subset hS.1, W.2, hS.2, hT.2]
-                omega⟩) := by
-    rw [smul_sum]
-    refine sum_congr rfl fun S _ ↦ ?_
-    rw [hom_hom_tensor_smul]
-    erw [hom_hom_tensor_smul, FiniteHopfModuleCat.whiskerLeft_tmul]
+                (fundVec (hq := hq) ⟨S.val, (mem_powersetCard.mp S.property).right⟩)
+                (fundVec (hq := hq) ⟨T.val, (mem_powersetCard.mp T.property).right⟩))
+              (fundVec (hq := hq) ⟨(W.val \ S.val) \ T.val, by
+                have hS := mem_powersetCard.mp S.property
+                have hT := mem_powersetCard.mp T.property
+                rw [card_sdiff_of_subset hT.left, card_sdiff_of_subset hS.left,
+                  W.property, hS.right, hT.right]; omega⟩) := by
+    rw [smul_sum]; refine sum_congr rfl fun S _ ↦ ?_
+    rw [hom_hom_tensor_smul]; erw [hom_hom_tensor_smul, FiniteHopfModuleCat.whiskerLeft_tmul]
     rw [qExtComul_fundVec]
     erw [BialgebraModule.tmul_smul, BialgebraModule.tmul_sum, hom_hom_tensor_smul, map_sum]
-    rw [smul_sum, smul_sum, smul_sum]
-    refine sum_congr rfl fun T _ ↦ ?_
+    rw [smul_sum, smul_sum, smul_sum]; refine sum_congr rfl fun T _ ↦ ?_
     erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, FiniteHopfModuleCat.associator_inv_tmul,
       smul_smul, smul_smul, smul_smul]
-    congr 1
-    rw [mul_comm ((-q) ^ _), mul_assoc, ← zpow_add₀ hnq, sub_eq_add_neg]
+    congr 1; rw [mul_comm ((-q) ^ _), mul_assoc, ← zpow_add₀ hnq, sub_eq_add_neg]
+  -- Match LHS/RHS inner sums to `hL`/`hR` at carrier type `T3`.
   change ((-1 : K) ^ ((k + l) * m)) •
-      (∑ U ∈ (powersetCard (k + l) W.1).attach,
+      (∑ U ∈ (powersetCard (k + l) W.val).attach,
         (qExtComul hq n k l ▷ fundObj hq n m).hom.hom
-          (((-q) ^ (-(invCount (W.1 \ U.1) U.1 : ℤ))) •
+          (((-q) ^ (-(invCount (W.val \ U.val) U.val : ℤ))) •
             BialgebraModule.tmul K (UqSl K q n)
-              (fundVec (hq := hq) ⟨U.1, (mem_powersetCard.mp U.2).2⟩)
-              (fundVec (hq := hq) ⟨W.1 \ U.1, by
-                have h := mem_powersetCard.mp U.2
-                rw [card_sdiff_of_subset h.1, W.2, h.2]; omega⟩)) : T3) =
+              (fundVec (hq := hq) ⟨U.val, (mem_powersetCard.mp U.property).right⟩)
+              (fundVec (hq := hq) ⟨W.val \ U.val, by
+                have h := mem_powersetCard.mp U.property
+                rw [card_sdiff_of_subset h.left, W.property, h.right]; omega⟩)) : T3) =
     ((-1 : K) ^ (k * (l + m))) •
-      (∑ S ∈ (powersetCard k W.1).attach,
+      (∑ S ∈ (powersetCard k W.val).attach,
         (α_ (fundObj hq n k) (fundObj hq n l) (fundObj hq n m)).inv.hom.hom
           ((fundObj hq n k ◁ qExtComul hq n l m).hom.hom
-            (((-q) ^ (-(invCount (W.1 \ S.1) S.1 : ℤ))) •
+            (((-q) ^ (-(invCount (W.val \ S.val) S.val : ℤ))) •
               BialgebraModule.tmul K (UqSl K q n)
-                (fundVec (hq := hq) ⟨S.1, (mem_powersetCard.mp S.2).2⟩)
-                (fundVec (hq := hq) ⟨W.1 \ S.1, by
-                  have h := mem_powersetCard.mp S.2
-                  rw [card_sdiff_of_subset h.1, W.2, h.2]; omega⟩))) : T3)
+                (fundVec (hq := hq) ⟨S.val, (mem_powersetCard.mp S.property).right⟩)
+                (fundVec (hq := hq) ⟨W.val \ S.val, by
+                  have h := mem_powersetCard.mp S.property
+                  rw [card_sdiff_of_subset h.left, W.property, h.right]; omega⟩))) : T3)
   rw [hL, hR, smul_smul, smul_smul, ← pow_add, ← pow_add,
-    show (k + l) * m + k * l = k * (l + m) + l * m by ring]
+    (by ring : (k + l) * m + k * l = k * (l + m) + l * m)]
   congr 1
   rw [sum_sigma', sum_sigma']
   refine Finset.sum_equiv
     { toFun := fun ⟨U, S⟩ ↦
-        ⟨⟨S.1, mem_powersetCard.mpr
-          ⟨(mem_powersetCard.mp S.2).1.trans (mem_powersetCard.mp U.2).1,
-            (mem_powersetCard.mp S.2).2⟩⟩,
-         ⟨U.1 \ S.1, mem_powersetCard.mpr
-          ⟨sdiff_subset_sdiff (mem_powersetCard.mp U.2).1 Subset.rfl, by
-            have hU := mem_powersetCard.mp U.2
-            have hS := mem_powersetCard.mp S.2
-            rw [card_sdiff_of_subset hS.1, hU.2, hS.2]; omega⟩⟩⟩
+        ⟨⟨S.val, mem_powersetCard.mpr
+          ⟨(mem_powersetCard.mp S.property).left.trans (mem_powersetCard.mp U.property).left,
+            (mem_powersetCard.mp S.property).right⟩⟩,
+         ⟨U.val \ S.val, mem_powersetCard.mpr
+          ⟨sdiff_subset_sdiff (mem_powersetCard.mp U.property).left Subset.rfl, by
+            have hU := mem_powersetCard.mp U.property
+            have hS := mem_powersetCard.mp S.property
+            rw [card_sdiff_of_subset hS.left, hU.right, hS.right]; omega⟩⟩⟩
       invFun := fun ⟨S, T⟩ ↦
-        ⟨⟨S.1 ∪ T.1, mem_powersetCard.mpr
-          ⟨union_subset (mem_powersetCard.mp S.2).1
-              ((mem_powersetCard.mp T.2).1.trans sdiff_subset), by
-            have hS := mem_powersetCard.mp S.2
-            have hT := mem_powersetCard.mp T.2
-            have hd : Disjoint S.1 T.1 :=
-              disjoint_sdiff_self_right.mono_right hT.1
-            rw [card_union_of_disjoint hd, hS.2, hT.2]⟩⟩,
-         ⟨S.1, mem_powersetCard.mpr ⟨subset_union_left, (mem_powersetCard.mp S.2).2⟩⟩⟩
+        ⟨⟨S.val ∪ T.val, mem_powersetCard.mpr
+          ⟨union_subset (mem_powersetCard.mp S.property).left
+              ((mem_powersetCard.mp T.property).left.trans sdiff_subset), by
+            have hS := mem_powersetCard.mp S.property
+            have hT := mem_powersetCard.mp T.property
+            have hd : Disjoint S.val T.val :=
+              disjoint_sdiff_self_right.mono_right hT.left
+            rw [card_union_of_disjoint hd, hS.right, hT.right]⟩⟩,
+         ⟨S.val, mem_powersetCard.mpr ⟨subset_union_left, (mem_powersetCard.mp S.property).right⟩⟩⟩
       left_inv := fun ⟨U, S⟩ ↦ by
-        refine Sigma.ext (Subtype.ext (union_sdiff_of_subset (mem_powersetCard.mp S.2).1)) ?_
+        refine Sigma.ext
+          (Subtype.ext (union_sdiff_of_subset (mem_powersetCard.mp S.property).left)) ?_
         dsimp only
         exact (Subtype.heq_iff_coe_eq (fun x ↦ by
-          simp [union_sdiff_of_subset (mem_powersetCard.mp S.2).1])).mpr rfl
+          simp [union_sdiff_of_subset (mem_powersetCard.mp S.property).left])).mpr rfl
       right_inv := fun ⟨S, T⟩ ↦ by
-        have hd : Disjoint S.1 T.1 :=
-          disjoint_sdiff_self_right.mono_right (mem_powersetCard.mp T.2).1
-        refine Sigma.ext rfl ?_
-        simp only [heq_eq_eq]
-        apply Subtype.ext
-        exact union_sdiff_cancel_left hd }
+        have hd : Disjoint S.val T.val :=
+          disjoint_sdiff_self_right.mono_right (mem_powersetCard.mp T.property).left
+        refine Sigma.ext rfl ?_; simp only [heq_eq_eq]
+        exact Subtype.ext (union_sdiff_cancel_left hd) }
     (fun _ ↦ by simp) (fun ⟨U, S⟩ _ ↦ ?_)
-  have hU := mem_powersetCard.mp U.2
-  have hS := mem_powersetCard.mp S.2
-  have hws : W.1 \ S.1 = (U.1 \ S.1) ∪ (W.1 \ U.1) := by
+  have hU := mem_powersetCard.mp U.property; have hS := mem_powersetCard.mp S.property
+  have hws : W.val \ S.val = (U.val \ S.val) ∪ (W.val \ U.val) := by
     ext x; simp only [mem_sdiff, mem_union]
     constructor
     · intro ⟨hxW, hxS⟩
-      by_cases hxU : x ∈ U.1
+      by_cases hxU : x ∈ U.val
       · exact Or.inl ⟨hxU, hxS⟩
       · exact Or.inr ⟨hxW, hxU⟩
     · rintro (⟨hxU, hxS⟩ | ⟨hxW, hxU⟩)
-      · exact ⟨hU.1 hxU, hxS⟩
-      · exact ⟨hxW, fun hxS ↦ hxU (hS.1 hxS)⟩
-  have hwu : (W.1 \ S.1) \ (U.1 \ S.1) = W.1 \ U.1 := by
+      · exact ⟨hU.left hxU, hxS⟩
+      · exact ⟨hxW, fun hxS ↦ hxU (hS.left hxS)⟩
+  have hwu : (W.val \ S.val) \ (U.val \ S.val) = W.val \ U.val := by
     ext x; simp only [mem_sdiff]
     constructor
     · intro ⟨⟨hxW, hxS⟩, hnot⟩
       exact ⟨hxW, fun hxU ↦ hnot ⟨hxU, hxS⟩⟩
     · intro ⟨hxW, hxU⟩
-      exact ⟨⟨hxW, fun hxS ↦ hxU (hS.1 hxS)⟩, fun h ↦ hxU h.1⟩
-  have hd1 : Disjoint (U.1 \ S.1) (W.1 \ U.1) :=
+      exact ⟨⟨hxW, fun hxS ↦ hxU (hS.left hxS)⟩, fun h ↦ hxU h.left⟩
+  have hd1 : Disjoint (U.val \ S.val) (W.val \ U.val) :=
     disjoint_sdiff_self_right.mono_left sdiff_subset
-  have hd2 : Disjoint S.1 (U.1 \ S.1) := disjoint_sdiff_self_right
-  have hinvU : invCount (W.1 \ U.1) U.1 =
-      invCount (W.1 \ U.1) S.1 + invCount (W.1 \ U.1) (U.1 \ S.1) := by
-    rw [← invCount_union_right hd2, union_sdiff_of_subset hS.1]
-  have hexp : -(invCount (W.1 \ U.1) U.1 : ℤ) - (invCount (U.1 \ S.1) S.1 : ℤ) =
-      -(invCount (W.1 \ S.1) S.1 : ℤ) -
-        (invCount ((W.1 \ S.1) \ (U.1 \ S.1)) (U.1 \ S.1) : ℤ) := by
+  have hd2 : Disjoint S.val (U.val \ S.val) := disjoint_sdiff_self_right
+  have hinvU : invCount (W.val \ U.val) U.val =
+      invCount (W.val \ U.val) S.val + invCount (W.val \ U.val) (U.val \ S.val) := by
+    rw [← invCount_union_right hd2, union_sdiff_of_subset hS.left]
+  have hexp : -(invCount (W.val \ U.val) U.val : ℤ) - (invCount (U.val \ S.val) S.val : ℤ) =
+      -(invCount (W.val \ S.val) S.val : ℤ) -
+        (invCount ((W.val \ S.val) \ (U.val \ S.val)) (U.val \ S.val) : ℤ) := by
     rw [hwu, hws, invCount_union_left hd1, hinvU]
     push_cast; ring
   refine congrArg₂ (· • ·) (congrArg ((-q) ^ ·) hexp) ?_
@@ -1321,6 +1325,7 @@ theorem gammaFree_coassoc_split (hq : q - q⁻¹ ≠ 0) {n k l m : ℕ} (hklm : 
     (((strandIso hq n k (by omega)).hom ⊗ₘ (strandIso hq n l (by omega)).hom) ⊗ₘ
       (strandIso hq n m (by omega)).hom))).mp
   simp only [Category.assoc]
+  -- Fold `gammaFree` / `strandObj` as `F` / `Xk` / `Xl` / `Xm`.
   change (strandIso hq n (k + l + m) hklm).inv ≫
       (F.map (FreeSpider.split0n K n (k + l) m hklm ≫
         (FreeSpider.split0n K n k l (by omega) ▷ Xm))).hom ≫ _ =

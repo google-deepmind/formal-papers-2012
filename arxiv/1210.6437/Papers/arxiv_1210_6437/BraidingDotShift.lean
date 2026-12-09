@@ -33,7 +33,7 @@ section DotTruncEmbed
 variable {K : Type u} [Field K]
 
 theorem dotTrunc_comm_E {q : K} {m n : ℕ} {i j : Fin (m - 1)}
-    (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) (r s : ℕ) (k : GlWeight m) :
+    (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) (r s : ℕ) (k : GlWeight m) :
     dotTruncE (q := q) (n := n) j s k ≫ dotTruncE i r (k + s • simpleRoot j) =
       dotTruncE i r k ≫ dotTruncE j s (k + r • simpleRoot i) ≫
         eqToHom (congrArg (dotTruncObj m n) (by
@@ -45,7 +45,7 @@ theorem dotTrunc_comm_E {q : K} {m n : ℕ} {i j : Fin (m - 1)}
   simpa only [dotTruncE, DotUqGl.eDiv, Functor.map_comp, eqToHom_map] using h2
 
 theorem dotTrunc_comm_F {q : K} {m n : ℕ} {i j : Fin (m - 1)}
-    (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) (r s : ℕ) (k : GlWeight m) :
+    (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) (r s : ℕ) (k : GlWeight m) :
     dotTruncF (q := q) (n := n) j s k ≫ dotTruncF i r (k - s • simpleRoot j) =
       dotTruncF i r k ≫ dotTruncF j s (k - r • simpleRoot i) ≫
         eqToHom (congrArg (dotTruncObj m n) (by
@@ -57,14 +57,14 @@ theorem dotTrunc_comm_F {q : K} {m n : ℕ} {i j : Fin (m - 1)}
   simpa only [dotTruncF, DotUqGl.fDiv, Functor.map_comp, eqToHom_map] using h2
 
 theorem dotTrunc_serre_F {q : K} {m n : ℕ} {i j : Fin (m - 1)}
-    (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) (k : GlWeight m) :
+    (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m) :
     dotTruncF (q := q) (n := n) i 1 k ≫
       dotTruncF j 1 (k - 1 • simpleRoot i) ≫
       dotTruncF i 1 (k - 1 • simpleRoot i - 1 • simpleRoot j) =
       dotTruncF j 1 k ≫ dotTruncF i 2 (k - 1 • simpleRoot j) ≫
-        eqToHom (congrArg (dotTruncObj m n) (by ext x; simp; ring)) +
+        eqToHom (congrArg (dotTruncObj m n) (by abel)) +
       dotTruncF i 2 k ≫ dotTruncF j 1 (k - 2 • simpleRoot i) ≫
-        eqToHom (congrArg (dotTruncObj m n) (by ext x; simp; ring)) := by
+        eqToHom (congrArg (dotTruncObj m n) (by abel)) := by
   have h := toLinearQuot_map_eq_zero (K := K)
     (DotRelPred.rel_serre_F (K := K) (q := q) hadj k)
   have h2 := congrArg (toDotSubQuot K q m (IsNBounded n)).map h
@@ -103,6 +103,7 @@ theorem dotTrunc_hom_ind {q : K} {m n : ℕ}
         Finsupp.single (Quiver.Path.nil.cons e) (1 : K)
       have hcomp_free : (Finsupp.single (p'.cons e) (1 : K) :
           (FreeDotUqGl.mk V : FreeDotUqGl K m) ⟶ FreeDotUqGl.mk Z) = fp ≫ fe := by
+        -- Unfold composition `fp ≫ fe` in `FreeDotUqGl` to `pathCompFinsupp`.
         change Finsupp.single (p'.cons e) (1 : K) =
           pathCompFinsupp (Finsupp.single p' 1) (Finsupp.single (Quiver.Path.nil.cons e) 1)
         rw [pathCompFinsupp_single, mul_one]; rfl
@@ -116,6 +117,7 @@ theorem dotTrunc_hom_ind {q : K} {m n : ℕ}
   rcases Y with ⟨⟨Y0⟩⟩
   obtain ⟨g1, rfl⟩ := (toLinearQuot K (WeightKillPred K q m (IsNBounded n))).map_surjective f
   obtain ⟨g0, rfl⟩ := (toLinearQuot K (DotRelPred K q m)).map_surjective g1
+  -- Unfold `toLinearQuot` compositions to `toDotSubQuot` and `toDotUqGl`.
   change P ((toDotSubQuot K q m (IsNBounded n)).map ((toDotUqGl K q m).map g0))
   refine Finsupp.induction_linear g0 ?_ ?_ ?_
   · rw [Functor.map_zero, Functor.map_zero]; exact hzero
@@ -210,12 +212,12 @@ structure DotShiftSpec (m M n : ℕ) where
   embed : GlWeight m → GlWeight M
   embed_add : ∀ (k : GlWeight m) (i : Fin (m - 1)) (r : ℕ),
     embed (k + r • simpleRoot i) =
-      embed k + r • simpleRoot ⟨shift + i.1, by have := hshift; omega⟩
+      embed k + r • simpleRoot ⟨shift + i.val, by have := hshift; omega⟩
   embed_sub : ∀ (k : GlWeight m) (i : Fin (m - 1)) (r : ℕ),
     embed (k - r • simpleRoot i) =
-      embed k - r • simpleRoot ⟨shift + i.1, by have := hshift; omega⟩
+      embed k - r • simpleRoot ⟨shift + i.val, by have := hshift; omega⟩
   embed_pairing : ∀ (k : GlWeight m) (i : Fin (m - 1)),
-    weightPairing (embed k) ⟨shift + i.1, by have := hshift; omega⟩ = weightPairing k i
+    weightPairing (embed k) ⟨shift + i.val, by have := hshift; omega⟩ = weightPairing k i
   embed_not_nBounded : ∀ (k : GlWeight m), ¬ IsNBounded n k → ¬ IsNBounded n (embed k)
 
 /-- `FreeDotUqGl.LiftData` induced by a contiguous shift specification `S`. -/
@@ -223,10 +225,10 @@ structure DotShiftSpec (m M n : ℕ) where
     FreeDotUqGl.LiftData K m (DotUqGlTrunc K q M n) where
   obj k := dotTruncObj M n (S.embed k)
   mapE i r k :=
-    dotTruncE (q := q) (n := n) ⟨S.shift + i.1, by have := S.hshift; omega⟩ r (S.embed k) ≫
+    dotTruncE (q := q) (n := n) ⟨S.shift + i.val, by have := S.hshift; omega⟩ r (S.embed k) ≫
       eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i r).symm)
   mapF i r k :=
-    dotTruncF (q := q) (n := n) ⟨S.shift + i.1, by have := S.hshift; omega⟩ r (S.embed k) ≫
+    dotTruncF (q := q) (n := n) ⟨S.shift + i.val, by have := S.hshift; omega⟩ r (S.embed k) ≫
       eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i r).symm)
 
 private theorem dotShiftLift_map_eqToHom (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
@@ -239,16 +241,16 @@ private theorem dotShiftLift_map_eqToHom (q : K) {m M n : ℕ} (S : DotShiftSpec
 private theorem dotShift_E_eqToHom {q : K} {m M n : ℕ} (S : DotShiftSpec m M n)
     (i : Fin (m - 1)) (r : ℕ) {w₁ w₂ : GlWeight M} (h : w₁ = w₂) :
     eqToHom (congrArg (dotTruncObj (K := K) (q := q) M n) h) ≫
-      dotTruncE ⟨S.shift + i.1, by have := S.hshift; omega⟩ r w₂ =
-    dotTruncE ⟨S.shift + i.1, by have := S.hshift; omega⟩ r w₁ ≫
+      dotTruncE ⟨S.shift + i.val, by have := S.hshift; omega⟩ r w₂ =
+    dotTruncE ⟨S.shift + i.val, by have := S.hshift; omega⟩ r w₁ ≫
       eqToHom (congrArg (dotTruncObj M n) (congrArg (· + r • simpleRoot _) h)) := by
   subst h; simp
 
 private theorem dotShift_F_eqToHom {q : K} {m M n : ℕ} (S : DotShiftSpec m M n)
     (i : Fin (m - 1)) (r : ℕ) {w₁ w₂ : GlWeight M} (h : w₁ = w₂) :
     eqToHom (congrArg (dotTruncObj (K := K) (q := q) M n) h) ≫
-      dotTruncF ⟨S.shift + i.1, by have := S.hshift; omega⟩ r w₂ =
-    dotTruncF ⟨S.shift + i.1, by have := S.hshift; omega⟩ r w₁ ≫
+      dotTruncF ⟨S.shift + i.val, by have := S.hshift; omega⟩ r w₂ =
+    dotTruncF ⟨S.shift + i.val, by have := S.hshift; omega⟩ r w₁ ≫
       eqToHom (congrArg (dotTruncObj M n) (congrArg (· - r • simpleRoot _) h)) := by
   subst h; simp
 
@@ -264,6 +266,7 @@ private theorem dotShiftLift_rel_switch (q : K) {m M n : ℕ} (S : DotShiftSpec 
           else 0) = 0 := by
   have hs := S.hshift
   let F := FreeDotUqGl.lift (dotShiftLiftData (K := K) q S)
+  -- Fold `FreeDotUqGl.lift (dotShiftLiftData ...)` into the local abbreviation `F`.
   change F.map _ = 0
   rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, FreeDotUqGl.lift_map_fDiv,
     FreeDotUqGl.lift_map_eDiv, Functor.map_sum]
@@ -276,9 +279,9 @@ private theorem dotShiftLift_rel_switch (q : K) {m M n : ℕ} (S : DotShiftSpec 
         else 0) =
       qBinom q (weightPairing k i + (r : ℤ) - (s : ℤ)) t •
         if ht : t ≤ r ∧ t ≤ s then
-          (dotTruncE ⟨S.shift + i.1, by omega⟩ (r - t) (S.embed k) ≫
+          (dotTruncE ⟨S.shift + i.val, by omega⟩ (r - t) (S.embed k) ≫
             eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i (r - t)).symm)) ≫
-          (dotTruncF ⟨S.shift + i.1, by omega⟩ (s - t)
+          (dotTruncF ⟨S.shift + i.val, by omega⟩ (s - t)
               (S.embed (k + (r - t) • simpleRoot i)) ≫
             eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ i (s - t)).symm)) ≫
           eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (weight_switch_eq k i ht)))
@@ -290,22 +293,22 @@ private theorem dotShiftLift_rel_switch (q : K) {m M n : ℕ} (S : DotShiftSpec 
         FreeDotUqGl.lift_map_fDiv, dotShiftLift_map_eqToHom]; rfl
     · exact F.map_zero _ _
   rw [Finset.sum_congr rfl hR]
-  exact (show (dotTruncF ⟨S.shift + i.1, by omega⟩ s (S.embed k) ≫
+  exact (show (dotTruncF ⟨S.shift + i.val, by omega⟩ s (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i s).symm)) ≫
-      (dotTruncE ⟨S.shift + i.1, by omega⟩ r (S.embed (k - s • simpleRoot i)) ≫
+      (dotTruncE ⟨S.shift + i.val, by omega⟩ r (S.embed (k - s • simpleRoot i)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ i r).symm)) =
     ∑ t ∈ range (min r s + 1), qBinom q (weightPairing k i + (r : ℤ) - (s : ℤ)) t •
       if ht : t ≤ r ∧ t ≤ s then
-        (dotTruncE ⟨S.shift + i.1, by omega⟩ (r - t) (S.embed k) ≫
+        (dotTruncE ⟨S.shift + i.val, by omega⟩ (r - t) (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i (r - t)).symm)) ≫
-        (dotTruncF ⟨S.shift + i.1, by omega⟩ (s - t) (S.embed (k + (r - t) • simpleRoot i)) ≫
+        (dotTruncF ⟨S.shift + i.val, by omega⟩ (s - t) (S.embed (k + (r - t) • simpleRoot i)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ i (s - t)).symm)) ≫
         eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (weight_switch_eq k i ht)))
       else 0 by
     rw [Category.assoc, ← Category.assoc (eqToHom _),
       dotShift_E_eqToHom S i r (S.embed_sub k i s).symm,
       Category.assoc, eqToHom_trans, ← Category.assoc (dotTruncF _ _ _),
-      dotTrunc_switch (K := K) (q := q) (n := n) ⟨S.shift + i.1, by omega⟩ r s (S.embed k),
+      dotTrunc_switch (K := K) (q := q) (n := n) ⟨S.shift + i.val, by omega⟩ r s (S.embed k),
       Preadditive.sum_comp, S.embed_pairing]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     rw [Linear.smul_comp]; congr 1
@@ -317,51 +320,54 @@ private theorem dotShiftLift_rel_switch (q : K) {m M n : ℕ} (S : DotShiftSpec 
     · simp)
 
 private theorem dotShiftLift_rel_serre_E (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
-    {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) (k : GlWeight m) :
+    {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m) :
     (FreeDotUqGl.lift (dotShiftLiftData (K := K) q S)).map
       (FreeDotUqGl.eDiv i 1 k ≫ FreeDotUqGl.eDiv j 1 (k + 1 • simpleRoot i) ≫
         FreeDotUqGl.eDiv i 1 (k + 1 • simpleRoot i + 1 • simpleRoot j) -
       (FreeDotUqGl.eDiv j 1 k ≫ FreeDotUqGl.eDiv i 2 (k + 1 • simpleRoot j) ≫
-          eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)) +
+          eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)) +
         FreeDotUqGl.eDiv i 2 k ≫ FreeDotUqGl.eDiv j 1 (k + 2 • simpleRoot i) ≫
-          eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)))) = 0 := by
+          eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)))) = 0 := by
   have hs := S.hshift
-  have hadj' : (S.shift + i.1) + 1 = S.shift + j.1 ∨ (S.shift + j.1) + 1 = S.shift + i.1 := by
+  have hadj' :
+      (S.shift + i.val) + 1 = S.shift + j.val ∨ (S.shift + j.val) + 1 = S.shift + i.val := by
     omega
   rw [Functor.map_sub, sub_eq_zero, Functor.map_add, Functor.map_comp, Functor.map_comp,
     Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp,
     FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv,
     FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv,
     FreeDotUqGl.lift_map_eDiv, dotShiftLift_map_eqToHom, dotShiftLift_map_eqToHom]
-  exact (show (dotTruncE ⟨S.shift + i.1, by omega⟩ 1 (S.embed k) ≫
+  exact (show (dotTruncE ⟨S.shift + i.val, by omega⟩ 1 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i 1).symm)) ≫
-      (dotTruncE ⟨S.shift + j.1, by omega⟩ 1 (S.embed (k + 1 • simpleRoot i)) ≫
+      (dotTruncE ⟨S.shift + j.val, by omega⟩ 1 (S.embed (k + 1 • simpleRoot i)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ j 1).symm)) ≫
-      (dotTruncE ⟨S.shift + i.1, by omega⟩ 1
+      (dotTruncE ⟨S.shift + i.val, by omega⟩ 1
           (S.embed (k + 1 • simpleRoot i + 1 • simpleRoot j)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ i 1).symm)) =
-    (dotTruncE ⟨S.shift + j.1, by omega⟩ 1 (S.embed k) ≫
+    (dotTruncE ⟨S.shift + j.val, by omega⟩ 1 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add k j 1).symm)) ≫
-      (dotTruncE ⟨S.shift + i.1, by omega⟩ 2 (S.embed (k + 1 • simpleRoot j)) ≫
+      (dotTruncE ⟨S.shift + i.val, by omega⟩ 2 (S.embed (k + 1 • simpleRoot j)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ i 2).symm)) ≫
-      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring))) +
-    (dotTruncE ⟨S.shift + i.1, by omega⟩ 2 (S.embed k) ≫
+      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by
+        simp only [two_nsmul, one_nsmul]; rw [← add_assoc, add_right_comm k]))) +
+    (dotTruncE ⟨S.shift + i.val, by omega⟩ 2 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i 2).symm)) ≫
-      (dotTruncE ⟨S.shift + j.1, by omega⟩ 1 (S.embed (k + 2 • simpleRoot i)) ≫
+      (dotTruncE ⟨S.shift + j.val, by omega⟩ 1 (S.embed (k + 2 • simpleRoot i)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ j 1).symm)) ≫
-      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring))) by
+      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by
+        simp only [two_nsmul, one_nsmul]; rw [← add_assoc, add_right_comm (k + _)]))) by
     simp only [Category.assoc]
     rw [← Category.assoc (eqToHom _), dotShift_E_eqToHom S j 1 (S.embed_add k i 1).symm,
       Category.assoc, ← Category.assoc (eqToHom _) (eqToHom _), eqToHom_trans,
       ← Category.assoc (eqToHom _),
-      dotShift_E_eqToHom S i 1 ((congrArg (· + 1 • simpleRoot ⟨S.shift + j.1, by omega⟩)
+      dotShift_E_eqToHom S i 1 ((congrArg (· + 1 • simpleRoot ⟨S.shift + j.val, by omega⟩)
         (S.embed_add k i 1)).symm.trans (S.embed_add (k + 1 • simpleRoot i) j 1).symm),
       ← Category.assoc (eqToHom _), dotShift_E_eqToHom S i 2 (S.embed_add k j 1).symm,
       ← Category.assoc (eqToHom _), dotShift_E_eqToHom S j 1 (S.embed_add k i 2).symm]
     simp only [Category.assoc, eqToHom_trans]
-    have hS_eq : S.embed k + 1 • simpleRoot ⟨S.shift + i.1, by omega⟩ +
-        1 • simpleRoot ⟨S.shift + j.1, by omega⟩ +
-        1 • simpleRoot ⟨S.shift + i.1, by omega⟩ =
+    have hS_eq : S.embed k + 1 • simpleRoot ⟨S.shift + i.val, by omega⟩ +
+        1 • simpleRoot ⟨S.shift + j.val, by omega⟩ +
+        1 • simpleRoot ⟨S.shift + i.val, by omega⟩ =
         S.embed (k + 1 • simpleRoot i + 1 • simpleRoot j + 1 • simpleRoot i) := by
       rw [S.embed_add, S.embed_add, S.embed_add]
     have hS := congrArg (fun g ↦ g ≫ eqToHom (congrArg (dotTruncObj (K := K) (q := q) M n) hS_eq))
@@ -370,51 +376,54 @@ private theorem dotShiftLift_rel_serre_E (q : K) {m M n : ℕ} (S : DotShiftSpec
     exact hS)
 
 private theorem dotShiftLift_rel_serre_F (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
-    {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) (k : GlWeight m) :
+    {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m) :
     (FreeDotUqGl.lift (dotShiftLiftData (K := K) q S)).map
       (FreeDotUqGl.fDiv i 1 k ≫ FreeDotUqGl.fDiv j 1 (k - 1 • simpleRoot i) ≫
         FreeDotUqGl.fDiv i 1 (k - 1 • simpleRoot i - 1 • simpleRoot j) -
       (FreeDotUqGl.fDiv j 1 k ≫ FreeDotUqGl.fDiv i 2 (k - 1 • simpleRoot j) ≫
-          eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)) +
+          eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)) +
         FreeDotUqGl.fDiv i 2 k ≫ FreeDotUqGl.fDiv j 1 (k - 2 • simpleRoot i) ≫
-          eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)))) = 0 := by
+          eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)))) = 0 := by
   have hs := S.hshift
-  have hadj' : (S.shift + i.1) + 1 = S.shift + j.1 ∨ (S.shift + j.1) + 1 = S.shift + i.1 := by
+  have hadj' :
+      (S.shift + i.val) + 1 = S.shift + j.val ∨ (S.shift + j.val) + 1 = S.shift + i.val := by
     omega
   rw [Functor.map_sub, sub_eq_zero, Functor.map_add, Functor.map_comp, Functor.map_comp,
     Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp,
     FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv,
     FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv,
     FreeDotUqGl.lift_map_fDiv, dotShiftLift_map_eqToHom, dotShiftLift_map_eqToHom]
-  exact (show (dotTruncF ⟨S.shift + i.1, by omega⟩ 1 (S.embed k) ≫
+  exact (show (dotTruncF ⟨S.shift + i.val, by omega⟩ 1 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i 1).symm)) ≫
-      (dotTruncF ⟨S.shift + j.1, by omega⟩ 1 (S.embed (k - 1 • simpleRoot i)) ≫
+      (dotTruncF ⟨S.shift + j.val, by omega⟩ 1 (S.embed (k - 1 • simpleRoot i)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ j 1).symm)) ≫
-      (dotTruncF ⟨S.shift + i.1, by omega⟩ 1
+      (dotTruncF ⟨S.shift + i.val, by omega⟩ 1
           (S.embed (k - 1 • simpleRoot i - 1 • simpleRoot j)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ i 1).symm)) =
-    (dotTruncF ⟨S.shift + j.1, by omega⟩ 1 (S.embed k) ≫
+    (dotTruncF ⟨S.shift + j.val, by omega⟩ 1 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k j 1).symm)) ≫
-      (dotTruncF ⟨S.shift + i.1, by omega⟩ 2 (S.embed (k - 1 • simpleRoot j)) ≫
+      (dotTruncF ⟨S.shift + i.val, by omega⟩ 2 (S.embed (k - 1 • simpleRoot j)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ i 2).symm)) ≫
-      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring))) +
-    (dotTruncF ⟨S.shift + i.1, by omega⟩ 2 (S.embed k) ≫
+      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by
+        simp only [two_nsmul, one_nsmul]; rw [sub_add_eq_sub_sub, sub_right_comm k]))) +
+    (dotTruncF ⟨S.shift + i.val, by omega⟩ 2 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i 2).symm)) ≫
-      (dotTruncF ⟨S.shift + j.1, by omega⟩ 1 (S.embed (k - 2 • simpleRoot i)) ≫
+      (dotTruncF ⟨S.shift + j.val, by omega⟩ 1 (S.embed (k - 2 • simpleRoot i)) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ j 1).symm)) ≫
-      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring))) by
+      eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by
+        simp only [two_nsmul, one_nsmul]; rw [sub_add_eq_sub_sub, sub_right_comm (k - _)]))) by
     simp only [Category.assoc]
     rw [← Category.assoc (eqToHom _), dotShift_F_eqToHom S j 1 (S.embed_sub k i 1).symm,
       Category.assoc, ← Category.assoc (eqToHom _) (eqToHom _), eqToHom_trans,
       ← Category.assoc (eqToHom _),
-      dotShift_F_eqToHom S i 1 ((congrArg (· - 1 • simpleRoot ⟨S.shift + j.1, by omega⟩)
+      dotShift_F_eqToHom S i 1 ((congrArg (· - 1 • simpleRoot ⟨S.shift + j.val, by omega⟩)
         (S.embed_sub k i 1)).symm.trans (S.embed_sub (k - 1 • simpleRoot i) j 1).symm),
       ← Category.assoc (eqToHom _), dotShift_F_eqToHom S i 2 (S.embed_sub k j 1).symm,
       ← Category.assoc (eqToHom _), dotShift_F_eqToHom S j 1 (S.embed_sub k i 2).symm]
     simp only [Category.assoc, eqToHom_trans]
-    have hS_eq : S.embed k - 1 • simpleRoot ⟨S.shift + i.1, by omega⟩ -
-        1 • simpleRoot ⟨S.shift + j.1, by omega⟩ -
-        1 • simpleRoot ⟨S.shift + i.1, by omega⟩ =
+    have hS_eq : S.embed k - 1 • simpleRoot ⟨S.shift + i.val, by omega⟩ -
+        1 • simpleRoot ⟨S.shift + j.val, by omega⟩ -
+        1 • simpleRoot ⟨S.shift + i.val, by omega⟩ =
         S.embed (k - 1 • simpleRoot i - 1 • simpleRoot j - 1 • simpleRoot i) := by
       rw [S.embed_sub, S.embed_sub, S.embed_sub]
     have hS := congrArg (fun g ↦ g ≫ eqToHom (congrArg (dotTruncObj (K := K) (q := q) M n) hS_eq))
@@ -431,12 +440,13 @@ theorem dotShiftLift_rel_zero (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
   have heq_f := @dotShiftLift_map_eqToHom K _ q m M n S
   have hE_shift := @dotShift_E_eqToHom K _ q m M n S
   have hF_shift := @dotShift_F_eqToHom K _ q m M n S
+  -- Fold `FreeDotUqGl.lift data` into the local abbreviation `F`.
   change F.map f = 0
   cases hf with
   | eDiv_zero i k =>
     rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, CategoryTheory.Functor.map_id,
       FreeDotUqGl.lift_map_eDiv, heq_f]
-    exact (show (dotTruncE (K := K) (q := q) (n := n) ⟨S.shift + i.1, by omega⟩ 0 (S.embed k) ≫
+    exact (show (dotTruncE (K := K) (q := q) (n := n) ⟨S.shift + i.val, by omega⟩ 0 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i 0).symm)) ≫
         eqToHom (congrArg (dotTruncObj M n)
           (by simp : S.embed (k + 0 • simpleRoot i) = S.embed k)) =
@@ -445,7 +455,7 @@ theorem dotShiftLift_rel_zero (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
   | fDiv_zero i k =>
     rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, CategoryTheory.Functor.map_id,
       FreeDotUqGl.lift_map_fDiv, heq_f]
-    exact (show (dotTruncF (K := K) (q := q) (n := n) ⟨S.shift + i.1, by omega⟩ 0 (S.embed k) ≫
+    exact (show (dotTruncF (K := K) (q := q) (n := n) ⟨S.shift + i.val, by omega⟩ 0 (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i 0).symm)) ≫
         eqToHom (congrArg (dotTruncObj M n)
           (by simp : S.embed (k - 0 • simpleRoot i) = S.embed k)) =
@@ -454,20 +464,20 @@ theorem dotShiftLift_rel_zero (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
   | rel_switch i r s k =>
     exact dotShiftLift_rel_switch q S i r s k
   | @rel_comm_EF i j hij r s k =>
-    have hij' : (⟨S.shift + i.1, by omega⟩ : Fin (M - 1)) ≠ ⟨S.shift + j.1, by omega⟩ := by
+    have hij' : (⟨S.shift + i.val, by omega⟩ : Fin (M - 1)) ≠ ⟨S.shift + j.val, by omega⟩ := by
       intro heq; apply hij; ext; have := congrArg Fin.val heq; dsimp only at this; omega
     rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, Functor.map_comp, Functor.map_comp,
       FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv,
       FreeDotUqGl.lift_map_fDiv, heq_f]
-    exact (show (dotTruncF ⟨S.shift + j.1, by omega⟩ s (S.embed k) ≫
+    exact (show (dotTruncF ⟨S.shift + j.val, by omega⟩ s (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k j s).symm)) ≫
-        (dotTruncE ⟨S.shift + i.1, by omega⟩ r (S.embed (k - s • simpleRoot j)) ≫
+        (dotTruncE ⟨S.shift + i.val, by omega⟩ r (S.embed (k - s • simpleRoot j)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ i r).symm)) =
-      (dotTruncE ⟨S.shift + i.1, by omega⟩ r (S.embed k) ≫
+      (dotTruncE ⟨S.shift + i.val, by omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i r).symm)) ≫
-        (dotTruncF ⟨S.shift + j.1, by omega⟩ s (S.embed (k + r • simpleRoot i)) ≫
+        (dotTruncF ⟨S.shift + j.val, by omega⟩ s (S.embed (k + r • simpleRoot i)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ j s).symm)) ≫
-        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring))) by
+        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by abel))) by
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _), hE_shift i r (S.embed_sub k j s).symm,
         ← Category.assoc (eqToHom _), hF_shift j s (S.embed_add k i r).symm]
@@ -480,20 +490,21 @@ theorem dotShiftLift_rel_zero (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
   | @rel_serre_F i j hadj k =>
     exact dotShiftLift_rel_serre_F q S hadj k
   | @rel_comm_E i j hfar r s k =>
-    have hfar' : (S.shift + i.1) + 1 < S.shift + j.1 ∨ (S.shift + j.1) + 1 < S.shift + i.1 := by
+    have hfar' :
+        (S.shift + i.val) + 1 < S.shift + j.val ∨ (S.shift + j.val) + 1 < S.shift + i.val := by
       omega
     rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, Functor.map_comp, Functor.map_comp,
       FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv,
       FreeDotUqGl.lift_map_eDiv, heq_f]
-    exact (show (dotTruncE ⟨S.shift + j.1, by omega⟩ s (S.embed k) ≫
+    exact (show (dotTruncE ⟨S.shift + j.val, by omega⟩ s (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add k j s).symm)) ≫
-        (dotTruncE ⟨S.shift + i.1, by omega⟩ r (S.embed (k + s • simpleRoot j)) ≫
+        (dotTruncE ⟨S.shift + i.val, by omega⟩ r (S.embed (k + s • simpleRoot j)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ i r).symm)) =
-      (dotTruncE ⟨S.shift + i.1, by omega⟩ r (S.embed k) ≫
+      (dotTruncE ⟨S.shift + i.val, by omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i r).symm)) ≫
-        (dotTruncE ⟨S.shift + j.1, by omega⟩ s (S.embed (k + r • simpleRoot i)) ≫
+        (dotTruncE ⟨S.shift + j.val, by omega⟩ s (S.embed (k + r • simpleRoot i)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ j s).symm)) ≫
-        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring))) by
+        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by abel))) by
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _), hE_shift i r (S.embed_add k j s).symm,
         ← Category.assoc (eqToHom _), hE_shift j s (S.embed_add k i r).symm]
@@ -502,20 +513,21 @@ theorem dotShiftLift_rel_zero (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
         dotTrunc_comm_E (K := K) (q := q) (n := n) hfar' r s (S.embed k)]
       simp only [Category.assoc, eqToHom_trans])
   | @rel_comm_F i j hfar r s k =>
-    have hfar' : (S.shift + i.1) + 1 < S.shift + j.1 ∨ (S.shift + j.1) + 1 < S.shift + i.1 := by
+    have hfar' :
+        (S.shift + i.val) + 1 < S.shift + j.val ∨ (S.shift + j.val) + 1 < S.shift + i.val := by
       omega
     rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, Functor.map_comp, Functor.map_comp,
       FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv,
       FreeDotUqGl.lift_map_fDiv, heq_f]
-    exact (show (dotTruncF ⟨S.shift + j.1, by omega⟩ s (S.embed k) ≫
+    exact (show (dotTruncF ⟨S.shift + j.val, by omega⟩ s (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k j s).symm)) ≫
-        (dotTruncF ⟨S.shift + i.1, by omega⟩ r (S.embed (k - s • simpleRoot j)) ≫
+        (dotTruncF ⟨S.shift + i.val, by omega⟩ r (S.embed (k - s • simpleRoot j)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ i r).symm)) =
-      (dotTruncF ⟨S.shift + i.1, by omega⟩ r (S.embed k) ≫
+      (dotTruncF ⟨S.shift + i.val, by omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i r).symm)) ≫
-        (dotTruncF ⟨S.shift + j.1, by omega⟩ s (S.embed (k - r • simpleRoot i)) ≫
+        (dotTruncF ⟨S.shift + j.val, by omega⟩ s (S.embed (k - r • simpleRoot i)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ j s).symm)) ≫
-        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring))) by
+        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by abel))) by
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _), hF_shift i r (S.embed_sub k j s).symm,
         ← Category.assoc (eqToHom _), hF_shift j s (S.embed_sub k i r).symm]
@@ -526,38 +538,39 @@ theorem dotShiftLift_rel_zero (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
   | rel_div_E i r s k =>
     rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, Functor.map_smul, Functor.map_comp,
       FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv, heq_f]
-    exact (show (dotTruncE ⟨S.shift + i.1, by omega⟩ r (S.embed k) ≫
+    exact (show (dotTruncE ⟨S.shift + i.val, by omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i r).symm)) ≫
-        (dotTruncE ⟨S.shift + i.1, by omega⟩ s (S.embed (k + r • simpleRoot i)) ≫
+        (dotTruncE ⟨S.shift + i.val, by omega⟩ s (S.embed (k + r • simpleRoot i)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add _ i s).symm)) =
       qBinom q ((r + s : ℕ) : ℤ) r •
-        ((dotTruncE ⟨S.shift + i.1, by omega⟩ (r + s) (S.embed k) ≫
+        ((dotTruncE ⟨S.shift + i.val, by omega⟩ (r + s) (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i (r + s)).symm)) ≫
-        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring)))) by
+        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by rw [add_nsmul, add_assoc])))) by
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _), hE_shift i s (S.embed_add k i r).symm]
       simp only [Category.assoc, eqToHom_trans]
       rw [← Category.assoc (dotTruncE _ _ _),
-        dotTrunc_div_E (K := K) (q := q) (n := n) ⟨S.shift + i.1, by omega⟩ r s (S.embed k),
+        dotTrunc_div_E (K := K) (q := q) (n := n) ⟨S.shift + i.val, by omega⟩ r s (S.embed k),
         Linear.smul_comp]
       simp only [Category.assoc, eqToHom_trans]
       rfl)
   | rel_div_F i r s k =>
     rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, Functor.map_smul, Functor.map_comp,
       FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv, heq_f]
-    exact (show (dotTruncF ⟨S.shift + i.1, by omega⟩ r (S.embed k) ≫
+    exact (show (dotTruncF ⟨S.shift + i.val, by omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i r).symm)) ≫
-        (dotTruncF ⟨S.shift + i.1, by omega⟩ s (S.embed (k - r • simpleRoot i)) ≫
+        (dotTruncF ⟨S.shift + i.val, by omega⟩ s (S.embed (k - r • simpleRoot i)) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub _ i s).symm)) =
       qBinom q ((r + s : ℕ) : ℤ) r •
-        ((dotTruncF ⟨S.shift + i.1, by omega⟩ (r + s) (S.embed k) ≫
+        ((dotTruncF ⟨S.shift + i.val, by omega⟩ (r + s) (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i (r + s)).symm)) ≫
-        eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed (by ext x; simp; ring)))) by
+        eqToHom (congrArg (dotTruncObj M n)
+          (congrArg S.embed (by rw [add_nsmul, sub_add_eq_sub_sub])))) by
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _), hF_shift i s (S.embed_sub k i r).symm]
       simp only [Category.assoc, eqToHom_trans]
       rw [← Category.assoc (dotTruncF _ _ _),
-        dotTrunc_div_F (K := K) (q := q) (n := n) ⟨S.shift + i.1, by omega⟩ r s (S.embed k),
+        dotTrunc_div_F (K := K) (q := q) (n := n) ⟨S.shift + i.val, by omega⟩ r s (S.embed k),
         Linear.smul_comp]
       simp only [Category.assoc, eqToHom_trans]
       rfl)
@@ -600,14 +613,14 @@ instance dotShiftFunctor_linear (q : K) {m M n : ℕ} (S : DotShiftSpec m M n) :
 theorem dotShiftFunctor_map_eDiv (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
     (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) :
     (dotShiftFunctor (K := K) q S).map (dotTruncE (q := q) (n := n) i r k) =
-      dotTruncE ⟨S.shift + i.1, by have := S.hshift; omega⟩ r (S.embed k) ≫
+      dotTruncE ⟨S.shift + i.val, by have := S.hshift; omega⟩ r (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_add k i r).symm) :=
   DotUqGl.lift_map_eDiv (dotShiftLiftData q S) (dotShiftLift_rel_zero q S) i r k
 
 theorem dotShiftFunctor_map_fDiv (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
     (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) :
     (dotShiftFunctor (K := K) q S).map (dotTruncF (q := q) (n := n) i r k) =
-      dotTruncF ⟨S.shift + i.1, by have := S.hshift; omega⟩ r (S.embed k) ≫
+      dotTruncF ⟨S.shift + i.val, by have := S.hshift; omega⟩ r (S.embed k) ≫
         eqToHom (congrArg (dotTruncObj M n) (S.embed_sub k i r).symm) :=
   DotUqGl.lift_map_fDiv (dotShiftLiftData q S) (dotShiftLift_rel_zero q S) i r k
 
@@ -615,7 +628,7 @@ theorem dotShiftFunctor_map_eqToHom (q : K) {m M n : ℕ} (S : DotShiftSpec m M 
     {w₁ w₂ : GlWeight m} (h : w₁ = w₂) :
     (dotShiftFunctor (K := K) q S).map (eqToHom (congrArg (dotTruncObj m n) h)) =
       eqToHom (congrArg (dotTruncObj M n) (congrArg S.embed h)) := by
-  subst h; simp [dotShiftFunctor]; rfl
+  subst h; simp only [eqToHom_refl, CategoryTheory.Functor.map_id]; rfl
 
 private def dotShiftMap (q : K) {m M n : ℕ} (S : DotShiftSpec m M n)
     {X Y : DotUqGlTrunc K q m n} (f : X ⟶ Y) :
@@ -639,6 +652,7 @@ theorem dotShiftFunctor_comp_cast_eq {q : K} {n m₁ m₂ m₃ m₃' m₄ : ℕ}
   have hembed' : ∀ k : GlWeight m₁, S₂.embed (S₁.embed k) = S₄.embed (S₃.embed k) :=
     fun k ↦ by simpa using hembed k
   have hs1 := S₁.hshift; have hs2 := S₂.hshift; have hs3 := S₃.hshift; have hs4 := S₄.hshift
+  -- Unfold `dotTruncHomCastGl rfl` and fold `(dotShiftFunctor q _).map` into `dotShiftMap`.
   change dotShiftMap q S₂ (dotShiftMap q S₁ f) ≫
       eqToHom (congrArg (dotTruncObj m₃ n) (hembed' (dotTruncWeight Y))) =
     eqToHom (congrArg (dotTruncObj m₃ n) (hembed' (dotTruncWeight X))) ≫
@@ -661,12 +675,12 @@ theorem dotShiftFunctor_comp_cast_eq {q : K} {n m₁ m₂ m₃ m₃' m₄ : ℕ}
     fun {_ _} S {_ _ _} u v ↦ (dotShiftFunctor q S).map_comp u v
   have hE : ∀ {a b : ℕ} (S : DotShiftSpec a b n) (i : Fin (a - 1)) (r : ℕ) (k : GlWeight a),
       dotShiftMap q S (dotTruncE (n := n) i r k) =
-        dotTruncE ⟨S.shift + i.1, by have := S.hshift; omega⟩ r (S.embed k) ≫
+        dotTruncE ⟨S.shift + i.val, by have := S.hshift; omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj b n) (S.embed_add k i r).symm) :=
     fun {_ _} S i r k ↦ dotShiftFunctor_map_eDiv q S i r k
   have hF : ∀ {a b : ℕ} (S : DotShiftSpec a b n) (i : Fin (a - 1)) (r : ℕ) (k : GlWeight a),
       dotShiftMap q S (dotTruncF (n := n) i r k) =
-        dotTruncF ⟨S.shift + i.1, by have := S.hshift; omega⟩ r (S.embed k) ≫
+        dotTruncF ⟨S.shift + i.val, by have := S.hshift; omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj b n) (S.embed_sub k i r).symm) :=
     fun {_ _} S i r k ↦ dotShiftFunctor_map_fDiv q S i r k
   have heq : ∀ {a b : ℕ} (S : DotShiftSpec a b n) {w₁ w₂ : GlWeight a} (h : w₁ = w₂),
@@ -686,6 +700,7 @@ theorem dotShiftFunctor_comp_cast_eq {q : K} {n m₁ m₂ m₃ m₃' m₄ : ℕ}
   · intro _ _ c a ha
     rw [hsmul, hsmul, hsmul, hsmul, Linear.smul_comp, Linear.comp_smul, ha]
   · intro k
+    -- Reduce `dotTruncWeight (dotTruncObj m₁ n k)` definitionally to `k`.
     change dotShiftMap q S₂ (dotShiftMap q S₁ (𝟙 (dotTruncObj m₁ n k))) ≫
         eqToHom (congrArg (dotTruncObj m₃ n) (hembed' k)) =
       eqToHom (congrArg (dotTruncObj m₃ n) (hembed' k)) ≫
@@ -695,7 +710,8 @@ theorem dotShiftFunctor_comp_cast_eq {q : K} {n m₁ m₂ m₃ m₃' m₄ : ℕ}
   · intro _ _ _ a b ha hb
     rw [hcomp, hcomp, hcomp, hcomp, Category.assoc, hb, ← Category.assoc, ha, Category.assoc]
   · intro i r k
-    have hi := i.2
+    have hi := i.isLt
+    -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
     change dotShiftMap q S₂ (dotShiftMap q S₁ (dotTruncE i r k)) ≫
         eqToHom (congrArg (dotTruncObj m₃ n) (hembed' (k + r • simpleRoot i))) =
       eqToHom (congrArg (dotTruncObj m₃ n) (hembed' k)) ≫
@@ -703,8 +719,8 @@ theorem dotShiftFunctor_comp_cast_eq {q : K} {n m₁ m₂ m₃ m₃' m₄ : ℕ}
     rw [hE, hE, hcomp, hcomp, hE, hE,
       heq S₂ (S₁.embed_add k i r).symm, heq S₄ (S₃.embed_add k i r).symm]
     simp only [Category.assoc, eqToHom_trans]
-    have hidx : (⟨S₂.shift + (S₁.shift + i.1), by omega⟩ : Fin (m₃ - 1)) =
-        ⟨S₄.shift + (S₃.shift + i.1), by omega⟩ := by ext; dsimp only; omega
+    have hidx : (⟨S₂.shift + (S₁.shift + i.val), by omega⟩ : Fin (m₃ - 1)) =
+        ⟨S₄.shift + (S₃.shift + i.val), by omega⟩ := by ext; dsimp only; omega
     have hsh : ∀ {w₁ w₂ : GlWeight m₃} (hw : w₁ = w₂) {j₁ j₂ : Fin (m₃ - 1)} (hj : j₁ = j₂),
         dotTruncE (K := K) (q := q) (n := n) j₁ r w₁ ≫
           eqToHom (congrArg (dotTruncObj m₃ n) (by subst hw; subst hj; rfl)) =
@@ -712,7 +728,8 @@ theorem dotShiftFunctor_comp_cast_eq {q : K} {n m₁ m₂ m₃ m₃' m₄ : ℕ}
       intro w₁ w₂ hw j₁ j₂ hj; subst hw; subst hj; simp
     rw [← Category.assoc (eqToHom _), (hsh (hembed' k) hidx).symm, Category.assoc, eqToHom_trans]
   · intro i r k
-    have hi := i.2
+    have hi := i.isLt
+    -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
     change dotShiftMap q S₂ (dotShiftMap q S₁ (dotTruncF i r k)) ≫
         eqToHom (congrArg (dotTruncObj m₃ n) (hembed' (k - r • simpleRoot i))) =
       eqToHom (congrArg (dotTruncObj m₃ n) (hembed' k)) ≫
@@ -720,8 +737,8 @@ theorem dotShiftFunctor_comp_cast_eq {q : K} {n m₁ m₂ m₃ m₃' m₄ : ℕ}
     rw [hF, hF, hcomp, hcomp, hF, hF,
       heq S₂ (S₁.embed_sub k i r).symm, heq S₄ (S₃.embed_sub k i r).symm]
     simp only [Category.assoc, eqToHom_trans]
-    have hidx : (⟨S₂.shift + (S₁.shift + i.1), by omega⟩ : Fin (m₃ - 1)) =
-        ⟨S₄.shift + (S₃.shift + i.1), by omega⟩ := by ext; dsimp only; omega
+    have hidx : (⟨S₂.shift + (S₁.shift + i.val), by omega⟩ : Fin (m₃ - 1)) =
+        ⟨S₄.shift + (S₃.shift + i.val), by omega⟩ := by ext; dsimp only; omega
     have hsh : ∀ {w₁ w₂ : GlWeight m₃} (hw : w₁ = w₂) {j₁ j₂ : Fin (m₃ - 1)} (hj : j₁ = j₂),
         dotTruncF (K := K) (q := q) (n := n) j₁ r w₁ ≫
           eqToHom (congrArg (dotTruncObj m₃ n) (by subst hw; subst hj; rfl)) =
@@ -740,6 +757,7 @@ theorem dotShiftFunctor_id_cast_eq {q : K} {n m₁ m₂ : ℕ} (hm : m₁ = m₂
   subst hm
   have hembed' : ∀ k : GlWeight m₁, S.embed k = k := fun k ↦ by simpa using hembed k
   have hs := S.hshift
+  -- Unfold `dotTruncHomCastGl rfl` and fold `(dotShiftFunctor q S).map` into `dotShiftMap`.
   change dotShiftMap q S f ≫
       eqToHom (congrArg (dotTruncObj m₁ n) (hembed' (dotTruncWeight Y))) =
     eqToHom (congrArg (dotTruncObj m₁ n) (hembed' (dotTruncWeight X))) ≫ f
@@ -759,12 +777,12 @@ theorem dotShiftFunctor_id_cast_eq {q : K} {n m₁ m₂ : ℕ} (hm : m₁ = m₂
     fun {_ _ _} u v ↦ (dotShiftFunctor q S).map_comp u v
   have hE : ∀ (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁),
       dotShiftMap q S (dotTruncE (n := n) i r k) =
-        dotTruncE ⟨S.shift + i.1, by omega⟩ r (S.embed k) ≫
+        dotTruncE ⟨S.shift + i.val, by omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj m₁ n) (S.embed_add k i r).symm) :=
     fun i r k ↦ dotShiftFunctor_map_eDiv q S i r k
   have hF : ∀ (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁),
       dotShiftMap q S (dotTruncF (n := n) i r k) =
-        dotTruncF ⟨S.shift + i.1, by omega⟩ r (S.embed k) ≫
+        dotTruncF ⟨S.shift + i.val, by omega⟩ r (S.embed k) ≫
           eqToHom (congrArg (dotTruncObj m₁ n) (S.embed_sub k i r).symm) :=
     fun i r k ↦ dotShiftFunctor_map_fDiv q S i r k
   refine dotTrunc_hom_ind
@@ -779,6 +797,7 @@ theorem dotShiftFunctor_id_cast_eq {q : K} {n m₁ m₂ : ℕ} (hm : m₁ = m₂
   · intro _ _ c a ha
     rw [hsmul, Linear.smul_comp, Linear.comp_smul, ha]
   · intro k
+    -- Reduce `dotTruncWeight (dotTruncObj m₁ n k)` definitionally to `k`.
     change dotShiftMap q S (𝟙 (dotTruncObj m₁ n k)) ≫
         eqToHom (congrArg (dotTruncObj m₁ n) (hembed' k)) =
       eqToHom (congrArg (dotTruncObj m₁ n) (hembed' k)) ≫ 𝟙 (dotTruncObj m₁ n k)
@@ -787,12 +806,13 @@ theorem dotShiftFunctor_id_cast_eq {q : K} {n m₁ m₂ : ℕ} (hm : m₁ = m₂
   · intro _ _ _ a b ha hb
     rw [hcomp, Category.assoc, hb, ← Category.assoc, ha, Category.assoc]
   · intro i r k
-    have hi := i.2
+    have hi := i.isLt
+    -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
     change dotShiftMap q S (dotTruncE i r k) ≫
         eqToHom (congrArg (dotTruncObj m₁ n) (hembed' (k + r • simpleRoot i))) =
       eqToHom (congrArg (dotTruncObj m₁ n) (hembed' k)) ≫ dotTruncE i r k
     rw [hE, Category.assoc, eqToHom_trans]
-    have hidx : (⟨S.shift + i.1, by omega⟩ : Fin (m₁ - 1)) = i := by ext; dsimp only; omega
+    have hidx : (⟨S.shift + i.val, by omega⟩ : Fin (m₁ - 1)) = i := by ext; dsimp only; omega
     have hsh : ∀ {w₁ w₂ : GlWeight m₁} (hw : w₁ = w₂) {j₁ j₂ : Fin (m₁ - 1)} (hj : j₁ = j₂),
         dotTruncE (K := K) (q := q) (n := n) j₁ r w₁ ≫
           eqToHom (congrArg (dotTruncObj m₁ n) (by subst hw; subst hj; rfl)) =
@@ -800,12 +820,13 @@ theorem dotShiftFunctor_id_cast_eq {q : K} {n m₁ m₂ : ℕ} (hm : m₁ = m₂
       intro w₁ w₂ hw j₁ j₂ hj; subst hw; subst hj; simp
     exact hsh (hembed' k) hidx
   · intro i r k
-    have hi := i.2
+    have hi := i.isLt
+    -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
     change dotShiftMap q S (dotTruncF i r k) ≫
         eqToHom (congrArg (dotTruncObj m₁ n) (hembed' (k - r • simpleRoot i))) =
       eqToHom (congrArg (dotTruncObj m₁ n) (hembed' k)) ≫ dotTruncF i r k
     rw [hF, Category.assoc, eqToHom_trans]
-    have hidx : (⟨S.shift + i.1, by omega⟩ : Fin (m₁ - 1)) = i := by ext; dsimp only; omega
+    have hidx : (⟨S.shift + i.val, by omega⟩ : Fin (m₁ - 1)) = i := by ext; dsimp only; omega
     have hsh : ∀ {w₁ w₂ : GlWeight m₁} (hw : w₁ = w₂) {j₁ j₂ : Fin (m₁ - 1)} (hj : j₁ = j₂),
         dotTruncF (K := K) (q := q) (n := n) j₁ r w₁ ≫
           eqToHom (congrArg (dotTruncObj m₁ n) (by subst hw; subst hj; rfl)) =
@@ -816,33 +837,34 @@ theorem dotShiftFunctor_id_cast_eq {q : K} {n m₁ m₂ : ℕ} (hm : m₁ = m₂
 /-! ### 2. `glPrepend` / `finPrepend` Arithmetic and Whiskering Functors -/
 
 theorem glPrepend_apply_lt :
-    ∀ {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂) (j : Fin (m₂ + m₁)) (hj : j.1 < m₁),
-      glPrepend k l j = k ⟨j.1, hj⟩
+    ∀ {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂) (j : Fin (m₂ + m₁)) (hj : j.val < m₁),
+      glPrepend k l j = k ⟨j.val, hj⟩
   | 0, _, _, _, _, hj => by omega
   | m₁ + 1, m₂, k, l, ⟨0, _⟩, _ => rfl
   | m₁ + 1, m₂, k, l, ⟨j + 1, hj⟩, hj' =>
     glPrepend_apply_lt (fun x ↦ k x.succ) l ⟨j, by omega⟩ (Nat.lt_of_succ_lt_succ hj')
 
 theorem glPrepend_apply_ge :
-    ∀ {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂) (j : Fin (m₂ + m₁)) (hj : m₁ ≤ j.1),
-      glPrepend k l j = l ⟨j.1 - m₁, by omega⟩
+    ∀ {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂) (j : Fin (m₂ + m₁)) (hj : m₁ ≤ j.val),
+      glPrepend k l j = l ⟨j.val - m₁, by omega⟩
   | 0, _, _, l, ⟨j, hj⟩, _ => by simp [glPrepend]
   | m₁ + 1, m₂, k, l, ⟨0, _⟩, hj => by dsimp only at hj; omega
   | m₁ + 1, m₂, k, l, ⟨j + 1, hj⟩, hj' => by
+    -- Unfold `glPrepend` on the successor index `⟨j + 1, hj⟩`.
     change glPrepend (fun x ↦ k x.succ) l ⟨j, by omega⟩ = _
     rw [glPrepend_apply_ge (fun x ↦ k x.succ) l ⟨j, by omega⟩ (Nat.le_of_succ_le_succ hj')]
     congr 1; ext; dsimp only; omega
 
 theorem finPrepend_apply_lt {m₁ m₂ : ℕ} (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ)
-    (j : Fin (m₂ + m₁)) (hj : j.1 < m₁) :
-    finPrepend k l j = k ⟨j.1, hj⟩ := by
+    (j : Fin (m₂ + m₁)) (hj : j.val < m₁) :
+    finPrepend k l j = k ⟨j.val, hj⟩ := by
   have h := glPrepend_apply_lt (natToGlWeight k) (natToGlWeight l) j hj
   rw [← natToGlWeight_finPrepend] at h
   exact Int.ofNat.inj h
 
 theorem finPrepend_apply_ge {m₁ m₂ : ℕ} (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ)
-    (j : Fin (m₂ + m₁)) (hj : m₁ ≤ j.1) :
-    finPrepend k l j = l ⟨j.1 - m₁, by omega⟩ := by
+    (j : Fin (m₂ + m₁)) (hj : m₁ ≤ j.val) :
+    finPrepend k l j = l ⟨j.val - m₁, by omega⟩ := by
   have h := glPrepend_apply_ge (natToGlWeight k) (natToGlWeight l) j hj
   rw [← natToGlWeight_finPrepend] at h
   exact Int.ofNat.inj h
@@ -850,100 +872,100 @@ theorem finPrepend_apply_ge {m₁ m₂ : ℕ} (k : Fin m₁ → ℕ) (l : Fin m�
 theorem glPrepend_add_left {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂)
     (i : Fin (m₁ - 1)) (r : ℕ) :
     glPrepend (k + r • simpleRoot i) l =
-      glPrepend k l + r • simpleRoot ⟨i.1, by omega⟩ := by
+      glPrepend k l + r • simpleRoot ⟨i.val, by omega⟩ := by
   ext j
-  by_cases hj : j.1 < m₁
+  by_cases hj : j.val < m₁
   · simp only [Pi.add_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_lt _ _ _ hj, glPrepend_apply_lt _ _ _ hj]
     simp only [Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, simpleRoot_apply_eq]
-    have h1 : (⟨j.1, hj⟩ : Fin m₁) = ⟨i.1, by omega⟩ ↔ j = ⟨i.1, by omega⟩ := by
+    have h1 : (⟨j.val, hj⟩ : Fin m₁) = ⟨i.val, by omega⟩ ↔ j = ⟨i.val, by omega⟩ := by
       simp [Fin.ext_iff]
-    have h2 : (⟨j.1, hj⟩ : Fin m₁) = ⟨i.1 + 1, by omega⟩ ↔ j = ⟨i.1 + 1, by omega⟩ := by
+    have h2 : (⟨j.val, hj⟩ : Fin m₁) = ⟨i.val + 1, by omega⟩ ↔ j = ⟨i.val + 1, by omega⟩ := by
       simp [Fin.ext_iff]
     simp only [h1, h2]
-  · have hj' : m₁ ≤ j.1 := by omega
+  · have hj' : m₁ ≤ j.val := by omega
     simp only [Pi.add_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_ge _ _ _ hj', glPrepend_apply_ge _ _ _ hj']
     simp only [simpleRoot_apply_eq]
-    have h1 : j ≠ ⟨i.1, by omega⟩ := by
+    have h1 : j ≠ ⟨i.val, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
-    have h2 : j ≠ ⟨i.1 + 1, by omega⟩ := by
+    have h2 : j ≠ ⟨i.val + 1, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
     simp [h1, h2]
 
 theorem glPrepend_sub_left {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂)
     (i : Fin (m₁ - 1)) (r : ℕ) :
     glPrepend (k - r • simpleRoot i) l =
-      glPrepend k l - r • simpleRoot ⟨i.1, by omega⟩ := by
+      glPrepend k l - r • simpleRoot ⟨i.val, by omega⟩ := by
   ext j
-  by_cases hj : j.1 < m₁
+  by_cases hj : j.val < m₁
   · simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_lt _ _ _ hj, glPrepend_apply_lt _ _ _ hj]
     simp only [Pi.sub_apply, Pi.mul_apply, Pi.natCast_apply, simpleRoot_apply_eq]
-    have h1 : (⟨j.1, hj⟩ : Fin m₁) = ⟨i.1, by omega⟩ ↔ j = ⟨i.1, by omega⟩ := by
+    have h1 : (⟨j.val, hj⟩ : Fin m₁) = ⟨i.val, by omega⟩ ↔ j = ⟨i.val, by omega⟩ := by
       simp [Fin.ext_iff]
-    have h2 : (⟨j.1, hj⟩ : Fin m₁) = ⟨i.1 + 1, by omega⟩ ↔ j = ⟨i.1 + 1, by omega⟩ := by
+    have h2 : (⟨j.val, hj⟩ : Fin m₁) = ⟨i.val + 1, by omega⟩ ↔ j = ⟨i.val + 1, by omega⟩ := by
       simp [Fin.ext_iff]
     simp only [h1, h2]
-  · have hj' : m₁ ≤ j.1 := by omega
+  · have hj' : m₁ ≤ j.val := by omega
     simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_ge _ _ _ hj', glPrepend_apply_ge _ _ _ hj']
     simp only [simpleRoot_apply_eq]
-    have h1 : j ≠ ⟨i.1, by omega⟩ := by
+    have h1 : j ≠ ⟨i.val, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
-    have h2 : j ≠ ⟨i.1 + 1, by omega⟩ := by
+    have h2 : j ≠ ⟨i.val + 1, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
     simp [h1, h2]
 
 theorem glPrepend_add_right {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂)
     (i : Fin (m₂ - 1)) (r : ℕ) :
     glPrepend k (l + r • simpleRoot i) =
-      glPrepend k l + r • simpleRoot ⟨m₁ + i.1, by omega⟩ := by
+      glPrepend k l + r • simpleRoot ⟨m₁ + i.val, by omega⟩ := by
   ext j
-  by_cases hj : j.1 < m₁
+  by_cases hj : j.val < m₁
   · simp only [Pi.add_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_lt _ _ _ hj, glPrepend_apply_lt _ _ _ hj]
     simp only [simpleRoot_apply_eq]
-    have h1 : j ≠ ⟨m₁ + i.1, by omega⟩ := by
+    have h1 : j ≠ ⟨m₁ + i.val, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
-    have h2 : j ≠ ⟨m₁ + i.1 + 1, by omega⟩ := by
+    have h2 : j ≠ ⟨m₁ + i.val + 1, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
     simp [h1, h2]
-  · have hj' : m₁ ≤ j.1 := by omega
+  · have hj' : m₁ ≤ j.val := by omega
     simp only [Pi.add_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_ge _ _ _ hj', glPrepend_apply_ge _ _ _ hj']
     simp only [Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, simpleRoot_apply_eq]
-    have h1 : (⟨j.1 - m₁, by omega⟩ : Fin m₂) = ⟨i.1, by omega⟩ ↔
-        j = ⟨m₁ + i.1, by omega⟩ := by
+    have h1 : (⟨j.val - m₁, by omega⟩ : Fin m₂) = ⟨i.val, by omega⟩ ↔
+        j = ⟨m₁ + i.val, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
-    have h2 : (⟨j.1 - m₁, by omega⟩ : Fin m₂) = ⟨i.1 + 1, by omega⟩ ↔
-        j = ⟨m₁ + i.1 + 1, by omega⟩ := by
+    have h2 : (⟨j.val - m₁, by omega⟩ : Fin m₂) = ⟨i.val + 1, by omega⟩ ↔
+        j = ⟨m₁ + i.val + 1, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
     simp only [h1, h2]
 
 theorem glPrepend_sub_right {m₁ m₂ : ℕ} (k : GlWeight m₁) (l : GlWeight m₂)
     (i : Fin (m₂ - 1)) (r : ℕ) :
     glPrepend k (l - r • simpleRoot i) =
-      glPrepend k l - r • simpleRoot ⟨m₁ + i.1, by omega⟩ := by
+      glPrepend k l - r • simpleRoot ⟨m₁ + i.val, by omega⟩ := by
   ext j
-  by_cases hj : j.1 < m₁
+  by_cases hj : j.val < m₁
   · simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_lt _ _ _ hj, glPrepend_apply_lt _ _ _ hj]
     simp only [simpleRoot_apply_eq]
-    have h1 : j ≠ ⟨m₁ + i.1, by omega⟩ := by
+    have h1 : j ≠ ⟨m₁ + i.val, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
-    have h2 : j ≠ ⟨m₁ + i.1 + 1, by omega⟩ := by
+    have h2 : j ≠ ⟨m₁ + i.val + 1, by omega⟩ := by
       intro heq; have := congrArg Fin.val heq; dsimp only at this; omega
     simp [h1, h2]
-  · have hj' : m₁ ≤ j.1 := by omega
+  · have hj' : m₁ ≤ j.val := by omega
     simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
     rw [glPrepend_apply_ge _ _ _ hj', glPrepend_apply_ge _ _ _ hj']
     simp only [Pi.sub_apply, Pi.mul_apply, Pi.natCast_apply, simpleRoot_apply_eq]
-    have h1 : (⟨j.1 - m₁, by omega⟩ : Fin m₂) = ⟨i.1, by omega⟩ ↔
-        j = ⟨m₁ + i.1, by omega⟩ := by
+    have h1 : (⟨j.val - m₁, by omega⟩ : Fin m₂) = ⟨i.val, by omega⟩ ↔
+        j = ⟨m₁ + i.val, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
-    have h2 : (⟨j.1 - m₁, by omega⟩ : Fin m₂) = ⟨i.1 + 1, by omega⟩ ↔
-        j = ⟨m₁ + i.1 + 1, by omega⟩ := by
+    have h2 : (⟨j.val - m₁, by omega⟩ : Fin m₂) = ⟨i.val + 1, by omega⟩ ↔
+        j = ⟨m₁ + i.val + 1, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
     simp only [h1, h2]
 
@@ -953,12 +975,12 @@ theorem glPrepend_assoc_cast {m₁ m₂ m₃ : ℕ}
       fun j : Fin (m₃ + (m₂ + m₁)) ↦
         glPrepend k (glPrepend l r) (Fin.cast (Nat.add_assoc m₃ m₂ m₁).symm j) := by
   ext j
-  have hjc : (Fin.cast (Nat.add_assoc m₃ m₂ m₁).symm j).1 = j.1 := rfl
-  by_cases h1 : j.1 < m₁
+  have hjc : (Fin.cast (Nat.add_assoc m₃ m₂ m₁).symm j).val = j.val := rfl
+  by_cases h1 : j.val < m₁
   · rw [glPrepend_apply_lt _ _ _ (by omega), glPrepend_apply_lt _ _ _ h1,
       glPrepend_apply_lt _ _ _ (by rw [hjc]; exact h1)]
     congr 1
-  · by_cases h2 : j.1 < m₁ + m₂
+  · by_cases h2 : j.val < m₁ + m₂
     · rw [glPrepend_apply_lt _ _ _ (by omega), glPrepend_apply_ge _ _ _ (by dsimp; omega),
         glPrepend_apply_ge _ _ _ (by rw [hjc]; omega),
         glPrepend_apply_lt _ _ _ (by dsimp; omega)]
@@ -978,11 +1000,11 @@ theorem glPrepend_assoc_cast {m₁ m₂ m₃ : ℕ}
   embed_sub k i r := by simpa using glPrepend_sub_left k l i r
   embed_pairing k i := by
     simp only [weightPairing, Nat.zero_add]
-    rw [glPrepend_apply_lt k l ⟨i.1, by omega⟩ (by dsimp; omega),
-      glPrepend_apply_lt k l ⟨i.1 + 1, by omega⟩ (by dsimp; omega)]
+    rw [glPrepend_apply_lt k l ⟨i.val, by omega⟩ (by dsimp; omega),
+      glPrepend_apply_lt k l ⟨i.val + 1, by omega⟩ (by dsimp; omega)]
   embed_not_nBounded k hk hkl := hk fun j ↦ by
-    have := hkl ⟨j.1, by omega⟩
-    rwa [glPrepend_apply_lt k l ⟨j.1, by omega⟩ j.2] at this
+    have := hkl ⟨j.val, by omega⟩
+    rwa [glPrepend_apply_lt k l ⟨j.val, by omega⟩ j.isLt] at this
 
 /-- Contiguous shift specification for left-whiskering by a fixed weight `k`. -/
 @[expose] def dotWhiskerLeftSpec {m₁ m₂ : ℕ} (n : ℕ) (k : GlWeight m₁) :
@@ -994,12 +1016,12 @@ theorem glPrepend_assoc_cast {m₁ m₂ m₃ : ℕ}
   embed_sub l i r := glPrepend_sub_right k l i r
   embed_pairing l i := by
     simp only [weightPairing]
-    rw [glPrepend_apply_ge k l ⟨m₁ + i.1, by omega⟩ (by dsimp; omega),
-      glPrepend_apply_ge k l ⟨m₁ + i.1 + 1, by omega⟩ (by dsimp; omega)]
+    rw [glPrepend_apply_ge k l ⟨m₁ + i.val, by omega⟩ (by dsimp; omega),
+      glPrepend_apply_ge k l ⟨m₁ + i.val + 1, by omega⟩ (by dsimp; omega)]
     congr 2 <;> ext <;> dsimp <;> omega
   embed_not_nBounded l hl hkl := hl fun j ↦ by
-    have := hkl ⟨m₁ + j.1, by omega⟩
-    rw [glPrepend_apply_ge k l ⟨m₁ + j.1, by omega⟩ (by dsimp; omega)] at this
+    have := hkl ⟨m₁ + j.val, by omega⟩
+    rw [glPrepend_apply_ge k l ⟨m₁ + j.val, by omega⟩ (by dsimp; omega)] at this
     simpa [Nat.add_sub_cancel_left] using this
 
 /-- Right-whiskering functor `(- ⊗ l)` on `DotUqGlTrunc`: places `l` to the right of `k`. -/
@@ -1031,12 +1053,12 @@ instance dotTruncWhiskerLeft_linear (q : K) {m₁ m₂ : ℕ} (n : ℕ) (k : GlW
 theorem dotTruncWhiskerRight_map_eDiv (q : K) {m₁ m₂ n : ℕ} (l : GlWeight m₂)
     (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁) :
     (dotTruncWhiskerRight (K := K) q n l).map (dotTruncE (q := q) (n := n) i r k) =
-      dotTruncE ⟨i.1, by omega⟩ r (glPrepend k l) ≫
+      dotTruncE ⟨i.val, by omega⟩ r (glPrepend k l) ≫
         eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_add_left k l i r).symm) := by
   have h := dotShiftFunctor_map_eDiv (K := K) q (dotWhiskerRightSpec n l) i r k
-  have hidx : (⟨(dotWhiskerRightSpec (m₁ := m₁) (m₂ := m₂) n l).shift + i.1, by
+  have hidx : (⟨(dotWhiskerRightSpec (m₁ := m₁) (m₂ := m₂) n l).shift + i.val, by
       have := (dotWhiskerRightSpec (m₁ := m₁) (m₂ := m₂) n l).hshift; omega⟩ :
-      Fin (m₂ + m₁ - 1)) = ⟨i.1, by omega⟩ := by ext; simp [dotWhiskerRightSpec]
+      Fin (m₂ + m₁ - 1)) = ⟨i.val, by omega⟩ := by ext; simp [dotWhiskerRightSpec]
   have hrew : ∀ {j₁ j₂ : Fin (m₂ + m₁ - 1)} (hj : j₁ = j₂)
       (he : glPrepend (k + r • simpleRoot i) l = glPrepend k l + r • simpleRoot j₁),
       dotTruncE (K := K) (q := q) (n := n) j₁ r (glPrepend k l) ≫
@@ -1049,12 +1071,12 @@ theorem dotTruncWhiskerRight_map_eDiv (q : K) {m₁ m₂ n : ℕ} (l : GlWeight 
 theorem dotTruncWhiskerRight_map_fDiv (q : K) {m₁ m₂ n : ℕ} (l : GlWeight m₂)
     (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁) :
     (dotTruncWhiskerRight (K := K) q n l).map (dotTruncF (q := q) (n := n) i r k) =
-      dotTruncF ⟨i.1, by omega⟩ r (glPrepend k l) ≫
+      dotTruncF ⟨i.val, by omega⟩ r (glPrepend k l) ≫
         eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_sub_left k l i r).symm) := by
   have h := dotShiftFunctor_map_fDiv (K := K) q (dotWhiskerRightSpec n l) i r k
-  have hidx : (⟨(dotWhiskerRightSpec (m₁ := m₁) (m₂ := m₂) n l).shift + i.1, by
+  have hidx : (⟨(dotWhiskerRightSpec (m₁ := m₁) (m₂ := m₂) n l).shift + i.val, by
       have := (dotWhiskerRightSpec (m₁ := m₁) (m₂ := m₂) n l).hshift; omega⟩ :
-      Fin (m₂ + m₁ - 1)) = ⟨i.1, by omega⟩ := by ext; simp [dotWhiskerRightSpec]
+      Fin (m₂ + m₁ - 1)) = ⟨i.val, by omega⟩ := by ext; simp [dotWhiskerRightSpec]
   have hrew : ∀ {j₁ j₂ : Fin (m₂ + m₁ - 1)} (hj : j₁ = j₂)
       (he : glPrepend (k - r • simpleRoot i) l = glPrepend k l - r • simpleRoot j₁),
       dotTruncF (K := K) (q := q) (n := n) j₁ r (glPrepend k l) ≫
@@ -1067,14 +1089,14 @@ theorem dotTruncWhiskerRight_map_fDiv (q : K) {m₁ m₂ n : ℕ} (l : GlWeight 
 theorem dotTruncWhiskerLeft_map_eDiv (q : K) {m₁ m₂ n : ℕ} (k : GlWeight m₁)
     (i : Fin (m₂ - 1)) (r : ℕ) (l : GlWeight m₂) :
     (dotTruncWhiskerLeft (K := K) q n k).map (dotTruncE (q := q) (n := n) i r l) =
-      dotTruncE ⟨m₁ + i.1, by omega⟩ r (glPrepend k l) ≫
+      dotTruncE ⟨m₁ + i.val, by omega⟩ r (glPrepend k l) ≫
         eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_add_right k l i r).symm) :=
   dotShiftFunctor_map_eDiv (K := K) q (dotWhiskerLeftSpec n k) i r l
 
 theorem dotTruncWhiskerLeft_map_fDiv (q : K) {m₁ m₂ n : ℕ} (k : GlWeight m₁)
     (i : Fin (m₂ - 1)) (r : ℕ) (l : GlWeight m₂) :
     (dotTruncWhiskerLeft (K := K) q n k).map (dotTruncF (q := q) (n := n) i r l) =
-      dotTruncF ⟨m₁ + i.1, by omega⟩ r (glPrepend k l) ≫
+      dotTruncF ⟨m₁ + i.val, by omega⟩ r (glPrepend k l) ≫
         eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_sub_right k l i r).symm) :=
   dotShiftFunctor_map_fDiv (K := K) q (dotWhiskerLeftSpec n k) i r l
 
@@ -1098,6 +1120,7 @@ theorem dotTruncWhisker_interchange {q : K} {m₁ m₂ n : ℕ}
         (dotTruncWhiskerLeft q n (dotTruncWeight Y₁)).map g =
       (dotTruncWhiskerLeft q n (dotTruncWeight X₁)).map g ≫
         (dotTruncWhiskerRight q n (dotTruncWeight Y₂)).map f := by
+  -- Fold `dotTruncWhiskerRight`/`dotTruncWhiskerLeft` `.map` into `dotWRMap`/`dotWLMap`.
   change dotWRMap (dotTruncWeight X₂) f ≫ dotWLMap (dotTruncWeight Y₁) g =
     dotWLMap (dotTruncWeight X₁) g ≫ dotWRMap (dotTruncWeight Y₂) f
   have hWR_zero : ∀ {l : GlWeight m₂} {A B : DotUqGlTrunc K q m₁ n},
@@ -1132,22 +1155,22 @@ theorem dotTruncWhisker_interchange {q : K} {m₁ m₂ n : ℕ}
     fun {_ _ _ _} u v ↦ Functor.map_comp _ u v
   have hWR_E : ∀ (l : GlWeight m₂) (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁),
       dotWRMap (q := q) l (dotTruncE (n := n) i r k) =
-        dotTruncE ⟨i.1, by omega⟩ r (glPrepend k l) ≫
+        dotTruncE ⟨i.val, by omega⟩ r (glPrepend k l) ≫
           eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_add_left k l i r).symm) :=
     fun l i r k ↦ dotTruncWhiskerRight_map_eDiv q l i r k
   have hWR_F : ∀ (l : GlWeight m₂) (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁),
       dotWRMap (q := q) l (dotTruncF (n := n) i r k) =
-        dotTruncF ⟨i.1, by omega⟩ r (glPrepend k l) ≫
+        dotTruncF ⟨i.val, by omega⟩ r (glPrepend k l) ≫
           eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_sub_left k l i r).symm) :=
     fun l i r k ↦ dotTruncWhiskerRight_map_fDiv q l i r k
   have hWL_E : ∀ (k : GlWeight m₁) (i : Fin (m₂ - 1)) (r : ℕ) (l : GlWeight m₂),
       dotWLMap (q := q) k (dotTruncE (n := n) i r l) =
-        dotTruncE ⟨m₁ + i.1, by omega⟩ r (glPrepend k l) ≫
+        dotTruncE ⟨m₁ + i.val, by omega⟩ r (glPrepend k l) ≫
           eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_add_right k l i r).symm) :=
     fun k i r l ↦ dotTruncWhiskerLeft_map_eDiv q k i r l
   have hWL_F : ∀ (k : GlWeight m₁) (i : Fin (m₂ - 1)) (r : ℕ) (l : GlWeight m₂),
       dotWLMap (q := q) k (dotTruncF (n := n) i r l) =
-        dotTruncF ⟨m₁ + i.1, by omega⟩ r (glPrepend k l) ≫
+        dotTruncF ⟨m₁ + i.val, by omega⟩ r (glPrepend k l) ≫
           eqToHom (congrArg (dotTruncObj (m₂ + m₁) n) (glPrepend_sub_right k l i r).symm) :=
     fun k i r l ↦ dotTruncWhiskerLeft_map_fDiv q k i r l
   have hE_shift : ∀ (i : Fin (m₂ + m₁ - 1)) (r : ℕ) {w₁ w₂ : GlWeight (m₂ + m₁)} (h : w₁ = w₂),
@@ -1187,39 +1210,43 @@ theorem dotTruncWhisker_interchange {q : K} {m₁ m₂ n : ℕ}
     · intro _ _ c g₁ h₁
       rw [hWL_smul, hWL_smul, Linear.comp_smul, Linear.smul_comp, h₁]
     · intro l
+      -- Reduce `dotTruncWeight (dotTruncObj m₂ n l)` definitionally to `l`.
       change dotWRMap l (dotTruncE i r k) ≫
           dotWLMap (k + r • simpleRoot i) (𝟙 (dotTruncObj m₂ n l)) =
         dotWLMap k (𝟙 (dotTruncObj m₂ n l)) ≫ dotWRMap l (dotTruncE i r k)
       rw [hWL_id, hWL_id]
+      -- Normalize the implicit objects of `𝟙 _` after rewriting `hWL_id`.
       change dotWRMap l (dotTruncE i r k) ≫ 𝟙 _ = 𝟙 _ ≫ dotWRMap l (dotTruncE i r k)
       rw [Category.comp_id, Category.id_comp]
     · intro _ _ _ g₁ g₂ h₁ h₂
       rw [hWL_comp, hWL_comp, ← Category.assoc, h₁, Category.assoc, h₂, ← Category.assoc]
     · intro j s l
-      have hfar : i.1 + 1 < m₁ + j.1 ∨ (m₁ + j.1) + 1 < i.1 := by omega
+      have hfar : i.val + 1 < m₁ + j.val ∨ (m₁ + j.val) + 1 < i.val := by omega
+      -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
       change dotWRMap l (dotTruncE i r k) ≫ dotWLMap (k + r • simpleRoot i) (dotTruncE j s l) =
         dotWLMap k (dotTruncE j s l) ≫ dotWRMap (l + s • simpleRoot j) (dotTruncE i r k)
       rw [hWR_E, hWL_E, hWL_E, hWR_E]
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _),
-        hE_shift ⟨m₁ + j.1, by omega⟩ s (glPrepend_add_left k l i r).symm,
+        hE_shift ⟨m₁ + j.val, by omega⟩ s (glPrepend_add_left k l i r).symm,
         ← Category.assoc (eqToHom _),
-        hE_shift ⟨i.1, by omega⟩ r (glPrepend_add_right k l j s).symm]
+        hE_shift ⟨i.val, by omega⟩ r (glPrepend_add_right k l j s).symm]
       simp only [Category.assoc, eqToHom_trans]
       rw [← Category.assoc (dotTruncE _ _ _), ← Category.assoc (dotTruncE _ _ _),
         dotTrunc_comm_E (K := K) (q := q) (n := n) hfar.symm s r (glPrepend k l)]
       simp only [Category.assoc, eqToHom_trans]
     · intro j s l
-      have hne : (⟨i.1, by omega⟩ : Fin (m₂ + m₁ - 1)) ≠ ⟨m₁ + j.1, by omega⟩ := by
+      have hne : (⟨i.val, by omega⟩ : Fin (m₂ + m₁ - 1)) ≠ ⟨m₁ + j.val, by omega⟩ := by
         intro h; have := congrArg Fin.val h; dsimp only at this; omega
+      -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
       change dotWRMap l (dotTruncE i r k) ≫ dotWLMap (k + r • simpleRoot i) (dotTruncF j s l) =
         dotWLMap k (dotTruncF j s l) ≫ dotWRMap (l - s • simpleRoot j) (dotTruncE i r k)
       rw [hWR_E, hWL_F, hWL_F, hWR_E]
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _),
-        hF_shift ⟨m₁ + j.1, by omega⟩ s (glPrepend_add_left k l i r).symm,
+        hF_shift ⟨m₁ + j.val, by omega⟩ s (glPrepend_add_left k l i r).symm,
         ← Category.assoc (eqToHom _),
-        hE_shift ⟨i.1, by omega⟩ r (glPrepend_sub_right k l j s).symm]
+        hE_shift ⟨i.val, by omega⟩ r (glPrepend_sub_right k l j s).symm]
       simp only [Category.assoc, eqToHom_trans]
       rw [← Category.assoc (dotTruncF _ _ _),
         dotTrunc_comm_EF (K := K) (q := q) (n := n) hne r s (glPrepend k l)]
@@ -1237,39 +1264,43 @@ theorem dotTruncWhisker_interchange {q : K} {m₁ m₂ n : ℕ}
     · intro _ _ c g₁ h₁
       rw [hWL_smul, hWL_smul, Linear.comp_smul, Linear.smul_comp, h₁]
     · intro l
+      -- Reduce `dotTruncWeight (dotTruncObj m₂ n l)` definitionally to `l`.
       change dotWRMap l (dotTruncF i r k) ≫
           dotWLMap (k - r • simpleRoot i) (𝟙 (dotTruncObj m₂ n l)) =
         dotWLMap k (𝟙 (dotTruncObj m₂ n l)) ≫ dotWRMap l (dotTruncF i r k)
       rw [hWL_id, hWL_id]
+      -- Normalize the implicit objects of `𝟙 _` after rewriting `hWL_id`.
       change dotWRMap l (dotTruncF i r k) ≫ 𝟙 _ = 𝟙 _ ≫ dotWRMap l (dotTruncF i r k)
       rw [Category.comp_id, Category.id_comp]
     · intro _ _ _ g₁ g₂ h₁ h₂
       rw [hWL_comp, hWL_comp, ← Category.assoc, h₁, Category.assoc, h₂, ← Category.assoc]
     · intro j s l
-      have hne : (⟨m₁ + j.1, by omega⟩ : Fin (m₂ + m₁ - 1)) ≠ ⟨i.1, by omega⟩ := by
+      have hne : (⟨m₁ + j.val, by omega⟩ : Fin (m₂ + m₁ - 1)) ≠ ⟨i.val, by omega⟩ := by
         intro h; have := congrArg Fin.val h; dsimp only at this; omega
+      -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
       change dotWRMap l (dotTruncF i r k) ≫ dotWLMap (k - r • simpleRoot i) (dotTruncE j s l) =
         dotWLMap k (dotTruncE j s l) ≫ dotWRMap (l + s • simpleRoot j) (dotTruncF i r k)
       rw [hWR_F, hWL_E, hWL_E, hWR_F]
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _),
-        hE_shift ⟨m₁ + j.1, by omega⟩ s (glPrepend_sub_left k l i r).symm,
+        hE_shift ⟨m₁ + j.val, by omega⟩ s (glPrepend_sub_left k l i r).symm,
         ← Category.assoc (eqToHom _),
-        hF_shift ⟨i.1, by omega⟩ r (glPrepend_add_right k l j s).symm]
+        hF_shift ⟨i.val, by omega⟩ r (glPrepend_add_right k l j s).symm]
       simp only [Category.assoc, eqToHom_trans]
       rw [← Category.assoc (dotTruncF _ _ _),
         dotTrunc_comm_EF (K := K) (q := q) (n := n) hne s r (glPrepend k l)]
       simp only [Category.assoc, eqToHom_trans]
     · intro j s l
-      have hfar : i.1 + 1 < m₁ + j.1 ∨ (m₁ + j.1) + 1 < i.1 := by omega
+      have hfar : i.val + 1 < m₁ + j.val ∨ (m₁ + j.val) + 1 < i.val := by omega
+      -- Reduce `dotTruncWeight (dotTruncObj _ _ _)` definitionally to the underlying weights.
       change dotWRMap l (dotTruncF i r k) ≫ dotWLMap (k - r • simpleRoot i) (dotTruncF j s l) =
         dotWLMap k (dotTruncF j s l) ≫ dotWRMap (l - s • simpleRoot j) (dotTruncF i r k)
       rw [hWR_F, hWL_F, hWL_F, hWR_F]
       simp only [Category.assoc]
       rw [← Category.assoc (eqToHom _),
-        hF_shift ⟨m₁ + j.1, by omega⟩ s (glPrepend_sub_left k l i r).symm,
+        hF_shift ⟨m₁ + j.val, by omega⟩ s (glPrepend_sub_left k l i r).symm,
         ← Category.assoc (eqToHom _),
-        hF_shift ⟨i.1, by omega⟩ r (glPrepend_sub_right k l j s).symm]
+        hF_shift ⟨i.val, by omega⟩ r (glPrepend_sub_right k l j s).symm]
       simp only [Category.assoc, eqToHom_trans]
       rw [← Category.assoc (dotTruncF _ _ _), ← Category.assoc (dotTruncF _ _ _),
         dotTrunc_comm_F (K := K) (q := q) (n := n) hfar.symm s r (glPrepend k l)]

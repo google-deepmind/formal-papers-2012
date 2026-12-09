@@ -71,7 +71,7 @@ theorem dotAlgEDiv_comm_dotAlgFDiv {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
   exact Commute.pow_right (Commute.pow_left (DotAlgRing.ef_comm_ne hij) r) s
 
 theorem dotAlgEDiv_comm {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
-    {S : Finset (GlWeight m)} {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1)
+    {S : Finset (GlWeight m)} {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val)
     (r s : ℕ) :
     dotAlgEDiv (u := u) (S := S) i r * dotAlgEDiv j s = dotAlgEDiv j s * dotAlgEDiv i r := by
   unfold dotAlgEDiv
@@ -80,7 +80,7 @@ theorem dotAlgEDiv_comm {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
   exact Commute.pow_right (Commute.pow_left (DotAlgRing.ee_comm hfar) r) s
 
 theorem dotAlgFDiv_comm {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
-    {S : Finset (GlWeight m)} {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1)
+    {S : Finset (GlWeight m)} {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val)
     (r s : ℕ) :
     dotAlgFDiv (u := u) (S := S) i r * dotAlgFDiv j s = dotAlgFDiv j s * dotAlgFDiv i r := by
   unfold dotAlgFDiv
@@ -91,13 +91,13 @@ theorem dotAlgFDiv_comm {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 /-- Diagonal weight-function element $\sum_{\nu \in S} f(\nu) \mathbf{1}_\nu$ in `DotAlgRing`. -/
 def dotAlgDiagSum {K : Type u} [Field K] {u : Kˣ} {m : ℕ} {S : Finset (GlWeight m)}
     (f : GlWeight m → K) : DotAlgRing K u S :=
-  ∑ ν : S, f ν.1 • DotAlgRing.idemp u ν
+  ∑ ν : S, f ν.val • DotAlgRing.idemp u ν
 
 private theorem qInt_switch_step_one {K : Type*} [Field K] {q : K} (hq : q - q⁻¹ ≠ 0)
     (x : ℤ) (s : ℕ) :
     quantumInteger q x + quantumInteger q (s : ℤ) * quantumInteger q (x - (s : ℤ) - 1) =
       quantumInteger q ((s + 1 : ℕ) : ℤ) * quantumInteger q (x - (s : ℤ)) := by
-  have hq0 : q ≠ 0 := by intro h; subst h; simp at hq
+  have hq0 : q ≠ 0 := by intro h; subst h; rw [inv_zero, sub_zero] at hq; exact hq rfl
   simp only [quantumInteger_def]
   have h1 : q ^ (x - (s : ℤ) - 1) = q ^ x * (q ^ (s : ℤ))⁻¹ * q⁻¹ := by
     rw [sub_eq_add_neg, sub_eq_add_neg, zpow_add₀ hq0, zpow_add₀ hq0, zpow_neg, zpow_neg_one]
@@ -235,7 +235,7 @@ theorem dotAlgEDiv_succ {K : Type u} [Field K] {u : Kˣ}
     simp [dotAlgEDiv, quantumFactorial_def, hq.sub_inv_ne_zero]
   rw [h1, dotAlgEDiv_pow_mul hq i r 1, qBinom_natCast hq (r + 1) r,
     ← TauCeti.quantumBinomial_symm (u : K) (Nat.le_succ r),
-    show (r + 1) - r = 1 by omega, ← qBinom_natCast hq (r + 1) 1,
+    Nat.succ_eq_add_one, Nat.add_sub_cancel_left, ← qBinom_natCast hq (r + 1) 1,
     qBinom_one_right hq.sub_inv_ne_zero]
 
 theorem dotAlgFDiv_succ_right {K : Type u} [Field K] {u : Kˣ}
@@ -251,76 +251,76 @@ theorem dotAlgFDiv_succ_right {K : Type u} [Field K] {u : Kˣ}
 theorem dotAlgEDiv_mul_idemp {K : Type u} [Field K] {u : Kˣ}
     {m : ℕ} {S : Finset (GlWeight m)} (i : Fin (m - 1)) (r : ℕ) (ν : S) :
     dotAlgEDiv (u := u) (S := S) i r * DotAlgRing.idemp u ν =
-      if h : ν.1 + r • simpleRoot i ∈ S then
-        DotAlgRing.idemp u ⟨ν.1 + r • simpleRoot i, h⟩ * dotAlgEDiv i r
+      if h : ν.val + r • simpleRoot i ∈ S then
+        DotAlgRing.idemp u ⟨ν.val + r • simpleRoot i, h⟩ * dotAlgEDiv i r
       else 0 := by
   unfold dotAlgEDiv
   rw [smul_mul_assoc]
   suffices hpow : DotAlgRing.genE (R := K) u i ^ r * DotAlgRing.idemp u ν =
-      if h : ν.1 + r • simpleRoot i ∈ S then
-        DotAlgRing.idemp u ⟨ν.1 + r • simpleRoot i, h⟩ * DotAlgRing.genE u i ^ r
+      if h : ν.val + r • simpleRoot i ∈ S then
+        DotAlgRing.idemp u ⟨ν.val + r • simpleRoot i, h⟩ * DotAlgRing.genE u i ^ r
       else 0 by
     rw [hpow]; split_ifs
     · rw [mul_smul_comm]
     · simp
   induction r with
-  | zero => simp [ν.2]
+  | zero => simp [ν.property]
   | succ r ih =>
     rw [pow_succ', mul_assoc, ih]
     split_ifs with h1 h2
     · rw [← mul_assoc, DotAlgRing.e_mul_idemp]
-      have heq : ν.1 + r • simpleRoot i + simpleRoot i = ν.1 + (r + 1) • simpleRoot i := by
-        ext j; simp; ring
-      have hmem : ν.1 + r • simpleRoot i + simpleRoot i ∈ S := heq ▸ h2
+      have heq : ν.val + r • simpleRoot i + simpleRoot i = ν.val + (r + 1) • simpleRoot i := by
+        rw [add_nsmul, one_nsmul]; abel
+      have hmem : ν.val + r • simpleRoot i + simpleRoot i ∈ S := heq ▸ h2
       simp only [hmem, ↓reduceDIte, mul_assoc]
       congr 2; exact Subtype.ext heq
     · rw [← mul_assoc, DotAlgRing.e_mul_idemp]
-      have heq : ν.1 + r • simpleRoot i + simpleRoot i = ν.1 + (r + 1) • simpleRoot i := by
-        ext j; simp; ring
-      have hnmem : ν.1 + r • simpleRoot i + simpleRoot i ∉ S := heq ▸ h2
+      have heq : ν.val + r • simpleRoot i + simpleRoot i = ν.val + (r + 1) • simpleRoot i := by
+        rw [add_nsmul, one_nsmul]; abel
+      have hnmem : ν.val + r • simpleRoot i + simpleRoot i ∉ S := heq ▸ h2
       simp only [hnmem, ↓reduceDIte, zero_mul]
     · rw [mul_zero, ← mul_assoc, DotAlgRing.idemp_mul_e]
-      have heq : ν.1 + (r + 1) • simpleRoot i - simpleRoot i = ν.1 + r • simpleRoot i := by
-        ext j; simp; ring
-      have hnmem : ν.1 + (r + 1) • simpleRoot i - simpleRoot i ∉ S := heq ▸ h1
+      have heq : ν.val + (r + 1) • simpleRoot i - simpleRoot i = ν.val + r • simpleRoot i := by
+        rw [add_nsmul, one_nsmul]; abel
+      have hnmem : ν.val + (r + 1) • simpleRoot i - simpleRoot i ∉ S := heq ▸ h1
       simp only [hnmem, ↓reduceDIte, zero_mul]
     · rw [mul_zero]
 
 theorem dotAlgFDiv_mul_idemp {K : Type u} [Field K] {u : Kˣ}
     {m : ℕ} {S : Finset (GlWeight m)} (i : Fin (m - 1)) (r : ℕ) (ν : S) :
     dotAlgFDiv (u := u) (S := S) i r * DotAlgRing.idemp u ν =
-      if h : ν.1 - r • simpleRoot i ∈ S then
-        DotAlgRing.idemp u ⟨ν.1 - r • simpleRoot i, h⟩ * dotAlgFDiv i r
+      if h : ν.val - r • simpleRoot i ∈ S then
+        DotAlgRing.idemp u ⟨ν.val - r • simpleRoot i, h⟩ * dotAlgFDiv i r
       else 0 := by
   unfold dotAlgFDiv
   rw [smul_mul_assoc]
   suffices hpow : DotAlgRing.genF (R := K) u i ^ r * DotAlgRing.idemp u ν =
-      if h : ν.1 - r • simpleRoot i ∈ S then
-        DotAlgRing.idemp u ⟨ν.1 - r • simpleRoot i, h⟩ * DotAlgRing.genF u i ^ r
+      if h : ν.val - r • simpleRoot i ∈ S then
+        DotAlgRing.idemp u ⟨ν.val - r • simpleRoot i, h⟩ * DotAlgRing.genF u i ^ r
       else 0 by
     rw [hpow]; split_ifs
     · rw [mul_smul_comm]
     · simp
   induction r with
-  | zero => simp [ν.2]
+  | zero => simp [ν.property]
   | succ r ih =>
     rw [pow_succ', mul_assoc, ih]
     split_ifs with h1 h2
     · rw [← mul_assoc, DotAlgRing.f_mul_idemp]
-      have heq : ν.1 - r • simpleRoot i - simpleRoot i = ν.1 - (r + 1) • simpleRoot i := by
-        ext j; simp; ring
-      have hmem : ν.1 - r • simpleRoot i - simpleRoot i ∈ S := heq ▸ h2
+      have heq : ν.val - r • simpleRoot i - simpleRoot i = ν.val - (r + 1) • simpleRoot i := by
+        rw [add_nsmul, one_nsmul]; abel
+      have hmem : ν.val - r • simpleRoot i - simpleRoot i ∈ S := heq ▸ h2
       simp only [hmem, ↓reduceDIte, mul_assoc]
       congr 2; exact Subtype.ext heq
     · rw [← mul_assoc, DotAlgRing.f_mul_idemp]
-      have heq : ν.1 - r • simpleRoot i - simpleRoot i = ν.1 - (r + 1) • simpleRoot i := by
-        ext j; simp; ring
-      have hnmem : ν.1 - r • simpleRoot i - simpleRoot i ∉ S := heq ▸ h2
+      have heq : ν.val - r • simpleRoot i - simpleRoot i = ν.val - (r + 1) • simpleRoot i := by
+        rw [add_nsmul, one_nsmul]; abel
+      have hnmem : ν.val - r • simpleRoot i - simpleRoot i ∉ S := heq ▸ h2
       simp only [hnmem, ↓reduceDIte, zero_mul]
     · rw [mul_zero, ← mul_assoc, DotAlgRing.idemp_mul_f]
-      have heq : ν.1 - (r + 1) • simpleRoot i + simpleRoot i = ν.1 - r • simpleRoot i := by
-        ext j; simp; ring
-      have hnmem : ν.1 - (r + 1) • simpleRoot i + simpleRoot i ∉ S := heq ▸ h1
+      have heq : ν.val - (r + 1) • simpleRoot i + simpleRoot i = ν.val - r • simpleRoot i := by
+        rw [add_nsmul, one_nsmul]; abel
+      have hnmem : ν.val - (r + 1) • simpleRoot i + simpleRoot i ∉ S := heq ▸ h1
       simp only [hnmem, ↓reduceDIte, zero_mul]
     · rw [mul_zero]
 
@@ -391,7 +391,7 @@ private theorem dotAlgDiagSum_one {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 
 private theorem dotAlgDiagSum_mul_idemp {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (f : GlWeight m → K) (ν : S) :
-    dotAlgDiagSum (u := u) (S := S) f * DotAlgRing.idemp u ν = f ν.1 • DotAlgRing.idemp u ν := by
+    dotAlgDiagSum (u := u) (S := S) f * DotAlgRing.idemp u ν = f ν.val • DotAlgRing.idemp u ν := by
   unfold dotAlgDiagSum; rw [Finset.sum_mul, Finset.sum_eq_single ν]
   · simp [DotAlgRing.idemp_mul]
   · intro μ _ hne; simp [DotAlgRing.idemp_mul, hne]
@@ -403,38 +403,38 @@ private theorem genE_mul_dotAlgDiagSum {K : Type u} [Field K] {u : Kˣ} {m : ℕ
       dotAlgDiagSum (fun ν ↦ f (ν - simpleRoot i)) * DotAlgRing.genE u i := by
   unfold dotAlgDiagSum
   rw [Finset.mul_sum, Finset.sum_mul]
-  have hl : ∑ ν : S, DotAlgRing.genE u i * (f ν.1 • DotAlgRing.idemp u ν) =
-      ∑ ν ∈ Finset.univ.filter (fun ν : S ↦ ν.1 + simpleRoot i ∈ S),
-        if h : ν.1 + simpleRoot i ∈ S then
-          f ν.1 • (DotAlgRing.idemp u ⟨ν.1 + simpleRoot i, h⟩ * DotAlgRing.genE u i)
+  have hl : ∑ ν : S, DotAlgRing.genE u i * (f ν.val • DotAlgRing.idemp u ν) =
+      ∑ ν ∈ Finset.univ.filter (fun ν : S ↦ ν.val + simpleRoot i ∈ S),
+        if h : ν.val + simpleRoot i ∈ S then
+          f ν.val • (DotAlgRing.idemp u ⟨ν.val + simpleRoot i, h⟩ * DotAlgRing.genE u i)
         else 0 := by
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl; intro ν _
     rw [mul_smul_comm, DotAlgRing.e_mul_idemp]; split_ifs <;> simp
-  have hr : ∑ μ : S, (f (μ.1 - simpleRoot i) • DotAlgRing.idemp u μ) * DotAlgRing.genE u i =
-      ∑ μ ∈ Finset.univ.filter (fun μ : S ↦ μ.1 - simpleRoot i ∈ S),
-        f (μ.1 - simpleRoot i) • (DotAlgRing.idemp u μ * DotAlgRing.genE u i) := by
+  have hr : ∑ μ : S, (f (μ.val - simpleRoot i) • DotAlgRing.idemp u μ) * DotAlgRing.genE u i =
+      ∑ μ ∈ Finset.univ.filter (fun μ : S ↦ μ.val - simpleRoot i ∈ S),
+        f (μ.val - simpleRoot i) • (DotAlgRing.idemp u μ * DotAlgRing.genE u i) := by
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl; intro μ _
     rw [smul_mul_assoc]
-    by_cases hm : μ.1 - simpleRoot i ∈ S
+    by_cases hm : μ.val - simpleRoot i ∈ S
     · simp only [hm, ↓reduceIte]
     · simp only [hm, ↓reduceIte, DotAlgRing.idemp_mul_e, ↓reduceDIte, smul_zero]
   rw [hl, hr]
-  refine Finset.sum_bij (fun ν h ↦ ⟨ν.1 + simpleRoot i, (Finset.mem_filter.mp h).2⟩)
+  refine Finset.sum_bij (fun ν h ↦ ⟨ν.val + simpleRoot i, (Finset.mem_filter.mp h).right⟩)
     (fun ν _ ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, add_sub_cancel_right]
-      exact ν.2)
+      exact ν.property)
     (fun ν₁ _ ν₂ _ heq ↦ by
       have hval := congrArg Subtype.val heq; dsimp at hval
       exact Subtype.ext (add_right_cancel hval))
     (fun μ hμ ↦ by
-      have hm := (Finset.mem_filter.mp hμ).2
-      refine ⟨⟨μ.1 - simpleRoot i, hm⟩, ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, sub_add_cancel]; exact μ.2
+      have hm := (Finset.mem_filter.mp hμ).right
+      refine ⟨⟨μ.val - simpleRoot i, hm⟩, ?_, ?_⟩
+      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, sub_add_cancel]; exact μ.property
       · exact Subtype.ext (sub_add_cancel _ _))
     (fun ν h ↦ by
-      have hm := (Finset.mem_filter.mp h).2
+      have hm := (Finset.mem_filter.mp h).right
       simp only [hm, ↓reduceDIte, add_sub_cancel_right])
 
 private theorem dotAlgDiagSum_mul_genE {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
@@ -453,7 +453,7 @@ private theorem dotAlgDiagSum_mul_dotAlgEDiv {K : Type u} [Field K] {u : Kˣ} {m
   | zero => simp
   | succ r ih =>
     rw [pow_succ', ← mul_assoc, dotAlgDiagSum_mul_genE, mul_assoc, ih, ← mul_assoc]
-    congr 1; congr 1; funext ν; congr 1; ext j; simp; ring
+    congr 1; congr 1; funext ν; congr 1; rw [add_nsmul, one_nsmul]; abel
 
 private theorem dotAlgDiagSum_mul_genF {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (i : Fin (m - 1)) (f : GlWeight m → K) :
@@ -461,38 +461,38 @@ private theorem dotAlgDiagSum_mul_genF {K : Type u} [Field K] {u : Kˣ} {m : ℕ
       DotAlgRing.genF u i * dotAlgDiagSum (fun ν ↦ f (ν - simpleRoot i)) := by
   unfold dotAlgDiagSum
   rw [Finset.sum_mul, Finset.mul_sum]
-  have hl : ∑ μ : S, (f μ.1 • DotAlgRing.idemp u μ) * DotAlgRing.genF u i =
-      ∑ μ ∈ Finset.univ.filter (fun μ : S ↦ μ.1 + simpleRoot i ∈ S),
-        if h : μ.1 + simpleRoot i ∈ S then
-          f μ.1 • (DotAlgRing.genF u i * DotAlgRing.idemp u ⟨μ.1 + simpleRoot i, h⟩)
+  have hl : ∑ μ : S, (f μ.val • DotAlgRing.idemp u μ) * DotAlgRing.genF u i =
+      ∑ μ ∈ Finset.univ.filter (fun μ : S ↦ μ.val + simpleRoot i ∈ S),
+        if h : μ.val + simpleRoot i ∈ S then
+          f μ.val • (DotAlgRing.genF u i * DotAlgRing.idemp u ⟨μ.val + simpleRoot i, h⟩)
         else 0 := by
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl; intro μ _
     rw [smul_mul_assoc, DotAlgRing.idemp_mul_f]; split_ifs <;> simp
-  have hr : ∑ ν : S, DotAlgRing.genF u i * (f (ν.1 - simpleRoot i) • DotAlgRing.idemp u ν) =
-      ∑ ν ∈ Finset.univ.filter (fun ν : S ↦ ν.1 - simpleRoot i ∈ S),
-        f (ν.1 - simpleRoot i) • (DotAlgRing.genF u i * DotAlgRing.idemp u ν) := by
+  have hr : ∑ ν : S, DotAlgRing.genF u i * (f (ν.val - simpleRoot i) • DotAlgRing.idemp u ν) =
+      ∑ ν ∈ Finset.univ.filter (fun ν : S ↦ ν.val - simpleRoot i ∈ S),
+        f (ν.val - simpleRoot i) • (DotAlgRing.genF u i * DotAlgRing.idemp u ν) := by
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl; intro ν _
     rw [mul_smul_comm]
-    by_cases hm : ν.1 - simpleRoot i ∈ S
+    by_cases hm : ν.val - simpleRoot i ∈ S
     · simp only [hm, ↓reduceIte]
     · simp only [hm, ↓reduceIte, DotAlgRing.f_mul_idemp, ↓reduceDIte, smul_zero]
   rw [hl, hr]
-  refine Finset.sum_bij (fun μ h ↦ ⟨μ.1 + simpleRoot i, (Finset.mem_filter.mp h).2⟩)
+  refine Finset.sum_bij (fun μ h ↦ ⟨μ.val + simpleRoot i, (Finset.mem_filter.mp h).right⟩)
     (fun μ _ ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, add_sub_cancel_right]
-      exact μ.2)
+      exact μ.property)
     (fun μ₁ _ μ₂ _ heq ↦ by
       have hval := congrArg Subtype.val heq; dsimp at hval
       exact Subtype.ext (add_right_cancel hval))
     (fun ν hν ↦ by
-      have hm := (Finset.mem_filter.mp hν).2
-      refine ⟨⟨ν.1 - simpleRoot i, hm⟩, ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, sub_add_cancel]; exact ν.2
+      have hm := (Finset.mem_filter.mp hν).right
+      refine ⟨⟨ν.val - simpleRoot i, hm⟩, ?_, ?_⟩
+      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, sub_add_cancel]; exact ν.property
       · exact Subtype.ext (sub_add_cancel _ _))
     (fun μ h ↦ by
-      have hm := (Finset.mem_filter.mp h).2
+      have hm := (Finset.mem_filter.mp h).right
       simp only [hm, ↓reduceDIte, add_sub_cancel_right])
 
 /-- Global divided-power commutator Eq. (4.1) in `DotAlgRing K u S`. -/
@@ -528,7 +528,7 @@ theorem dotAlgEDiv_mul_dotAlgFDiv_global {K : Type u} [Field K] {u : Kˣ}
         have h1 := DotAlgRing.ef_comm_same (R := K) (u := u) (S := S) i
         have h2 : dotAlgDiagSum (u := u) (S := S)
               (fun ν ↦ quantumInteger (u : K) (weightPairing ν i)) =
-            ∑ ν : S, ringQInt u (weightPairing ν.1 i) • DotAlgRing.idemp u ν := by
+            ∑ ν : S, ringQInt u (weightPairing ν.val i) • DotAlgRing.idemp u ν := by
           unfold dotAlgDiagSum; apply Finset.sum_congr rfl; intro ν _
           rw [ringQInt_eq_quantumInteger u hq.sub_inv_ne_zero]
         rw [h2, ← h1]; abel
@@ -727,7 +727,7 @@ theorem dotAlgEDiv_mul_dotAlgFDiv {K : Type u} [Field K] {u : Kˣ}
     (i : Fin (m - 1)) (r s : ℕ) (ν : S) :
     dotAlgEDiv (u := u) (S := S) i r * dotAlgFDiv i s * DotAlgRing.idemp u ν =
       ∑ t ∈ Finset.range (min r s + 1),
-        qBinom (u : K) (weightPairing ν.1 i + (r : ℤ) - (s : ℤ)) t •
+        qBinom (u : K) (weightPairing ν.val i + (r : ℤ) - (s : ℤ)) t •
           (dotAlgFDiv i (s - t) * dotAlgEDiv i (r - t) * DotAlgRing.idemp u ν) := by
   rw [dotAlgEDiv_mul_dotAlgFDiv_global hq i r s, Finset.sum_mul]
   apply Finset.sum_congr rfl; intro t _

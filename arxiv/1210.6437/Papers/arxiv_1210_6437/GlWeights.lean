@@ -54,11 +54,11 @@ abbrev GlWeight (m : ℕ) : Type := Fin m → ℤ
 /-- The $i$-th simple root $\alpha_i = \varepsilon_i - \varepsilon_{i+1} \in \mathbb{Z}^m$
 for $0 \le i < m - 1$. -/
 @[expose] def simpleRoot {m : ℕ} (i : Fin (m - 1)) : GlWeight m :=
-  fun j ↦ if (j : ℕ) = i.1 then 1 else if (j : ℕ) = i.1 + 1 then -1 else 0
+  fun j ↦ if (j : ℕ) = i.val then 1 else if (j : ℕ) = i.val + 1 then -1 else 0
 
 /-- Cartan pairing $\langle \underline{k}, \alpha_i \rangle = k_i - k_{i+1}$. -/
 @[expose] def weightPairing {m : ℕ} (k : GlWeight m) (i : Fin (m - 1)) : ℤ :=
-  k ⟨i.1, by omega⟩ - k ⟨i.1 + 1, by omega⟩
+  k ⟨i.val, by omega⟩ - k ⟨i.val + 1, by omega⟩
 
 /-- Sum of coordinates $\sum_{j=0}^{m-1} k_j$ of a $\mathfrak{gl}_m$-weight. -/
 @[expose] def weightSum {m : ℕ} (k : GlWeight m) : ℤ :=
@@ -73,7 +73,7 @@ instance instDecidablePredIsNBounded (n m : ℕ) : DecidablePred (IsNBounded n (
 
 /-- A weight $\lambda \in \mathbb{Z}^m$ is dominant if $\lambda_0 \ge \lambda_1 \ge \dots$. -/
 @[expose] def IsDominant {m : ℕ} (lam : GlWeight m) : Prop :=
-  ∀ i : Fin (m - 1), lam ⟨i.1 + 1, by omega⟩ ≤ lam ⟨i.1, by omega⟩
+  ∀ i : Fin (m - 1), lam ⟨i.val + 1, by omega⟩ ≤ lam ⟨i.val, by omega⟩
 
 instance instDecidablePredIsDominant (m : ℕ) : DecidablePred (IsDominant (m := m)) :=
   fun _ ↦ Fintype.decidableForallFintype
@@ -81,7 +81,7 @@ instance instDecidablePredIsDominant (m : ℕ) : DecidablePred (IsDominant (m :=
 theorem isDominant_antitone {m : ℕ} {lam : GlWeight m} (h : IsDominant lam) :
     Antitone lam := by
   intro a b hab
-  have haux : ∀ d : ℕ, ∀ (x y : Fin m), y.1 = x.1 + d → lam y ≤ lam x := by
+  have haux : ∀ d : ℕ, ∀ (x y : Fin m), y.val = x.val + d → lam y ≤ lam x := by
     intro d
     induction d with
     | zero =>
@@ -90,29 +90,29 @@ theorem isDominant_antitone {m : ℕ} {lam : GlWeight m} (h : IsDominant lam) :
       subst this; exact le_rfl
     | succ d ih =>
       intro x y hxy
-      have h1 : x.1 + d < m := by omega
-      have h2 : x.1 + d < m - 1 := by omega
-      have hstep := h ⟨x.1 + d, h2⟩
-      have heq : y = ⟨x.1 + d + 1, by omega⟩ := Fin.ext (by omega)
+      have h1 : x.val + d < m := by omega
+      have h2 : x.val + d < m - 1 := by omega
+      have hstep := h ⟨x.val + d, h2⟩
+      have heq : y = ⟨x.val + d + 1, by omega⟩ := Fin.ext (by omega)
       rw [heq]
-      exact hstep.trans (ih x ⟨x.1 + d, h1⟩ rfl)
-  exact haux (b.1 - a.1) a b (by omega)
+      exact hstep.trans (ih x ⟨x.val + d, h1⟩ rfl)
+  exact haux (b.val - a.val) a b (by omega)
 
 theorem isDominant_iff_antitone {m : ℕ} {lam : GlWeight m} :
     IsDominant lam ↔ Antitone lam :=
-  ⟨isDominant_antitone, fun h i ↦ h (Fin.mk_le_mk.mpr (Nat.le_succ i.1))⟩
+  ⟨isDominant_antitone, fun h i ↦ h (Fin.mk_le_mk.mpr (Nat.le_succ i.val))⟩
 
 @[simp]
 theorem weightSum_simpleRoot {m : ℕ} (i : Fin (m - 1)) :
     weightSum (simpleRoot i) = 0 := by
   unfold weightSum simpleRoot
-  have ha : (⟨i.1, by omega⟩ : Fin m) ≠ ⟨i.1 + 1, by omega⟩ := by
+  have ha : (⟨i.val, by omega⟩ : Fin m) ≠ ⟨i.val + 1, by omega⟩ := by
     intro h; have := congrArg Fin.val h; dsimp at this; omega
-  rw [Finset.sum_eq_add (a := ⟨i.1, by omega⟩) (b := ⟨i.1 + 1, by omega⟩) ha]
+  rw [Finset.sum_eq_add (a := ⟨i.val, by omega⟩) (b := ⟨i.val + 1, by omega⟩) ha]
   · simp
   · intro c _ hne
-    have h1 : (c : ℕ) ≠ i.1 := fun h ↦ hne.1 (Fin.ext h)
-    have h2 : (c : ℕ) ≠ i.1 + 1 := fun h ↦ hne.2 (Fin.ext h)
+    have h1 : (c : ℕ) ≠ i.val := fun h ↦ hne.left (Fin.ext h)
+    have h2 : (c : ℕ) ≠ i.val + 1 := fun h ↦ hne.right (Fin.ext h)
     simp [h1, h2]
   · simp
   · simp
@@ -146,15 +146,15 @@ theorem weightPairing_simpleRoot_self {m : ℕ} (i : Fin (m - 1)) :
 
 theorem weightPairing_add {m : ℕ} (k l : GlWeight m) (i : Fin (m - 1)) :
     weightPairing (k + l) i = weightPairing k i + weightPairing l i := by
-  simp [weightPairing]; ring
+  simp only [weightPairing, Pi.add_apply]; ring
 
 theorem weightPairing_sub {m : ℕ} (k l : GlWeight m) (i : Fin (m - 1)) :
     weightPairing (k - l) i = weightPairing k i - weightPairing l i := by
-  simp [weightPairing]; ring
+  simp only [weightPairing, Pi.sub_apply]; ring
 
 theorem weightPairing_nsmul {m : ℕ} (r : ℕ) (k : GlWeight m) (i : Fin (m - 1)) :
     weightPairing (r • k) i = (r : ℤ) * weightPairing k i := by
-  simp [weightPairing]; ring
+  simp only [weightPairing, Pi.smul_apply, nsmul_eq_mul]; ring
 
 /-- Dominance partial order on weights: $\mu \le \lambda$ iff $\lambda - \mu$ is a
 nonnegative integer combination of simple roots $\alpha_i$. -/
@@ -177,38 +177,38 @@ def partialSum {m : ℕ} (k : GlWeight m) (r : Fin m) : ℤ :=
   ∑ j : Fin m with j ≤ r, k j
 
 theorem partialSum_simpleRoot {m : ℕ} (i : Fin (m - 1)) (r : Fin m) :
-    partialSum (simpleRoot i) r = if r.1 = i.1 then 1 else 0 := by
+    partialSum (simpleRoot i) r = if r.val = i.val then 1 else 0 := by
   unfold partialSum simpleRoot
-  by_cases hri : r.1 < i.1
-  · have h0 : ∀ j : Fin m, j ≤ r → (j : ℕ) ≠ i.1 ∧ (j : ℕ) ≠ i.1 + 1 := by
-      intro j hj; have : j.1 ≤ r.1 := hj; omega
+  by_cases hri : r.val < i.val
+  · have h0 : ∀ j : Fin m, j ≤ r → (j : ℕ) ≠ i.val ∧ (j : ℕ) ≠ i.val + 1 := by
+      intro j hj; have : j.val ≤ r.val := hj; omega
     have hsum : ∑ j : Fin m with j ≤ r,
-        (if (j : ℕ) = i.1 then (1 : ℤ) else if (j : ℕ) = i.1 + 1 then -1 else 0) = 0 := by
+        (if (j : ℕ) = i.val then (1 : ℤ) else if (j : ℕ) = i.val + 1 then -1 else 0) = 0 := by
       apply Finset.sum_eq_zero; intro j hj
-      have := h0 j (Finset.mem_filter.mp hj).2
-      simp [this.1, this.2]
-    rw [hsum]; simp only [show r.1 ≠ i.1 by omega, ↓reduceIte]
-  · by_cases heq : r.1 = i.1
+      have := h0 j (Finset.mem_filter.mp hj).right
+      simp [this.left, this.right]
+    rw [hsum]; simp only [show r.val ≠ i.val by omega, ↓reduceIte]
+  · by_cases heq : r.val = i.val
     · simp only [heq, ↓reduceIte]
-      rw [Finset.sum_eq_single (⟨i.1, by omega⟩ : Fin m)]
+      rw [Finset.sum_eq_single (⟨i.val, by omega⟩ : Fin m)]
       · simp
       · intro j hj hne
-        have hle : j.1 ≤ r.1 := (Finset.mem_filter.mp hj).2
-        have hj1 : j.1 ≠ i.1 := fun h ↦ hne (Fin.ext h)
-        have hj2 : j.1 ≠ i.1 + 1 := by omega
+        have hle : j.val ≤ r.val := (Finset.mem_filter.mp hj).right
+        have hj1 : j.val ≠ i.val := fun h ↦ hne (Fin.ext h)
+        have hj2 : j.val ≠ i.val + 1 := by omega
         simp [hj1, hj2]
       · intro hnot
         exfalso; apply hnot
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         exact Fin.mk_le_mk.mpr (by omega)
     · simp only [heq, ↓reduceIte]
-      have ha : (⟨i.1, by omega⟩ : Fin m) ≠ ⟨i.1 + 1, by omega⟩ := by
+      have ha : (⟨i.val, by omega⟩ : Fin m) ≠ ⟨i.val + 1, by omega⟩ := by
         intro h; have := congrArg Fin.val h; dsimp at this; omega
-      rw [Finset.sum_eq_add (a := ⟨i.1, by omega⟩) (b := ⟨i.1 + 1, by omega⟩) ha]
+      rw [Finset.sum_eq_add (a := ⟨i.val, by omega⟩) (b := ⟨i.val + 1, by omega⟩) ha]
       · simp
       · intro c _ hne
-        have h1 : (c : ℕ) ≠ i.1 := fun h ↦ hne.1 (Fin.ext h)
-        have h2 : (c : ℕ) ≠ i.1 + 1 := fun h ↦ hne.2 (Fin.ext h)
+        have h1 : (c : ℕ) ≠ i.val := fun h ↦ hne.left (Fin.ext h)
+        have h2 : (c : ℕ) ≠ i.val + 1 := fun h ↦ hne.right (Fin.ext h)
         simp [h1, h2]
       · intro hnot
         exfalso; apply hnot
@@ -249,49 +249,49 @@ theorem dominanceLe_iff_partialSums {m : ℕ} {mu lam : GlWeight m} :
         split_ifs <;> positivity
       linarith
   · rintro ⟨hsum, hps⟩
-    refine ⟨fun i ↦ (partialSum lam ⟨i.1, by omega⟩ -
-        partialSum mu ⟨i.1, by omega⟩).toNat, ?_⟩
+    refine ⟨fun i ↦ (partialSum lam ⟨i.val, by omega⟩ -
+        partialSum mu ⟨i.val, by omega⟩).toNat, ?_⟩
     have hcoeff : ∀ i : Fin (m - 1),
-        (((partialSum lam ⟨i.1, by omega⟩ - partialSum mu ⟨i.1, by omega⟩).toNat : ℕ) : ℤ) =
-          partialSum lam ⟨i.1, by omega⟩ - partialSum mu ⟨i.1, by omega⟩ := fun i ↦
-      Int.toNat_of_nonneg (sub_nonneg.mpr (hps ⟨i.1, by omega⟩))
+        (((partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩).toNat : ℕ) : ℤ) =
+          partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩ := fun i ↦
+      Int.toNat_of_nonneg (sub_nonneg.mpr (hps ⟨i.val, by omega⟩))
     ext j
     simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hcoeff]
     have hsum_step : ∀ (k : GlWeight m) (j : Fin m),
-        k j = partialSum k j - if h : 0 < j.1 then partialSum k ⟨j.1 - 1, by omega⟩ else 0 := by
+        k j = partialSum k j - if h : 0 < j.val then partialSum k ⟨j.val - 1, by omega⟩ else 0 := by
       intro k j
       unfold partialSum
       split_ifs with hj
       · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) =
-            insert j (Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.1 - 1, by omega⟩)) := by
+            insert j (Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩)) := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.le_iff_val_le_val, Fin.ext_iff]; omega
-        have hnot : j ∉ Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.1 - 1, by omega⟩) := by
+        have hnot : j ∉ Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩) := by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_iff_val_le_val]; omega
         rw [hfilt, Finset.sum_insert hnot]; ring
       · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) = {j} := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             Fin.le_iff_val_le_val, Fin.ext_iff]; omega
         rw [hfilt, Finset.sum_singleton, sub_zero]
-    have hpart_last : ∀ (k : GlWeight m), j.1 = m - 1 → partialSum k j = weightSum k := by
+    have hpart_last : ∀ (k : GlWeight m), j.val = m - 1 → partialSum k j = weightSum k := by
       intro k hj
       unfold partialSum weightSum
       congr 1; ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
         Fin.le_iff_val_le_val]; omega
     have hdiff_sum : ∑ i : Fin (m - 1),
-        (partialSum lam ⟨i.1, by omega⟩ - partialSum mu ⟨i.1, by omega⟩) * simpleRoot i j =
-        (if h : j.1 < m - 1 then
+        (partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩) * simpleRoot i j =
+        (if h : j.val < m - 1 then
           partialSum lam j - partialSum mu j else 0) -
-        (if h : 0 < j.1 then
-          partialSum lam ⟨j.1 - 1, by omega⟩ - partialSum mu ⟨j.1 - 1, by omega⟩ else 0) := by
+        (if h : 0 < j.val then
+          partialSum lam ⟨j.val - 1, by omega⟩ - partialSum mu ⟨j.val - 1, by omega⟩ else 0) := by
       unfold simpleRoot
       have hsplit : ∀ i : Fin (m - 1),
-          (partialSum lam ⟨i.1, by omega⟩ - partialSum mu ⟨i.1, by omega⟩) *
-            (if (j : ℕ) = i.1 then (1 : ℤ) else if (j : ℕ) = i.1 + 1 then -1 else 0) =
-          (if (j : ℕ) = i.1 then
-            partialSum lam ⟨i.1, by omega⟩ - partialSum mu ⟨i.1, by omega⟩ else 0) -
-          (if (j : ℕ) = i.1 + 1 then
-            partialSum lam ⟨i.1, by omega⟩ - partialSum mu ⟨i.1, by omega⟩ else 0) := by
+          (partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩) *
+            (if (j : ℕ) = i.val then (1 : ℤ) else if (j : ℕ) = i.val + 1 then -1 else 0) =
+          (if (j : ℕ) = i.val then
+            partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩ else 0) -
+          (if (j : ℕ) = i.val + 1 then
+            partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩ else 0) := by
         intro i; split_ifs with h1 h2
         · omega
         · ring
@@ -300,33 +300,33 @@ theorem dominanceLe_iff_partialSums {m : ℕ} {mu lam : GlWeight m} :
       simp_rw [hsplit, Finset.sum_sub_distrib]
       congr 1
       · split_ifs with hlt
-        · rw [Finset.sum_eq_single (⟨j.1, hlt⟩ : Fin (m - 1))]
+        · rw [Finset.sum_eq_single (⟨j.val, hlt⟩ : Fin (m - 1))]
           · simp
           · intro b _ hne
-            simp only [show (j : ℕ) ≠ b.1 from fun h ↦ hne (Fin.ext h.symm), ↓reduceIte]
+            simp only [show (j : ℕ) ≠ b.val from fun h ↦ hne (Fin.ext h.symm), ↓reduceIte]
           · simp
         · apply Finset.sum_eq_zero; intro b _
-          simp only [show (j : ℕ) ≠ b.1 by omega, ↓reduceIte]
+          simp only [show (j : ℕ) ≠ b.val by omega, ↓reduceIte]
       · split_ifs with hpos
-        · rw [Finset.sum_eq_single (⟨j.1 - 1, by omega⟩ : Fin (m - 1))]
+        · rw [Finset.sum_eq_single (⟨j.val - 1, by omega⟩ : Fin (m - 1))]
           · split_ifs with h1
             · rfl
             · dsimp at h1; omega
           · intro b _ hne
-            have hnb : (j : ℕ) ≠ b.1 + 1 := fun h ↦ hne (Fin.ext (by dsimp; omega))
+            have hnb : (j : ℕ) ≠ b.val + 1 := fun h ↦ hne (Fin.ext (by dsimp; omega))
             simp only [hnb, ↓reduceIte]
           · simp
         · apply Finset.sum_eq_zero; intro b _
-          have hnb : (j : ℕ) ≠ b.1 + 1 := by omega
+          have hnb : (j : ℕ) ≠ b.val + 1 := by omega
           simp only [hnb, ↓reduceIte]
     rw [hdiff_sum]
     have hlam := hsum_step lam j
     have hmu := hsum_step mu j
-    by_cases hlt : j.1 < m - 1
+    by_cases hlt : j.val < m - 1
     · simp only [hlt, ↓reduceDIte]
       split_ifs at hlam hmu ⊢ <;> linarith
     · simp only [hlt, ↓reduceDIte]
-      have hlast : j.1 = m - 1 := by omega
+      have hlast : j.val = m - 1 := by omega
       have hpl := hpart_last lam hlast
       have hpm := hpart_last mu hlast
       split_ifs at hlam hmu ⊢ <;> linarith
@@ -335,16 +335,16 @@ theorem dominanceLe_antisymm {m : ℕ} {a b : GlWeight m}
     (hab : DominanceLe a b) (hba : DominanceLe b a) : a = b := by
   rw [dominanceLe_iff_partialSums] at hab hba
   have hps : ∀ r : Fin m, partialSum a r = partialSum b r := fun r ↦
-    le_antisymm (hab.2 r) (hba.2 r)
+    le_antisymm (hab.right r) (hba.right r)
   ext j
   have hstep : ∀ (k : GlWeight m),
-      k j = partialSum k j - if h : 0 < j.1 then partialSum k ⟨j.1 - 1, by omega⟩ else 0 := by
+      k j = partialSum k j - if h : 0 < j.val then partialSum k ⟨j.val - 1, by omega⟩ else 0 := by
     intro k; unfold partialSum; split_ifs with hj
     · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) =
-          insert j (Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.1 - 1, by omega⟩)) := by
+          insert j (Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩)) := by
         ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.le_iff_val_le_val, Fin.ext_iff]; omega
-      have hnot : j ∉ Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.1 - 1, by omega⟩) := by
+      have hnot : j ∉ Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩) := by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_iff_val_le_val]; omega
       rw [hfilt, Finset.sum_insert hnot]; ring
     · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) = {j} := by
@@ -353,7 +353,7 @@ theorem dominanceLe_antisymm {m : ℕ} {a b : GlWeight m}
       rw [hfilt, Finset.sum_singleton, sub_zero]
   rw [hstep a, hstep b, hps j]
   split_ifs with hj
-  · rw [hps ⟨j.1 - 1, by omega⟩]
+  · rw [hps ⟨j.val - 1, by omega⟩]
   · rfl
 
 /-- A dominant weight $\lambda$ dominates $\nu$ if $\nu$ lies in the $S_m$-orbit of a dominant
@@ -420,14 +420,14 @@ theorem dominanceLe_of_perm_dominant {m : ℕ} {mu : GlWeight m} (hmu : IsDomina
           apply Finset.sum_le_sum; intro x hx
           have hnotS : ¬ x ≤ r := by
             intro hle
-            exact (Finset.mem_sdiff.mp hx).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩)
+            exact (Finset.mem_sdiff.mp hx).right (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩)
           exact hant (le_of_lt (not_le.mp hnotS))
       _ = (T \ S).card • mu r := by simp
   have hge_in : (S \ T).card • mu r ≤ ∑ x ∈ S \ T, mu x := by
     calc (S \ T).card • mu r = ∑ _x ∈ S \ T, mu r := by simp
       _ ≤ ∑ x ∈ S \ T, mu x := by
           apply Finset.sum_le_sum; intro x hx
-          have hS : x ≤ r := (Finset.mem_filter.mp (Finset.mem_sdiff.mp hx).1).2
+          have hS : x ≤ r := (Finset.mem_filter.mp (Finset.mem_sdiff.mp hx).left).right
           exact hant hS
   linarith [hdiff_card ▸ hle_out]
 
@@ -446,17 +446,17 @@ theorem dominates_trans {m : ℕ} {lam mu nu : GlWeight m}
 
 theorem weightSum_eq_of_dominates {m : ℕ} {lam nu : GlWeight m} (h : Dominates lam nu) :
     weightSum nu = weightSum lam :=
-  (dominanceLe_iff_partialSums.mp (dominanceLe_of_dominates h)).1
+  (dominanceLe_iff_partialSums.mp (dominanceLe_of_dominates h)).left
 
 /-- Every coordinate of a weight dominated by a dominant weight $\lambda$ lies between
 $\lambda_{m-1}$ and $\lambda_0$. -/
 theorem coord_bounds_of_dominates {m : ℕ} {lam nu : GlWeight m}
     (h : Dominates lam nu) (j : Fin m) :
-    lam ⟨m - 1, by have := j.2; omega⟩ ≤ nu j ∧ nu j ≤ lam ⟨0, by have := j.2; omega⟩ := by
-  have hm_pos : 0 < m := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
+    lam ⟨m - 1, by have := j.isLt; omega⟩ ≤ nu j ∧ nu j ≤ lam ⟨0, by have := j.isLt; omega⟩ := by
+  have hm_pos : 0 < m := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
   rcases h with ⟨σ, hdom, hle⟩
-  have hps := (dominanceLe_iff_partialSums.mp hle).2
-  have hsum := (dominanceLe_iff_partialSums.mp hle).1
+  have hps := (dominanceLe_iff_partialSums.mp hle).right
+  have hsum := (dominanceLe_iff_partialSums.mp hle).left
   have hant_nu : Antitone (nu ∘ σ) := isDominant_antitone hdom
   have h0_le : (nu ∘ σ) ⟨0, hm_pos⟩ ≤ lam ⟨0, hm_pos⟩ := by
     have h0 := hps ⟨0, hm_pos⟩
@@ -465,7 +465,7 @@ theorem coord_bounds_of_dominates {m : ℕ} {lam nu : GlWeight m}
         ∑ x : Fin m with x ≤ ⟨0, hm_pos⟩, k x = k ⟨0, hm_pos⟩ := by
       intro k; rw [Finset.sum_eq_single (⟨0, hm_pos⟩ : Fin m)]
       · intro b hb hne; exfalso
-        have hle0 : b.1 ≤ 0 := (Finset.mem_filter.mp hb).2
+        have hle0 : b.val ≤ 0 := (Finset.mem_filter.mp hb).right
         exact hne (Fin.ext (by dsimp; omega))
       · intro hnot; exfalso; exact hnot (by simp)
     rw [hf, hf] at h0; exact h0
@@ -530,8 +530,8 @@ of total sum $K$ (for $0 \le K \le m n$). -/
 @[expose] def maxWeight (m n K : ℕ) : GlWeight m :=
   fun j ↦
     if n = 0 then 0
-    else if j.1 < K / n then (n : ℤ)
-    else if j.1 = K / n then ((K % n : ℕ) : ℤ)
+    else if j.val < K / n then (n : ℤ)
+    else if j.val = K / n then ((K % n : ℕ) : ℤ)
     else 0
 
 theorem isDominant_maxWeight (m n K : ℕ) : IsDominant (maxWeight m n K) := by
@@ -565,34 +565,34 @@ theorem weightSum_maxWeight {m n K : ℕ} (hK : K ≤ m * n) :
       have hdm := Nat.div_add_mod K n
       rw [hdiv, mul_comm] at hdm
       omega
-    have hsum1 : ∑ j : Fin m, (if j.1 < K / n then (n : ℤ)
-        else if j.1 = K / n then ((K % n : ℕ) : ℤ) else 0) =
-        ∑ j : Fin m, (if j.1 < K / n then (n : ℤ) else 0) +
-        ∑ j : Fin m, (if j.1 = K / n then ((K % n : ℕ) : ℤ) else 0) := by
+    have hsum1 : ∑ j : Fin m, (if j.val < K / n then (n : ℤ)
+        else if j.val = K / n then ((K % n : ℕ) : ℤ) else 0) =
+        ∑ j : Fin m, (if j.val < K / n then (n : ℤ) else 0) +
+        ∑ j : Fin m, (if j.val = K / n then ((K % n : ℕ) : ℤ) else 0) := by
       rw [← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl; intro j _
       split_ifs <;> omega
     rw [hsum1]
-    have hcard : (Finset.univ.filter (fun j : Fin m ↦ j.1 < K / n)).card = K / n := by
-      have hbi : Finset.univ.filter (fun j : Fin m ↦ j.1 < K / n) =
-          (Finset.range (K / n)).attach.image (fun x ↦ ⟨x.1, by
-            have := Finset.mem_range.mp x.2; omega⟩) := by
+    have hcard : (Finset.univ.filter (fun j : Fin m ↦ j.val < K / n)).card = K / n := by
+      have hbi : Finset.univ.filter (fun j : Fin m ↦ j.val < K / n) =
+          (Finset.range (K / n)).attach.image (fun x ↦ ⟨x.val, by
+            have := Finset.mem_range.mp x.property; omega⟩) := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Subtype.exists, Finset.mem_range]
         constructor
-        · intro hj; exact ⟨j.1, hj, rfl⟩
+        · intro hj; exact ⟨j.val, hj, rfl⟩
         · rintro ⟨a, ha, hja⟩; have := congrArg Fin.val hja; dsimp at this; omega
       rw [hbi, Finset.card_image_of_injective]
       · simp
       · intro a b hab; exact Subtype.ext (congrArg Fin.val hab)
-    have hpart1 : ∑ j : Fin m, (if j.1 < K / n then (n : ℤ) else 0) = (K / n : ℤ) * (n : ℤ) := by
+    have hpart1 : ∑ j : Fin m, (if j.val < K / n then (n : ℤ) else 0) = (K / n : ℤ) * (n : ℤ) := by
       rw [← Finset.sum_filter, Finset.sum_const, hcard]; simp
-    have hpart2 : ∑ j : Fin m, (if j.1 = K / n then ((K % n : ℕ) : ℤ) else 0) =
+    have hpart2 : ∑ j : Fin m, (if j.val = K / n then ((K % n : ℕ) : ℤ) else 0) =
         ((K % n : ℕ) : ℤ) := by
       by_cases hlt : K / n < m
       · rw [Finset.sum_eq_single (⟨K / n, hlt⟩ : Fin m)]
         · simp
-        · intro b _ hne; simp only [show b.1 ≠ K / n from fun h ↦ hne (Fin.ext h), ↓reduceIte]
+        · intro b _ hne; simp only [show b.val ≠ K / n from fun h ↦ hne (Fin.ext h), ↓reduceIte]
         · simp
       · have heq : K / n = m := by omega
         rw [hmod_zero_of_eq heq]
@@ -614,30 +614,30 @@ theorem isNBounded_and_sum_iff_dominates_maxWeight {m n K : ℕ} (hK : K ≤ m *
     refine ⟨by rw [weightSum_comp_perm, hsum, weightSum_maxWeight hK], fun r ↦ ?_⟩
     have hbσ : IsNBounded n (nu ∘ σ) := fun j ↦ hb (σ j)
     have hsumσ : weightSum (nu ∘ σ) = (K : ℤ) := by rw [weightSum_comp_perm, hsum]
-    have hcard_r : (Finset.univ.filter (fun j : Fin m ↦ j ≤ r)).card = r.1 + 1 := by
+    have hcard_r : (Finset.univ.filter (fun j : Fin m ↦ j ≤ r)).card = r.val + 1 := by
       have hbi : Finset.univ.filter (fun j : Fin m ↦ j ≤ r) =
-          (Finset.range (r.1 + 1)).attach.image (fun x ↦ ⟨x.1, by
-            have := Finset.mem_range.mp x.2; omega⟩) := by
+          (Finset.range (r.val + 1)).attach.image (fun x ↦ ⟨x.val, by
+            have := Finset.mem_range.mp x.property; omega⟩) := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Subtype.exists, Finset.mem_range, Fin.le_iff_val_le_val]
         constructor
-        · intro hj; exact ⟨j.1, by omega, rfl⟩
+        · intro hj; exact ⟨j.val, by omega, rfl⟩
         · rintro ⟨a, ha, hja⟩; have := congrArg Fin.val hja; dsimp at this; omega
       rw [hbi, Finset.card_image_of_injective]
       · simp
       · intro a b hab; exact Subtype.ext (congrArg Fin.val hab)
-    have hle_n : partialSum (nu ∘ σ) r ≤ ((r.1 + 1 : ℕ) : ℤ) * (n : ℤ) := by
+    have hle_n : partialSum (nu ∘ σ) r ≤ ((r.val + 1 : ℕ) : ℤ) * (n : ℤ) := by
       unfold partialSum
       calc ∑ j : Fin m with j ≤ r, (nu ∘ σ) j
           ≤ ∑ _j : Fin m with _j ≤ r, (n : ℤ) :=
-            Finset.sum_le_sum fun j _ ↦ (hbσ j).2
+            Finset.sum_le_sum fun j _ ↦ (hbσ j).right
         _ = (Finset.univ.filter (fun j : Fin m ↦ j ≤ r)).card • (n : ℤ) := by simp
-        _ = ((r.1 + 1 : ℕ) : ℤ) * (n : ℤ) := by rw [hcard_r]; simp
+        _ = ((r.val + 1 : ℕ) : ℤ) * (n : ℤ) := by rw [hcard_r]; simp
     have hle_K : partialSum (nu ∘ σ) r ≤ (K : ℤ) := by
       rw [← hsumσ]
       unfold partialSum weightSum
       apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-      intro j _ _; exact (hbσ j).1
+      intro j _ _; exact (hbσ j).left
     by_cases hn : n = 0
     · subst hn
       have hK0 : K = 0 := by omega
@@ -645,49 +645,49 @@ theorem isNBounded_and_sum_iff_dominates_maxWeight {m n K : ℕ} (hK : K ≤ m *
       have hzero : ∀ j, nu (σ j) = 0 := fun j ↦ by have := hbσ j; dsimp at this; omega
       simp [partialSum, maxWeight, hzero]
     · have hmax_ps : partialSum (maxWeight m n K) r =
-          min (((r.1 + 1 : ℕ) : ℤ) * (n : ℤ)) (K : ℤ) := by
+          min (((r.val + 1 : ℕ) : ℤ) * (n : ℤ)) (K : ℤ) := by
         unfold partialSum maxWeight
         simp only [hn, ↓reduceIte]
         have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
         have hdm := Nat.div_add_mod K n
         have hmod := Nat.mod_lt K hn_pos
-        by_cases hr : r.1 < K / n
-        · have hmin : min (((r.1 + 1 : ℕ) : ℤ) * (n : ℤ)) (K : ℤ) =
-              ((r.1 + 1 : ℕ) : ℤ) * (n : ℤ) := min_eq_left (by
-                have h1 : (r.1 + 1) * n ≤ (K / n) * n := Nat.mul_le_mul_right n (by omega)
+        by_cases hr : r.val < K / n
+        · have hmin : min (((r.val + 1 : ℕ) : ℤ) * (n : ℤ)) (K : ℤ) =
+              ((r.val + 1 : ℕ) : ℤ) * (n : ℤ) := min_eq_left (by
+                have h1 : (r.val + 1) * n ≤ (K / n) * n := Nat.mul_le_mul_right n (by omega)
                 rw [mul_comm] at hdm
-                have : (r.1 + 1) * n ≤ K := by omega
+                have : (r.val + 1) * n ≤ K := by omega
                 exact_mod_cast this)
           rw [hmin]
           have heq : ∑ j : Fin m with j ≤ r,
-              (if j.1 < K / n then (n : ℤ) else if j.1 = K / n then ↑(K % n) else 0) =
+              (if j.val < K / n then (n : ℤ) else if j.val = K / n then ↑(K % n) else 0) =
               ∑ _j : Fin m with _j ≤ r, (n : ℤ) := by
             apply Finset.sum_congr rfl; intro j hj
-            have : j.1 ≤ r.1 := (Finset.mem_filter.mp hj).2
-            simp only [show j.1 < K / n by omega, ↓reduceIte]
+            have : j.val ≤ r.val := (Finset.mem_filter.mp hj).right
+            simp only [show j.val < K / n by omega, ↓reduceIte]
           rw [heq, Finset.sum_const, hcard_r]; simp
-        · have hmin : min (((r.1 + 1 : ℕ) : ℤ) * (n : ℤ)) (K : ℤ) = (K : ℤ) :=
+        · have hmin : min (((r.val + 1 : ℕ) : ℤ) * (n : ℤ)) (K : ℤ) = (K : ℤ) :=
             min_eq_right (by
-              have h1 : (K / n + 1) * n ≤ (r.1 + 1) * n := Nat.mul_le_mul_right n (by omega)
+              have h1 : (K / n + 1) * n ≤ (r.val + 1) * n := Nat.mul_le_mul_right n (by omega)
               rw [add_mul, one_mul, mul_comm (K / n)] at h1
-              have : K ≤ (r.1 + 1) * n := by omega
+              have : K ≤ (r.val + 1) * n := by omega
               exact_mod_cast this)
           rw [hmin, ← weightSum_maxWeight hK]
           unfold weightSum maxWeight
           simp only [hn, ↓reduceIte]
           apply Finset.sum_subset (Finset.filter_subset _ _)
           intro j _ hjnot
-          have hgt : r.1 < j.1 :=
+          have hgt : r.val < j.val :=
             not_le.mp (fun hle ↦ hjnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
-          simp only [show ¬ (j.1 < K / n) by omega, show j.1 ≠ K / n by omega, ↓reduceIte]
+          simp only [show ¬ (j.val < K / n) by omega, show j.val ≠ K / n by omega, ↓reduceIte]
       rw [hmax_ps]
       exact le_min hle_n hle_K
   · intro hdom
     refine ⟨fun j ↦ ?_, ?_⟩
-    · have hm_pos : 0 < m := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
+    · have hm_pos : 0 < m := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
       have hcb := coord_bounds_of_dominates hdom j
       have hbm := isNBounded_maxWeight m n K
-      exact ⟨(hbm ⟨m - 1, by omega⟩).1.trans hcb.1, hcb.2.trans (hbm ⟨0, hm_pos⟩).2⟩
+      exact ⟨(hbm ⟨m - 1, by omega⟩).left.trans hcb.left, hcb.right.trans (hbm ⟨0, hm_pos⟩).right⟩
     · rw [weightSum_eq_of_dominates hdom, weightSum_maxWeight hK]
 
 /-- For a dominant weight $\lambda$, $\lambda + \alpha_i$ is never dominated by $\lambda$. -/
@@ -695,10 +695,10 @@ theorem not_dominates_add_simpleRoot {m : ℕ} {lam : GlWeight m}
     (i : Fin (m - 1)) : ¬ Dominates lam (lam + simpleRoot i) := by
   intro h
   have hle := dominanceLe_of_dominates h
-  have hps := (dominanceLe_iff_partialSums.mp hle).2 ⟨i.1, by omega⟩
+  have hps := (dominanceLe_iff_partialSums.mp hle).right ⟨i.val, by omega⟩
   unfold partialSum at hps
   simp only [Pi.add_apply, Finset.sum_add_distrib] at hps
-  have hsr := partialSum_simpleRoot i ⟨i.1, by omega⟩
+  have hsr := partialSum_simpleRoot i ⟨i.val, by omega⟩
   unfold partialSum at hsr
   simp only [↓reduceIte] at hsr
   rw [hsr] at hps
@@ -712,24 +712,30 @@ theorem not_dominates_sub_pairing_succ_simpleRoot {m : ℕ} {lam : GlWeight m}
   have hnn : 0 ≤ weightPairing lam i := sub_nonneg.mpr (hlam i)
   have htoNat : (((weightPairing lam i + 1).toNat : ℕ) : ℤ) = weightPairing lam i + 1 :=
     Int.toNat_of_nonneg (by omega)
-  let σ : Equiv.Perm (Fin m) := Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩
+  let σ : Equiv.Perm (Fin m) := Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩
   have hcomp : (lam - ((weightPairing lam i + 1).toNat : ℕ) • simpleRoot i) ∘ σ =
       lam + simpleRoot i := by
     ext j
-    simp only [Function.comp_apply, Pi.sub_apply, Pi.add_apply, nsmul_eq_mul]
+    simp only [Function.comp_apply, Pi.sub_apply, Pi.add_apply, nsmul_eq_mul, Pi.mul_apply,
+      Pi.natCast_apply]
     have hli := hlam i
-    by_cases h1 : j = ⟨i.1, by omega⟩
+    by_cases h1 : j = ⟨i.val, by omega⟩
     · subst h1
-      have hσ : σ ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩ := Equiv.swap_apply_left _ _
-      rw [hσ]; simp [weightPairing, simpleRoot]; omega
-    · by_cases h2 : j = ⟨i.1 + 1, by omega⟩
+      have hσ : σ ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩ := Equiv.swap_apply_left _ _
+      rw [hσ]
+      simp only [weightPairing, simpleRoot, Nat.add_eq_left, one_ne_zero, ↓reduceIte, mul_neg,
+        mul_one]
+      omega
+    · by_cases h2 : j = ⟨i.val + 1, by omega⟩
       · subst h2
-        have hσ : σ ⟨i.1 + 1, by omega⟩ = ⟨i.1, by omega⟩ := Equiv.swap_apply_right _ _
-        rw [hσ]; simp [weightPairing, simpleRoot]; omega
+        have hσ : σ ⟨i.val + 1, by omega⟩ = ⟨i.val, by omega⟩ := Equiv.swap_apply_right _ _
+        rw [hσ]
+        simp only [weightPairing, simpleRoot, ↓reduceIte, mul_one]
+        omega
       · have hσ : σ j = j := Equiv.swap_apply_of_ne_of_ne h1 h2
         rw [hσ]
-        have hj1 : j.1 ≠ i.1 := fun h ↦ h1 (Fin.ext h)
-        have hj2 : j.1 ≠ i.1 + 1 := fun h ↦ h2 (Fin.ext h)
+        have hj1 : j.val ≠ i.val := fun h ↦ h1 (Fin.ext h)
+        have hj2 : j.val ≠ i.val + 1 := fun h ↦ h2 (Fin.ext h)
         simp [simpleRoot, hj1, hj2]
   intro hdom
   have hdom' := (dominates_comp_perm σ).mpr hdom
@@ -739,7 +745,7 @@ theorem not_dominates_sub_pairing_succ_simpleRoot {m : ℕ} {lam : GlWeight m}
 /-- Strict height function $\mathrm{ht}(\nu) = \sum_{j=0}^{m-1} (m - j) \nu_j$, which increases by
 $1$ when adding any simple root $\alpha_i$. -/
 def weightHeight {m : ℕ} (nu : GlWeight m) : ℤ :=
-  ∑ j : Fin m, ((m - j.1 : ℕ) : ℤ) * nu j
+  ∑ j : Fin m, ((m - j.val : ℕ) : ℤ) * nu j
 
 @[simp]
 theorem weightHeight_add {m : ℕ} (a b : GlWeight m) :
@@ -755,22 +761,22 @@ theorem weightHeight_sub {m : ℕ} (a b : GlWeight m) :
 theorem weightHeight_simpleRoot {m : ℕ} (i : Fin (m - 1)) :
     weightHeight (simpleRoot i) = 1 := by
   unfold weightHeight simpleRoot
-  have ha : (⟨i.1, by omega⟩ : Fin m) ≠ ⟨i.1 + 1, by omega⟩ := by
+  have ha : (⟨i.val, by omega⟩ : Fin m) ≠ ⟨i.val + 1, by omega⟩ := by
     intro h; have := congrArg Fin.val h; dsimp at this; omega
-  rw [Finset.sum_eq_add (a := ⟨i.1, by omega⟩) (b := ⟨i.1 + 1, by omega⟩) ha]
-  · simp only [show i.1 + 1 ≠ i.1 by omega, ↓reduceIte, mul_one, mul_neg]
-    have h1 : (m - i.1 : ℕ) = (m - (i.1 + 1) : ℕ) + 1 := by omega
+  rw [Finset.sum_eq_add (a := ⟨i.val, by omega⟩) (b := ⟨i.val + 1, by omega⟩) ha]
+  · simp only [show i.val + 1 ≠ i.val by omega, ↓reduceIte, mul_one, mul_neg]
+    have h1 : (m - i.val : ℕ) = (m - (i.val + 1) : ℕ) + 1 := by omega
     rw [h1]; push_cast; ring
   · intro c _ hne
-    have h1 : (c : ℕ) ≠ i.1 := fun h ↦ hne.1 (Fin.ext h)
-    have h2 : (c : ℕ) ≠ i.1 + 1 := fun h ↦ hne.2 (Fin.ext h)
+    have h1 : (c : ℕ) ≠ i.val := fun h ↦ hne.left (Fin.ext h)
+    have h2 : (c : ℕ) ≠ i.val + 1 := fun h ↦ hne.right (Fin.ext h)
     simp [h1, h2]
   · simp
   · simp
 
 theorem finite_nBoundedSum (m n K_deg : ℕ) :
     {ν : GlWeight m | IsNBounded n ν ∧ weightSum ν = K_deg}.Finite :=
-  (Set.Finite.pi (ι := Fin m) fun _ ↦ Set.finite_Icc (0 : ℤ) n).subset fun _ h j _ ↦ h.1 j
+  (Set.Finite.pi (ι := Fin m) fun _ ↦ Set.finite_Icc (0 : ℤ) n).subset fun _ h j _ ↦ h.left j
 
 /-- Finite set of $n$-bounded weights of coordinate sum $K$. -/
 def nBoundedSumFinset (m n K_deg : ℕ) : Finset (GlWeight m) :=
@@ -878,8 +884,8 @@ instance instLinearToLinearQuot (K : Type w) [CommRing K] [Linear K C]
 theorem toLinearQuot_map_eq_zero {K : Type w} [CommRing K] [Linear K C]
     {P : ∀ {X Y : C}, (X ⟶ Y) → Prop} {X Y : C} {f : X ⟶ Y} (hf : P f) :
     (toLinearQuot K P).map f = 0 := by
-  change (CategoryTheory.Quotient.functor (linearIdealRel K P)).map f =
-    (CategoryTheory.Quotient.functor (linearIdealRel K P)).map 0
+  rw [← (toLinearQuot K P).map_zero]
+  dsimp only [toLinearQuot]
   rw [CategoryTheory.Quotient.functor_map_eq_iff]
   simpa [linearIdealRel] using LinearIdealGen.of hf
 

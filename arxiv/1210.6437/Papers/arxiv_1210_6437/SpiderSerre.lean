@@ -10,7 +10,7 @@ public import Papers.arxiv_1210_6437.SpiderLemmas
 /-!
 # The Quantum Serre Relation in $\mathcal{S}p(\mathrm{SL}_n)$
 
-Proves **Lemma 2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`) in $\mathcal{S}p(\mathrm{SL}_n)$
+Proves **Lemma 2.2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`) in $\mathcal{S}p(\mathrm{SL}_n)$
 (`arXiv:1210.6437v4`, §2.2), in both divided-power (`Spider.serre_web_divided`) and elementary
 (`Spider.serre_web`) forms.
 
@@ -51,13 +51,13 @@ structure UpwardLadderData (K : Type u) [Field K] (q : K) (n : ℕ)
         (α_ (obj k) (obj l) (obj m)).inv
   ladderE_def_valid {k l s : ℕ} (h : k ≤ n ∧ l ≤ n ∧ s ≤ k ∧ l + s ≤ n) :
     ladderE k l s =
-      (((eqToIso (by rw [Nat.sub_add_cancel h.2.2.1])).hom ≫
+      (((eqToIso (by rw [Nat.sub_add_cancel h.right.right.left])).hom ≫
           split (k - s) s (by omega)) ▷ obj l) ≫
       (α_ _ _ _).hom ≫
       (obj (k - s) ◁ (merge s l (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom))
   ladderF_def_valid {k l r : ℕ} (h : k ≤ n ∧ l ≤ n ∧ r ≤ l ∧ k + r ≤ n) :
     ladderF k l r =
-      (obj k ◁ ((eqToIso (by rw [Nat.add_sub_of_le h.2.2.1])).hom ≫
+      (obj k ◁ ((eqToIso (by rw [Nat.add_sub_of_le h.right.right.left])).hom ≫
           split r (l - r) (by omega))) ≫
       (α_ _ _ _).inv ≫
       (merge k r (by omega) ▷ obj (l - r))
@@ -134,6 +134,168 @@ private def serreRightMerge (D : UpwardLadderData K q n C) (a b c : ℕ)
       (D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom))) ≫
   (α_ _ _ _).inv
 
+private theorem serre_split_a_coassoc (D : UpwardLadderData K q n C) (a : ℕ)
+    (ha : a ≤ n) (ha2 : 2 ≤ a) :
+    ((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
+      D.split (a - 1) 1 (by omega)) ≫
+    (((eqToIso (by congr 1; omega :
+      D.obj (a - 1) = D.obj (a - 2 + 1))).hom ≫
+      D.split (a - 2) 1 (by omega)) ▷ D.obj 1) =
+    ((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫
+      D.split (a - 2) 2 (by omega)) ≫
+    (D.obj (a - 2) ◁ D.split 1 1 (by omega)) ≫
+    (α_ _ _ _).inv := by
+  have hco := D.coassoc_split (a - 2) 1 1 (by omega)
+  have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : x + 1 ≤ n) (hy : y + 1 ≤ n),
+      (eqToIso (by rw [hxy])).hom ≫ D.split y 1 hy =
+        D.split x 1 hx ≫ ((eqToIso (by rw [hxy])).hom ▷ D.obj 1) := by
+    intro x y hxy hx hy; subst hxy
+    simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_whiskerRight,
+      Category.id_comp, Category.comp_id]
+  have h2 := hgen (a - 1) (a - 2 + 1) (by omega) (by omega) (by omega)
+  have hco' := congrArg ((eqToIso (by congr 1; omega :
+    D.obj a = D.obj (a - 2 + 1 + 1))).hom ≫ ·) hco
+  simp only [← Category.assoc] at hco'
+  have h3 : (eqToIso (by congr 1; omega :
+        D.obj a = D.obj (a - 2 + 1 + 1))).hom ≫
+      D.split (a - 2 + 1) 1 (by omega) =
+      (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
+      D.split (a - 1) 1 (by omega) ≫
+      ((eqToIso (by congr 1; omega)).hom ▷ D.obj 1) := by
+    rw [← h2]; simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
+  rw [h3] at hco'
+  simp only [Category.assoc] at hco'
+  rw [← MonoidalCategory.comp_whiskerRight] at hco'
+  have h4 : (eqToIso (by congr 1; omega :
+        D.obj a = D.obj (a - 2 + 1 + 1))).hom ≫
+      (eqToIso (by rw [Nat.add_assoc])).hom =
+      (eqToIso (by rw [Nat.sub_add_cancel ha2])).hom := by
+    simp only [eqToIso.hom, eqToHom_trans]
+  rw [← Category.assoc (eqToIso _).hom (eqToIso _).hom, h4] at hco'
+  simpa only [Category.assoc] using hco'
+
+private theorem serre_lhs_inner_square (D : UpwardLadderData K q n C) (b : ℕ)
+    (hb : b ≤ n) (hb1 : b + 1 ≤ n) (h2 : 2 ≤ n) :
+    (D.ladderE 2 b 1 ≫ D.ladderF 1 (b + 1) b) ≫
+      ((eqToIso (by congr 1; omega : D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
+       (eqToIso (by congr 1; omega : D.obj (b + 1 - b) = D.obj 1)).hom) =
+    (D.split 1 1 (by omega) ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
+      (D.obj 1 ◁
+        ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ≫
+          D.split b 1 (by omega))) ≫ (α_ _ _ _).inv ≫
+      ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ▷ D.obj 1) := by
+  rw [D.ladderE_def_valid (k := 2) (l := b) (s := 1) ⟨h2, hb, by omega, hb1⟩,
+    D.ladderF_def_valid (k := 1) (l := b + 1) (r := b) ⟨by omega, hb1, by omega, by omega⟩]
+  have hsp_b : (eqToIso (by rw [Nat.add_sub_of_le (by omega : b ≤ b + 1)])).hom ≫
+      D.split b (b + 1 - b) (by omega) =
+      D.split b 1 (by omega) ≫
+        (D.obj b ◁ (eqToIso (by congr 1; omega : D.obj 1 = D.obj (b + 1 - b))).hom) := by
+    have hgen : ∀ (y : ℕ) (hy : y = 1) (hle : b + y ≤ n),
+        (eqToIso (by rw [hy])).hom ≫ D.split b y hle =
+          D.split b 1 (by omega) ≫ (D.obj b ◁ (eqToIso (by rw [hy])).hom) := by
+      intro y hy hle; subst hy
+      simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.whiskerLeft_id,
+        Category.id_comp, Category.comp_id]
+    exact hgen (b + 1 - b) (by omega) (by omega)
+  rw [hsp_b]
+  have hgen : ∀ (y : ℕ) (hy : y = 1),
+      ((((eqToIso rfl).hom ≫ D.split 1 1 (by omega)) ▷ D.obj b) ≫
+        (α_ _ _ _).hom ≫
+        (D.obj 1 ◁ (D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom))) ≫
+      ((D.obj 1 ◁
+          (D.split b 1 (by omega) ≫ (D.obj b ◁ (eqToIso (by rw [hy])).hom))) ≫
+        (α_ _ _ _).inv ≫ (D.merge 1 b (by omega) ▷ D.obj y)) ≫
+      ((eqToIso (by rw [Nat.add_comm] : D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
+        (eqToIso (by rw [hy])).hom) =
+      (D.split 1 1 (by omega) ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
+        (D.obj 1 ◁
+          ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ≫
+            D.split b 1 (by omega))) ≫ (α_ _ _ _).inv ≫
+        ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ▷ D.obj 1) := by
+    intro y hy; subst hy
+    simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.whiskerLeft_id,
+      Category.id_comp, Category.comp_id, MonoidalCategory.comp_whiskerRight,
+      MonoidalCategory.whiskerLeft_comp, Category.assoc]
+  simpa only [Category.assoc] using hgen (b + 1 - b) (by omega)
+
+omit [Preadditive C] [MonoidalPreadditive C] in
+private theorem serre_lhs_slide_left
+    {A1 A2 O1 B B1 C0 C1 : C}
+    (spA2 : A1 ⟶ A2 ⊗ O1) (m1b : O1 ⊗ B ⟶ B1)
+    (spb1 : B1 ⟶ B ⊗ O1) (m1c : O1 ⊗ C0 ⟶ C1) :
+    ((A1 ◁ m1b) ▷ C0) ≫ (α_ _ _ _).hom ≫ (A1 ◁ (spb1 ▷ C0)) ≫
+      (A1 ◁ (α_ _ _ _).hom) ≫ (A1 ◁ (B ◁ m1c)) ≫ (α_ _ _ _).inv ≫
+      ((spA2 ▷ B) ▷ C1) =
+    ((spA2 ▷ (O1 ⊗ B)) ▷ C0) ≫ (((A2 ⊗ O1) ◁ m1b) ▷ C0) ≫ (α_ _ _ _).hom ≫
+      ((A2 ⊗ O1) ◁ (spb1 ▷ C0)) ≫ ((A2 ⊗ O1) ◁ (α_ _ _ _).hom) ≫
+      ((A2 ⊗ O1) ◁ (B ◁ m1c)) ≫ (α_ _ _ _).inv := by
+  let M : (O1 ⊗ B) ⊗ C0 ⟶ B ⊗ C1 :=
+    (m1b ▷ C0) ≫ (spb1 ▷ C0) ≫ (α_ _ _ _).hom ≫ (B ◁ m1c)
+  have h1 : (A1 ◁ M) ≫ (α_ _ _ _).inv ≫ ((spA2 ▷ B) ▷ C1) =
+      (spA2 ▷ ((O1 ⊗ B) ⊗ C0)) ≫ ((A2 ⊗ O1) ◁ M) ≫ (α_ _ _ _).inv := by
+    rw [← associator_inv_naturality_left, ← Category.assoc, whisker_exchange spA2 M,
+      Category.assoc]
+  have h1' := congrArg ((α_ _ _ _).hom ≫ ·) h1
+  rw [associator_naturality_middle_assoc]
+  have h1'' : (α_ _ _ _).hom ≫ (A1 ◁ (m1b ▷ C0)) ≫ (A1 ◁ (spb1 ▷ C0)) ≫
+      (A1 ◁ (α_ _ _ _).hom) ≫ (A1 ◁ (B ◁ m1c)) ≫ (α_ _ _ _).inv ≫
+      ((spA2 ▷ B) ▷ C1) =
+      ((spA2 ▷ (O1 ⊗ B)) ▷ C0) ≫ (α_ _ _ _).hom ≫
+      ((A2 ⊗ O1) ◁ (m1b ▷ C0)) ≫ ((A2 ⊗ O1) ◁ (spb1 ▷ C0)) ≫
+      ((A2 ⊗ O1) ◁ (α_ _ _ _).hom) ≫ ((A2 ⊗ O1) ◁ (B ◁ m1c)) ≫ (α_ _ _ _).inv := by
+    rw [associator_naturality_left_assoc]
+    simpa only [M, MonoidalCategory.whiskerLeft_comp, Category.assoc] using h1'
+  rw [h1'', associator_naturality_middle_assoc]
+
+omit [Preadditive C] [MonoidalPreadditive C] in
+private theorem serre_lhs_monoidal_chase
+    {A A1 A2 O1 O2 B B1 C0 C1 : C}
+    (spA1 : A ⟶ A1 ⊗ O1) (spA2 : A1 ⟶ A2 ⊗ O1) (spA_2 : A ⟶ A2 ⊗ O2)
+    (sp11 : O2 ⟶ O1 ⊗ O1) (m1b : O1 ⊗ B ⟶ B1) (spb1 : B1 ⟶ B ⊗ O1) (m1c : O1 ⊗ C0 ⟶ C1)
+    (hsp : spA1 ≫ (spA2 ▷ O1) = spA_2 ≫ (A2 ◁ sp11) ≫ (α_ A2 O1 O1).inv) :
+    (((spA1 ▷ B) ≫ (α_ _ _ _).hom ≫ (A1 ◁ m1b)) ▷ C0) ≫
+      (α_ _ _ _).hom ≫
+      (A1 ◁ ((spb1 ▷ C0) ≫ (α_ _ _ _).hom ≫ (B ◁ m1c))) ≫
+      (α_ _ _ _).inv ≫
+      (((spA2 ▷ B) ≫ (α_ _ _ _).hom ≫ (A2 ◁ m1b)) ▷ C1) =
+    ((spA_2 ▷ B) ▷ C0) ≫ ((α_ _ _ _).hom ▷ C0) ≫ (α_ _ _ _).hom ≫
+      (A2 ◁ (((sp11 ▷ B) ≫ (α_ _ _ _).hom ≫ (O1 ◁ (m1b ≫ spb1)) ≫
+        (α_ _ _ _).inv ≫ (m1b ▷ O1)) ▷ C0)) ≫
+      (A2 ◁ (α_ _ _ _).hom) ≫ (A2 ◁ (B1 ◁ m1c)) ≫ (α_ _ _ _).inv := by
+  simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  have hstep1_ext := congrArg (· ≫ (((α_ _ _ _).hom ▷ C1) ≫ ((A2 ◁ m1b) ▷ C1)))
+    (serre_lhs_slide_left spA2 m1b spb1 m1c)
+  simp only [Category.assoc] at hstep1_ext
+  rw [hstep1_ext]
+  have hfront : ((spA1 ▷ B) ▷ C0) ≫ ((α_ _ _ _).hom ▷ C0) ≫
+      ((spA2 ▷ (O1 ⊗ B)) ▷ C0) =
+      ((spA_2 ▷ B) ▷ C0) ≫
+      (𝟙 _ ⊗≫ (A2 ◁ ((sp11 ▷ B) ▷ C0)) ⊗≫ 𝟙 (((A2 ⊗ O1) ⊗ (O1 ⊗ B)) ⊗ C0)) := by
+    have hmid : (spA1 ▷ B) ≫ (α_ _ _ _).hom ≫ (spA2 ▷ (O1 ⊗ B)) =
+        ((spA1 ≫ (spA2 ▷ O1)) ▷ B) ≫ (α_ _ _ _).hom := by
+      symm
+      rw [MonoidalCategory.comp_whiskerRight, Category.assoc, associator_naturality_left]
+    rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight, hmid, hsp]
+    simp only [MonoidalCategory.comp_whiskerRight, Category.assoc]
+    monoidal
+  have hfront_ext := congrArg (· ≫
+    ((((A2 ⊗ O1) ◁ m1b) ▷ C0) ≫ (α_ _ _ _).hom ≫ ((A2 ⊗ O1) ◁ (spb1 ▷ C0)) ≫
+      ((A2 ⊗ O1) ◁ (α_ _ _ _).hom) ≫ ((A2 ⊗ O1) ◁ (B ◁ m1c)) ≫ (α_ _ _ _).inv ≫
+      ((α_ _ _ _).hom ▷ C1) ≫ ((A2 ◁ m1b) ▷ C1))) hfront
+  simp only [Category.assoc] at hfront_ext
+  rw [hfront_ext]
+  have hswap : ((A2 ⊗ O1) ◁ (B ◁ m1c)) ≫ (α_ _ _ _).inv ≫
+      ((α_ _ _ _).hom ▷ C1) ≫ ((A2 ◁ m1b) ▷ C1) =
+      (α_ _ _ _).inv ≫ ((α_ _ _ _).hom ▷ (O1 ⊗ C0)) ≫
+      ((A2 ◁ m1b) ▷ (O1 ⊗ C0)) ≫ ((A2 ⊗ B1) ◁ m1c) := by
+    rw [associator_inv_naturality_right_assoc]
+    congr 1
+    simpa only [MonoidalCategory.comp_whiskerRight, Category.assoc] using
+      whisker_exchange ((α_ _ _ _).hom ≫ (A2 ◁ m1b)) m1c
+  rw [hswap]
+  monoidal
+
 private theorem serre_lhs_factor (D : UpwardLadderData K q n C) (a b c : ℕ)
     (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n)
     (ha2 : 2 ≤ a) (hb1 : b + 1 ≤ n) (hc1 : c + 1 ≤ n) :
@@ -147,309 +309,28 @@ private theorem serre_lhs_factor (D : UpwardLadderData K q n C) (a b c : ℕ)
           ((D.ladderE 2 b 1 ≫ D.ladderF 1 (b + 1) b) ▷
             D.obj c)) ≫
         serreRightMerge D a b c hc1 := by
-  simp only [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, serreLeftSplit, serreRightMerge]
+  simp only [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, serreLeftSplit,
+    serreRightMerge, Category.assoc]
   rw [D.ladderE_def_valid (k := a) (l := b) (s := 1) ⟨ha, hb, by omega, hb1⟩,
     D.ladderE_def_valid (k := b + 1) (l := c) (s := 1) ⟨hb1, hc, by omega, hc1⟩,
-    D.ladderE_def_valid (k := a - 1) (l := b) (s := 1) ⟨by omega, hb, by omega, hb1⟩,
-    D.ladderE_def_valid (k := 2) (l := b) (s := 1) ⟨by omega, hb, by omega, hb1⟩,
-    D.ladderF_def_valid (k := 1) (l := b + 1) (r := b) ⟨by omega, hb1, by omega, by omega⟩]
-  have hco := D.coassoc_split (a - 2) 1 1 (by omega)
-  have hsp_a :
-      ((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
-        D.split (a - 1) 1 (by omega)) ≫
-      (((eqToIso (by congr 1; omega :
-        D.obj (a - 1) = D.obj (a - 2 + 1))).hom ≫
-        D.split (a - 2) 1 (by omega)) ▷ D.obj 1) =
-      ((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫
-        D.split (a - 2) 2 (by omega)) ≫
-      (D.obj (a - 2) ◁ D.split 1 1 (by omega)) ≫
-      (α_ _ _ _).inv := by
-    have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : x + 1 ≤ n) (hy : y + 1 ≤ n),
-        (eqToIso (by rw [hxy])).hom ≫ D.split y 1 hy =
-          D.split x 1 hx ≫
-            ((eqToIso (by rw [hxy])).hom ▷ D.obj 1) := by
-      intro x y hxy hx hy; subst hxy; simp
-    have h2 := hgen (a - 1) (a - 2 + 1) (by omega) (by omega) (by omega)
-    have hco' := congrArg ((eqToIso (by congr 1; omega :
-      D.obj a =
-      D.obj (a - 2 + 1 + 1))).hom ≫ ·) hco
-    simp only [← Category.assoc] at hco'
-    have h3 : (eqToIso (by congr 1; omega :
-          D.obj a =
-          D.obj (a - 2 + 1 + 1))).hom ≫
-        D.split (a - 2 + 1) 1 (by omega) =
-        (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
-        D.split (a - 1) 1 (by omega) ≫
-        ((eqToIso (by congr 1; omega)).hom ▷ D.obj 1) := by
-      rw [← h2]; simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
-    rw [h3] at hco'
-    simp only [Category.assoc] at hco'
-    rw [← MonoidalCategory.comp_whiskerRight] at hco'
-    have h4 : (eqToIso (by congr 1; omega :
-          D.obj a =
-          D.obj (a - 2 + 1 + 1))).hom ≫
-        (eqToIso (by rw [Nat.add_assoc])).hom =
-        (eqToIso (by rw [Nat.sub_add_cancel ha2])).hom := by
-      simp only [eqToIso.hom, eqToHom_trans]
-    rw [← Category.assoc (eqToIso _).hom (eqToIso _).hom, h4] at hco'
-    simpa only [Category.assoc] using hco'
-  have hsp_b : (eqToIso (by rw [Nat.add_sub_of_le (by omega : b ≤ b + 1)])).hom ≫
-      D.split b (b + 1 - b) (by omega) =
-      D.split b 1 (by omega) ≫
-        (D.obj b ◁
-          (eqToIso (by congr 1; omega :
-            D.obj 1 = D.obj (b + 1 - b))).hom) := by
-    have hgen : ∀ (y : ℕ) (hy : y = 1) (hle : b + y ≤ n),
-        (eqToIso (by rw [hy])).hom ≫ D.split b y hle =
-          D.split b 1 (by omega) ≫
-            (D.obj b ◁ (eqToIso (by rw [hy])).hom) := by
-      intro y hy hle; subst hy; simp
-    exact hgen (b + 1 - b) (by omega) (by omega)
-  rw [hsp_b]
-  let spA1 := (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
-    D.split (a - 1) 1 (by omega)
-  let spA2 := (eqToIso (by congr 1; omega :
-      D.obj (a - 1) = D.obj (a - 2 + 1))).hom ≫
-    D.split (a - 2) 1 (by omega)
-  let spA_2 := (eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫
-    D.split (a - 2) 2 (by omega)
-  let sp11 := D.split 1 1 (by omega)
-  let m1b := D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom
-  let spb1 := D.split b 1 (by omega)
-  let m1c := D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom
-  have hsp_a' : spA1 ≫ (spA2 ▷ D.obj 1) =
-      spA_2 ≫ (D.obj (a - 2) ◁ sp11) ≫ (α_ _ _ _).inv := hsp_a
-  have hsq_clean :
-      ((((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ 2)])).hom ≫ sp11) ▷
-          D.obj b) ≫
-        (α_ _ _ _).hom ≫ (D.obj 1 ◁ m1b)) ≫
-      ((D.obj 1 ◁
-          (spb1 ≫ (D.obj b ◁
-            (eqToIso (by congr 1; omega :
-              D.obj 1 = D.obj (b + 1 - b))).hom))) ≫
-        (α_ _ _ _).inv ≫
-        (D.merge 1 b (by omega) ▷ D.obj (b + 1 - b))) ≫
-      ((eqToIso (by congr 1; omega :
-          D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-        (eqToIso (by congr 1; omega :
-          D.obj (b + 1 - b) = D.obj 1)).hom) =
-      (sp11 ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-        (D.obj 1 ◁ (m1b ≫ spb1)) ≫ (α_ _ _ _).inv ≫
-        (m1b ▷ D.obj 1) := by
-    have hgen : ∀ (y : ℕ) (hy : y = 1),
-        ((((eqToIso rfl).hom ≫ sp11) ▷ D.obj b) ≫
-          (α_ _ _ _).hom ≫ (D.obj 1 ◁ m1b)) ≫
-        ((D.obj 1 ◁
-            (spb1 ≫ (D.obj b ◁ (eqToIso (by rw [hy])).hom))) ≫
-          (α_ _ _ _).inv ≫
-          (D.merge 1 b (by omega) ▷ D.obj y)) ≫
-        ((eqToIso (by rw [Nat.add_comm] :
-            D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-          (eqToIso (by rw [hy])).hom) =
-        (sp11 ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-          (D.obj 1 ◁ (m1b ≫ spb1)) ≫ (α_ _ _ _).inv ≫
-          (m1b ▷ D.obj 1) := by
-      intro y hy; subst hy
-      simp only [m1b, eqToIso_refl, Iso.refl_hom, tensorHom_id,
-        MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.comp_id,
-        MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc]
-    exact hgen (b + 1 - b) (by omega)
-  have hRHS_simp :
-      (((spA_2 ▷ D.obj b) ▷ D.obj c) ≫
-        ((α_ _ _ _).hom ▷ D.obj c) ≫ (α_ _ _ _).hom) ≫
-      (D.obj (a - 2) ◁
-        ((((((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ 2)])).hom ≫ sp11) ▷
-            D.obj b) ≫
-          (α_ _ _ _).hom ≫ (D.obj 1 ◁ m1b)) ≫
-        ((D.obj 1 ◁
-            (spb1 ≫ (D.obj b ◁
-              (eqToIso (by congr 1; omega :
-                D.obj 1 =
-                D.obj (b + 1 - b))).hom))) ≫
-          (α_ _ _ _).inv ≫
-          (D.merge 1 b (by omega) ▷ D.obj (b + 1 - b)))) ▷
-          D.obj c)) ≫
-      (D.obj (a - 2) ◁
-        (((eqToIso (by congr 1; omega :
-            D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-          (eqToIso (by congr 1; omega :
-            D.obj (b + 1 - b) = D.obj 1)).hom) ▷
-          D.obj c)) ≫
-      (D.obj (a - 2) ◁ (α_ _ _ _).hom) ≫
-      (D.obj (a - 2) ◁ (D.obj (b + 1) ◁ m1c)) ≫
-      (α_ _ _ _).inv =
-      ((spA_2 ▷ D.obj b) ▷ D.obj c) ≫
-      ((α_ _ _ _).hom ▷ D.obj c) ≫ (α_ _ _ _).hom ≫
-      (D.obj (a - 2) ◁
-        (((sp11 ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-          (D.obj 1 ◁ (m1b ≫ spb1)) ≫ (α_ _ _ _).inv ≫
-          (m1b ▷ D.obj 1)) ▷ D.obj c)) ≫
-      (D.obj (a - 2) ◁ (α_ _ _ _).hom) ≫
-      (D.obj (a - 2) ◁ (D.obj (b + 1) ◁ m1c)) ≫
-      (α_ _ _ _).inv := by
-    have hmid :
-        (D.obj (a - 2) ◁
-          ((((((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ 2)])).hom ≫ sp11) ▷
-              D.obj b) ≫
-            (α_ _ _ _).hom ≫ (D.obj 1 ◁ m1b)) ≫
-          ((D.obj 1 ◁
-              (spb1 ≫ (D.obj b ◁
-                (eqToIso (by congr 1; omega :
-                  D.obj 1 =
-                  D.obj (b + 1 - b))).hom))) ≫
-            (α_ _ _ _).inv ≫
-            (D.merge 1 b (by omega) ▷ D.obj (b + 1 - b)))) ▷
-            D.obj c)) ≫
-        (D.obj (a - 2) ◁
-          (((eqToIso (by congr 1; omega :
-              D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b + 1 - b) = D.obj 1)).hom) ▷
-            D.obj c)) =
-        D.obj (a - 2) ◁
-          (((sp11 ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-            (D.obj 1 ◁ (m1b ≫ spb1)) ≫ (α_ _ _ _).inv ≫
-            (m1b ▷ D.obj 1)) ▷ D.obj c) := by
-      rw [← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight]
-      congr 2
-      simpa only [Category.assoc] using hsq_clean
-    simp only [Category.assoc] at hmid ⊢
-    congr 3
-    rw [← Category.assoc (D.obj (a - 2) ◁ _), hmid]
-  simp only [Category.assoc] at hRHS_simp ⊢
-  change (((spA1 ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-        (D.obj (a - 1) ◁ m1b)) ▷ D.obj c) ≫
-      (α_ _ _ _).hom ≫
-      (D.obj (a - 1) ◁
-        ((((eqToIso rfl).hom ≫ spb1) ▷ D.obj c) ≫ (α_ _ _ _).hom ≫
-          (D.obj b ◁ m1c))) ≫
-      (α_ _ _ _).inv ≫
-      (((spA2 ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-        (D.obj (a - 2) ◁ m1b)) ▷ D.obj (c + 1)) = _
-  rw [hRHS_simp]
-  simp only [eqToIso_refl, Iso.refl_hom, Category.id_comp, MonoidalCategory.comp_whiskerRight,
-    MonoidalCategory.whiskerLeft_comp, Category.assoc]
-  have hstep1 :
-      ((D.obj (a - 1) ◁ m1b) ▷ D.obj c) ≫
-      (α_ _ _ _).hom ≫
-      (D.obj (a - 1) ◁ (spb1 ▷ D.obj c)) ≫
-      (D.obj (a - 1) ◁ (α_ _ _ _).hom) ≫
-      (D.obj (a - 1) ◁ (D.obj b ◁ m1c)) ≫
-      (α_ _ _ _).inv ≫
-      ((spA2 ▷ D.obj b) ▷ D.obj (c + 1)) =
-      ((spA2 ▷ (D.obj 1 ⊗ D.obj b)) ▷
-        D.obj c) ≫
-      (((D.obj (a - 2) ⊗ D.obj 1) ◁ m1b) ▷
-        D.obj c) ≫
-      (α_ _ _ _).hom ≫
-      ((D.obj (a - 2) ⊗ D.obj 1) ◁
-        (spb1 ▷ D.obj c)) ≫
-      ((D.obj (a - 2) ⊗ D.obj 1) ◁
-        (α_ _ _ _).hom) ≫
-      ((D.obj (a - 2) ⊗ D.obj 1) ◁
-        (D.obj b ◁ m1c)) ≫
-      (α_ _ _ _).inv := by
-    let M := (m1b ▷ D.obj c) ≫ (spb1 ▷ D.obj c) ≫
-      (α_ _ _ _).hom ≫ (D.obj b ◁ m1c)
-    have hwx : (D.obj (a - 1) ◁ M) ≫
-        (spA2 ▷ (D.obj b ⊗ D.obj (c + 1))) =
-        (spA2 ▷ ((D.obj 1 ⊗ D.obj b) ⊗
-          D.obj c)) ≫
-        ((D.obj (a - 2) ⊗ D.obj 1) ◁ M) :=
-      whisker_exchange spA2 M
-    have h1 : (D.obj (a - 1) ◁ M) ≫ (α_ _ _ _).inv ≫
-        ((spA2 ▷ D.obj b) ▷ D.obj (c + 1)) =
-        (spA2 ▷ ((D.obj 1 ⊗ D.obj b) ⊗
-          D.obj c)) ≫
-        ((D.obj (a - 2) ⊗ D.obj 1) ◁ M) ≫
-        (α_ _ _ _).inv := by
-      rw [← associator_inv_naturality_left, ← Category.assoc, hwx, Category.assoc]
-    have h1' : (α_ _ _ _).hom ≫ (D.obj (a - 1) ◁ M) ≫ (α_ _ _ _).inv ≫
-        ((spA2 ▷ D.obj b) ▷ D.obj (c + 1)) =
-        (α_ _ _ _).hom ≫
-        (spA2 ▷ ((D.obj 1 ⊗ D.obj b) ⊗
-          D.obj c)) ≫
-        ((D.obj (a - 2) ⊗ D.obj 1) ◁ M) ≫
-        (α_ _ _ _).inv := by
-      simpa only [Category.assoc] using congrArg ((α_ _ _ _).hom ≫ ·) h1
-    rw [associator_naturality_middle_assoc]
-    have h1'' : (α_ _ _ _).hom ≫
-        (D.obj (a - 1) ◁ (m1b ▷ D.obj c)) ≫
-        (D.obj (a - 1) ◁ (spb1 ▷ D.obj c)) ≫
-        (D.obj (a - 1) ◁ (α_ _ _ _).hom) ≫
-        (D.obj (a - 1) ◁ (D.obj b ◁ m1c)) ≫
-        (α_ _ _ _).inv ≫
-        ((spA2 ▷ D.obj b) ▷ D.obj (c + 1)) =
-        ((spA2 ▷ (D.obj 1 ⊗ D.obj b)) ▷
-          D.obj c) ≫
-        (α_ _ _ _).hom ≫
-        ((D.obj (a - 2) ⊗ D.obj 1) ◁
-          (m1b ▷ D.obj c)) ≫
-        ((D.obj (a - 2) ⊗ D.obj 1) ◁
-          (spb1 ▷ D.obj c)) ≫
-        ((D.obj (a - 2) ⊗ D.obj 1) ◁ (α_ _ _ _).hom) ≫
-        ((D.obj (a - 2) ⊗ D.obj 1) ◁
-          (D.obj b ◁ m1c)) ≫
-        (α_ _ _ _).inv := by
-      rw [associator_naturality_left_assoc]
-      simpa only [M, MonoidalCategory.whiskerLeft_comp, Category.assoc] using h1'
-    rw [h1'', associator_naturality_middle_assoc]
-  have hstep1_ext := congrArg (· ≫
-    (((α_ _ _ _).hom ▷ D.obj (c + 1)) ≫
-      ((D.obj (a - 2) ◁ m1b) ▷ D.obj (c + 1)))) hstep1
-  simp only [Category.assoc] at hstep1_ext
-  rw [hstep1_ext]
-  have hfront : ((spA1 ▷ D.obj b) ▷ D.obj c) ≫
-      ((α_ _ _ _).hom ▷ D.obj c) ≫
-      ((spA2 ▷ (D.obj 1 ⊗ D.obj b)) ▷
-        D.obj c) =
-      ((spA_2 ▷ D.obj b) ▷ D.obj c) ≫
-      (𝟙 _ ⊗≫
-        (D.obj (a - 2) ◁
-          ((sp11 ▷ D.obj b) ▷ D.obj c)) ⊗≫
-        𝟙 (((D.obj (a - 2) ⊗ D.obj 1) ⊗
-          (D.obj 1 ⊗ D.obj b)) ⊗
-          D.obj c)) := by
-    have hmid : (spA1 ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-        (spA2 ▷ (D.obj 1 ⊗ D.obj b)) =
-        ((spA1 ≫ (spA2 ▷ D.obj 1)) ▷ D.obj b) ≫
-        (α_ _ _ _).hom := by
-      symm
-      rw [MonoidalCategory.comp_whiskerRight, Category.assoc, associator_naturality_left]
-    rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight, hmid, hsp_a']
-    simp only [MonoidalCategory.comp_whiskerRight, Category.assoc]
-    monoidal
-  have hfront_ext := congrArg (· ≫
-    ((((D.obj (a - 2) ⊗ D.obj 1) ◁ m1b) ▷
-        D.obj c) ≫
-      (α_ _ _ _).hom ≫
-      ((D.obj (a - 2) ⊗ D.obj 1) ◁
-        (spb1 ▷ D.obj c)) ≫
-      ((D.obj (a - 2) ⊗ D.obj 1) ◁ (α_ _ _ _).hom) ≫
-      ((D.obj (a - 2) ⊗ D.obj 1) ◁
-        (D.obj b ◁ m1c)) ≫
-      (α_ _ _ _).inv ≫
-      ((α_ _ _ _).hom ▷ D.obj (c + 1)) ≫
-      ((D.obj (a - 2) ◁ m1b) ▷ D.obj (c + 1)))) hfront
-  simp only [Category.assoc] at hfront_ext
-  rw [hfront_ext]
-  have hswap : ((D.obj (a - 2) ⊗ D.obj 1) ◁
-        (D.obj b ◁ m1c)) ≫
-      (α_ _ _ _).inv ≫
-      ((α_ _ _ _).hom ▷ D.obj (c + 1)) ≫
-      ((D.obj (a - 2) ◁ m1b) ▷ D.obj (c + 1)) =
-      (α_ _ _ _).inv ≫
-      ((α_ _ _ _).hom ▷ (D.obj 1 ⊗ D.obj c)) ≫
-      ((D.obj (a - 2) ◁ m1b) ▷
-        (D.obj 1 ⊗ D.obj c)) ≫
-      ((D.obj (a - 2) ⊗ D.obj (b + 1)) ◁ m1c) := by
-    have hwx := whisker_exchange
-      ((α_ _ _ _).hom ≫ (D.obj (a - 2) ◁ m1b)) m1c
-    rw [associator_inv_naturality_right_assoc]
-    congr 1
-    simpa only [MonoidalCategory.comp_whiskerRight, Category.assoc] using hwx
-  rw [hswap]
-  monoidal
+    D.ladderE_def_valid (k := a - 1) (l := b) (s := 1) ⟨by omega, hb, by omega, hb1⟩]
+  rw [← Category.assoc (D.obj (a - 2) ◁ ((D.ladderE 2 b 1 ≫ _) ▷ _)),
+    ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight,
+    serre_lhs_inner_square D b hb hb1 (by omega)]
+  simp only [eqToIso_refl, Iso.refl_hom, Category.id_comp, Category.assoc]
+  have h := serre_lhs_monoidal_chase
+    ((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
+      D.split (a - 1) 1 (by omega))
+    ((eqToIso (by congr 1; omega : D.obj (a - 1) = D.obj (a - 2 + 1))).hom ≫
+      D.split (a - 2) 1 (by omega))
+    ((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫ D.split (a - 2) 2 (by omega))
+    (D.split 1 1 (by omega))
+    (D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
+    (D.split b 1 (by omega))
+    (D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
+    (serre_split_a_coassoc D a ha ha2)
+  simp only [Category.assoc] at h
+  exact h
 
 private theorem serre_term0 (D : UpwardLadderData K q n C) (a b c : ℕ)
     (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n)
@@ -614,8 +495,133 @@ private theorem serre_term0 (D : UpwardLadderData K q n C) (a b c : ℕ)
       MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc]
     monoidal
   · have hz : D.ladderE a b 2 = 0 :=
-      D.ladderE_eq_zero (fun h ↦ hb2 h.2.2.2)
+      D.ladderE_eq_zero (fun h ↦ hb2 h.right.right.right)
     simp [hb2, UpwardLadderData.ladderE0, hz]
+
+private theorem serre_term1_inner (D : UpwardLadderData K q n C) (b : ℕ)
+    (hb : b ≤ n) (hb1 : b + 1 ≤ n) (hb_pos : 1 ≤ b) (h2 : 2 ≤ n) :
+    (D.ladderF 2 b (b - 1) ≫
+      D.ladderE (2 + (b - 1)) (b - (b - 1)) 0 ≫
+      ((eqToIso (by congr 1; omega :
+          D.obj (2 + (b - 1) - 0) = D.obj (1 + b))).hom ⊗ₘ
+        (eqToIso (by congr 1; omega :
+          D.obj (b - (b - 1) + 0) = D.obj (b + 1 - b))).hom)) ≫
+    ((eqToIso (by congr 1; omega :
+        D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
+      (eqToIso (by congr 1; omega :
+        D.obj (b + 1 - b) = D.obj 1)).hom) =
+    (D.obj 2 ◁
+      ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
+        D.split (b - 1) 1 (by omega))) ≫
+    (α_ _ _ _).inv ≫
+    (((D.merge 2 (b - 1) (by omega) ≫
+      (eqToIso (by rw [Nat.add_comm])).hom) ≫
+      (eqToIso (by congr 1; omega :
+        D.obj (b - 1 + 2) = D.obj (b + 1))).hom) ▷ D.obj 1) := by
+  have hEz : D.ladderE (2 + (b - 1)) (b - (b - 1)) 0 =
+      ((eqToIso (by simp only [Nat.sub_zero])).hom ⊗ₘ
+        (eqToIso (by simp only [Nat.add_zero])).hom) :=
+    D.ladderE_zero (by omega) (by omega)
+  rw [hEz, D.ladderF_def_valid (k := 2) (l := b) (r := b - 1) ⟨h2, hb, by omega, by omega⟩]
+  simp only [Category.assoc]
+  have hten : ((eqToIso (by simp only [Nat.sub_zero])).hom ⊗ₘ
+        (eqToIso (by simp only [Nat.add_zero])).hom) ≫
+      ((eqToIso (by congr 1; omega :
+          D.obj (2 + (b - 1) - 0) = D.obj (1 + b))).hom ⊗ₘ
+        (eqToIso (by congr 1; omega :
+          D.obj (b - (b - 1) + 0) = D.obj (b + 1 - b))).hom) ≫
+      ((eqToIso (by congr 1; omega :
+          D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
+        (eqToIso (by congr 1; omega :
+          D.obj (b + 1 - b) = D.obj 1)).hom) =
+      ((eqToIso (by congr 1; omega :
+          D.obj (2 + (b - 1)) = D.obj (b + 1))).hom ⊗ₘ
+        (eqToIso (by congr 1; omega :
+          D.obj (b - (b - 1)) = D.obj 1)).hom) := by
+    simp only [tensorHom_comp_tensorHom, eqToIso.hom, eqToHom_trans]
+  rw [hten]
+  have hgen : ∀ (y : ℕ) (hy : y = 1) (hle : b - 1 + y ≤ n),
+      (D.obj 2 ◁
+        ((eqToIso (by congr 1; omega : D.obj b = D.obj (b - 1 + y))).hom ≫
+          D.split (b - 1) y hle)) ≫
+      (α_ _ _ _).inv ≫
+      (D.merge 2 (b - 1) (by omega) ▷ D.obj y) ≫
+      ((eqToIso (by congr 1; omega : D.obj (2 + (b - 1)) = D.obj (b + 1))).hom ⊗ₘ
+        (eqToIso (by rw [hy])).hom) =
+      (D.obj 2 ◁
+        ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
+          D.split (b - 1) 1 (by omega))) ≫
+      (α_ _ _ _).inv ≫
+      (((D.merge 2 (b - 1) (by omega) ≫
+        (eqToIso (by rw [Nat.add_comm])).hom) ≫
+        (eqToIso (by congr 1; omega : D.obj (b - 1 + 2) = D.obj (b + 1))).hom) ▷ D.obj 1) := by
+    intro y hy hle; subst hy
+    simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.comp_whiskerRight,
+      eqToIso.hom, eqToHom_trans, Category.assoc]
+  simpa only [Category.assoc] using hgen (b - (b - 1)) (by omega) (by omega)
+
+omit [Preadditive C] [MonoidalPreadditive C] in
+private theorem serre_term1_monoidal_chase
+    {A A2 O1 O2 B Bm1 Bm12 B1 C0 C1 : C}
+    (spA : A ⟶ A2 ⊗ O2) (spB : B ⟶ Bm1 ⊗ O1)
+    (m2b : O2 ⊗ Bm1 ⟶ Bm12) (e : Bm12 ⟶ B1) (m1c : O1 ⊗ C0 ⟶ C1) :
+    ((spA ▷ B) ▷ C0) ≫ ((α_ _ _ _).hom ▷ C0) ≫ (α_ _ _ _).hom ≫
+      (A2 ◁ (((O2 ◁ spB) ≫ (α_ _ _ _).inv ≫ ((m2b ≫ e) ▷ O1)) ▷ C0)) ≫
+      (A2 ◁ (α_ _ _ _).hom) ≫ (A2 ◁ (B1 ◁ m1c)) ≫ (α_ _ _ _).inv =
+    (α_ _ _ _).hom ≫ (A ◁ ((spB ▷ C0) ≫ (α_ _ _ _).hom ≫ (Bm1 ◁ m1c))) ≫
+      (α_ _ _ _).inv ≫
+      (((spA ▷ Bm1) ≫ (α_ _ _ _).hom ≫ (A2 ◁ m2b)) ▷ C1) ≫
+      ((A2 ◁ e) ▷ C1) := by
+  simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  have hsw1 : ((m2b ▷ O1) ▷ C0) ≫ ((e ▷ O1) ▷ C0) ≫
+      (α_ _ _ _).hom ≫ (B1 ◁ m1c) =
+      (α_ _ _ _).hom ≫ ((O2 ⊗ Bm1) ◁ m1c) ≫ (m2b ▷ C1) ≫ (e ▷ C1) := by
+    rw [← MonoidalCategory.comp_whiskerRight_assoc,
+      ← MonoidalCategory.comp_whiskerRight, associator_naturality_left_assoc]
+    congr 1
+    simpa only [MonoidalCategory.comp_whiskerRight] using (whisker_exchange (m2b ≫ e) m1c).symm
+  have hsw1' := congrArg (A2 ◁ ·) hsw1
+  simp only [MonoidalCategory.whiskerLeft_comp] at hsw1'
+  have hsw1_ext := congrArg (· ≫ (α_ _ _ _).inv) hsw1'
+  simp only [Category.assoc] at hsw1_ext
+  rw [hsw1_ext]
+  have hsw3 : (A2 ◁ ((O2 ⊗ Bm1) ◁ m1c)) ≫ (A2 ◁ (m2b ▷ C1)) ≫
+      (A2 ◁ (e ▷ C1)) ≫ (α_ _ _ _).inv =
+      (A2 ◁ ((O2 ⊗ Bm1) ◁ m1c)) ≫ (α_ _ _ _).inv ≫
+      ((A2 ◁ m2b) ▷ C1) ≫ ((A2 ◁ e) ▷ C1) := by
+    rw [associator_inv_naturality_middle, associator_inv_naturality_middle_assoc]
+  rw [hsw3]
+  have hsw2 : ((spA ▷ B) ▷ C0) ≫ ((α_ _ _ _).hom ▷ C0) ≫ (α_ _ _ _).hom ≫
+      (A2 ◁ ((O2 ◁ spB) ▷ C0)) =
+      (α_ _ _ _).hom ≫ (A ◁ (spB ▷ C0)) ≫ (α_ _ _ _).inv ≫
+      ((spA ▷ (Bm1 ⊗ O1)) ▷ C0) ≫ ((α_ _ _ _).hom ▷ C0) ≫ (α_ _ _ _).hom := by
+    have h1 : (α_ _ _ _).hom ≫ (A ◁ (spB ▷ C0)) ≫ (α_ _ _ _).inv ≫
+        ((spA ▷ (Bm1 ⊗ O1)) ▷ C0) =
+        (α_ _ _ _).hom ≫ (spA ▷ (B ⊗ C0)) ≫ ((A2 ⊗ O2) ◁ (spB ▷ C0)) ≫ (α_ _ _ _).inv := by
+      congr 1
+      rw [← associator_inv_naturality_left, ← Category.assoc,
+        whisker_exchange spA (spB ▷ C0), Category.assoc]
+    have h1' := congrArg (· ≫ (((α_ _ _ _).hom ▷ C0) ≫ (α_ _ _ _).hom)) h1
+    simp only [Category.assoc] at h1'
+    rw [h1']
+    monoidal
+  have hsw2_ext := congrArg (· ≫
+    ((A2 ◁ ((α_ _ _ _).inv ▷ C0)) ≫ (A2 ◁ (α_ _ _ _).hom) ≫
+      (A2 ◁ ((O2 ⊗ Bm1) ◁ m1c)) ≫ (α_ _ _ _).inv ≫
+      ((A2 ◁ m2b) ▷ C1) ≫ ((A2 ◁ e) ▷ C1))) hsw2
+  simp only [Category.assoc] at hsw2_ext
+  rw [hsw2_ext]
+  have hsw4 : (A ◁ (Bm1 ◁ m1c)) ≫ (α_ _ _ _).inv ≫ ((spA ▷ Bm1) ▷ C1) =
+      (α_ _ _ _).inv ≫ ((spA ▷ Bm1) ▷ (O1 ⊗ C0)) ≫ (((A2 ⊗ O2) ⊗ Bm1) ◁ m1c) := by
+    rw [associator_inv_naturality_right_assoc]
+    congr 1
+    exact whisker_exchange (spA ▷ Bm1) m1c
+  have hsw4_ext := congrArg (· ≫
+    (((α_ _ _ _).hom ▷ C1) ≫ ((A2 ◁ m2b) ▷ C1) ≫ ((A2 ◁ e) ▷ C1))) hsw4
+  simp only [Category.assoc] at hsw4_ext
+  rw [hsw4_ext]
+  monoidal
 
 private theorem serre_term1 (D : UpwardLadderData K q n C) (a b c : ℕ)
     (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n)
@@ -642,234 +648,21 @@ private theorem serre_term1 (D : UpwardLadderData K q n C) (a b c : ℕ)
             D.obj (c + 1))
       else 0) := by
   by_cases hb_pos : 1 ≤ b
-  · simp only [hb_pos, ↓reduceDIte]
-    have hEz : D.ladderE (2 + (b - 1)) (b - (b - 1)) 0 =
-        ((eqToIso (by simp)).hom ⊗ₘ (eqToIso (by simp)).hom) :=
-      D.ladderE_zero (by omega) (by omega)
-    rw [hEz, D.ladderF_def_valid (k := 2) (l := b) (r := b - 1)
-      ⟨by omega, hb, by omega, by omega⟩]
-    simp only [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, serreLeftSplit,
-      serreRightMerge]
+  · simp only [hb_pos, ↓reduceDIte, UpwardLadderData.ladderE0, UpwardLadderData.ladderE1,
+      serreLeftSplit, serreRightMerge, Category.assoc]
     rw [D.ladderE_def_valid (k := b) (l := c) (s := 1) ⟨hb, hc, hb_pos, hc1⟩,
       D.ladderE_def_valid (k := a) (l := b - 1) (s := 2) ⟨ha, by omega, ha2, by omega⟩]
-    have hinner :
-        (D.obj 2 ◁
-          ((eqToIso (by rw [Nat.add_sub_of_le (by omega : b - 1 ≤ b)])).hom ≫
-            D.split (b - 1) (b - (b - 1)) (by omega))) ≫
-        (α_ _ _ _).inv ≫
-        (D.merge 2 (b - 1) (by omega) ▷
-          D.obj (b - (b - 1))) ≫
-        ((eqToIso (by simp)).hom ⊗ₘ (eqToIso (by simp)).hom) ≫
-        ((eqToIso (by congr 1; omega :
-            D.obj (2 + (b - 1) - 0) =
-            D.obj (1 + b))).hom ⊗ₘ
-          (eqToIso (by congr 1; omega :
-            D.obj (b - (b - 1) + 0) =
-            D.obj (b + 1 - b))).hom) ≫
-        ((eqToIso (by congr 1; omega :
-            D.obj (1 + b) =
-            D.obj (b + 1))).hom ⊗ₘ
-          (eqToIso (by congr 1; omega :
-            D.obj (b + 1 - b) =
-            D.obj 1)).hom) =
-        (D.obj 2 ◁
-          ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
-            D.split (b - 1) 1 (by omega))) ≫
-        (α_ _ _ _).inv ≫
-        ((D.merge 2 (b - 1) (by omega) ≫
-          (eqToIso (by rw [Nat.add_comm])).hom ≫
-          (eqToIso (by congr 1; omega :
-            D.obj (b - 1 + 2) =
-            D.obj (b + 1))).hom) ▷ D.obj 1) := by
-      have hten : ((eqToIso (by simp)).hom ⊗ₘ (eqToIso (by simp)).hom) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (2 + (b - 1) - 0) =
-              D.obj (1 + b))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b - (b - 1) + 0) =
-              D.obj (b + 1 - b))).hom) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (1 + b) =
-              D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b + 1 - b) =
-              D.obj 1)).hom) =
-          ((eqToIso (by congr 1; omega :
-              D.obj (2 + (b - 1)) =
-              D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b - (b - 1)) =
-              D.obj 1)).hom) := by
-        simp only [tensorHom_comp_tensorHom, eqToIso.hom, eqToHom_trans]
-      rw [hten]
-      have hgen : ∀ (y : ℕ) (hy : y = 1) (hle : b - 1 + y ≤ n),
-          (D.obj 2 ◁
-            ((eqToIso (by congr 1; omega :
-                D.obj b = D.obj (b - 1 + y))).hom ≫
-              D.split (b - 1) y hle)) ≫
-          (α_ _ _ _).inv ≫
-          (D.merge 2 (b - 1) (by omega) ▷ D.obj y) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (2 + (b - 1)) =
-              D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by rw [hy])).hom) =
-          (D.obj 2 ◁
-            ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
-              D.split (b - 1) 1 (by omega))) ≫
-          (α_ _ _ _).inv ≫
-          (((D.merge 2 (b - 1) (by omega) ≫
-            (eqToIso (by rw [Nat.add_comm])).hom) ≫
-            (eqToIso (by congr 1; omega :
-              D.obj (b - 1 + 2) =
-              D.obj (b + 1))).hom) ▷ D.obj 1) := by
-        intro y hy hle; subst hy
-        simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id,
-          MonoidalCategory.comp_whiskerRight, eqToIso.hom, eqToHom_trans, Category.assoc]
-      simpa only [Category.assoc] using hgen (b - (b - 1)) (by omega) (by omega)
-    simp only [Category.assoc]
-    have hmerge_inner :
-        (D.obj (a - 2) ◁
-          (((D.obj 2 ◁
-            ((eqToIso (by rw [Nat.add_sub_of_le (by omega : b - 1 ≤ b)])).hom ≫
-              D.split (b - 1) (b - (b - 1)) (by omega))) ≫
-          (α_ _ _ _).inv ≫
-          (D.merge 2 (b - 1) (by omega) ▷
-            D.obj (b - (b - 1))) ≫
-          ((eqToIso (by simp)).hom ⊗ₘ (eqToIso (by simp)).hom) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (2 + (b - 1) - 0) =
-              D.obj (1 + b))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b - (b - 1) + 0) =
-              D.obj (b + 1 - b))).hom)) ▷
-            D.obj c)) ≫
-        (D.obj (a - 2) ◁
-          (((eqToIso (by congr 1; omega :
-              D.obj (1 + b) =
-              D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b + 1 - b) =
-              D.obj 1)).hom) ▷
-            D.obj c)) =
-        D.obj (a - 2) ◁
-          (((D.obj 2 ◁
-            ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
-              D.split (b - 1) 1 (by omega))) ≫
-          (α_ _ _ _).inv ≫
-          (((D.merge 2 (b - 1) (by omega) ≫
-            (eqToIso (by rw [Nat.add_comm])).hom) ≫
-            (eqToIso (by congr 1; omega :
-              D.obj (b - 1 + 2) =
-              D.obj (b + 1))).hom) ▷ D.obj 1)) ▷
-            D.obj c) := by
-      rw [← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight]
-      congr 2
-      simpa only [Category.assoc] using hinner
-    rw [← Category.assoc (D.obj (a - 2) ◁ _), hmerge_inner]
-    let spA := (eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫
-      D.split (a - 2) 2 (by omega)
-    let spB := (eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
-      D.split (b - 1) 1 (by omega)
-    let m2b := D.merge 2 (b - 1) (by omega) ≫
-      (eqToIso (by rw [Nat.add_comm])).hom
-    let e := (eqToIso (by congr 1; omega :
-      D.obj (b - 1 + 2) = D.obj (b + 1))).hom
-    let m1c := D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom
-    change ((spA ▷ _) ▷ _) ≫ ((α_ _ _ _).hom ▷ _) ≫ (α_ _ _ _).hom ≫
-      (_ ◁ ((((_ ◁ spB) ≫ (α_ _ _ _).inv ≫ ((m2b ≫ e) ▷ _)) ▷ _))) ≫
-      (_ ◁ (α_ _ _ _).hom) ≫ (_ ◁ (_ ◁ m1c)) ≫ (α_ _ _ _).inv =
-      (α_ _ _ _).hom ≫ (_ ◁ ((spB ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ m1c))) ≫ (α_ _ _ _).inv ≫
-      (((spA ▷ _) ≫ (α_ _ _ _).hom ≫ (_ ◁ m2b)) ▷ _) ≫ ((_ ◁ e) ▷ _)
-    simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
-      Category.assoc]
-    have hsw1 : ((m2b ▷ D.obj 1) ▷ D.obj c) ≫
-        ((e ▷ D.obj 1) ▷ D.obj c) ≫
-        (α_ _ _ _).hom ≫ (D.obj (b + 1) ◁ m1c) =
-        (α_ _ _ _).hom ≫
-        ((D.obj 2 ⊗ D.obj (b - 1)) ◁ m1c) ≫
-        (m2b ▷ D.obj (c + 1)) ≫
-        (e ▷ D.obj (c + 1)) := by
-      rw [← MonoidalCategory.comp_whiskerRight_assoc,
-        ← MonoidalCategory.comp_whiskerRight, associator_naturality_left_assoc]
-      congr 1
-      have hwx := (whisker_exchange (m2b ≫ e) m1c).symm
-      simpa only [MonoidalCategory.comp_whiskerRight] using hwx
-    have hsw1' := congrArg (D.obj (a - 2) ◁ ·) hsw1
-    simp only [MonoidalCategory.whiskerLeft_comp] at hsw1'
-    have hsw1_ext := congrArg (· ≫ (α_ _ _ _).inv) hsw1'
-    simp only [Category.assoc] at hsw1_ext
-    rw [hsw1_ext]
-    have hsw3 : (D.obj (a - 2) ◁
-          ((D.obj 2 ⊗ D.obj (b - 1)) ◁ m1c)) ≫
-        (D.obj (a - 2) ◁
-          (m2b ▷ D.obj (c + 1))) ≫
-        (D.obj (a - 2) ◁
-          (e ▷ D.obj (c + 1))) ≫
-        (α_ _ _ _).inv =
-        (D.obj (a - 2) ◁
-          ((D.obj 2 ⊗ D.obj (b - 1)) ◁ m1c)) ≫
-        (α_ _ _ _).inv ≫
-        ((D.obj (a - 2) ◁ m2b) ▷ D.obj (c + 1)) ≫
-        ((D.obj (a - 2) ◁ e) ▷ D.obj (c + 1)) := by
-      rw [associator_inv_naturality_middle, associator_inv_naturality_middle_assoc]
-    rw [hsw3]
-    have hsw2 : ((spA ▷ D.obj b) ▷ D.obj c) ≫
-        ((α_ _ _ _).hom ▷ D.obj c) ≫ (α_ _ _ _).hom ≫
-        (D.obj (a - 2) ◁
-          ((D.obj 2 ◁ spB) ▷ D.obj c)) =
-        (α_ _ _ _).hom ≫
-        (D.obj a ◁ (spB ▷ D.obj c)) ≫
-        (α_ _ _ _).inv ≫
-        ((spA ▷ (D.obj (b - 1) ⊗ D.obj 1)) ▷
-          D.obj c) ≫
-        ((α_ _ _ _).hom ▷ D.obj c) ≫ (α_ _ _ _).hom := by
-      have hwx := whisker_exchange spA (spB ▷ D.obj c)
-      have h1 : (α_ _ _ _).hom ≫
-          (D.obj a ◁ (spB ▷ D.obj c)) ≫
-          (α_ _ _ _).inv ≫
-          ((spA ▷ (D.obj (b - 1) ⊗ D.obj 1)) ▷
-            D.obj c) =
-          (α_ _ _ _).hom ≫
-          (spA ▷ (D.obj b ⊗ D.obj c)) ≫
-          ((D.obj (a - 2) ⊗ D.obj 2) ◁
-            (spB ▷ D.obj c)) ≫
-          (α_ _ _ _).inv := by
-        congr 1
-        rw [← associator_inv_naturality_left, ← Category.assoc, hwx, Category.assoc]
-      have h1' := congrArg (· ≫ (((α_ _ _ _).hom ▷ D.obj c) ≫
-        (α_ _ _ _).hom)) h1
-      simp only [Category.assoc] at h1'
-      rw [h1']
-      monoidal
-    have hsw2_ext := congrArg (· ≫
-      ((D.obj (a - 2) ◁ ((α_ _ _ _).inv ▷ D.obj c)) ≫
-        (D.obj (a - 2) ◁ (α_ _ _ _).hom) ≫
-        (D.obj (a - 2) ◁
-          ((D.obj 2 ⊗ D.obj (b - 1)) ◁ m1c)) ≫
-        (α_ _ _ _).inv ≫
-        ((D.obj (a - 2) ◁ m2b) ▷ D.obj (c + 1)) ≫
-        ((D.obj (a - 2) ◁ e) ▷ D.obj (c + 1)))) hsw2
-    simp only [Category.assoc] at hsw2_ext
-    rw [hsw2_ext]
-    have hsw4 : (D.obj a ◁ (D.obj (b - 1) ◁ m1c)) ≫
-        (α_ _ _ _).inv ≫
-        ((spA ▷ D.obj (b - 1)) ▷ D.obj (c + 1)) =
-        (α_ _ _ _).inv ≫
-        ((spA ▷ D.obj (b - 1)) ▷
-          (D.obj 1 ⊗ D.obj c)) ≫
-        (((D.obj (a - 2) ⊗ D.obj 2) ⊗
-          D.obj (b - 1)) ◁ m1c) := by
-      rw [associator_inv_naturality_right_assoc]
-      congr 1
-      exact whisker_exchange (spA ▷ D.obj (b - 1)) m1c
-    have hsw4_ext := congrArg (· ≫
-      (((α_ _ _ _).hom ▷ D.obj (c + 1)) ≫
-        ((D.obj (a - 2) ◁ m2b) ▷ D.obj (c + 1)) ≫
-        ((D.obj (a - 2) ◁ e) ▷ D.obj (c + 1)))) hsw4
-    simp only [Category.assoc] at hsw4_ext
-    rw [hsw4_ext]
-    monoidal
-  · simp [hb_pos]
+    rw [← Category.assoc (D.obj (a - 2) ◁ ((D.ladderF 2 b (b - 1) ≫ _) ▷ _)),
+      ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight,
+      serre_term1_inner D b hb hb1 hb_pos (by omega)]
+    simpa only [Category.assoc] using serre_term1_monoidal_chase
+      ((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫ D.split (a - 2) 2 (by omega))
+      ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫ D.split (b - 1) 1 (by omega))
+      (D.merge 2 (b - 1) (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
+      ((eqToIso (by congr 1; omega : D.obj (b - 1 + 2) = D.obj (b + 1))).hom)
+      (D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
+  · simp only [hb_pos, ↓reduceDIte, MonoidalPreadditive.zero_whiskerRight,
+      MonoidalPreadditive.whiskerLeft_zero, Limits.comp_zero, Limits.zero_comp]
 
 /-- Divided-power Serre relation on three upward strands in `Spider K q n`:
 $E_0 E_1 E_0 = E_0^{(2)} E_1 + E_1 E_0^{(2)}$ (`webs.tex`, lines 479–558).
@@ -967,12 +760,12 @@ theorem UpwardLadderData.serre_divided (D : UpwardLadderData K q n C)
     · have h1 : D.ladderE (a - 1) b 1 = 0 :=
         D.ladderE_eq_zero (fun hv ↦ h (by omega))
       have h2 : D.ladderE a b 2 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.2.2.1)
+        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
       have h3 : D.ladderE a (b - 1) 2 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.2.2.1)
+        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
       simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, h3]
     · have h1 : D.ladderE a b 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.2.2.2)
+        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
       have h2 : D.ladderE a b 2 = 0 :=
         D.ladderE_eq_zero (fun hv ↦ h (by omega))
       have h3 : ∀ (hb0 : 1 ≤ b), D.ladderE a (b - 1) 2 = 0 := fun hb0 ↦
@@ -981,11 +774,11 @@ theorem UpwardLadderData.serre_divided (D : UpwardLadderData K q n C)
       · simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, h3 hb0, hb0]
       · simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, hb0]
     · have h1 : D.ladderE (b + 1) c 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.2.2.2)
+        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
       have h2 : D.ladderE (b + 2) c 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.2.2.2)
+        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
       have h3 : D.ladderE b c 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.2.2.2)
+        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
       simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, h3]
 
 
@@ -1039,7 +832,7 @@ theorem Spider.serre_web_divided (hq : IsGenericQuantumParameter q)
       else 0) :=
   (spiderUpwardData K q n).serre_divided hq a b c ha hb hc
 
-/-- **Lemma 2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`): the quantum Serre relation on
+/-- **Lemma 2.2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`): the quantum Serre relation on
 three upward strands in $\mathcal{S}p(\mathrm{SL}_n)$:
 $E_0 E_0 E_1 - [2]_q E_0 E_1 E_0 + E_1 E_0 E_0 = 0$. -/
 theorem Spider.serre_web (hq : IsGenericQuantumParameter q)
@@ -1080,7 +873,8 @@ theorem Spider.serre_web (hq : IsGenericQuantumParameter q)
         _ ⟶ (Spider.strandObj K q n (a - 2) .up ⊗ Spider.strandObj K q n (b + 1) .up) ⊗
           Spider.strandObj K q n (c + 1) .up) := by
     by_cases hvalid : 2 ≤ a ∧ b + 2 ≤ n
-    · have hsq := Spider.square_removal_E (K := K) (q := q) (n := n) a b 1 1 ha hb hvalid.1 hvalid.2
+    · have hsq := Spider.square_removal_E (K := K) (q := q) (n := n) a b 1 1
+        ha hb hvalid.left hvalid.right
       rw [hq2] at hsq
       simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.id_whiskerRight,
         Category.comp_id] at hsq
@@ -1094,12 +888,12 @@ theorem Spider.serre_web (hq : IsGenericQuantumParameter q)
       · have hz1 : Spider.ladderE K q n (a - 1) (b + 1) 1 = 0 :=
           Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
         have hz2 : Spider.ladderE K q n a b 2 = 0 :=
-          Spider.ladderE_eq_zero (fun hv ↦ h hv.2.2.1)
+          Spider.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
         simp [Spider.ladderE0, hz1, hz2]
       · have hz1 : Spider.ladderE K q n (a - 1) (b + 1) 1 = 0 :=
           Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
         have hz2 : Spider.ladderE K q n a b 2 = 0 :=
-          Spider.ladderE_eq_zero (fun hv ↦ h hv.2.2.2)
+          Spider.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
         simp [Spider.ladderE0, hz1, hz2]
   have hterm3 : (if hb0 : 1 ≤ b then
         Spider.ladderE1 K q n a b c 1 ≫
@@ -1123,7 +917,7 @@ theorem Spider.serre_web (hq : IsGenericQuantumParameter q)
     · simp only [hb0, ↓reduceDIte]
       by_cases hvalid : 2 ≤ a ∧ b + 1 ≤ n
       · have hsq := Spider.square_removal_E (K := K) (q := q) (n := n) a (b - 1) 1 1
-          ha (by omega) hvalid.1 (by omega)
+          ha (by omega) hvalid.left (by omega)
         rw [hq2] at hsq
         simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.id_whiskerRight,
           Category.comp_id] at hsq
@@ -1150,7 +944,7 @@ theorem Spider.serre_web (hq : IsGenericQuantumParameter q)
         · have hz1 : Spider.ladderE K q n (a - 1) (b - 1 + 1) 1 = 0 :=
             Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
           have hz2 : Spider.ladderE K q n a (b - 1) 2 = 0 :=
-            Spider.ladderE_eq_zero (fun hv ↦ h hv.2.2.1)
+            Spider.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
           simp [Spider.ladderE0, hz1, hz2]
         · have hz1 : Spider.ladderE K q n (a - 1) (b - 1 + 1) 1 = 0 :=
             Spider.ladderE_eq_zero (fun hv ↦ h (by omega))

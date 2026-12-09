@@ -46,7 +46,7 @@ theorem isNBounded_natToGlWeight {m n : ℕ} {k : Fin m → ℕ} (hk : ∀ j, k 
 
 /-- Cast `spiderUpTensor` along an equality of lengths and pointwise equal entries. -/
 theorem spiderUpTensorCast {n m m' : ℕ} (hm : m = m') (k : Fin m → ℕ) (k' : Fin m' → ℕ)
-    (hk : ∀ i : Fin m, k i = k' ⟨i.1, hm ▸ i.2⟩) :
+    (hk : ∀ i : Fin m, k i = k' ⟨i.val, hm ▸ i.isLt⟩) :
     spiderUpTensor K q n k = spiderUpTensor K q n k' := by
   subst hm
   congr 1
@@ -103,6 +103,7 @@ theorem toNat_glPrepend :
         finPrepend (fun j ↦ (k j).toNat) (fun j ↦ (l j).toNat)
   | 0, _, _, _ => rfl
   | _ + 1, _, k, l => by
+    -- Unfold `glPrepend`/`finPrepend` and reassociate `Fin (m₂ + (m₁ + 1))` to `((m₂ + m₁) + 1)`.
     change (fun j ↦ (glCons (k 0) (glPrepend (fun i ↦ k i.succ) l) j).toNat) =
       finCons (k 0).toNat (finPrepend (fun i ↦ (k i.succ).toNat) (fun j ↦ (l j).toNat))
     rw [toNat_glCons, toNat_glPrepend (fun i ↦ k i.succ) l]
@@ -129,6 +130,7 @@ theorem sum_finPrepend :
       ∑ i : Fin (m₂ + m₁), finPrepend k l i = (∑ i : Fin m₁, k i) + ∑ j : Fin m₂, l j
   | 0, _, _, _ => by simp [finPrepend]
   | m₁ + 1, m₂, k, l => by
+    -- Unfold `finPrepend` and reassociate `Fin (m₂ + (m₁ + 1))` as `Fin ((m₂ + m₁) + 1)`.
     change ∑ i : Fin ((m₂ + m₁) + 1), finCons (k 0) (finPrepend (fun j ↦ k j.succ) l) i = _
     rw [Fin.sum_univ_succ (n := m₂ + m₁), Fin.sum_univ_succ (n := m₁)]
     simp only [finCons_zero, finCons_succ]
@@ -165,6 +167,7 @@ theorem spiderUpTensorPrependIso_succ_hom {n m₁ m₂ : ℕ} (k : Fin (m₁ + 1
       (α_ (Spider.strandObj K q n (k 0) .up)
         (spiderUpTensor K q n (fun j : Fin m₁ ↦ k j.succ))
         (spiderUpTensor K q n l)).inv := by
+  -- Unfold `spiderUpTensorPrependIso` (`Iso.trans` / `tensorIso` / `Iso.refl`) to `𝟙 _ ⊗ₘ _`.
   change (𝟙 _ ⊗ₘ (spiderUpTensorPrependIso K q n (fun j : Fin m₁ ↦ k j.succ) l).hom) ≫ _ = _
   rw [MonoidalCategory.id_tensorHom]; rfl
 
@@ -175,22 +178,13 @@ theorem spiderUpTensorPrependIso_succ_inv {n m₁ m₂ : ℕ} (k : Fin (m₁ + 1
         (spiderUpTensor K q n l)).hom ≫
       (Spider.strandObj K q n (k 0) .up ◁
         (spiderUpTensorPrependIso K q n (fun j : Fin m₁ ↦ k j.succ) l).inv) := by
+  -- Unfold `spiderUpTensorPrependIso` (`Iso.trans` / `tensorIso` / `Iso.refl`) to `𝟙 _ ⊗ₘ _`.
   change _ ≫ (𝟙 _ ⊗ₘ (spiderUpTensorPrependIso K q n (fun j : Fin m₁ ↦ k j.succ) l).inv) = _
   rw [MonoidalCategory.id_tensorHom]; rfl
 
-private theorem eqToIso_hom_comp {C : Type*} [Category* C] {A B D : C}
-    (h1 : A = B) (h2 : B = D) :
-    (eqToIso h1).hom ≫ (eqToIso h2).hom = (eqToIso (h1.trans h2)).hom := by
-  subst h1 h2; simp
-
-private theorem eqToIso_hom_comp_assoc {C : Type*} [Category* C] {A B D E : C}
-    (h1 : A = B) (h2 : B = D) (f : D ⟶ E) :
-    (eqToIso h1).hom ≫ (eqToIso h2).hom ≫ f = (eqToIso (h1.trans h2)).hom ≫ f := by
-  subst h1 h2; simp
-
 theorem finPrepend_natWeightAddR_left :
     ∀ {m₁ m₂ : ℕ} (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ) (p : Fin (m₁ - 1)) (r : ℕ),
-      natWeightAddR (finPrepend k l) ⟨p.1, by omega⟩ r = finPrepend (natWeightAddR k p r) l
+      natWeightAddR (finPrepend k l) ⟨p.val, by omega⟩ r = finPrepend (natWeightAddR k p r) l
   | 0, _, _, _, p, _ => Fin.elim0 p
   | 1, _, _, _, p, _ => Fin.elim0 p
   | _ + 2, _, _, _, ⟨0, _⟩, _ => rfl
@@ -201,7 +195,7 @@ theorem finPrepend_natWeightAddR_left :
 
 theorem finPrepend_natWeightSubR_left :
     ∀ {m₁ m₂ : ℕ} (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ) (p : Fin (m₁ - 1)) (r : ℕ),
-      natWeightSubR (finPrepend k l) ⟨p.1, by omega⟩ r = finPrepend (natWeightSubR k p r) l
+      natWeightSubR (finPrepend k l) ⟨p.val, by omega⟩ r = finPrepend (natWeightSubR k p r) l
   | 0, _, _, _, p, _ => Fin.elim0 p
   | 1, _, _, _, p, _ => Fin.elim0 p
   | _ + 2, _, _, _, ⟨0, _⟩, _ => rfl
@@ -220,7 +214,7 @@ private theorem spiderUpTensorPrependIso_cons_hom {n m₁ m₂ : ℕ} (a : ℕ)
 /-- Naturality of `spiderUpTensorPrependIso` with respect to a raising rung on the left block. -/
 theorem spiderUpTensorPrependIso_natural_left_F {n : ℕ} {m₁ m₂ : ℕ} :
     ∀ (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ) (p : Fin (m₁ - 1)) (r : ℕ),
-      spiderTensorLadderF K q n (finPrepend k l) ⟨p.1, by omega⟩ r ≫
+      spiderTensorLadderF K q n (finPrepend k l) ⟨p.val, by omega⟩ r ≫
         (eqToIso (congrArg (spiderUpTensor K q n)
           (finPrepend_natWeightAddR_left k l p r))).hom ≫
         (spiderUpTensorPrependIso K q n (natWeightAddR k p r) l).hom =
@@ -256,6 +250,7 @@ theorem spiderUpTensorPrependIso_natural_left_F {n : ℕ} {m₁ m₂ : ℕ} :
         dsimp only [finPrepend, natWeightAddR, finCons_zero, finCons_one, finCons_succ]
         rw [spiderUpTensorPrependIso_cons_hom, spiderUpTensorPrependIso_cons_hom,
           spiderUpTensorPrependIso_cons_hom, spiderUpTensorPrependIso_cons_hom]
+        -- Unfold `spiderTensorLadderF` / `eqToIso` and fold local `S0`..`f` abbreviations.
         change ((α_ S0 S1 (spiderUpTensor K q n (finPrepend k2 l))).inv ≫
             (f ▷ spiderUpTensor K q n (finPrepend k2 l)) ≫
             (α_ S0' S1' (spiderUpTensor K q n (finPrepend k2 l))).hom) ≫
@@ -302,6 +297,7 @@ theorem spiderUpTensorPrependIso_natural_left_F {n : ℕ} {m₁ m₂ : ℕ} :
         have ih' := ih k1 l ⟨i, by omega⟩ r
         dsimp only [finPrepend, natWeightAddR, spiderTensorLadderF]
         rw [spiderUpTensorPrependIso_cons_hom, spiderUpTensorPrependIso_cons_hom]
+        -- Align `eqToIso (congrArg (spiderUpTensor _) _)` with `congrArg (finCons a)` on LHS.
         change (Spider.strandObj K q n a .up ◁
               spiderTensorLadderF K q n (finPrepend k1 l) ⟨i, by omega⟩ r) ≫
             (eqToIso (congrArg (spiderUpTensor K q n)
@@ -328,7 +324,7 @@ theorem spiderUpTensorPrependIso_natural_left_F {n : ℕ} {m₁ m₂ : ℕ} :
 /-- Naturality of `spiderUpTensorPrependIso` with respect to a lowering rung on the left block. -/
 theorem spiderUpTensorPrependIso_natural_left_E {n : ℕ} {m₁ m₂ : ℕ} :
     ∀ (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ) (p : Fin (m₁ - 1)) (r : ℕ),
-      spiderTensorLadderE K q n (finPrepend k l) ⟨p.1, by omega⟩ r ≫
+      spiderTensorLadderE K q n (finPrepend k l) ⟨p.val, by omega⟩ r ≫
         (eqToIso (congrArg (spiderUpTensor K q n)
           (finPrepend_natWeightSubR_left k l p r))).hom ≫
         (spiderUpTensorPrependIso K q n (natWeightSubR k p r) l).hom =
@@ -364,6 +360,7 @@ theorem spiderUpTensorPrependIso_natural_left_E {n : ℕ} {m₁ m₂ : ℕ} :
         dsimp only [finPrepend, natWeightSubR, finCons_zero, finCons_one, finCons_succ]
         rw [spiderUpTensorPrependIso_cons_hom, spiderUpTensorPrependIso_cons_hom,
           spiderUpTensorPrependIso_cons_hom, spiderUpTensorPrependIso_cons_hom]
+        -- Unfold `spiderTensorLadderE` / `eqToIso` and fold local `S0`..`f` abbreviations.
         change ((α_ S0 S1 (spiderUpTensor K q n (finPrepend k2 l))).inv ≫
             (f ▷ spiderUpTensor K q n (finPrepend k2 l)) ≫
             (α_ S0' S1' (spiderUpTensor K q n (finPrepend k2 l))).hom) ≫
@@ -410,6 +407,7 @@ theorem spiderUpTensorPrependIso_natural_left_E {n : ℕ} {m₁ m₂ : ℕ} :
         have ih' := ih k1 l ⟨i, by omega⟩ r
         dsimp only [finPrepend, natWeightSubR, spiderTensorLadderE]
         rw [spiderUpTensorPrependIso_cons_hom, spiderUpTensorPrependIso_cons_hom]
+        -- Align `eqToIso (congrArg (spiderUpTensor _) _)` with `congrArg (finCons a)` on LHS.
         change (Spider.strandObj K q n a .up ◁
               spiderTensorLadderE K q n (finPrepend k1 l) ⟨i, by omega⟩ r) ≫
             (eqToIso (congrArg (spiderUpTensor K q n)
@@ -443,7 +441,7 @@ variable (K : Type u) [Field K]
 
 theorem glCons_add_simpleRoot {m : ℕ} (a : ℤ) (k : GlWeight m)
     (i : Fin (m - 1)) (r : ℕ) :
-    glCons a k + r • simpleRoot (⟨i.1 + 1, by omega⟩ : Fin (m + 1 - 1)) =
+    glCons a k + r • simpleRoot (⟨i.val + 1, by omega⟩ : Fin (m + 1 - 1)) =
       glCons a (k + r • simpleRoot i) := by
   ext ⟨j, hj⟩
   rw [add_nsmul_simpleRoot_apply]
@@ -452,17 +450,17 @@ theorem glCons_add_simpleRoot {m : ℕ} (a : ℤ) (k : GlWeight m)
   | succ j' =>
     simp only [glCons]
     rw [add_nsmul_simpleRoot_apply]
-    have h1 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.1 + 1, by omega⟩ ↔
-        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.1, by omega⟩ := by
+    have h1 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.val + 1, by omega⟩ ↔
+        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.val, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
-    have h2 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.1 + 1 + 1, by omega⟩ ↔
-        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.1 + 1, by omega⟩ := by
+    have h2 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.val + 1 + 1, by omega⟩ ↔
+        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.val + 1, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
     split_ifs with c1 c2 c3 c4 <;> simp_all
 
 theorem glCons_sub_simpleRoot {m : ℕ} (a : ℤ) (k : GlWeight m)
     (i : Fin (m - 1)) (r : ℕ) :
-    glCons a k - r • simpleRoot (⟨i.1 + 1, by omega⟩ : Fin (m + 1 - 1)) =
+    glCons a k - r • simpleRoot (⟨i.val + 1, by omega⟩ : Fin (m + 1 - 1)) =
       glCons a (k - r • simpleRoot i) := by
   ext ⟨j, hj⟩
   rw [sub_nsmul_simpleRoot_apply]
@@ -471,17 +469,17 @@ theorem glCons_sub_simpleRoot {m : ℕ} (a : ℤ) (k : GlWeight m)
   | succ j' =>
     simp only [glCons]
     rw [sub_nsmul_simpleRoot_apply]
-    have h1 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.1 + 1, by omega⟩ ↔
-        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.1, by omega⟩ := by
+    have h1 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.val + 1, by omega⟩ ↔
+        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.val, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
-    have h2 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.1 + 1 + 1, by omega⟩ ↔
-        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.1 + 1, by omega⟩ := by
+    have h2 : (⟨j' + 1, hj⟩ : Fin (m + 1)) = ⟨i.val + 1 + 1, by omega⟩ ↔
+        (⟨j', Nat.lt_of_succ_lt_succ hj⟩ : Fin m) = ⟨i.val + 1, by omega⟩ := by
       simp only [Fin.ext_iff]; omega
     split_ifs with c1 c2 c3 c4 <;> simp_all
 
 theorem glPrepend_add_simpleRoot_left {m₁ m₂ : ℕ} :
     ∀ (k : GlWeight m₁) (l : GlWeight m₂) (i : Fin (m₁ - 1)) (r : ℕ),
-      glPrepend k l + r • simpleRoot (⟨i.1, by omega⟩ : Fin (m₂ + m₁ - 1)) =
+      glPrepend k l + r • simpleRoot (⟨i.val, by omega⟩ : Fin (m₂ + m₁ - 1)) =
         glPrepend (k + r • simpleRoot i) l := by
   induction m₁ with
   | zero => intro _ _ i _; exact Fin.elim0 i
@@ -497,6 +495,7 @@ theorem glPrepend_add_simpleRoot_left {m₁ m₂ : ℕ} :
         cases j with
         | zero =>
           simp only [↓reduceIte]
+          -- Unfold `glPrepend` on index `0` and normalize `⟨0, hj⟩` to `0`.
           change glPrepend k l 0 + r = (k + r • simpleRoot ⟨0, hi⟩) 0
           rw [add_nsmul_simpleRoot_apply]; simp [glPrepend]
         | succ j' =>
@@ -505,6 +504,7 @@ theorem glPrepend_add_simpleRoot_left {m₁ m₂ : ℕ} :
             have h0 : ¬ ((⟨1, hj⟩ : Fin (m₂ + (m₁' + 2))) = ⟨0, by omega⟩) := fun h ↦ by cases h
             have h1 : (⟨1, hj⟩ : Fin (m₂ + (m₁' + 2))) = ⟨0 + 1, by omega⟩ := rfl
             simp only [h0, h1, ↓reduceIte]
+            -- Unfold `glPrepend` on index `1` and normalize `⟨1, hj⟩` to `1`.
             change glPrepend k l 1 - r = (k + r • simpleRoot ⟨0, hi⟩) 1
             rw [add_nsmul_simpleRoot_apply]
             have h1' : (1 : Fin (m₁' + 2)) = ⟨0 + 1, by omega⟩ := by ext; simp
@@ -524,6 +524,7 @@ theorem glPrepend_add_simpleRoot_left {m₁ m₂ : ℕ} :
               have c2 : ¬ (t.succ.succ = ⟨0 + 1, by omega⟩) := by
                 intro h; have := congrArg Fin.val h; simp only [Fin.val_succ] at this; omega
               simp only [c1, c2, ↓reduceIte]
+            -- Unfold `glPrepend` twice on `⟨j'' + 2, hj⟩` to the tail `glPrepend` at `j''`.
             change glPrepend (fun t : Fin m₁' ↦ k t.succ.succ) l ⟨j'', by omega⟩ =
               glPrepend (fun t : Fin m₁' ↦ (k + r • simpleRoot ⟨0, hi⟩) t.succ.succ) l
                 ⟨j'', by omega⟩
@@ -546,6 +547,7 @@ theorem glPrepend_add_simpleRoot_left {m₁ m₂ : ℕ} :
           have c2 : j.succ = ⟨i' + 1 + 1, by omega⟩ ↔ j = ⟨i' + 1, by omega⟩ := by
             simp only [Fin.ext_iff, Fin.val_succ]; omega
           split_ifs <;> simp_all
+        -- Unfold `glPrepend` on both sides as `glCons (k 0) (glPrepend _ l)`.
         change glCons (k 0) (glPrepend (fun j ↦ k j.succ) l) +
             r • simpleRoot (⟨i' + 1, by omega⟩ : Fin ((m₂ + (m₁' + 1)) + 1 - 1)) =
           glCons ((k + r • simpleRoot ⟨i' + 1, hi⟩) 0)
@@ -555,7 +557,7 @@ theorem glPrepend_add_simpleRoot_left {m₁ m₂ : ℕ} :
 
 theorem glPrepend_sub_simpleRoot_left {m₁ m₂ : ℕ} :
     ∀ (k : GlWeight m₁) (l : GlWeight m₂) (i : Fin (m₁ - 1)) (r : ℕ),
-      glPrepend k l - r • simpleRoot (⟨i.1, by omega⟩ : Fin (m₂ + m₁ - 1)) =
+      glPrepend k l - r • simpleRoot (⟨i.val, by omega⟩ : Fin (m₂ + m₁ - 1)) =
         glPrepend (k - r • simpleRoot i) l := by
   induction m₁ with
   | zero => intro _ _ i _; exact Fin.elim0 i
@@ -571,6 +573,7 @@ theorem glPrepend_sub_simpleRoot_left {m₁ m₂ : ℕ} :
         cases j with
         | zero =>
           simp only [↓reduceIte]
+          -- Unfold `glPrepend` on index `0` and normalize `⟨0, hj⟩` to `0`.
           change glPrepend k l 0 - r = (k - r • simpleRoot ⟨0, hi⟩) 0
           rw [sub_nsmul_simpleRoot_apply]; simp [glPrepend]
         | succ j' =>
@@ -579,6 +582,7 @@ theorem glPrepend_sub_simpleRoot_left {m₁ m₂ : ℕ} :
             have h0 : ¬ ((⟨1, hj⟩ : Fin (m₂ + (m₁' + 2))) = ⟨0, by omega⟩) := fun h ↦ by cases h
             have h1 : (⟨1, hj⟩ : Fin (m₂ + (m₁' + 2))) = ⟨0 + 1, by omega⟩ := rfl
             simp only [h0, h1, ↓reduceIte]
+            -- Unfold `glPrepend` on index `1` and normalize `⟨1, hj⟩` to `1`.
             change glPrepend k l 1 + r = (k - r • simpleRoot ⟨0, hi⟩) 1
             rw [sub_nsmul_simpleRoot_apply]
             have h1' : (1 : Fin (m₁' + 2)) = ⟨0 + 1, by omega⟩ := by ext; simp
@@ -598,6 +602,7 @@ theorem glPrepend_sub_simpleRoot_left {m₁ m₂ : ℕ} :
               have c2 : ¬ (t.succ.succ = ⟨0 + 1, by omega⟩) := by
                 intro h; have := congrArg Fin.val h; simp only [Fin.val_succ] at this; omega
               simp only [c1, c2, ↓reduceIte]
+            -- Unfold `glPrepend` twice on `⟨j'' + 2, hj⟩` to the tail `glPrepend` at `j''`.
             change glPrepend (fun t : Fin m₁' ↦ k t.succ.succ) l ⟨j'', by omega⟩ =
               glPrepend (fun t : Fin m₁' ↦ (k - r • simpleRoot ⟨0, hi⟩) t.succ.succ) l
                 ⟨j'', by omega⟩
@@ -620,6 +625,7 @@ theorem glPrepend_sub_simpleRoot_left {m₁ m₂ : ℕ} :
           have c2 : j.succ = ⟨i' + 1 + 1, by omega⟩ ↔ j = ⟨i' + 1, by omega⟩ := by
             simp only [Fin.ext_iff, Fin.val_succ]; omega
           split_ifs <;> simp_all
+        -- Unfold `glPrepend` on both sides as `glCons (k 0) (glPrepend _ l)`.
         change glCons (k 0) (glPrepend (fun j ↦ k j.succ) l) -
             r • simpleRoot (⟨i' + 1, by omega⟩ : Fin ((m₂ + (m₁' + 1)) + 1 - 1)) =
           glCons ((k - r • simpleRoot ⟨i' + 1, hi⟩) 0)
@@ -634,13 +640,13 @@ def ladderCons {m n : ℕ} (a : ℕ) (ha : a ≤ n) : LadderCat K m n ⥤ Ladder
     obj := fun k hk ↦ LadderCat.ofWeight (glCons (Int.ofNat a) k)
       (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hk)
     mapF := fun i r k hk hl ↦
-      LadderCat.rungF ⟨i.1 + 1, by omega⟩ r (glCons (Int.ofNat a) k)
+      LadderCat.rungF ⟨i.val + 1, by omega⟩ r (glCons (Int.ofNat a) k)
         (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hk)
         (isNBounded_of_eq (glCons_add_simpleRoot (Int.ofNat a) k i r)
           (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hl)) ≫
       eqToHom (ladder_ofWeight_eq (glCons_add_simpleRoot (Int.ofNat a) k i r) _ _)
     mapE := fun i r k hk hl ↦
-      LadderCat.rungE ⟨i.1 + 1, by omega⟩ r (glCons (Int.ofNat a) k)
+      LadderCat.rungE ⟨i.val + 1, by omega⟩ r (glCons (Int.ofNat a) k)
         (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hk)
         (isNBounded_of_eq (glCons_sub_simpleRoot (Int.ofNat a) k i r)
           (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hl)) ≫
@@ -655,11 +661,11 @@ def ladderExtendRight {m₁ m₂ n : ℕ} (c : GlWeight m₂) (hc : IsNBounded n
   LadderCat.lift {
     obj := fun k hk ↦ LadderCat.ofWeight (glPrepend k c) (isNBounded_glPrepend hk hc)
     mapF := fun i r k hk hl ↦
-      LadderCat.rungF ⟨i.1, by omega⟩ r (glPrepend k c) (isNBounded_glPrepend hk hc)
+      LadderCat.rungF ⟨i.val, by omega⟩ r (glPrepend k c) (isNBounded_glPrepend hk hc)
         (isNBounded_of_eq (glPrepend_add_simpleRoot_left k c i r) (isNBounded_glPrepend hl hc)) ≫
       eqToHom (ladder_ofWeight_eq (glPrepend_add_simpleRoot_left k c i r) _ _)
     mapE := fun i r k hk hl ↦
-      LadderCat.rungE ⟨i.1, by omega⟩ r (glPrepend k c) (isNBounded_glPrepend hk hc)
+      LadderCat.rungE ⟨i.val, by omega⟩ r (glPrepend k c) (isNBounded_glPrepend hk hc)
         (isNBounded_of_eq (glPrepend_sub_simpleRoot_left k c i r) (isNBounded_glPrepend hl hc)) ≫
       eqToHom (ladder_ofWeight_eq (glPrepend_sub_simpleRoot_left k c i r) _ _)
   }
@@ -673,7 +679,9 @@ theorem ladderToSpider_cons_obj {q : K} {m n : ℕ} (a : ℕ) (ha : a ≤ n)
 theorem ladderToSpider_obj_eq {q : K} {m n : ℕ} (X : LadderCat K m n) :
     (ladderToSpider K q m n).obj X = spiderUpTensor K q n (fun j ↦ (X.vertex.weight j).toNat) := rfl
 
-private theorem whiskerLeft_eqToIso_hom {C : Type*} [Category* C] [MonoidalCategory C]
+/-- Left-whiskering an `eqToIso` homomorphism equals the `eqToIso` homomorphism of the
+congruence equality. -/
+theorem whiskerLeft_eqToIso_hom {C : Type*} [Category* C] [MonoidalCategory C]
     (X : C) {Y Z : C} (h : Y = Z) :
     X ◁ (eqToIso h).hom = (eqToIso (congrArg (X ⊗ ·) h)).hom := by
   subst h; simp
@@ -692,7 +700,8 @@ private theorem ladderToSpider_rungE_cod {q : K} {m n : ℕ}
       (ladderToSpider K q m n).obj ⟨⟨k - r • simpleRoot i, hl⟩⟩ :=
   congrArg (spiderUpTensor K q n) (toNat_sub_nsmul_simpleRoot hk hl).symm
 
-private theorem ladderToSpider_map_rungF' {q : K} {m n : ℕ}
+/-- `ladderToSpider_map_rungF` restated with explicit `eqToIso` casts at source and target. -/
+private theorem ladderToSpider_map_rungF_eqToIso {q : K} {m n : ℕ}
     (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) (hk : IsNBounded n k)
     (hl : IsNBounded n (k + r • simpleRoot i)) :
     (ladderToSpider K q m n).map
@@ -703,7 +712,8 @@ private theorem ladderToSpider_map_rungF' {q : K} {m n : ℕ}
       (eqToIso (ladderToSpider_rungF_cod K (q := q) i r k hk hl)).hom :=
   (ladderToSpider_map_rungF (K := K) (q := q) i r k hk hl).trans (Category.id_comp _).symm
 
-private theorem ladderToSpider_map_rungE' {q : K} {m n : ℕ}
+/-- `ladderToSpider_map_rungE` restated with explicit `eqToIso` casts at source and target. -/
+private theorem ladderToSpider_map_rungE_eqToIso {q : K} {m n : ℕ}
     (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) (hk : IsNBounded n k)
     (hl : IsNBounded n (k - r • simpleRoot i)) :
     (ladderToSpider K q m n).map
@@ -719,16 +729,11 @@ private theorem ladderToSpider_cons_obj_raw {q : K} {m n : ℕ} (a : ℕ) (ha : 
     (ladderToSpider K q (m + 1) n).obj ((ladderCons K a ha).obj ⟨⟨k, hk⟩⟩) =
       spiderUpTensor K q n (fun j ↦ (glCons (Int.ofNat a) k j).toNat) := rfl
 
-private theorem functor_map_eqToHom {C D : Type*} [Category* C] [Category* D]
-    (F : C ⥤ D) {X Y : C} (h : X = Y) :
-    F.map (eqToHom h) = (eqToIso (congrArg F.obj h)).hom := by
-  subst h; simp
-
 private theorem ladderToSpider_cons_rungF_cod {q : K} {m n : ℕ} (a : ℕ) (ha : a ≤ n)
     (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) (hk : IsNBounded n k)
     (hl : IsNBounded n (k + r • simpleRoot i)) :
     spiderUpTensor K q n (natWeightAddR (fun j ↦ (glCons (Int.ofNat a) k j).toNat)
-      ⟨i.1 + 1, by omega⟩ r) =
+      ⟨i.val + 1, by omega⟩ r) =
     (ladderToSpider K q (m + 1) n).obj
       ((ladderCons K a ha).obj ⟨⟨k + r • simpleRoot i, hl⟩⟩) := by
   have h1 := toNat_add_nsmul_simpleRoot
@@ -742,7 +747,7 @@ private theorem ladderToSpider_cons_rungE_cod {q : K} {m n : ℕ} (a : ℕ) (ha 
     (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) (hk : IsNBounded n k)
     (hl : IsNBounded n (k - r • simpleRoot i)) :
     spiderUpTensor K q n (natWeightSubR (fun j ↦ (glCons (Int.ofNat a) k j).toNat)
-      ⟨i.1 + 1, by omega⟩ r) =
+      ⟨i.val + 1, by omega⟩ r) =
     (ladderToSpider K q (m + 1) n).obj
       ((ladderCons K a ha).obj ⟨⟨k - r • simpleRoot i, hl⟩⟩) := by
   have h1 := toNat_sub_nsmul_simpleRoot
@@ -760,21 +765,23 @@ private theorem ladderToSpider_map_cons_rungF {q : K} {m n : ℕ} (a : ℕ) (ha 
         (⟨⟨k, hk⟩⟩ : LadderCat K m n) ⟶ ⟨⟨k + r • simpleRoot i, hl⟩⟩)) =
       (eqToIso (ladderToSpider_cons_obj_raw K (q := q) a ha k hk)).hom ≫
       spiderTensorLadderF K q n (fun j ↦ (glCons (Int.ofNat a) k j).toNat)
-        ⟨i.1 + 1, by omega⟩ r ≫
+        ⟨i.val + 1, by omega⟩ r ≫
       (eqToIso (ladderToSpider_cons_rungF_cod K (q := q) a ha i r k hk hl)).hom := by
+  have hk' := isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hk
+  have hl' := isNBounded_of_eq (glCons_add_simpleRoot (Int.ofNat a) k i r)
+    (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hl)
   have h1 : (ladderCons K a ha).map (LadderCat.rungF i r k hk hl) =
-      LadderCat.rungF ⟨i.1 + 1, by omega⟩ r (glCons (Int.ofNat a) k)
-        (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hk)
-        (isNBounded_of_eq (glCons_add_simpleRoot (Int.ofNat a) k i r)
-          (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hl)) ≫
-      eqToHom (ladder_ofWeight_eq (glCons_add_simpleRoot (Int.ofNat a) k i r) _ _) :=
+      LadderCat.rungF ⟨i.val + 1, by omega⟩ r (glCons (Int.ofNat a) k) hk' hl' ≫
+      eqToHom (ladder_ofWeight_eq (glCons_add_simpleRoot (Int.ofNat a) k i r) hl' _) :=
     LadderCat.lift_map_rungF _ i r k hk hl
   have h2 := (congrArg (ladderToSpider K q (m + 1) n).map h1).trans
     (CategoryTheory.Functor.map_comp _ _ _)
-  have h3 := h2.trans (congrArg (· ≫ _) (ladderToSpider_map_rungF (K := K) (q := q) _ _ _ _ _))
-  have h4 := h3.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m + 1) n) _))
+  have h3 := h2.trans
+    (congrArg (· ≫ _) (ladderToSpider_map_rungF_eqToIso (K := K) (q := q) _ _ _ hk' hl'))
+  have h4 := h3.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m + 1) n) _))
   exact h4.trans ((Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)).trans (Category.id_comp _).symm))
+    (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+      (congrArg (_ ≫ ·) (eqToHom_trans (ladderToSpider_rungF_cod K (q := q) _ _ _ hk' hl') _)))))
 
 private theorem ladderToSpider_map_cons_rungE {q : K} {m n : ℕ} (a : ℕ) (ha : a ≤ n)
     (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) (hk : IsNBounded n k)
@@ -784,26 +791,28 @@ private theorem ladderToSpider_map_cons_rungE {q : K} {m n : ℕ} (a : ℕ) (ha 
         (⟨⟨k, hk⟩⟩ : LadderCat K m n) ⟶ ⟨⟨k - r • simpleRoot i, hl⟩⟩)) =
       (eqToIso (ladderToSpider_cons_obj_raw K (q := q) a ha k hk)).hom ≫
       spiderTensorLadderE K q n (fun j ↦ (glCons (Int.ofNat a) k j).toNat)
-        ⟨i.1 + 1, by omega⟩ r ≫
+        ⟨i.val + 1, by omega⟩ r ≫
       (eqToIso (ladderToSpider_cons_rungE_cod K (q := q) a ha i r k hk hl)).hom := by
+  have hk' := isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hk
+  have hl' := isNBounded_of_eq (glCons_sub_simpleRoot (Int.ofNat a) k i r)
+    (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hl)
   have h1 : (ladderCons K a ha).map (LadderCat.rungE i r k hk hl) =
-      LadderCat.rungE ⟨i.1 + 1, by omega⟩ r (glCons (Int.ofNat a) k)
-        (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hk)
-        (isNBounded_of_eq (glCons_sub_simpleRoot (Int.ofNat a) k i r)
-          (isNBounded_glCons ⟨Int.natCast_nonneg a, Int.ofNat_le.mpr ha⟩ hl)) ≫
-      eqToHom (ladder_ofWeight_eq (glCons_sub_simpleRoot (Int.ofNat a) k i r) _ _) :=
+      LadderCat.rungE ⟨i.val + 1, by omega⟩ r (glCons (Int.ofNat a) k) hk' hl' ≫
+      eqToHom (ladder_ofWeight_eq (glCons_sub_simpleRoot (Int.ofNat a) k i r) hl' _) :=
     LadderCat.lift_map_rungE _ i r k hk hl
   have h2 := (congrArg (ladderToSpider K q (m + 1) n).map h1).trans
     (CategoryTheory.Functor.map_comp _ _ _)
-  have h3 := h2.trans (congrArg (· ≫ _) (ladderToSpider_map_rungE (K := K) (q := q) _ _ _ _ _))
-  have h4 := h3.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m + 1) n) _))
+  have h3 := h2.trans
+    (congrArg (· ≫ _) (ladderToSpider_map_rungE_eqToIso (K := K) (q := q) _ _ _ hk' hl'))
+  have h4 := h3.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m + 1) n) _))
   exact h4.trans ((Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)).trans (Category.id_comp _).symm))
+    (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+      (congrArg (_ ≫ ·) (eqToHom_trans (ladderToSpider_rungE_cod K (q := q) _ _ _ hk' hl') _)))))
 
 private theorem spiderTensorLadderF_cons_nat {q : K} {m n : ℕ} (a : ℕ)
     (w : Fin (m + 1) → ℕ) (k : Fin m → ℕ) (hw : w = finCons a k)
     (i : Fin (m - 1)) (r : ℕ) :
-    spiderTensorLadderF K q n w ⟨i.1 + 1, by omega⟩ r =
+    spiderTensorLadderF K q n w ⟨i.val + 1, by omega⟩ r =
       (eqToIso (congrArg (spiderUpTensor K q n) hw)).hom ≫
       (Spider.strandObj K q n a .up ◁ spiderTensorLadderF K q n k i r) ≫
       (eqToIso (by
@@ -828,7 +837,7 @@ private theorem spiderTensorLadderF_cons_nat {q : K} {m n : ℕ} (a : ℕ)
 private theorem spiderTensorLadderE_cons_nat {q : K} {m n : ℕ} (a : ℕ)
     (w : Fin (m + 1) → ℕ) (k : Fin m → ℕ) (hw : w = finCons a k)
     (i : Fin (m - 1)) (r : ℕ) :
-    spiderTensorLadderE K q n w ⟨i.1 + 1, by omega⟩ r =
+    spiderTensorLadderE K q n w ⟨i.val + 1, by omega⟩ r =
       (eqToIso (congrArg (spiderUpTensor K q n) hw)).hom ≫
       (Spider.strandObj K q n a .up ◁ spiderTensorLadderE K q n k i r) ≫
       (eqToIso (by
@@ -878,6 +887,7 @@ theorem ladderToSpider_map_cons {q : K} {m n : ℕ} (a : ℕ) (ha : a ≤ n)
       rename_i B' C'
       have hcomp : (LadderCat.ofPath (p.cons ar) : (⟨A⟩ : LadderCat K m n) ⟶ ⟨C'⟩) =
           LadderCat.ofPath p ≫ LadderCat.ofPath (Quiver.Hom.toPath ar) := by
+        -- Unfold `LadderCat.ofPath` and categorical composition `≫` as `ladderPathComp`.
         change Finsupp.single (p.cons ar) (1 : K) =
           ladderPathComp (Finsupp.single p 1) (Finsupp.single (Quiver.Hom.toPath ar) 1)
         rw [ladderPathComp_single, mul_one]; rfl
@@ -889,29 +899,33 @@ theorem ladderToSpider_map_cons {q : K} {m n : ℕ} (a : ℕ) (ha : a ≤ n)
             (ladderToSpider K q m n).map (LadderCat.ofPath (Quiver.Hom.toPath ar))) := by
         cases ar with
         | rungF i r k hk hl =>
-          rw [ladderToSpider_map_cons_rungF, ladderToSpider_map_rungF',
-            spiderTensorLadderF_cons_nat K a _ _ (toNat_glCons (Int.ofNat a) k) i r]
-          simp only [e, Category.assoc, MonoidalCategory.whiskerLeft_comp,
-            whiskerLeft_eqToIso_hom, eqToIso_hom_comp_assoc, eqToIso_hom_comp]
+          rw [ladderToSpider_map_cons_rungF, ladderToSpider_map_rungF_eqToIso,
+            spiderTensorLadderF_cons_nat K a _ _ (toNat_glCons (Int.ofNat a) k) i r,
+            MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp,
+            whiskerLeft_eqToIso_hom, whiskerLeft_eqToIso_hom]
+          simp only [e, Category.assoc, eqToIso.hom, eqToHom_trans_assoc, eqToHom_trans]
           exact congrArg (_ ≫ ·)
-            ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)))
+            ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToHom_trans _ _)))
         | rungE i r k hk hl =>
-          rw [ladderToSpider_map_cons_rungE, ladderToSpider_map_rungE',
-            spiderTensorLadderE_cons_nat K a _ _ (toNat_glCons (Int.ofNat a) k) i r]
-          simp only [e, Category.assoc, MonoidalCategory.whiskerLeft_comp,
-            whiskerLeft_eqToIso_hom, eqToIso_hom_comp_assoc, eqToIso_hom_comp]
+          rw [ladderToSpider_map_cons_rungE, ladderToSpider_map_rungE_eqToIso,
+            spiderTensorLadderE_cons_nat K a _ _ (toNat_glCons (Int.ofNat a) k) i r,
+            MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp,
+            whiskerLeft_eqToIso_hom, whiskerLeft_eqToIso_hom]
+          simp only [e, Category.assoc, eqToIso.hom, eqToHom_trans_assoc, eqToHom_trans]
           exact congrArg (_ ≫ ·)
-            ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)))
+            ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToHom_trans _ _)))
       rw [har, ← Category.assoc, ih, Category.assoc]
   rcases X with ⟨A⟩; rcases Y with ⟨B⟩
   induction E using Finsupp.induction_linear with
   | zero =>
     have : (ladderCons (m := m) K a ha).Additive := LadderCat.lift_additive _
+    -- Fold `e ⟨A⟩` / `e ⟨B⟩` and expose `(0 : _ ⟶ _)` in `LadderCat`.
     change (ladderToSpider K q (m + 1) n).map ((ladderCons K a ha).map 0) ≫ e ⟨B⟩ =
       e ⟨A⟩ ≫ (_ ◁ (ladderToSpider K q m n).map 0)
     simp
   | add f g ihf ihg =>
     have : (ladderCons (m := m) K a ha).Additive := LadderCat.lift_additive _
+    -- Fold `e ⟨A⟩` / `e ⟨B⟩` and expose `f + g` in `LadderCat`.
     change (ladderToSpider K q (m + 1) n).map ((ladderCons K a ha).map (f + g)) ≫ e ⟨B⟩ =
       e ⟨A⟩ ≫ (_ ◁ (ladderToSpider K q m n).map (f + g))
     rw [Functor.map_add, Functor.map_add, Functor.map_add, Preadditive.add_comp,
@@ -919,6 +933,7 @@ theorem ladderToSpider_map_cons {q : K} {m n : ℕ} (a : ℕ) (ha : a ≤ n)
   | single p c =>
     have hsm : (Finsupp.single p c : (⟨A⟩ : LadderCat K m n) ⟶ ⟨B⟩) =
         c • (LadderCat.ofPath p : (⟨A⟩ : LadderCat K m n) ⟶ ⟨B⟩) := by
+      -- Unfold `LadderCat.ofPath` as `Finsupp.single p 1` and scalar action on `→₀ K`.
       change Finsupp.single p c = c • Finsupp.single p 1
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
     have : (ladderCons (m := m) K a ha).Additive := LadderCat.lift_additive _
@@ -943,7 +958,7 @@ private theorem ladderToSpider_extendRight_rungF_cod {q : K} {m₁ m₂ n : ℕ}
     (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁) (hk : IsNBounded n k)
     (hl : IsNBounded n (k + r • simpleRoot i)) :
     spiderUpTensor K q n (natWeightAddR (fun j ↦ (glPrepend k c j).toNat)
-      ⟨i.1, by omega⟩ r) =
+      ⟨i.val, by omega⟩ r) =
     (ladderToSpider K q (m₂ + m₁) n).obj
       ((ladderExtendRight K c hc).obj ⟨⟨k + r • simpleRoot i, hl⟩⟩) := by
   have h1 := toNat_add_nsmul_simpleRoot (isNBounded_glPrepend hk hc)
@@ -956,7 +971,7 @@ private theorem ladderToSpider_extendRight_rungE_cod {q : K} {m₁ m₂ n : ℕ}
     (i : Fin (m₁ - 1)) (r : ℕ) (k : GlWeight m₁) (hk : IsNBounded n k)
     (hl : IsNBounded n (k - r • simpleRoot i)) :
     spiderUpTensor K q n (natWeightSubR (fun j ↦ (glPrepend k c j).toNat)
-      ⟨i.1, by omega⟩ r) =
+      ⟨i.val, by omega⟩ r) =
     (ladderToSpider K q (m₂ + m₁) n).obj
       ((ladderExtendRight K c hc).obj ⟨⟨k - r • simpleRoot i, hl⟩⟩) := by
   have h1 := toNat_sub_nsmul_simpleRoot (isNBounded_glPrepend hk hc)
@@ -972,20 +987,22 @@ private theorem ladderToSpider_map_extendRight_rungF {q : K} {m₁ m₂ n : ℕ}
       (LadderCat.ofPath (Quiver.Hom.toPath (LadderArrow.rungF i r k hk hl)) :
         (⟨⟨k, hk⟩⟩ : LadderCat K m₁ n) ⟶ ⟨⟨k + r • simpleRoot i, hl⟩⟩)) =
       (eqToIso (ladderToSpider_extendRight_obj_raw K (q := q) c hc k hk)).hom ≫
-      spiderTensorLadderF K q n (fun j ↦ (glPrepend k c j).toNat) ⟨i.1, by omega⟩ r ≫
+      spiderTensorLadderF K q n (fun j ↦ (glPrepend k c j).toNat) ⟨i.val, by omega⟩ r ≫
       (eqToIso (ladderToSpider_extendRight_rungF_cod K (q := q) c hc i r k hk hl)).hom := by
+  have hk' := isNBounded_glPrepend hk hc
+  have hl' := isNBounded_of_eq (glPrepend_add_simpleRoot_left k c i r) (isNBounded_glPrepend hl hc)
   have h1 : (ladderExtendRight K c hc).map (LadderCat.rungF i r k hk hl) =
-      LadderCat.rungF ⟨i.1, by omega⟩ r (glPrepend k c) (isNBounded_glPrepend hk hc)
-        (isNBounded_of_eq (glPrepend_add_simpleRoot_left k c i r)
-          (isNBounded_glPrepend hl hc)) ≫
-      eqToHom (ladder_ofWeight_eq (glPrepend_add_simpleRoot_left k c i r) _ _) :=
+      LadderCat.rungF ⟨i.val, by omega⟩ r (glPrepend k c) hk' hl' ≫
+      eqToHom (ladder_ofWeight_eq (glPrepend_add_simpleRoot_left k c i r) hl' _) :=
     LadderCat.lift_map_rungF _ i r k hk hl
   have h2 := (congrArg (ladderToSpider K q (m₂ + m₁) n).map h1).trans
     (CategoryTheory.Functor.map_comp _ _ _)
-  have h3 := h2.trans (congrArg (· ≫ _) (ladderToSpider_map_rungF (K := K) (q := q) _ _ _ _ _))
-  have h4 := h3.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m₂ + m₁) n) _))
+  have h3 := h2.trans
+    (congrArg (· ≫ _) (ladderToSpider_map_rungF_eqToIso (K := K) (q := q) _ _ _ hk' hl'))
+  have h4 := h3.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m₂ + m₁) n) _))
   exact h4.trans ((Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)).trans (Category.id_comp _).symm))
+    (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+      (congrArg (_ ≫ ·) (eqToHom_trans (ladderToSpider_rungF_cod K (q := q) _ _ _ hk' hl') _)))))
 
 private theorem ladderToSpider_map_extendRight_rungE {q : K} {m₁ m₂ n : ℕ}
     (c : GlWeight m₂) (hc : IsNBounded n c)
@@ -995,20 +1012,22 @@ private theorem ladderToSpider_map_extendRight_rungE {q : K} {m₁ m₂ n : ℕ}
       (LadderCat.ofPath (Quiver.Hom.toPath (LadderArrow.rungE i r k hk hl)) :
         (⟨⟨k, hk⟩⟩ : LadderCat K m₁ n) ⟶ ⟨⟨k - r • simpleRoot i, hl⟩⟩)) =
       (eqToIso (ladderToSpider_extendRight_obj_raw K (q := q) c hc k hk)).hom ≫
-      spiderTensorLadderE K q n (fun j ↦ (glPrepend k c j).toNat) ⟨i.1, by omega⟩ r ≫
+      spiderTensorLadderE K q n (fun j ↦ (glPrepend k c j).toNat) ⟨i.val, by omega⟩ r ≫
       (eqToIso (ladderToSpider_extendRight_rungE_cod K (q := q) c hc i r k hk hl)).hom := by
+  have hk' := isNBounded_glPrepend hk hc
+  have hl' := isNBounded_of_eq (glPrepend_sub_simpleRoot_left k c i r) (isNBounded_glPrepend hl hc)
   have h1 : (ladderExtendRight K c hc).map (LadderCat.rungE i r k hk hl) =
-      LadderCat.rungE ⟨i.1, by omega⟩ r (glPrepend k c) (isNBounded_glPrepend hk hc)
-        (isNBounded_of_eq (glPrepend_sub_simpleRoot_left k c i r)
-          (isNBounded_glPrepend hl hc)) ≫
-      eqToHom (ladder_ofWeight_eq (glPrepend_sub_simpleRoot_left k c i r) _ _) :=
+      LadderCat.rungE ⟨i.val, by omega⟩ r (glPrepend k c) hk' hl' ≫
+      eqToHom (ladder_ofWeight_eq (glPrepend_sub_simpleRoot_left k c i r) hl' _) :=
     LadderCat.lift_map_rungE _ i r k hk hl
   have h2 := (congrArg (ladderToSpider K q (m₂ + m₁) n).map h1).trans
     (CategoryTheory.Functor.map_comp _ _ _)
-  have h3 := h2.trans (congrArg (· ≫ _) (ladderToSpider_map_rungE (K := K) (q := q) _ _ _ _ _))
-  have h4 := h3.trans (congrArg (_ ≫ ·) (functor_map_eqToHom (ladderToSpider K q (m₂ + m₁) n) _))
+  have h3 := h2.trans
+    (congrArg (· ≫ _) (ladderToSpider_map_rungE_eqToIso (K := K) (q := q) _ _ _ hk' hl'))
+  have h4 := h3.trans (congrArg (_ ≫ ·) (eqToHom_map (ladderToSpider K q (m₂ + m₁) n) _))
   exact h4.trans ((Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (eqToIso_hom_comp _ _)).trans (Category.id_comp _).symm))
+    (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+      (congrArg (_ ≫ ·) (eqToHom_trans (ladderToSpider_rungE_cod K (q := q) _ _ _ hk' hl') _)))))
 
 /-- Compatibility of `ladderExtendRight` with `ladderToSpider` and `spiderUpTensorPrependIso`. -/
 theorem ladderToSpider_map_extendRight {q : K} {m₁ m₂ n : ℕ}
@@ -1052,6 +1071,7 @@ theorem ladderToSpider_map_extendRight {q : K} {m₁ m₂ n : ℕ}
       rename_i B' C'
       have hcomp : (LadderCat.ofPath (p.cons ar) : (⟨A⟩ : LadderCat K m₁ n) ⟶ ⟨C'⟩) =
           LadderCat.ofPath p ≫ LadderCat.ofPath (Quiver.Hom.toPath ar) := by
+        -- Unfold `LadderCat.ofPath` and categorical composition `≫` as `ladderPathComp`.
         change Finsupp.single (p.cons ar) (1 : K) =
           ladderPathComp (Finsupp.single p 1) (Finsupp.single (Quiver.Hom.toPath ar) 1)
         rw [ladderPathComp_single, mul_one]; rfl
@@ -1063,20 +1083,20 @@ theorem ladderToSpider_map_extendRight {q : K} {m₁ m₂ n : ℕ}
             spiderUpTensor K q n (fun j ↦ (c j).toNat)) := by
         cases ar with
         | rungF i r k hk hl =>
-          rw [ladderToSpider_map_extendRight_rungF, ladderToSpider_map_rungF']
+          rw [ladderToSpider_map_extendRight_rungF, ladderToSpider_map_rungF_eqToIso]
           have hcast : spiderTensorLadderF K q n (fun j ↦ (glPrepend k c j).toNat)
-              ⟨i.1, by omega⟩ r =
+              ⟨i.val, by omega⟩ r =
               (eqToIso (congrArg (spiderUpTensor K q n) (toNat_glPrepend k c))).hom ≫
               spiderTensorLadderF K q n
-                (finPrepend (fun j ↦ (k j).toNat) (fun j ↦ (c j).toNat)) ⟨i.1, by omega⟩ r ≫
+                (finPrepend (fun j ↦ (k j).toNat) (fun j ↦ (c j).toNat)) ⟨i.val, by omega⟩ r ≫
               (eqToIso (congrArg (spiderUpTensor K q n) (by rw [toNat_glPrepend]))).hom :=
             (fun (w₁ w₂ : Fin (m₂ + m₁) → ℕ) (h : w₁ = w₂) ↦ by
               subst h; simp : ∀ (w₁ w₂ : Fin (m₂ + m₁) → ℕ) (h : w₁ = w₂),
-              spiderTensorLadderF K q n w₁ ⟨i.1, by omega⟩ r =
+              spiderTensorLadderF K q n w₁ ⟨i.val, by omega⟩ r =
               (eqToIso (congrArg (spiderUpTensor K q n) h)).hom ≫
-              spiderTensorLadderF K q n w₂ ⟨i.1, by omega⟩ r ≫
+              spiderTensorLadderF K q n w₂ ⟨i.val, by omega⟩ r ≫
               (eqToIso (congrArg (spiderUpTensor K q n)
-                (congrArg (fun w ↦ natWeightAddR w ⟨i.1, by omega⟩ r) h.symm))).hom)
+                (congrArg (fun w ↦ natWeightAddR w ⟨i.val, by omega⟩ r) h.symm))).hom)
               _ _ (toNat_glPrepend k c)
           rw [hcast]
           have hnat := spiderUpTensorPrependIso_natural_left_F (K := K) (q := q) (n := n)
@@ -1117,28 +1137,28 @@ theorem ladderToSpider_map_extendRight {q : K} {m₁ m₂ n : ℕ}
             rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight,
               ← MonoidalCategory.comp_whiskerRight]
             congr 1
-            simp only [eqToIso_hom_comp_assoc, eqToIso_hom_comp, eqToIso_refl,
-              Iso.refl_hom, Category.id_comp]
+            simp only [eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl,
+              Category.id_comp, eqToHom_trans]
           simp only [e, Category.assoc]
           rw [hwh, hnat_eq]
           simp only [← Category.assoc _ (_ ▷ _)]
           rw [← hnat]
-          simp only [Category.assoc, Iso.hom_inv_id_assoc, eqToIso_hom_comp_assoc]
+          simp only [Category.assoc, Iso.hom_inv_id_assoc, eqToIso.hom, eqToHom_trans_assoc]
         | rungE i r k hk hl =>
-          rw [ladderToSpider_map_extendRight_rungE, ladderToSpider_map_rungE']
+          rw [ladderToSpider_map_extendRight_rungE, ladderToSpider_map_rungE_eqToIso]
           have hcast : spiderTensorLadderE K q n (fun j ↦ (glPrepend k c j).toNat)
-              ⟨i.1, by omega⟩ r =
+              ⟨i.val, by omega⟩ r =
               (eqToIso (congrArg (spiderUpTensor K q n) (toNat_glPrepend k c))).hom ≫
               spiderTensorLadderE K q n
-                (finPrepend (fun j ↦ (k j).toNat) (fun j ↦ (c j).toNat)) ⟨i.1, by omega⟩ r ≫
+                (finPrepend (fun j ↦ (k j).toNat) (fun j ↦ (c j).toNat)) ⟨i.val, by omega⟩ r ≫
               (eqToIso (congrArg (spiderUpTensor K q n) (by rw [toNat_glPrepend]))).hom :=
             (fun (w₁ w₂ : Fin (m₂ + m₁) → ℕ) (h : w₁ = w₂) ↦ by
               subst h; simp : ∀ (w₁ w₂ : Fin (m₂ + m₁) → ℕ) (h : w₁ = w₂),
-              spiderTensorLadderE K q n w₁ ⟨i.1, by omega⟩ r =
+              spiderTensorLadderE K q n w₁ ⟨i.val, by omega⟩ r =
               (eqToIso (congrArg (spiderUpTensor K q n) h)).hom ≫
-              spiderTensorLadderE K q n w₂ ⟨i.1, by omega⟩ r ≫
+              spiderTensorLadderE K q n w₂ ⟨i.val, by omega⟩ r ≫
               (eqToIso (congrArg (spiderUpTensor K q n)
-                (congrArg (fun w ↦ natWeightSubR w ⟨i.1, by omega⟩ r) h.symm))).hom)
+                (congrArg (fun w ↦ natWeightSubR w ⟨i.val, by omega⟩ r) h.symm))).hom)
               _ _ (toNat_glPrepend k c)
           rw [hcast]
           have hnat := spiderUpTensorPrependIso_natural_left_E (K := K) (q := q) (n := n)
@@ -1179,13 +1199,13 @@ theorem ladderToSpider_map_extendRight {q : K} {m₁ m₂ n : ℕ}
             rw [← MonoidalCategory.comp_whiskerRight, ← MonoidalCategory.comp_whiskerRight,
               ← MonoidalCategory.comp_whiskerRight]
             congr 1
-            simp only [eqToIso_hom_comp_assoc, eqToIso_hom_comp, eqToIso_refl,
-              Iso.refl_hom, Category.id_comp]
+            simp only [eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl,
+              Category.id_comp, eqToHom_trans]
           simp only [e, Category.assoc]
           rw [hwh, hnat_eq]
           simp only [← Category.assoc _ (_ ▷ _)]
           rw [← hnat]
-          simp only [Category.assoc, Iso.hom_inv_id_assoc, eqToIso_hom_comp_assoc]
+          simp only [Category.assoc, Iso.hom_inv_id_assoc, eqToIso.hom, eqToHom_trans_assoc]
       rw [har, ← Category.assoc, ih, Category.assoc]
   suffices h : (ladderToSpider K q (m₂ + m₁) n).map ((ladderExtendRight K c hc).map E) ≫ e Y =
       e X ≫ ((ladderToSpider K q m₁ n).map E ▷ spiderUpTensor K q n (fun j ↦ (c j).toNat)) by
@@ -1202,6 +1222,7 @@ theorem ladderToSpider_map_extendRight {q : K} {m₁ m₂ n : ℕ}
   | single p a =>
     have hsm : (Finsupp.single p a : (⟨A⟩ : LadderCat K m₁ n) ⟶ ⟨B⟩) =
         a • (LadderCat.ofPath p : (⟨A⟩ : LadderCat K m₁ n) ⟶ ⟨B⟩) := by
+      -- Unfold `LadderCat.ofPath` as `Finsupp.single p 1` and scalar action on `→₀ K`.
       change Finsupp.single p a = a • Finsupp.single p 1
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
     have : (ladderExtendRight (m₁ := m₁) K c hc).Additive := LadderCat.lift_additive _
@@ -1308,7 +1329,7 @@ theorem ladderToSpider_map_extendLeft {q : K} {n : ℕ} {m₁ m₂ : ℕ} :
           (eqToIso (ladderToSpider_cons_obj K (q := q) (c 0) (hc 0)
             ((ladderExtendLeft K c1 hc1).obj Z))).hom ≫
           (S0 ◁ (eqToIso (ladderToSpider_extendLeft_obj K (q := q) c1 hc1 Z)).hom) := by
-        rw [whiskerLeft_eqToIso_hom, eqToIso_hom_comp]; rfl
+        rw [whiskerLeft_eqToIso_hom]; simp only [eqToIso.hom, eqToHom_trans]; rfl
       have h2 := spiderUpTensorPrependIso_succ_hom (K := K) (q := q) (n := n) c
         (fun j ↦ (Z.vertex.weight j).toNat)
       have h3 : (α_ S0 C1 (spiderUpTensor K q n (fun j ↦ (Z.vertex.weight j).toNat))).inv ≫

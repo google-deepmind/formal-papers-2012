@@ -39,11 +39,6 @@ namespace Papers.arxiv_1210_6437
 
 /-! ### 1. Polymorphic coherence helpers -/
 
-private theorem map_eqToHom {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
-    {X Y : C} (h : X = Y) :
-    F.map (eqToHom h) = eqToHom (congrArg F.obj h) := by
-  subst h; simp
-
 private theorem eqToIso_congrArg_inv {C : Type*} [Category* C] {α : Type*} (f : α → C)
     {x y : α} (h : x = y) :
     (eqToIso (congrArg f h)).inv = (eqToIso (congrArg f h.symm)).hom := by
@@ -102,25 +97,25 @@ private theorem repZeroObj_elem_eq_zero {q : K} {n : ℕ} (a : repZeroObj q n) :
 
 private theorem repZeroObj_tensor_eq_zero_left {q : K} {n : ℕ}
     {X Y : FiniteHopfModuleCat K (UqSl K q n)} (f : repZeroObj q n ⊗ X ⟶ Y) : f = 0 := by
-  apply FiniteHopfModuleCat.hom_ext; refine LinearMap.ext fun z ↦ ?_; change f.hom.hom z = 0
+  apply FiniteHopfModuleCat.hom_ext; refine LinearMap.ext fun z ↦ ?_
   have hz : z = 0 := by
     let e := BialgebraModule.tensorEquiv K (UqSl K q n) (repZeroObj q n) X
     apply e.injective; rw [map_zero]
     induction e z using TensorProduct.inductionOn with
     | tmul a b => rw [repZeroObj_elem_eq_zero a, TensorProduct.zero_tmul]
     | add x y hx hy => rw [hx, hy, add_zero]
-  rw [hz, map_zero]
+  rw [hz, map_zero, map_zero]
 
 private theorem repZeroObj_tensor_eq_zero_right {q : K} {n : ℕ}
     {X Y : FiniteHopfModuleCat K (UqSl K q n)} (f : X ⊗ repZeroObj q n ⟶ Y) : f = 0 := by
-  apply FiniteHopfModuleCat.hom_ext; refine LinearMap.ext fun z ↦ ?_; change f.hom.hom z = 0
+  apply FiniteHopfModuleCat.hom_ext; refine LinearMap.ext fun z ↦ ?_
   have hz : z = 0 := by
     let e := BialgebraModule.tensorEquiv K (UqSl K q n) X (repZeroObj q n)
     apply e.injective; rw [map_zero]
     induction e z using TensorProduct.inductionOn with
     | tmul a b => rw [repZeroObj_elem_eq_zero b, TensorProduct.tmul_zero]
     | add x y hx hy => rw [hx, hy, add_zero]
-  rw [hz, map_zero]
+  rw [hz, map_zero, map_zero]
 
 private theorem phiTruncObj_of_isNBounded {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
     {m n : ℕ} {X : DotUqGlTrunc K (u : K) m n} (hw : IsNBounded n (dotTruncWeight X)) :
@@ -212,7 +207,7 @@ private theorem phiBraidRight_of_weight {u : Kˣ} (hq : IsGenericQuantumParamete
       ((toDotSubQuot K (u : K) m (IsNBounded n)).obj (DotUqGl.obj w))) := hw
   dsimp only [phiBraidRight]
   rw [dite_eq_left_of_eq_true (eq_true hw')]
-  simp [tensorHom_id, id_tensorHom]
+  simp only [Iso.trans_hom, tensorIso_hom, Iso.refl_hom, Iso.symm_hom, tensorHom_id, id_tensorHom]
   rfl
 
 private theorem phiBraidOne_of_weight {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
@@ -226,7 +221,7 @@ private theorem phiBraidOne_of_weight {u : Kˣ} (hq : IsGenericQuantumParameter 
       ((toDotSubQuot K (u : K) m (IsNBounded n)).obj (DotUqGl.obj w))) := hw
   dsimp only [phiBraidOne]
   rw [dite_eq_left_of_eq_true (eq_true hw')]
-  simp [tensorHom_id, id_tensorHom]
+  simp only [Iso.trans_hom, tensorIso_hom, Iso.refl_hom, Iso.symm_hom, tensorHom_id, id_tensorHom]
   rfl
 
 private theorem phiBraidRight_of_natWeight {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
@@ -261,7 +256,7 @@ private theorem dotUqGl_eDiv_zero {q : K} {m : ℕ} (i : Fin (m - 1)) (w : GlWei
       𝟙 (DotUqGl.obj w) := by
   have h := toLinearQuot_map_eq_zero (K := K) (DotRelPred.eDiv_zero (K := K) (q := q) i w)
   rw [Functor.map_sub, Functor.map_comp, CategoryTheory.Functor.map_id, sub_eq_zero,
-    map_eqToHom] at h
+    eqToHom_map] at h
   exact h
 
 private theorem dotUqGl_fDiv_zero {q : K} {m : ℕ} (i : Fin (m - 1)) (w : GlWeight m) :
@@ -270,7 +265,7 @@ private theorem dotUqGl_fDiv_zero {q : K} {m : ℕ} (i : Fin (m - 1)) (w : GlWei
       𝟙 (DotUqGl.obj w) := by
   have h := toLinearQuot_map_eq_zero (K := K) (DotRelPred.fDiv_zero (K := K) (q := q) i w)
   rw [Functor.map_sub, Functor.map_comp, CategoryTheory.Functor.map_id, sub_eq_zero,
-    map_eqToHom] at h
+    eqToHom_map] at h
   exact h
 
 private theorem dotUqGl_eDiv_succ {q : K} {m : ℕ} (i : Fin (m - 1)) (r : ℕ) (w : GlWeight m) :
@@ -278,10 +273,10 @@ private theorem dotUqGl_eDiv_succ {q : K} {m : ℕ} (i : Fin (m - 1)) (r : ℕ) 
       DotUqGl.eDiv (K := K) (q := q) i 1 (w + r • simpleRoot i) =
       qBinom q ((r + 1 : ℕ) : ℤ) r •
         (DotUqGl.eDiv (K := K) (q := q) i (r + 1) w ≫
-          eqToHom (congrArg (DotUqGl.obj (K := K) (q := q)) (by ext x; simp; ring))) := by
+          eqToHom (congrArg (DotUqGl.obj (K := K) (q := q)) (by rw [add_nsmul]; abel))) := by
   have h := toLinearQuot_map_eq_zero (K := K) (DotRelPred.rel_div_E (K := K) (q := q) i r 1 w)
   rw [Functor.map_sub, Functor.map_comp, Functor.map_smul, Functor.map_comp, sub_eq_zero,
-    map_eqToHom] at h
+    eqToHom_map] at h
   exact h
 
 private theorem dotUqGl_fDiv_succ {q : K} {m : ℕ} (i : Fin (m - 1)) (r : ℕ) (w : GlWeight m) :
@@ -289,10 +284,10 @@ private theorem dotUqGl_fDiv_succ {q : K} {m : ℕ} (i : Fin (m - 1)) (r : ℕ) 
       DotUqGl.fDiv (K := K) (q := q) i 1 (w - r • simpleRoot i) =
       qBinom q ((r + 1 : ℕ) : ℤ) r •
         (DotUqGl.fDiv (K := K) (q := q) i (r + 1) w ≫
-          eqToHom (congrArg (DotUqGl.obj (K := K) (q := q)) (by ext x; simp; ring))) := by
+          eqToHom (congrArg (DotUqGl.obj (K := K) (q := q)) (by rw [add_nsmul]; abel))) := by
   have h := toLinearQuot_map_eq_zero (K := K) (DotRelPred.rel_div_F (K := K) (q := q) i r 1 w)
   rw [Functor.map_sub, Functor.map_comp, Functor.map_smul, Functor.map_comp, sub_eq_zero,
-    map_eqToHom] at h
+    eqToHom_map] at h
   exact h
 
 private theorem phiBraidRight_natural_eqToHom {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
@@ -313,19 +308,19 @@ private theorem phiBraidOne_natural_eqToHom {u : Kˣ} (hq : IsGenericQuantumPara
 
 private theorem one_le_toNat_succ_of_add_simpleRoot {m n : ℕ} {w : GlWeight m} {p : Fin (m - 1)}
     (hw1 : IsNBounded n w) (hw2 : IsNBounded n (w + 1 • simpleRoot p)) :
-    1 ≤ (w ⟨p.1 + 1, by omega⟩).toNat := by
-  have h1 := (hw1 ⟨p.1 + 1, by omega⟩).1
-  have h2 := (hw2 ⟨p.1 + 1, by omega⟩).1
-  have hp2 := p.2
+    1 ≤ (w ⟨p.val + 1, by omega⟩).toNat := by
+  have h1 := (hw1 ⟨p.val + 1, by omega⟩).left
+  have h2 := (hw2 ⟨p.val + 1, by omega⟩).left
+  have hp2 := p.isLt
   simp only [Pi.add_apply, one_smul, simpleRoot] at h2
   split_ifs at h2 <;> omega
 
 private theorem one_le_toNat_of_sub_simpleRoot {m n : ℕ} {w : GlWeight m} {p : Fin (m - 1)}
     (hw1 : IsNBounded n w) (hw2 : IsNBounded n (w - 1 • simpleRoot p)) :
-    1 ≤ (w ⟨p.1, by omega⟩).toNat := by
-  have h1 := (hw1 ⟨p.1, by omega⟩).1
-  have h2 := (hw2 ⟨p.1, by omega⟩).1
-  have hp2 := p.2
+    1 ≤ (w ⟨p.val, by omega⟩).toNat := by
+  have h1 := (hw1 ⟨p.val, by omega⟩).left
+  have h2 := (hw2 ⟨p.val, by omega⟩).left
+  have hp2 := p.isLt
   simp only [Pi.sub_apply, one_smul, simpleRoot] at h2
   split_ifs at h2 <;> omega
 
@@ -599,12 +594,12 @@ private theorem phiBraidRight_natural_eDiv {u : Kˣ} (hq : IsGenericQuantumParam
         eqToHom hX.symm := by
       have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
         (dotUqGl_eDiv_zero (K := K) (q := (u : K)) p w)
-      rw [Functor.map_comp, CategoryTheory.Functor.map_id, map_eqToHom] at h
+      rw [Functor.map_comp, CategoryTheory.Functor.map_id, eqToHom_map] at h
       simpa [Category.assoc] using congrArg (· ≫ eqToHom hX.symm) h
     rw [h0]; exact phiBraidRight_natural_eqToHom hq v hX.symm
   | r + 1, w => by
     have heq_w : w + r • simpleRoot p + 1 • simpleRoot p = w + (r + 1) • simpleRoot p := by
-      ext x; simp; ring
+      rw [add_nsmul]; abel
     have hX : (toDotSubQuot K (u : K) m (IsNBounded n)).obj
           (DotUqGl.obj (w + r • simpleRoot p + 1 • simpleRoot p)) =
         (toDotSubQuot K (u : K) m (IsNBounded n)).obj
@@ -614,7 +609,7 @@ private theorem phiBraidRight_natural_eDiv {u : Kˣ} (hq : IsGenericQuantumParam
       (phiBraidRight_natural_eDiv_one hq v p (w + r • simpleRoot p))
     have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
       (dotUqGl_eDiv_succ (K := K) (q := (u : K)) p r w)
-    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, map_eqToHom] at h
+    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, eqToHom_map] at h
     exact h
 
 private theorem phiBraidRight_natural_fDiv {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
@@ -637,12 +632,12 @@ private theorem phiBraidRight_natural_fDiv {u : Kˣ} (hq : IsGenericQuantumParam
         eqToHom hX.symm := by
       have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
         (dotUqGl_fDiv_zero (K := K) (q := (u : K)) p w)
-      rw [Functor.map_comp, CategoryTheory.Functor.map_id, map_eqToHom] at h
+      rw [Functor.map_comp, CategoryTheory.Functor.map_id, eqToHom_map] at h
       simpa [Category.assoc] using congrArg (· ≫ eqToHom hX.symm) h
     rw [h0]; exact phiBraidRight_natural_eqToHom hq v hX.symm
   | r + 1, w => by
     have heq_w : w - r • simpleRoot p - 1 • simpleRoot p = w - (r + 1) • simpleRoot p := by
-      ext x; simp; ring
+      rw [add_nsmul]; abel
     have hX : (toDotSubQuot K (u : K) m (IsNBounded n)).obj
           (DotUqGl.obj (w - r • simpleRoot p - 1 • simpleRoot p)) =
         (toDotSubQuot K (u : K) m (IsNBounded n)).obj
@@ -652,7 +647,7 @@ private theorem phiBraidRight_natural_fDiv {u : Kˣ} (hq : IsGenericQuantumParam
       (phiBraidRight_natural_fDiv_one hq v p (w - r • simpleRoot p))
     have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
       (dotUqGl_fDiv_succ (K := K) (q := (u : K)) p r w)
-    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, map_eqToHom] at h
+    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, eqToHom_map] at h
     exact h
 
 private theorem phiBraidOne_natural_eDiv {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
@@ -675,12 +670,12 @@ private theorem phiBraidOne_natural_eDiv {u : Kˣ} (hq : IsGenericQuantumParamet
         eqToHom hX.symm := by
       have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
         (dotUqGl_eDiv_zero (K := K) (q := (u : K)) p w)
-      rw [Functor.map_comp, CategoryTheory.Functor.map_id, map_eqToHom] at h
+      rw [Functor.map_comp, CategoryTheory.Functor.map_id, eqToHom_map] at h
       simpa [Category.assoc] using congrArg (· ≫ eqToHom hX.symm) h
     rw [h0]; exact phiBraidOne_natural_eqToHom hq v hX.symm
   | r + 1, w => by
     have heq_w : w + r • simpleRoot p + 1 • simpleRoot p = w + (r + 1) • simpleRoot p := by
-      ext x; simp; ring
+      rw [add_nsmul]; abel
     have hX : (toDotSubQuot K (u : K) m (IsNBounded n)).obj
           (DotUqGl.obj (w + r • simpleRoot p + 1 • simpleRoot p)) =
         (toDotSubQuot K (u : K) m (IsNBounded n)).obj
@@ -690,7 +685,7 @@ private theorem phiBraidOne_natural_eDiv {u : Kˣ} (hq : IsGenericQuantumParamet
       (phiBraidOne_natural_eDiv_one hq v p (w + r • simpleRoot p))
     have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
       (dotUqGl_eDiv_succ (K := K) (q := (u : K)) p r w)
-    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, map_eqToHom] at h
+    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, eqToHom_map] at h
     exact h
 
 private theorem phiBraidOne_natural_fDiv {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
@@ -713,12 +708,12 @@ private theorem phiBraidOne_natural_fDiv {u : Kˣ} (hq : IsGenericQuantumParamet
         eqToHom hX.symm := by
       have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
         (dotUqGl_fDiv_zero (K := K) (q := (u : K)) p w)
-      rw [Functor.map_comp, CategoryTheory.Functor.map_id, map_eqToHom] at h
+      rw [Functor.map_comp, CategoryTheory.Functor.map_id, eqToHom_map] at h
       simpa [Category.assoc] using congrArg (· ≫ eqToHom hX.symm) h
     rw [h0]; exact phiBraidOne_natural_eqToHom hq v hX.symm
   | r + 1, w => by
     have heq_w : w - r • simpleRoot p - 1 • simpleRoot p = w - (r + 1) • simpleRoot p := by
-      ext x; simp; ring
+      rw [add_nsmul]; abel
     have hX : (toDotSubQuot K (u : K) m (IsNBounded n)).obj
           (DotUqGl.obj (w - r • simpleRoot p - 1 • simpleRoot p)) =
         (toDotSubQuot K (u : K) m (IsNBounded n)).obj
@@ -728,7 +723,7 @@ private theorem phiBraidOne_natural_fDiv {u : Kˣ} (hq : IsGenericQuantumParamet
       (phiBraidOne_natural_fDiv_one hq v p (w - r • simpleRoot p))
     have h := congrArg (toDotSubQuot K (u : K) m (IsNBounded n)).map
       (dotUqGl_fDiv_succ (K := K) (q := (u : K)) p r w)
-    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, map_eqToHom] at h
+    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, eqToHom_map] at h
     exact h
 
 private theorem phiBraidRight_natural_ofPath {u : Kˣ} (hq : IsGenericQuantumParameter (u : K))
@@ -811,6 +806,7 @@ private theorem phiBraidRight_natural_phiTrunc {u : Kˣ} (hq : IsGenericQuantumP
   obtain ⟨g₀, rfl⟩ := (toDotUqGl K (u : K) m).map_surjective g₁
   induction g₀ using Finsupp.induction_linear with
   | zero =>
+    -- Identify `0 : _ →₀ K` with `0` in `FreeDotUqGl` for `Functor.map_zero`.
     change ((phiTruncFunctor hq m n).map
       ((toDotSubQuot K (u : K) m (IsNBounded n)).map ((toDotUqGl K (u : K) m).map 0)) ▷ _) ≫ _ =
       _ ≫ (_ ◁ (phiTruncFunctor hq m n).map
@@ -818,6 +814,7 @@ private theorem phiBraidRight_natural_phiTrunc {u : Kˣ} (hq : IsGenericQuantumP
     rw [Functor.map_zero, Functor.map_zero, Functor.map_zero]
     simp [MonoidalPreadditive.zero_whiskerRight, MonoidalPreadditive.whiskerLeft_zero]
   | add f₁ f₂ ih1 ih2 =>
+    -- Identify `f₁ + f₂` in `Finsupp` with morphism addition in `FreeDotUqGl`.
     change ((phiTruncFunctor hq m n).map
       ((toDotSubQuot K (u : K) m (IsNBounded n)).map ((toDotUqGl K (u : K) m).map (f₁ + f₂))) ▷ _) ≫
       _ = _ ≫ (_ ◁ (phiTruncFunctor hq m n).map
@@ -827,6 +824,7 @@ private theorem phiBraidRight_natural_phiTrunc {u : Kˣ} (hq : IsGenericQuantumP
       Preadditive.add_comp, Preadditive.comp_add, ih1, ih2]
   | single path a =>
     have hsmul : (Finsupp.single path a : _ ⟶ _) = a • FreeDotUqGl.ofPath path := by
+      -- Unfold `FreeDotUqGl.ofPath` and `•` on `FreeDotUqGl` morphisms to `Finsupp`.
       change Finsupp.single path a = a • Finsupp.single path 1
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
     rw [hsmul, Functor.map_smul, Functor.map_smul, Functor.map_smul,
@@ -844,6 +842,7 @@ private theorem phiBraidOne_natural_phiTrunc {u : Kˣ} (hq : IsGenericQuantumPar
   obtain ⟨g₀, rfl⟩ := (toDotUqGl K (u : K) m).map_surjective g₁
   induction g₀ using Finsupp.induction_linear with
   | zero =>
+    -- Identify `0 : _ →₀ K` with `0` in `FreeDotUqGl` for `Functor.map_zero`.
     change (_ ◁ (phiTruncFunctor hq m n).map
       ((toDotSubQuot K (u : K) m (IsNBounded n)).map ((toDotUqGl K (u : K) m).map 0))) ≫ _ =
       _ ≫ ((phiTruncFunctor hq m n).map
@@ -851,6 +850,7 @@ private theorem phiBraidOne_natural_phiTrunc {u : Kˣ} (hq : IsGenericQuantumPar
     rw [Functor.map_zero, Functor.map_zero, Functor.map_zero]
     simp [MonoidalPreadditive.zero_whiskerRight, MonoidalPreadditive.whiskerLeft_zero]
   | add f₁ f₂ ih1 ih2 =>
+    -- Identify `f₁ + f₂` in `Finsupp` with morphism addition in `FreeDotUqGl`.
     change (_ ◁ (phiTruncFunctor hq m n).map
       ((toDotSubQuot K (u : K) m (IsNBounded n)).map ((toDotUqGl K (u : K) m).map (f₁ + f₂)))) ≫
       _ = _ ≫ ((phiTruncFunctor hq m n).map
@@ -860,6 +860,7 @@ private theorem phiBraidOne_natural_phiTrunc {u : Kˣ} (hq : IsGenericQuantumPar
       Preadditive.add_comp, Preadditive.comp_add, ih1, ih2]
   | single path a =>
     have hsmul : (Finsupp.single path a : _ ⟶ _) = a • FreeDotUqGl.ofPath path := by
+      -- Unfold `FreeDotUqGl.ofPath` and `•` on `FreeDotUqGl` morphisms to `Finsupp`.
       change Finsupp.single path a = a • Finsupp.single path 1
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
     rw [hsmul, Functor.map_smul, Functor.map_smul, Functor.map_smul,
@@ -875,7 +876,7 @@ private theorem exists_pad0n_equal_len_sum {n m₁ m₂ : ℕ}
     (hmod : (∑ i : Fin m₁, (k i : ℤ)) ≡ (∑ j : Fin m₂, (l j : ℤ)) [ZMOD (n : ℤ)]) :
     ∃ (a₁ b₁ a₂ b₂ : ℕ) (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂),
       ∑ i : Fin ((m₁ + b₁) + a₁), (pad0n n a₁ b₁ k i : ℤ) =
-        ∑ i : Fin ((m₁ + b₁) + a₁), (pad0n n a₂ b₂ l ⟨i.1, hM ▸ i.2⟩ : ℤ) := by
+        ∑ i : Fin ((m₁ + b₁) + a₁), (pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩ : ℤ) := by
   have hex_b : ∃ b₁ b₂ : ℕ, b₁ * n + ∑ i : Fin m₁, k i = b₂ * n + ∑ j : Fin m₂, l j := by
     by_cases hn0 : n = 0
     · subst hn0
@@ -897,7 +898,7 @@ private theorem exists_pad0n_equal_len_sum {n m₁ m₂ : ℕ}
   let a₂ := m₁ + b₁
   have hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂ := by omega
   refine ⟨a₁, b₁, a₂, b₂, hM, ?_⟩
-  have hsum_cast : ∑ i : Fin ((m₁ + b₁) + a₁), (pad0n n a₂ b₂ l ⟨i.1, hM ▸ i.2⟩ : ℤ) =
+  have hsum_cast : ∑ i : Fin ((m₁ + b₁) + a₁), (pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩ : ℤ) =
       ∑ i : Fin ((m₂ + b₂) + a₂), (pad0n n a₂ b₂ l i : ℤ) :=
     Finset.sum_equiv (finCongr hM) (by simp) (fun _ _ ↦ rfl)
   rw [hsum_cast]
@@ -910,23 +911,23 @@ private theorem exists_pad0n_equal_len_sum {n m₁ m₂ : ℕ}
 
 private theorem fundTensorBraidRight_natural_cast {q : K} (hq : IsGenericQuantumParameter q)
     (v : Kˣ) {n m₁ m₂ : ℕ} (h : m₁ = m₂) (k : Fin m₂ → ℕ) (c : ℕ) :
-    ((eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ k ⟨i.1, h ▸ i.2⟩) k
+    ((eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ k ⟨i.val, h ▸ i.isLt⟩) k
         fun _ ↦ rfl)).hom ▷ fundObj hq.sub_inv_ne_zero n c) ≫
       (fundTensorBraidRight hq v n k c).hom =
-    (fundTensorBraidRight hq v n (fun i ↦ k ⟨i.1, h ▸ i.2⟩) c).hom ≫
+    (fundTensorBraidRight hq v n (fun i ↦ k ⟨i.val, h ▸ i.isLt⟩) c).hom ≫
       (fundObj hq.sub_inv_ne_zero n c ◁
-        (eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ k ⟨i.1, h ▸ i.2⟩) k
+        (eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ k ⟨i.val, h ▸ i.isLt⟩) k
           fun _ ↦ rfl)).hom) := by
   subst h; simp
 
 private theorem fundTensorBraidOne_natural_cast {q : K} (hq : IsGenericQuantumParameter q)
     (v : Kˣ) {n m₁ m₂ : ℕ} (c : ℕ) (h : m₁ = m₂) (l : Fin m₂ → ℕ) :
     (fundObj hq.sub_inv_ne_zero n c ◁
-        (eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ l ⟨i.1, h ▸ i.2⟩) l
+        (eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ l ⟨i.val, h ▸ i.isLt⟩) l
           fun _ ↦ rfl)).hom) ≫
       (fundTensorBraidOne hq v n c l).hom =
-    (fundTensorBraidOne hq v n c (fun i ↦ l ⟨i.1, h ▸ i.2⟩)).hom ≫
-      ((eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ l ⟨i.1, h ▸ i.2⟩) l
+    (fundTensorBraidOne hq v n c (fun i ↦ l ⟨i.val, h ▸ i.isLt⟩)).hom ≫
+      ((eqToIso (fundTensorObj_cast hq.sub_inv_ne_zero h (fun i ↦ l ⟨i.val, h ▸ i.isLt⟩) l
         fun _ ↦ rfl)).hom ▷ fundObj hq.sub_inv_ne_zero n c) := by
   subst h; simp
 
@@ -946,9 +947,9 @@ private theorem fundTensorBraidRight_natural_all [CharZero K] {u : Kˣ}
   · rcases exists_pad0n_equal_len_sum k₁ k₂ hk₁ hk₂ hmod with ⟨a₁, b₁, a₂, b₂, hM, hsum_eq⟩
     let M := (m₁ + b₁) + a₁
     let p₁ : Fin M → ℕ := pad0n n a₁ b₁ k₁
-    let p₂ : Fin M → ℕ := fun i ↦ pad0n n a₂ b₂ k₂ ⟨i.1, hM ▸ i.2⟩
+    let p₂ : Fin M → ℕ := fun i ↦ pad0n n a₂ b₂ k₂ ⟨i.val, hM ▸ i.isLt⟩
     have hp₁ : ∀ i, p₁ i ≤ n := pad0n_le a₁ b₁ hk₁
-    have hp₂ : ∀ i, p₂ i ≤ n := fun i ↦ pad0n_le a₂ b₂ hk₂ ⟨i.1, hM ▸ i.2⟩
+    have hp₂ : ∀ i, p₂ i ≤ n := fun i ↦ pad0n_le a₂ b₂ hk₂ ⟨i.val, hM ▸ i.isLt⟩
     let X : DotUqGlTrunc K (u : K) M n :=
       (toDotSubQuot K (u : K) M (IsNBounded n)).obj (DotUqGl.obj (natToGlWeight p₁))
     let Y : DotUqGlTrunc K (u : K) M n :=
@@ -962,28 +963,26 @@ private theorem fundTensorBraidRight_natural_all [CharZero K] {u : Kˣ}
     let f' : (phiTruncFunctor hqg M n).obj X ⟶ (phiTruncFunctor hqg M n).obj Y :=
       e1.hom ≫ f ≫ e2.inv
     have hsum : weightSum (dotTruncWeight X) = weightSum (dotTruncWeight Y) := hsum_eq
-    obtain ⟨g, hg⟩ := (phiTruncFunctor_map_bijective_of_weightSum_eq hq M n (Or.inl hsum)).2 f'
+    obtain ⟨g, hg⟩ := (phiTruncFunctor_map_bijective_of_weightSum_eq hq M n (Or.inl hsum)).right f'
     have hnat_g := phiBraidRight_natural_phiTrunc hqg v (c := c) g
     rw [hg] at hnat_g
     have he1 : (e1.hom ▷ fundObj hq' n c) ≫ (fundTensorBraidRight hqg v n k₁ c).hom =
         (phiBraidRight hqg v c X).hom ≫ (fundObj hq' n c ◁ e1.hom) := by
       rw [phiBraidRight_of_natWeight hqg v hp₁]
-      change (((eqToIso (phiTruncObj_of_natWeight hqg hp₁)).hom ≫
-            (repPad0nIso hq' n a₁ b₁ k₁).hom) ▷ _) ≫ _ = _
+      dsimp only [e1, Iso.trans_hom]
       rw [comp_whiskerRight, Category.assoc,
         fundTensorBraidRight_natural_repPad0nIso hqg hv a₁ b₁ k₁ c]
-      simp only [e1, Iso.trans_hom, whiskerLeft_comp, Category.assoc]
+      simp only [whiskerLeft_comp, Category.assoc]
       rw [← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id, Category.id_comp]
     have he2 : (e2.hom ▷ fundObj hq' n c) ≫ (fundTensorBraidRight hqg v n k₂ c).hom =
         (phiBraidRight hqg v c Y).hom ≫ (fundObj hq' n c ◁ e2.hom) := by
       rw [phiBraidRight_of_natWeight hqg v hp₂]
-      change (((eqToIso (phiTruncObj_of_natWeight hqg hp₂)).hom ≫ eCast.hom ≫
-            (repPad0nIso hq' n a₂ b₂ k₂).hom) ▷ _) ≫ _ = _
+      dsimp only [e2, Iso.trans_hom]
       rw [comp_whiskerRight, comp_whiskerRight, Category.assoc, Category.assoc,
         fundTensorBraidRight_natural_repPad0nIso hqg hv a₂ b₂ k₂ c,
         ← Category.assoc (eCast.hom ▷ _),
         fundTensorBraidRight_natural_cast hqg v hM (pad0n n a₂ b₂ k₂) c]
-      simp only [e2, Iso.trans_hom, whiskerLeft_comp, Category.assoc]
+      simp only [whiskerLeft_comp, Category.assoc]
       rw [← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id, Category.id_comp]
     have h1 := congrArg (fun φ ↦ (e1.inv ▷ fundObj hq' n c) ≫ φ ≫ (fundObj hq' n c ◁ e2.hom))
       hnat_g
@@ -1030,9 +1029,9 @@ private theorem fundTensorBraidOne_natural_all [CharZero K] {u : Kˣ}
   · rcases exists_pad0n_equal_len_sum l₁ l₂ hl₁ hl₂ hmod with ⟨a₁, b₁, a₂, b₂, hM, hsum_eq⟩
     let M := (m₁ + b₁) + a₁
     let p₁ : Fin M → ℕ := pad0n n a₁ b₁ l₁
-    let p₂ : Fin M → ℕ := fun i ↦ pad0n n a₂ b₂ l₂ ⟨i.1, hM ▸ i.2⟩
+    let p₂ : Fin M → ℕ := fun i ↦ pad0n n a₂ b₂ l₂ ⟨i.val, hM ▸ i.isLt⟩
     have hp₁ : ∀ i, p₁ i ≤ n := pad0n_le a₁ b₁ hl₁
-    have hp₂ : ∀ i, p₂ i ≤ n := fun i ↦ pad0n_le a₂ b₂ hl₂ ⟨i.1, hM ▸ i.2⟩
+    have hp₂ : ∀ i, p₂ i ≤ n := fun i ↦ pad0n_le a₂ b₂ hl₂ ⟨i.val, hM ▸ i.isLt⟩
     let X : DotUqGlTrunc K (u : K) M n :=
       (toDotSubQuot K (u : K) M (IsNBounded n)).obj (DotUqGl.obj (natToGlWeight p₁))
     let Y : DotUqGlTrunc K (u : K) M n :=
@@ -1046,28 +1045,26 @@ private theorem fundTensorBraidOne_natural_all [CharZero K] {u : Kˣ}
     let g' : (phiTruncFunctor hqg M n).obj X ⟶ (phiTruncFunctor hqg M n).obj Y :=
       e1.hom ≫ g ≫ e2.inv
     have hsum : weightSum (dotTruncWeight X) = weightSum (dotTruncWeight Y) := hsum_eq
-    obtain ⟨h, hh⟩ := (phiTruncFunctor_map_bijective_of_weightSum_eq hq M n (Or.inl hsum)).2 g'
+    obtain ⟨h, hh⟩ := (phiTruncFunctor_map_bijective_of_weightSum_eq hq M n (Or.inl hsum)).right g'
     have hnat_h := phiBraidOne_natural_phiTrunc hqg v (c := c) h
     rw [hh] at hnat_h
     have he1 : (fundObj hq' n c ◁ e1.hom) ≫ (fundTensorBraidOne hqg v n c l₁).hom =
         (phiBraidOne hqg v c X).hom ≫ (e1.hom ▷ fundObj hq' n c) := by
       rw [phiBraidOne_of_natWeight hqg v hp₁]
-      change (_ ◁ ((eqToIso (phiTruncObj_of_natWeight hqg hp₁)).hom ≫
-            (repPad0nIso hq' n a₁ b₁ l₁).hom)) ≫ _ = _
+      dsimp only [e1, Iso.trans_hom]
       rw [whiskerLeft_comp, Category.assoc,
         fundTensorBraidOne_natural_repPad0nIso hqg hv c a₁ b₁ l₁]
-      simp only [e1, Iso.trans_hom, comp_whiskerRight, Category.assoc]
+      simp only [comp_whiskerRight, Category.assoc]
       rw [← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight, Category.id_comp]
     have he2 : (fundObj hq' n c ◁ e2.hom) ≫ (fundTensorBraidOne hqg v n c l₂).hom =
         (phiBraidOne hqg v c Y).hom ≫ (e2.hom ▷ fundObj hq' n c) := by
       rw [phiBraidOne_of_natWeight hqg v hp₂]
-      change (_ ◁ ((eqToIso (phiTruncObj_of_natWeight hqg hp₂)).hom ≫ eCast.hom ≫
-            (repPad0nIso hq' n a₂ b₂ l₂).hom)) ≫ _ = _
+      dsimp only [e2, Iso.trans_hom]
       rw [whiskerLeft_comp, whiskerLeft_comp, Category.assoc, Category.assoc,
         fundTensorBraidOne_natural_repPad0nIso hqg hv c a₂ b₂ l₂,
         ← Category.assoc (_ ◁ eCast.hom),
         fundTensorBraidOne_natural_cast hqg v c hM (pad0n n a₂ b₂ l₂)]
-      simp only [e2, Iso.trans_hom, comp_whiskerRight, Category.assoc]
+      simp only [comp_whiskerRight, Category.assoc]
       rw [← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight, Category.id_comp]
     have h1 := congrArg (fun φ ↦ (fundObj hq' n c ◁ e1.inv) ≫ φ ≫ (e2.hom ▷ fundObj hq' n c))
       hnat_h
@@ -1113,7 +1110,7 @@ theorem fundTensorBraid_natural_left [CharZero K] {u : Kˣ}
         (fundTensorObj (isGenericQuantumParameter_of_transcendental hq).sub_inv_ne_zero n l ◁ f)
   | 0, l => by
     rw [fundTensorBraid_nil_right, fundTensorBraid_nil_right]
-    change (f ▷ 𝟙_ _) ≫ ((ρ_ _).hom ≫ (λ_ _).inv) = ((ρ_ _).hom ≫ (λ_ _).inv) ≫ (𝟙_ _ ◁ f)
+    dsimp only [fundTensorObj]
     rw [rightUnitor_naturality_assoc, Category.assoc, leftUnitor_inv_naturality]
   | m₃ + 1, l => by
     let hqg := isGenericQuantumParameter_of_transcendental hq
@@ -1121,9 +1118,7 @@ theorem fundTensorBraid_natural_left [CharZero K] {u : Kˣ}
     rw [fundTensorBraid_cons_right hqg v k₂ l, fundTensorBraid_cons_right hqg v k₁ l]
     have ih := fundTensorBraid_natural_left hq hv hk₁ hk₂ f (fun j : Fin m₃ ↦ l j.succ)
     have hhead := fundTensorBraidRight_natural_all hq hv hk₁ hk₂ (l 0) f
-    change (f ▷ (fundObj hq' n (l 0) ⊗ fundTensorObj hq' n (fun j ↦ l j.succ))) ≫
-        (α_ _ _ _).inv ≫ _ =
-      _ ≫ ((fundObj hq' n (l 0) ⊗ fundTensorObj hq' n (fun j ↦ l j.succ)) ◁ f)
+    dsimp only [fundTensorObj]
     rw [associator_inv_naturality_left_assoc, ← comp_whiskerRight_assoc, hhead,
       comp_whiskerRight_assoc, associator_naturality_middle_assoc,
       ← whiskerLeft_comp_assoc, ih, whiskerLeft_comp_assoc,
@@ -1145,7 +1140,7 @@ theorem fundTensorBraid_natural_right [CharZero K] {u : Kˣ}
         (g ▷ fundTensorObj (isGenericQuantumParameter_of_transcendental hq).sub_inv_ne_zero n k)
   | 0, k => by
     rw [fundTensorBraid_zero_hom, fundTensorBraid_zero_hom]
-    change (𝟙_ _ ◁ g) ≫ ((λ_ _).hom ≫ (ρ_ _).inv) = ((λ_ _).hom ≫ (ρ_ _).inv) ≫ (g ▷ 𝟙_ _)
+    dsimp only [fundTensorObj]
     rw [leftUnitor_naturality_assoc, Category.assoc, rightUnitor_inv_naturality]
   | m₁ + 1, k => by
     let hqg := isGenericQuantumParameter_of_transcendental hq
@@ -1153,9 +1148,7 @@ theorem fundTensorBraid_natural_right [CharZero K] {u : Kˣ}
     rw [fundTensorBraid_succ_hom hqg v k l₂, fundTensorBraid_succ_hom hqg v k l₁]
     have ih := fundTensorBraid_natural_right hq hv hl₁ hl₂ g (fun j : Fin m₁ ↦ k j.succ)
     have hhead := fundTensorBraidOne_natural_all hq hv (k 0) hl₁ hl₂ g
-    change ((fundObj hq' n (k 0) ⊗ fundTensorObj hq' n (fun j ↦ k j.succ)) ◁ g) ≫
-        (α_ _ _ _).hom ≫ _ =
-      _ ≫ (g ▷ (fundObj hq' n (k 0) ⊗ fundTensorObj hq' n (fun j ↦ k j.succ)))
+    dsimp only [fundTensorObj]
     rw [associator_naturality_right_assoc, ← whiskerLeft_comp_assoc, ih,
       whiskerLeft_comp_assoc, associator_inv_naturality_middle_assoc,
       ← comp_whiskerRight_assoc, hhead, comp_whiskerRight_assoc,
@@ -1253,6 +1246,7 @@ theorem repSLnBraiding_eq_of_iso [CharZero K] {u : Kˣ}
       (eX₀.hom ⊗ₘ eY₀.hom) ≫ (fundTensorBraid hqg v n kX₀ kY₀).hom ≫ (eY₀.inv ⊗ₘ eX₀.inv) := by
     rw [MonoidalCategory.tensorHom_comp_tensorHom, Category.assoc, Category.assoc,
       Iso.hom_inv_id, Category.comp_id, Iso.hom_inv_id, Category.comp_id]
+  -- Unfold `repSLnBraiding` and `ObjectProperty.isoMk` in terms of `eX₀`, `eY₀`, `kX₀`, `kY₀`.
   change (eX₀.hom ⊗ₘ eY₀.hom) ≫ (fundTensorBraid hqg v n kX₀ kY₀).hom ≫ (eY₀.inv ⊗ₘ eX₀.inv) = _
   rw [← hR, ← hL]
   simpa only [Category.assoc] using h.symm
@@ -1274,6 +1268,7 @@ def repSLnBraidedCategory [CharZero K] {u : Kˣ}
       let kX := upWeight (repSLnStrands hqg n X)
       let kY := upWeight (repSLnStrands hqg n Y)
       let kZ := upWeight (repSLnStrands hqg n Z)
+      -- Unfold `repSLnBraiding` and full-subcategory `.hom` on whiskering and composition.
       change (X.obj ◁ g.hom) ≫ (eX.hom ⊗ₘ eZ.hom) ≫ (fundTensorBraid hqg v n kX kZ).hom ≫
           (eZ.inv ⊗ₘ eX.inv) =
         ((eX.hom ⊗ₘ eY.hom) ≫ (fundTensorBraid hqg v n kX kY).hom ≫ (eY.inv ⊗ₘ eX.inv)) ≫
@@ -1300,6 +1295,7 @@ def repSLnBraidedCategory [CharZero K] {u : Kˣ}
       let kX := upWeight (repSLnStrands hqg n X)
       let kY := upWeight (repSLnStrands hqg n Y)
       let kZ := upWeight (repSLnStrands hqg n Z)
+      -- Unfold `repSLnBraiding` and full-subcategory `.hom` on whiskering and composition.
       change (f.hom ▷ Z.obj) ≫ (eY.hom ⊗ₘ eZ.hom) ≫ (fundTensorBraid hqg v n kY kZ).hom ≫
           (eZ.inv ⊗ₘ eY.inv) =
         ((eX.hom ⊗ₘ eZ.hom) ≫ (fundTensorBraid hqg v n kX kZ).hom ≫ (eZ.inv ⊗ₘ eX.inv)) ≫
@@ -1333,6 +1329,7 @@ def repSLnBraidedCategory [CharZero K] {u : Kˣ}
         (finPrepend_le (upWeight_le _) (upWeight_le _)) eX eYZ
       have hXY := repSLnBraiding_eq_of_iso hq hv (upWeight_le _) (upWeight_le _) eX eY
       have hXZ := repSLnBraiding_eq_of_iso hq hv (upWeight_le _) (upWeight_le _) eX eZ
+      -- Unfold full-subcategory `.hom` on associators, whiskering, and composition.
       change (α_ X.obj Y.obj Z.obj).hom ≫
           (repSLnBraiding hqg v n X (Y ⊗ Z)).hom.hom ≫ (α_ Y.obj Z.obj X.obj).hom =
         ((repSLnBraiding hqg v n X Y).hom.hom ▷ Z.obj) ≫ (α_ Y.obj X.obj Z.obj).hom ≫
@@ -1399,6 +1396,7 @@ def repSLnBraidedCategory [CharZero K] {u : Kˣ}
         (finPrepend_le (upWeight_le _) (upWeight_le _)) (upWeight_le _) eXY eZ
       have hYZ := repSLnBraiding_eq_of_iso hq hv (upWeight_le _) (upWeight_le _) eY eZ
       have hXZ := repSLnBraiding_eq_of_iso hq hv (upWeight_le _) (upWeight_le _) eX eZ
+      -- Unfold full-subcategory `.hom` on associators, whiskering, and composition.
       change (α_ X.obj Y.obj Z.obj).inv ≫
           (repSLnBraiding hqg v n (X ⊗ Y) Z).hom.hom ≫ (α_ Z.obj X.obj Y.obj).inv =
         (X.obj ◁ (repSLnBraiding hqg v n Y Z).hom.hom) ≫ (α_ X.obj Z.obj Y.obj).inv ≫

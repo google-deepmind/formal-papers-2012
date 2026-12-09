@@ -10,26 +10,27 @@ A complete, `sorry`-free Lean 4 formalization of Sabin Cautis, Joel Kamnitzer, a
 
 ## Main Results
 
-All numbered definitions, lemmas, propositions, theorems, and corollaries from §§2–6 of `arXiv:1210.6437v4` are formalized under `namespace Papers.arxiv_1210_6437`:
+All numbered quantum definitions, lemmas, propositions, theorems, and corollaries from §§2–6 of `arXiv:1210.6437v4` are formalized under `namespace Papers.arxiv_1210_6437` (Theorem 4.2.1 is recalled classical skew Howe duality background):
 
 | Paper Reference | Description | Lean Declaration(s) | Module |
 | :--- | :--- | :--- | :--- |
 | §2.1–2.2 | Free spider $\mathcal{F}\mathcal{S}p(\mathrm{SL}_n)$ and spider category $\mathcal{S}p(\mathrm{SL}_n)$ | `FreeSpider`, `Spider`, `toSpider`, `Spider.lift` | `FreeSpider.lean`, `Spider.lean` |
-| Lemma 2.2.1 (`lem:consequences`) | Derived spider relations (tag migration, bigons, square switch consequences) | `Spider.tag_migration_*`, `Spider.square_*` | `SpiderLemmas.lean` |
+| Lemma 2.2.1 (`lem:consequences`) | Consequences of spider relations, Eqs. (2.11)–(2.13): circle evaluation, tag cancellation, and quantum Serre relation | `Spider.loop_eq_qBinom`, `Spider.cancel_tags`, `Spider.serre_web` | `Spider.lean`, `SpiderSerre.lean` |
 | §3.1 | Fundamental representations $\bigwedge_q^k \mathbb{C}_q^n$ and $\mathcal{R}ep(\mathrm{SL}_n)$ | `QExtMod`, `fundObj`, `RepSLn`, `repSLnPivotalCategory` | `QuantumExterior.lean`, `RepSLn.lean` |
-| Lemma 3.1.1 (`lem:slnmaps`), Lemma 3.1.2 (`le:coalg`) | Multiplication, comultiplication, duality/tag maps, associativity and coassociativity | `qExtMul`, `qExtComul`, `qExtTagUp`, `qExtMul_assoc`, `qExtComul_coassoc` | `QuantumExteriorMaps.lean` |
+| Lemma 3.1.1 (`lem:slnmaps`), Lemma 3.1.2 (`le:coalg`) | Multiplication, comultiplication, duality maps, coalgebra structure, associativity, and coassociativity | `qExtMul`, `qExtComul`, `qExtDual`, `qExtDualIso`, `qExtCoalgebra`, `qExtMul_assoc`, `qExtComul_coassoc` | `QuantumExterior.lean`, `QuantumExteriorMul.lean`, `QuantumExteriorMaps.lean`, `GammaRelations2.lean` |
 | Theorem 3.2.1 (`thm:gamma`) | $K$-linear strong monoidal pivotal functor $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to \mathcal{R}ep(\mathrm{SL}_n)$ | `gammaFunctor`, `gammaFunctor_linear`, `gammaFunctorMonoidal`, `gammaFunctor_isPivotal` | `GammaFunctor.lean` |
-| Lemma 3.2.2 (`lem:binom`) | Quantum binomial commutator identity | `commutator_subset_sum` | `GammaSwitch.lean` |
+| Lemma 3.2.2 (`lem:binom`) | Subset-inversion formula for quantum binomial coefficients | `qBinom_eq_sum_invCount`, `qBinom_eq_sum_invCount_neg` | `QuantumBinomial.lean` |
 | **Theorem 3.3.1 (`thm:main`)** | **Equivalence $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \xrightarrow{\sim} \mathcal{R}ep(\mathrm{SL}_n)$** | `gammaFunctor_isEquivalence`, `spiderEquivRepSLn`, `main_theorem_equivalence` | `MainEquivalence.lean`, `Main.lean` |
 | §4.1 | Idempotent quantum group $\dot{U}(\mathfrak{gl}_m)$ and $n$-bounded quotient $\dot{U}^n(\mathfrak{gl}_m)$ | `DotUqGl`, `DotUqGlTrunc`, `DotUqGlNBounded` | `IdempotentUqGl.lean` |
 | Theorem 4.2.2 (`th:qSkewHowe`) | Quantum skew Howe duality: (1) flatness, (2) double centralizer, (3) bimodule decomposition, (4) tensor-product weight spaces | `finrank_bzExtAlgDeg`, `quantumSkewHoweDoubleCentralizerA`, `quantumSkewHoweDoubleCentralizerUqSl`, `exists_quantumSkewHowe_bimodule_equiv`, `qExtTensorWeightEquiv` | `QuantumSkewHoweBasis.lean`, `QuantumSkewHoweBimodule.lean`, `QuantumSkewHoweTensor.lean` |
-| Lemma 4.2.3 (`lem:Eaction`) | Action of $E_i^{(r)}, F_i^{(r)}$ on tensor-product weight spaces matches ladder operators | `phiTruncFunctor_map_eDiv_one`, `phiTruncFunctor_map_fDiv_one` | `QuantumSkewHowe.lean`, `QuantumSkewHoweLadder.lean` |
+| Lemma 4.2.3 (`lem:Eaction`) | Action of $E_p, F_p$ on tensor-product weight spaces matches ladder operators | `bzActE_bzTuple`, `bzActF_bzTuple`, `phiTruncFunctor_map_eDiv_one`, `phiTruncFunctor_map_fDiv_one` | `QuantumSkewHoweAction.lean`, `QuantumSkewHowe.lean`, `QuantumSkewHoweLadder.lean` |
 | **Theorem 4.4.1 (`th:functorfullyfaithful`)** | Faithfulness and blockwise fullness of $\Phi_m^n : \dot{U}^n(\mathfrak{gl}_m) \to \mathcal{R}ep(\mathrm{SL}_n)$ (plus sharpness counterexample) | `phiTruncFunctor_faithful`, `phiTruncFunctor_map_bijective_of_weightSum_eq`, `phiTruncFunctor_not_full_of_sum_ne` | `QuantumSkewHowe.lean` |
+| Lemma 4.4.2 | Doty's theorem: split semisimplicity of $\dot{U}^n(\mathfrak{gl}_m)$ and its highest-weight quotients | `dotyTheoremDotAlgQuot`, `dotyTheoremDotAlgTrunc` | `DotyTheorem.lean` |
 | Proposition 5.1.2 (`prop:LaddertoU`) | Presentation of $\dot{U}^n(\mathfrak{gl}_m)$ as quotient of the ladder category $\mathrm{Lad}_m^n$ | `ladderQuotEquivDotNBounded` | `LadderCategory.lean` |
 | Proposition 5.2.1 | $K$-linear functor $\Psi_m^n : \dot{U}^n(\mathfrak{gl}_m) \to \mathcal{S}p(\mathrm{SL}_n)$ | `psiFunctor` | `PsiFunctor.lean` |
 | Proposition 5.2.2 | Commutativity $\Gamma_n \circ \Psi_m^n \cong \Phi_m^n$ | `psiCompGammaIsoPhi` | `Ladders.lean` |
 | **Theorem 5.3.1** | **Laddering theorem**: every web is a linear combination of ladders | `laddering_theorem`, `laddering_theorem_psi` | `Laddering.lean` |
-| Lemma 6.1.1 (`le:singlesum`) | Single-sum formula for Lusztig's braiding element $T''_{i,-1}$ | `lusztigT''_eq_single_sum`, `lusztigT''_eq_single_sum_EF` | `BraidingDotGen.lean` |
+| Lemma 6.1.1 (`le:singlesum`) | Single-sum formula for Lusztig's braiding element $T''_{i,-1}$ | `lusztigT''_eq_single_sum`, `lusztigT''_eq_single_sum_FE` | `BraidingDotGen.lean` |
 | Lemma 6.1.2 (`le:braid`) | Invertibility, braid relations, and distant commutation for $T_i$ in $\dot{U}^n(\mathfrak{gl}_m)$ | `isIso_braidGenT`, `braidGenT_braid_rel`, `braidGenT_comm` | `BraidingDotPhi.lean` |
 | Lemma 6.1.3 (`le:natural`) | Naturality of the braiding on $\dot{U}^n(\mathfrak{gl}_\bullet)$ | `dotBulletBraiding_naturality_left`, `dotBulletBraiding_naturality_right` | `BraidingDot.lean` |
 | **Theorem 6.1.4** | Braided monoidal category structure on $\dot{U}^n(\mathfrak{gl}_\bullet)$ | `dotUqGlBulletBraidedCategory` | `BraidingDot.lean` |

@@ -193,7 +193,8 @@ attribute [local instance] repSLnRigidCategory repSLnPivotalCategory
 
 /-! ### 3. Tag migration relations (2.7)–(2.8) and their mirror reflections -/
 
-private lemma dualEquiv_zero_apply {hq : q - q⁻¹ ≠ 0} {n k : ℕ} (v : fundObj hq n k) :
+/-- Evaluating `BialgebraModule.dualEquiv` on the zero dual element yields `0`. -/
+theorem dualEquiv_zero_apply {hq : q - q⁻¹ ≠ 0} {n k : ℕ} (v : fundObj hq n k) :
     BialgebraModule.dualEquiv K (UqSl K q n) (fundObj hq n k)
       (0 : BialgebraModule.Dual K (UqSl K q n) (fundObj hq n k)) v = 0 := by
   simp
@@ -250,7 +251,7 @@ private theorem tagMig1_rep (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
         ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1) =
       ∑ W : SubsetCard n (n - (k + l)),
         q ^ (((n - (k + l) : ℕ) : ℤ) * ((n : ℤ) - (n - (k + l) : ℕ)) -
-            2 * (invCount W.1 (univ \ W.1) : ℤ)) •
+            2 * (invCount W.val (univ \ W.val) : ℤ)) •
           BialgebraModule.tmul K (UqSl K q n) (fundDualVec (hq := hq) W) (fundVec W) :=
     pivotalCoeval_fundObj_apply (hq := hq) n (n - (k + l))
   rw [hcoev, BialgebraModule.sum_tmul, map_sum, map_sum, map_sum]
@@ -264,36 +265,36 @@ private theorem tagMig1_rep (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
     rw [hom_hom_comp_apply, qExtMul_fundVec]
     have hcast : ∀ (a : ℕ) (ha : a = n - l) (X : SubsetCard n a),
         (eqToIso (congrArg (fundObj hq n) ha)).hom.hom.hom (fundVec (hq := hq) X) =
-          fundVec (hq := hq) ⟨X.1, X.2.trans ha⟩ := by intro a ha X; subst ha; rfl
-    by_cases hST : Disjoint S.1 T.1 <;> by_cases hUS : Disjoint U.1 S.1
+          fundVec (hq := hq) ⟨X.val, X.property.trans ha⟩ := by intro a ha X; subst ha; rfl
+    by_cases hST : Disjoint S.val T.val <;> by_cases hUS : Disjoint U.val S.val
     · simp only [hST, hUS, ↓reduceDIte]
       rw [hom_hom_smul, hcast (n - (k + l) + k) (by omega)]
       erw [← BialgebraModule.smul_tmul']
       rw [hom_hom_tensor_smul]
       erw [pivotalEval_fundObj_tmul]
       rw [fundObj_pivotal_smul, LinearMap.map_smul, smul_eq_mul, qExtDual_fundVec]
-      by_cases hT_US : Disjoint T.1 (U.1 ∪ S.1)
-      · have hSTU : Disjoint (S.1 ∪ T.1) U.1 :=
-          disjoint_union_left.mpr ⟨hUS.symm, (disjoint_union_right.mp hT_US).1⟩
+      by_cases hT_US : Disjoint T.val (U.val ∪ S.val)
+      · have hSTU : Disjoint (S.val ∪ T.val) U.val :=
+          disjoint_union_left.mpr ⟨hUS.symm, (disjoint_union_right.mp hT_US).left⟩
         simp only [hT_US, ↓reduceIte]
         have hLHS_eq :
             (-1 : K) ^ ((k + l) * (n - (k + l))) *
               ((BialgebraModule.dualEquiv K (UqSl K q n) (fundObj hq n (n - (k + l))))
                 ((qExtDual hq n (k + l) hkl.le).hom.hom
-                  (((-q) ^ invCount S.1 T.1) • fundVec (hq := hq) ⟨S.1 ∪ T.1, by
-                    rw [card_union_of_disjoint hST, S.2, T.2]⟩))) (fundVec U) =
-            ((-1 : K) ^ ((k + l) * (n - (k + l))) * (-q) ^ invCount S.1 T.1) *
-              ((-q) ^ invCount (S.1 ∪ T.1) U.1) := by
+                  (((-q) ^ invCount S.val T.val) • fundVec (hq := hq) ⟨S.val ∪ T.val, by
+                    rw [card_union_of_disjoint hST, S.property, T.property]⟩))) (fundVec U) =
+            ((-1 : K) ^ ((k + l) * (n - (k + l))) * (-q) ^ invCount S.val T.val) *
+              ((-q) ^ invCount (S.val ∪ T.val) U.val) := by
           rw [hom_hom_smul, dualEquiv_smul_left, qExtDual_fundVec,
             ite_eq_left_iff.mpr (fun h ↦ absurd hSTU h)]; ring
         erw [hLHS_eq]
         have htriv : (BialgebraModule.trivialEquiv K (UqSl K q n)).symm
-            (q ^ (2 * (invCount (U.1 ∪ S.1) (univ \ (U.1 ∪ S.1)) : ℤ) -
+            (q ^ (2 * (invCount (U.val ∪ S.val) (univ \ (U.val ∪ S.val)) : ℤ) -
                 ((n - l : ℕ) : ℤ) * ((n : ℤ) - (n - l : ℕ))) *
-              (-q) ^ invCount T.1 (U.1 ∪ S.1)) =
-            (q ^ (2 * (invCount (U.1 ∪ S.1) (univ \ (U.1 ∪ S.1)) : ℤ) -
+              (-q) ^ invCount T.val (U.val ∪ S.val)) =
+            (q ^ (2 * (invCount (U.val ∪ S.val) (univ \ (U.val ∪ S.val)) : ℤ) -
                 ((n - l : ℕ) : ℤ) * ((n : ℤ) - (n - l : ℕ))) *
-              (-q) ^ invCount T.1 (U.1 ∪ S.1)) •
+              (-q) ^ invCount T.val (U.val ∪ S.val)) •
             (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
           rw [← map_smul, smul_eq_mul, mul_one]
         rw [htriv]
@@ -303,115 +304,119 @@ private theorem tagMig1_rep (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
         rw [LinearEquiv.apply_symm_apply, one_smul, dualEquiv_fundDualVec_apply,
           ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), mul_one]
         -- Compare the scalars using the partition `S ⊔ T ⊔ U = univ`
-        have hTU : Disjoint T.1 U.1 := (disjoint_union_right.mp hT_US).1
-        have huniv_U : univ \ U.1 = S.1 ∪ T.1 := by
+        have hTU : Disjoint T.val U.val := (disjoint_union_right.mp hT_US).left
+        have huniv_U : univ \ U.val = S.val ∪ T.val := by
           apply eq_of_subset_of_card_le
           · intro x hx
             by_contra hnot
-            have h1 : (S.1 ∪ T.1 ∪ U.1).card = n := by
-              rw [card_union_of_disjoint hSTU, card_union_of_disjoint hST, S.2, T.2, U.2]; omega
-            have h2 : S.1 ∪ T.1 ∪ U.1 = univ :=
+            have h1 : (S.val ∪ T.val ∪ U.val).card = n := by
+              rw [card_union_of_disjoint hSTU, card_union_of_disjoint hST, S.property, T.property,
+                U.property]; omega
+            have h2 : S.val ∪ T.val ∪ U.val = univ :=
               eq_of_subset_of_card_le (subset_univ _) (by rw [card_univ, Fintype.card_fin, h1])
-            have hx2 : x ∈ S.1 ∪ T.1 ∪ U.1 := by rw [h2]; exact mem_univ x
+            have hx2 : x ∈ S.val ∪ T.val ∪ U.val := by rw [h2]; exact mem_univ x
             rcases mem_union.mp hx2 with h | h
             · exact hnot h
-            · exact (mem_sdiff.mp hx).2 h
+            · exact (mem_sdiff.mp hx).right h
           · rw [card_union_of_disjoint hST, card_sdiff_of_subset (subset_univ _), card_univ,
-              Fintype.card_fin, S.2, T.2, U.2]; omega
-        have huniv_US : univ \ (U.1 ∪ S.1) = T.1 := by
+              Fintype.card_fin, S.property, T.property, U.property]; omega
+        have huniv_US : univ \ (U.val ∪ S.val) = T.val := by
           apply eq_of_subset_of_card_le
           · intro x hx
             by_contra hnot
-            have h1 : (S.1 ∪ T.1 ∪ U.1).card = n := by
-              rw [card_union_of_disjoint hSTU, card_union_of_disjoint hST, S.2, T.2, U.2]; omega
-            have h2 : S.1 ∪ T.1 ∪ U.1 = univ :=
+            have h1 : (S.val ∪ T.val ∪ U.val).card = n := by
+              rw [card_union_of_disjoint hSTU, card_union_of_disjoint hST, S.property, T.property,
+                U.property]; omega
+            have h2 : S.val ∪ T.val ∪ U.val = univ :=
               eq_of_subset_of_card_le (subset_univ _) (by rw [card_univ, Fintype.card_fin, h1])
-            have hx2 : x ∈ S.1 ∪ T.1 ∪ U.1 := by rw [h2]; exact mem_univ x
+            have hx2 : x ∈ S.val ∪ T.val ∪ U.val := by rw [h2]; exact mem_univ x
             simp only [mem_union, mem_sdiff] at hx hx2
             tauto
           · rw [card_sdiff_of_subset (subset_univ _), card_union_of_disjoint hUS, card_univ,
-              Fintype.card_fin, S.2, T.2, U.2]; omega
+              Fintype.card_fin, S.property, T.property, U.property]; omega
         rw [huniv_U, huniv_US, invCount_union_left hST, invCount_union_right hST,
           invCount_union_left hUS, invCount_union_right hUS]
-        have hswUS : invCount U.1 S.1 + invCount S.1 U.1 = (n - (k + l)) * k := by
-          have h := invCount_add_swap hUS; rw [U.2, S.2] at h; exact h
-        have hswTS : invCount T.1 S.1 + invCount S.1 T.1 = l * k := by
-          have h := invCount_add_swap hST.symm; rw [T.2, S.2] at h; exact h
+        have hswUS : invCount U.val S.val + invCount S.val U.val = (n - (k + l)) * k := by
+          have h := invCount_add_swap hUS; rw [U.property, S.property] at h; exact h
+        have hswTS : invCount T.val S.val + invCount S.val T.val = l * k := by
+          have h := invCount_add_swap hST.symm; rw [T.property, S.property] at h; exact h
         rw [show (-q : K) = (-1 : K) * q by ring, mul_pow, mul_pow, mul_pow, mul_pow]
         have hneg_eq :
-            (-1 : K) ^ invCount S.1 T.1 * (-1 : K) ^ ((k + l) * (n - (k + l))) *
-              (-1 : K) ^ (invCount S.1 U.1 + invCount T.1 U.1) =
-            (-1 : K) ^ (l * (n - l)) * (-1 : K) ^ invCount U.1 S.1 *
-              (-1 : K) ^ (invCount T.1 U.1 + invCount T.1 S.1) := by
+            (-1 : K) ^ invCount S.val T.val * (-1 : K) ^ ((k + l) * (n - (k + l))) *
+              (-1 : K) ^ (invCount S.val U.val + invCount T.val U.val) =
+            (-1 : K) ^ (l * (n - l)) * (-1 : K) ^ invCount U.val S.val *
+              (-1 : K) ^ (invCount T.val U.val + invCount T.val S.val) := by
           rw [← pow_add, ← pow_add, ← pow_add, ← pow_add]
-          have hpar : (invCount S.1 T.1 + (k + l) * (n - (k + l)) +
-                (invCount S.1 U.1 + invCount T.1 U.1)) % 2 =
-              (l * (n - l) + invCount U.1 S.1 + (invCount T.1 U.1 + invCount T.1 S.1)) % 2 := by
+          have hpar : (invCount S.val T.val + (k + l) * (n - (k + l)) +
+                (invCount S.val U.val + invCount T.val U.val)) % 2 =
+              (l * (n - l) + invCount U.val S.val +
+                (invCount T.val U.val + invCount T.val S.val)) % 2 := by
             have h1 : (k + l) * (n - (k + l)) + l * (n - l) + (n - (k + l)) * k + l * k =
                 2 * (k * (n - (k + l)) + l * (n - l)) := by
               zify [show k + l ≤ n by omega, show l ≤ n by omega]; ring
             omega
           rw [neg_one_pow_eq_pow_mod_two, hpar, ← neg_one_pow_eq_pow_mod_two]
         have hq_eq :
-            q ^ invCount S.1 T.1 * q ^ (invCount S.1 U.1 + invCount T.1 U.1) =
+            q ^ invCount S.val T.val * q ^ (invCount S.val U.val + invCount T.val U.val) =
             q ^ (((n - (k + l) : ℕ) : ℤ) * ((n : ℤ) - (n - (k + l) : ℕ)) -
-                2 * ((invCount U.1 S.1 + invCount U.1 T.1 : ℕ) : ℤ)) *
-              q ^ invCount U.1 S.1 *
-              q ^ (2 * ((invCount U.1 T.1 + invCount S.1 T.1 : ℕ) : ℤ) -
+                2 * ((invCount U.val S.val + invCount U.val T.val : ℕ) : ℤ)) *
+              q ^ invCount U.val S.val *
+              q ^ (2 * ((invCount U.val T.val + invCount S.val T.val : ℕ) : ℤ) -
                 ((n - l : ℕ) : ℤ) * ((n : ℤ) - (n - l : ℕ))) *
-              q ^ (invCount T.1 U.1 + invCount T.1 S.1) := by
+              q ^ (invCount T.val U.val + invCount T.val S.val) := by
           simp only [← zpow_natCast]
           rw [← zpow_add₀ hq0, ← zpow_add₀ hq0, ← zpow_add₀ hq0, ← zpow_add₀ hq0]
           congr 1
-          have hswUSZ : (invCount U.1 S.1 : ℤ) + invCount S.1 U.1 =
+          have hswUSZ : (invCount U.val S.val : ℤ) + invCount S.val U.val =
               ((n - (k + l) : ℕ) : ℤ) * k := by exact_mod_cast hswUS
-          have hswTSZ : (invCount T.1 S.1 : ℤ) + invCount S.1 T.1 = (l : ℤ) * k := by
+          have hswTSZ : (invCount T.val S.val : ℤ) + invCount S.val T.val = (l : ℤ) * k := by
             exact_mod_cast hswTS
           have h1 : ((n - (k + l) : ℕ) : ℤ) = (n : ℤ) - k - l := by omega
           have h2 : ((n - l : ℕ) : ℤ) = (n : ℤ) - l := by omega
           push_cast; rw [h1] at hswUSZ ⊢; rw [h2]; linarith
         calc (-1 : K) ^ ((k + l) * (n - (k + l))) *
-              ((-1 : K) ^ invCount S.1 T.1 * q ^ invCount S.1 T.1) *
-              ((-1 : K) ^ (invCount S.1 U.1 + invCount T.1 U.1) *
-                q ^ (invCount S.1 U.1 + invCount T.1 U.1))
-            = ((-1 : K) ^ invCount S.1 T.1 * (-1 : K) ^ ((k + l) * (n - (k + l))) *
-                (-1 : K) ^ (invCount S.1 U.1 + invCount T.1 U.1)) *
-              (q ^ invCount S.1 T.1 * q ^ (invCount S.1 U.1 + invCount T.1 U.1)) := by ring
-          _ = ((-1 : K) ^ (l * (n - l)) * (-1 : K) ^ invCount U.1 S.1 *
-                (-1 : K) ^ (invCount T.1 U.1 + invCount T.1 S.1)) *
+              ((-1 : K) ^ invCount S.val T.val * q ^ invCount S.val T.val) *
+              ((-1 : K) ^ (invCount S.val U.val + invCount T.val U.val) *
+                q ^ (invCount S.val U.val + invCount T.val U.val))
+            = ((-1 : K) ^ invCount S.val T.val * (-1 : K) ^ ((k + l) * (n - (k + l))) *
+                (-1 : K) ^ (invCount S.val U.val + invCount T.val U.val)) *
+              (q ^ invCount S.val T.val *
+                q ^ (invCount S.val U.val + invCount T.val U.val)) := by ring
+          _ = ((-1 : K) ^ (l * (n - l)) * (-1 : K) ^ invCount U.val S.val *
+                (-1 : K) ^ (invCount T.val U.val + invCount T.val S.val)) *
               (q ^ (((n - (k + l) : ℕ) : ℤ) * ((n : ℤ) - (n - (k + l) : ℕ)) -
-                  2 * ((invCount U.1 S.1 + invCount U.1 T.1 : ℕ) : ℤ)) *
-                q ^ invCount U.1 S.1 *
-                q ^ (2 * ((invCount U.1 T.1 + invCount S.1 T.1 : ℕ) : ℤ) -
+                  2 * ((invCount U.val S.val + invCount U.val T.val : ℕ) : ℤ)) *
+                q ^ invCount U.val S.val *
+                q ^ (2 * ((invCount U.val T.val + invCount S.val T.val : ℕ) : ℤ) -
                   ((n - l : ℕ) : ℤ) * ((n : ℤ) - (n - l : ℕ))) *
-                q ^ (invCount T.1 U.1 + invCount T.1 S.1)) := by rw [hneg_eq, hq_eq]
+                q ^ (invCount T.val U.val + invCount T.val S.val)) := by rw [hneg_eq, hq_eq]
           _ = _ := by ring
-      · have hnot : ¬ Disjoint (S.1 ∪ T.1) U.1 := fun h ↦
-          hT_US (disjoint_union_right.mpr ⟨(disjoint_union_left.mp h).2, hST.symm⟩)
+      · have hnot : ¬ Disjoint (S.val ∪ T.val) U.val := fun h ↦
+          hT_US (disjoint_union_right.mpr ⟨(disjoint_union_left.mp h).right, hST.symm⟩)
         simp only [hT_US, ↓reduceIte, mul_zero, map_zero, BialgebraModule.tmul_zero,
           smul_zero]
         have hLHS_zero :
             ((BialgebraModule.dualEquiv K (UqSl K q n) (fundObj hq n (n - (k + l))))
               ((qExtDual hq n (k + l) hkl.le).hom.hom
-                (((-q) ^ invCount S.1 T.1) • fundVec (hq := hq) ⟨S.1 ∪ T.1, by
-                  rw [card_union_of_disjoint hST, S.2, T.2]⟩))) (fundVec U) = 0 := by
+                (((-q) ^ invCount S.val T.val) • fundVec (hq := hq) ⟨S.val ∪ T.val, by
+                  rw [card_union_of_disjoint hST, S.property, T.property]⟩))) (fundVec U) = 0 := by
           rw [hom_hom_smul, dualEquiv_smul_left, qExtDual_fundVec,
             ite_eq_right_iff.mpr (fun h ↦ absurd h hnot), mul_zero]
         erw [hLHS_zero, dualEquiv_zero_apply]; ring
-    · have hnot : ¬ Disjoint (S.1 ∪ T.1) U.1 := fun h ↦
-        hUS (disjoint_union_left.mp h).1.symm
+    · have hnot : ¬ Disjoint (S.val ∪ T.val) U.val := fun h ↦
+        hUS (disjoint_union_left.mp h).left.symm
       simp only [hST, hUS, ↓reduceDIte, map_zero, BialgebraModule.zero_tmul,
         BialgebraModule.tmul_zero]
       have hLHS_zero :
           ((BialgebraModule.dualEquiv K (UqSl K q n) (fundObj hq n (n - (k + l))))
             ((qExtDual hq n (k + l) hkl.le).hom.hom
-              (((-q) ^ invCount S.1 T.1) • fundVec (hq := hq) ⟨S.1 ∪ T.1, by
-                rw [card_union_of_disjoint hST, S.2, T.2]⟩))) (fundVec U) = 0 := by
+              (((-q) ^ invCount S.val T.val) • fundVec (hq := hq) ⟨S.val ∪ T.val, by
+                rw [card_union_of_disjoint hST, S.property, T.property]⟩))) (fundVec U) = 0 := by
         rw [hom_hom_smul, dualEquiv_smul_left, qExtDual_fundVec,
           ite_eq_right_iff.mpr (fun h ↦ absurd h hnot), mul_zero]
       erw [hLHS_zero, dualEquiv_zero_apply]; ring
-    · have hnot : ¬ Disjoint T.1 (U.1 ∪ S.1) := fun h ↦
-        hST (disjoint_union_right.mp h).2.symm
+    · have hnot : ¬ Disjoint T.val (U.val ∪ S.val) := fun h ↦
+        hST (disjoint_union_right.mp h).right.symm
       simp only [hST, hUS, ↓reduceDIte, map_zero]
       rw [hom_hom_smul, hcast (n - (k + l) + k) (by omega)]
       erw [← BialgebraModule.smul_tmul']
@@ -664,21 +669,21 @@ private theorem tagMig1Mirror_rep (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
     rw [hom_hom_comp_apply, qExtMul_fundVec]
     have hcast : ∀ (a : ℕ) (ha : a = n - k) (X : SubsetCard n a),
         (eqToIso (congrArg (fundObj hq n) ha)).hom.hom.hom (fundVec (hq := hq) X) =
-          fundVec (hq := hq) ⟨X.1, X.2.trans ha⟩ := by intro a ha X; subst ha; rfl
-    by_cases hST : Disjoint S.1 T.1 <;> by_cases hTU : Disjoint T.1 U.1
+          fundVec (hq := hq) ⟨X.val, X.property.trans ha⟩ := by intro a ha X; subst ha; rfl
+    by_cases hST : Disjoint S.val T.val <;> by_cases hTU : Disjoint T.val U.val
     · simp only [hST, hTU, ↓reduceDIte]
       rw [hom_hom_smul, hom_hom_smul, hcast (l + (n - (k + l))) (by omega)]
       erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, FiniteHopfModuleCat.evaluation_tmul]
       rw [qExtDual_fundVec]
-      by_cases hS_TU : Disjoint S.1 (T.1 ∪ U.1)
-      · have hSTU : Disjoint (S.1 ∪ T.1) U.1 :=
-          disjoint_union_left.mpr ⟨(disjoint_union_right.mp hS_TU).2, hTU⟩
+      by_cases hS_TU : Disjoint S.val (T.val ∪ U.val)
+      · have hSTU : Disjoint (S.val ∪ T.val) U.val :=
+          disjoint_union_left.mpr ⟨(disjoint_union_right.mp hS_TU).right, hTU⟩
         simp only [hS_TU, ↓reduceIte]
         rw [dualEquiv_smul_left, qExtDual_fundVec,
           ite_eq_left_iff.mpr (fun h ↦ absurd hSTU h)]
         have htriv : (BialgebraModule.trivialEquiv K (UqSl K q n)).symm
-            ((-q) ^ invCount S.1 (T.1 ∪ U.1)) =
-            ((-q) ^ invCount S.1 (T.1 ∪ U.1)) •
+            ((-q) ^ invCount S.val (T.val ∪ U.val)) =
+            ((-q) ^ invCount S.val (T.val ∪ U.val)) •
             (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
           rw [← map_smul, smul_eq_mul, mul_one]
         rw [htriv]
@@ -689,19 +694,19 @@ private theorem tagMig1Mirror_rep (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
         simp only [↓reduceIte, mul_one, ← pow_add, invCount_union_left hST,
           invCount_union_right hTU]
         congr 1; omega
-      · have hnot : ¬ Disjoint (S.1 ∪ T.1) U.1 := fun h ↦
-          hS_TU (disjoint_union_right.mpr ⟨hST, (disjoint_union_left.mp h).1⟩)
+      · have hnot : ¬ Disjoint (S.val ∪ T.val) U.val := fun h ↦
+          hS_TU (disjoint_union_right.mpr ⟨hST, (disjoint_union_left.mp h).left⟩)
         simp only [hS_TU, ↓reduceIte, map_zero, BialgebraModule.zero_tmul, smul_zero]
         rw [dualEquiv_smul_left, qExtDual_fundVec,
           ite_eq_right_iff.mpr (fun h ↦ absurd h hnot), mul_zero]
         exact (dualEquiv_zero_apply (fundVec U)).symm
-    · have hnot : ¬ Disjoint (S.1 ∪ T.1) U.1 := fun h ↦ hTU (disjoint_union_left.mp h).2
+    · have hnot : ¬ Disjoint (S.val ∪ T.val) U.val := fun h ↦ hTU (disjoint_union_left.mp h).right
       simp only [hST, hTU, ↓reduceDIte, map_zero, BialgebraModule.tmul_zero,
         BialgebraModule.zero_tmul]
       rw [hom_hom_smul, dualEquiv_smul_left, qExtDual_fundVec,
         ite_eq_right_iff.mpr (fun h ↦ absurd h hnot), mul_zero]
       exact (dualEquiv_zero_apply (fundVec U)).symm
-    · have hnot : ¬ Disjoint S.1 (T.1 ∪ U.1) := fun h ↦ hST (disjoint_union_right.mp h).1
+    · have hnot : ¬ Disjoint S.val (T.val ∪ U.val) := fun h ↦ hST (disjoint_union_right.mp h).left
       simp only [hST, hTU, ↓reduceDIte, map_zero]
       rw [hom_hom_smul, hcast (l + (n - (k + l))) (by omega)]
       erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, FiniteHopfModuleCat.evaluation_tmul]
@@ -873,6 +878,7 @@ theorem gammaFree_tag_migration1_mirror (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
           ε_ (F.obj Unk).obj (F.obj Unk).objᘁ := by
             rw [MonoidalCategory.tensorHom_def', Category.assoc,
               ← MonoidalCategory.comp_whiskerRight_assoc, whisker_exchange_assoc]
+            -- Unfold `eDnk`/`eUl`/`eUnkl` whiskering and reassociate `≫` for `hcomp_d`/`hcomp_m`.
             change ((eDnk.inv ≫ (F.map (eqToIso _).hom).hom ≫
                 (F.mapRightDualIso Unk).hom.hom) ▷ _) ≫
               ((F.obj Unk).objᘁ ◁ (eUl.inv ⊗ₘ eUnkl.inv)) ≫

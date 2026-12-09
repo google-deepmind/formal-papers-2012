@@ -56,8 +56,8 @@ def swapNatWeight : ∀ {m : ℕ}, (Fin m → ℕ) → Fin (m - 1) → (Fin m �
 theorem swapNatWeight_apply :
     ∀ {m : ℕ} (k : Fin m → ℕ) (i : Fin (m - 1)) (j : Fin m),
       swapNatWeight k i j =
-        if (j : ℕ) = i.1 then k ⟨i.1 + 1, by omega⟩
-        else if (j : ℕ) = i.1 + 1 then k ⟨i.1, by omega⟩
+        if (j : ℕ) = i.val then k ⟨i.val + 1, by omega⟩
+        else if (j : ℕ) = i.val + 1 then k ⟨i.val, by omega⟩
         else k j
   | 0, _, i, _ => Fin.elim0 i
   | 1, _, i, _ => Fin.elim0 i
@@ -74,10 +74,8 @@ theorem swapNatWeight_apply :
       by_cases h1 : (j' : ℕ) = p
       · simp only [h1, Fin.val_succ, ↓reduceIte]; rfl
       · by_cases h2 : (j' : ℕ) = p + 1
-        · simp only [h2, Fin.val_succ, show ¬ (p + 1 = p) by omega,
-            show ¬ (p + 1 + 1 = p + 1) by omega, ↓reduceIte]; rfl
-        · simp only [h1, h2, Fin.val_succ, show ¬ (j'.1 + 1 = p + 1) by omega,
-            show ¬ (j'.1 + 1 = p + 1 + 1) by omega, ↓reduceIte]
+        · simp only [h2, Fin.val_succ, Nat.succ_ne_self, ↓reduceIte]; rfl
+        · simp only [h1, h2, Fin.val_succ, Nat.add_right_cancel_iff, ↓reduceIte]
 
 theorem toNat_swapWeight {m : ℕ} (i : Fin (m - 1)) (k : GlWeight m) :
     (fun j : Fin m ↦ (swapWeight i k j).toNat) = swapNatWeight (fun j ↦ (k j).toNat) i := by
@@ -92,7 +90,7 @@ theorem swapNatWeight_involutive {m : ℕ} (k : Fin m → ℕ) (i : Fin (m - 1))
   rw [swapNatWeight_apply]
   split_ifs with h1 h2
   · rw [swapNatWeight_apply]
-    simp only [show ¬ (i.1 + 1 = i.1) by omega, ↓reduceIte]
+    simp only [show ¬ (i.val + 1 = i.val) by omega, ↓reduceIte]
     exact congrArg k (Fin.ext h1.symm)
   · rw [swapNatWeight_apply]
     simp only [↓reduceIte]
@@ -158,7 +156,7 @@ theorem eqToIso_fundTensorObj_succ {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
     (eqToIso (congrArg (fundTensorObj hq n) h)).hom =
       (eqToIso (congrArg (fundObj hq n) (congrFun h 0))).hom ⊗ₘ
         (eqToIso (congrArg (fundTensorObj hq n) (congrArg (fun f j ↦ f j.succ) h))).hom := by
-  subst h; simp; rfl
+  subst h; simp only [eqToIso.hom, eqToHom_refl, MonoidalCategory.id_tensorHom_id]; rfl
 
 theorem eqToIso_fundTensorObj_succ2 {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
     {k₁ k₂ : Fin (m + 2) → ℕ} (h : k₁ = k₂) :
@@ -167,15 +165,7 @@ theorem eqToIso_fundTensorObj_succ2 {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
         ((eqToIso (congrArg (fundObj hq n) (congrFun h 1))).hom ⊗ₘ
           (eqToIso (congrArg (fundTensorObj hq n)
             (congrArg (fun f j ↦ f j.succ.succ) h))).hom) := by
-  subst h; simp; rfl
-
-private theorem eqToIso_fundTensorObj_cons {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ}
-    {a b : ℕ} {v w : Fin m → ℕ} (ha : a = b) (hv : v = w)
-    (h : finCons a v = finCons b w) :
-    (eqToIso (congrArg (fundTensorObj hq n) h)).hom =
-      (eqToIso (congrArg (fundObj hq n) ha)).hom ⊗ₘ
-        (eqToIso (congrArg (fundTensorObj hq n) hv)).hom := by
-  subst ha; subst hv; simp; rfl
+  subst h; simp only [eqToIso.hom, eqToHom_refl, MonoidalCategory.id_tensorHom_id]; rfl
 
 private theorem eqToIso_fundTensorObj_cons_left {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ}
     {a : ℕ} {v : Fin m → ℕ} {k₂ : Fin (m + 1) → ℕ}
@@ -184,10 +174,11 @@ private theorem eqToIso_fundTensorObj_cons_left {q : K} (hq : q - q⁻¹ ≠ 0) 
       (eqToIso (congrArg (fundObj hq n) ha)).hom ⊗ₘ
         (eqToIso (congrArg (fundTensorObj hq n) hv)).hom := by
   subst h
+  -- Reduce `finCons` projections definitionally to expose `eqToIso rfl`.
   change (eqToIso (rfl : fundTensorObj hq n (finCons a v) = _)).hom =
     (eqToIso (rfl : fundObj hq n a = _)).hom ⊗ₘ
       (eqToIso (rfl : fundTensorObj hq n v = _)).hom
-  simp; rfl
+  simp only [eqToIso.hom, eqToHom_refl, MonoidalCategory.id_tensorHom_id]; rfl
 
 private theorem eqToIso_fundTensorObj_cons2_left {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ}
     {a b : ℕ} {v : Fin m → ℕ} {k₂ : Fin (m + 2) → ℕ}
@@ -198,21 +189,12 @@ private theorem eqToIso_fundTensorObj_cons2_left {q : K} (hq : q - q⁻¹ ≠ 0)
         ((eqToIso (congrArg (fundObj hq n) hb)).hom ⊗ₘ
           (eqToIso (congrArg (fundTensorObj hq n) hv)).hom) := by
   subst h
+  -- Reduce `finCons` projections definitionally to expose `eqToIso rfl`.
   change (eqToIso (rfl : fundTensorObj hq n (finCons a (finCons b v)) = _)).hom =
     (eqToIso (rfl : fundObj hq n a = _)).hom ⊗ₘ
       ((eqToIso (rfl : fundObj hq n b = _)).hom ⊗ₘ
         (eqToIso (rfl : fundTensorObj hq n v = _)).hom)
-  simp; rfl
-
-private theorem eqToIso_fundTensorObj_cons2 {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ}
-    {a₁ b₁ a₂ b₂ : ℕ} {v₁ v₂ : Fin m → ℕ}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) (hv : v₁ = v₂)
-    (h : finCons a₁ (finCons b₁ v₁) = finCons a₂ (finCons b₂ v₂)) :
-    (eqToIso (congrArg (fundTensorObj hq n) h)).hom =
-      (eqToIso (congrArg (fundObj hq n) ha)).hom ⊗ₘ
-        ((eqToIso (congrArg (fundObj hq n) hb)).hom ⊗ₘ
-          (eqToIso (congrArg (fundTensorObj hq n) hv)).hom) := by
-  subst ha; subst hb; subst hv; simp; rfl
+  simp only [eqToIso.hom, eqToHom_refl, MonoidalCategory.id_tensorHom_id]; rfl
 
 theorem repTensorLadderFDiv_zero {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)),
@@ -225,6 +207,7 @@ theorem repTensorLadderFDiv_zero {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     have hcons := eqToIso_fundTensorObj_cons2_left hq n (Nat.add_zero (k 0)) (Nat.sub_zero (k 1))
       rfl (natWeightAddR_zero k ⟨0, Nat.succ_pos _⟩)
     refine (congrArg (repTensorLadderFDiv hq n k ⟨0, Nat.succ_pos _⟩ 0 ≫ ·) hcons).trans ?_
+    -- Unfold `repTensorLadderFDiv` and `fundTensorObj` at `⟨0, _⟩`.
     change ((α_ (fundObj hq n (k 0)) (fundObj hq n (k 1))
         (fundTensorObj hq n (fun j ↦ k j.succ.succ))).inv ≫
       (repLadderF hq n (k 0) (k 1) 0 ▷ fundTensorObj hq n (fun j ↦ k j.succ.succ)) ≫
@@ -239,6 +222,7 @@ theorem repTensorLadderFDiv_zero {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
       (natWeightAddR_zero (fun j ↦ k j.succ) ⟨p, by omega⟩)
       (natWeightAddR_zero k ⟨p + 1, hp⟩)
     refine (congrArg (repTensorLadderFDiv hq n k ⟨p + 1, hp⟩ 0 ≫ ·) hcons).trans ?_
+    -- Unfold `repTensorLadderFDiv` and `fundTensorObj` at `⟨p + 1, hp⟩`.
     change (fundObj hq n (k 0) ◁
         repTensorLadderFDiv hq n (fun j ↦ k j.succ) ⟨p, by omega⟩ 0) ≫ _ =
       𝟙 (fundObj hq n (k 0) ⊗ fundTensorObj hq n (fun j ↦ k j.succ))
@@ -257,6 +241,7 @@ theorem repTensorLadderEDiv_zero {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     have hcons := eqToIso_fundTensorObj_cons2_left hq n (Nat.sub_zero (k 0)) (Nat.add_zero (k 1))
       rfl (natWeightSubR_zero k ⟨0, Nat.succ_pos _⟩)
     refine (congrArg (repTensorLadderEDiv hq n k ⟨0, Nat.succ_pos _⟩ 0 ≫ ·) hcons).trans ?_
+    -- Unfold `repTensorLadderEDiv` and `fundTensorObj` at `⟨0, _⟩`.
     change ((α_ (fundObj hq n (k 0)) (fundObj hq n (k 1))
         (fundTensorObj hq n (fun j ↦ k j.succ.succ))).inv ≫
       (repLadderE hq n (k 0) (k 1) 0 ▷ fundTensorObj hq n (fun j ↦ k j.succ.succ)) ≫
@@ -271,6 +256,7 @@ theorem repTensorLadderEDiv_zero {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
       (natWeightSubR_zero (fun j ↦ k j.succ) ⟨p, by omega⟩)
       (natWeightSubR_zero k ⟨p + 1, hp⟩)
     refine (congrArg (repTensorLadderEDiv hq n k ⟨p + 1, hp⟩ 0 ≫ ·) hcons).trans ?_
+    -- Unfold `repTensorLadderEDiv` and `fundTensorObj` at `⟨p + 1, hp⟩`.
     change (fundObj hq n (k 0) ◁
         repTensorLadderEDiv hq n (fun j ↦ k j.succ) ⟨p, by omega⟩ 0) ≫ _ =
       𝟙 (fundObj hq n (k 0) ⊗ fundTensorObj hq n (fun j ↦ k j.succ))
@@ -377,10 +363,10 @@ theorem repTensorLadderFDiv_comp_one {q : K} (hq : IsGenericQuantumParameter q) 
   | 1, _, p, _ => Fin.elim0 p
   | m + 2, k, ⟨0, _⟩, r => by
     let hq' := hq.sub_inv_ne_zero
-    have hcons := eqToIso_fundTensorObj_cons2 hq' n
+    have hcons := eqToIso_fundTensorObj_cons2 (hq := hq') (n := n)
       (a₁ := k 0 + r + 1) (b₁ := k 1 - r - 1) (a₂ := k 0 + (r + 1)) (b₂ := k 1 - (r + 1))
-      (v₁ := fun j ↦ k j.succ.succ) (v₂ := fun j ↦ k j.succ.succ)
-      (by omega) (by omega) rfl (natWeightAddR_add k ⟨0, Nat.succ_pos _⟩ r 1)
+      (t₁ := fun j ↦ k j.succ.succ) (t₂ := fun j ↦ k j.succ.succ)
+      (by omega) (by omega) rfl
     refine (congrArg (fun f ↦ repTensorLadderFDiv hq' n k ⟨0, Nat.succ_pos _⟩ r ≫
       repTensorLadderFDiv hq' n (natWeightAddR k ⟨0, Nat.succ_pos _⟩ r) ⟨0, Nat.succ_pos _⟩ 1 ≫ f)
       hcons).trans ?_
@@ -416,9 +402,8 @@ theorem repTensorLadderFDiv_comp_one {q : K} (hq : IsGenericQuantumParameter q) 
     exact hmain
   | m + 2, k, ⟨p + 1, hp⟩, r => by
     let hq' := hq.sub_inv_ne_zero
-    have hcons := eqToIso_fundTensorObj_cons hq' n (a := k 0) (b := k 0) rfl
+    have hcons := eqToIso_fundTensorObj_cons (hq := hq') (n := n) (a₁ := k 0) (a₂ := k 0) rfl
       (natWeightAddR_add (fun j ↦ k j.succ) ⟨p, by omega⟩ r 1)
-      (natWeightAddR_add k ⟨p + 1, hp⟩ r 1)
     refine (congrArg (fun f ↦ repTensorLadderFDiv hq' n k ⟨p + 1, hp⟩ r ≫
       repTensorLadderFDiv hq' n (natWeightAddR k ⟨p + 1, hp⟩ r) ⟨p + 1, hp⟩ 1 ≫ f)
       hcons).trans ?_
@@ -453,10 +438,10 @@ theorem repTensorLadderEDiv_comp_one {q : K} (hq : IsGenericQuantumParameter q) 
   | 1, _, p, _ => Fin.elim0 p
   | m + 2, k, ⟨0, _⟩, s => by
     let hq' := hq.sub_inv_ne_zero
-    have hcons := eqToIso_fundTensorObj_cons2 hq' n
+    have hcons := eqToIso_fundTensorObj_cons2 (hq := hq') (n := n)
       (a₁ := k 0 - s - 1) (b₁ := k 1 + s + 1) (a₂ := k 0 - (s + 1)) (b₂ := k 1 + (s + 1))
-      (v₁ := fun j ↦ k j.succ.succ) (v₂ := fun j ↦ k j.succ.succ)
-      (by omega) (by omega) rfl (natWeightSubR_add k ⟨0, Nat.succ_pos _⟩ s 1)
+      (t₁ := fun j ↦ k j.succ.succ) (t₂ := fun j ↦ k j.succ.succ)
+      (by omega) (by omega) rfl
     refine (congrArg (fun f ↦ repTensorLadderEDiv hq' n k ⟨0, Nat.succ_pos _⟩ s ≫
       repTensorLadderEDiv hq' n (natWeightSubR k ⟨0, Nat.succ_pos _⟩ s) ⟨0, Nat.succ_pos _⟩ 1 ≫ f)
       hcons).trans ?_
@@ -492,9 +477,8 @@ theorem repTensorLadderEDiv_comp_one {q : K} (hq : IsGenericQuantumParameter q) 
     exact hmain
   | m + 2, k, ⟨p + 1, hp⟩, s => by
     let hq' := hq.sub_inv_ne_zero
-    have hcons := eqToIso_fundTensorObj_cons hq' n (a := k 0) (b := k 0) rfl
+    have hcons := eqToIso_fundTensorObj_cons (hq := hq') (n := n) (a₁ := k 0) (a₂ := k 0) rfl
       (natWeightSubR_add (fun j ↦ k j.succ) ⟨p, by omega⟩ s 1)
-      (natWeightSubR_add k ⟨p + 1, hp⟩ s 1)
     refine (congrArg (fun f ↦ repTensorLadderEDiv hq' n k ⟨p + 1, hp⟩ s ≫
       repTensorLadderEDiv hq' n (natWeightSubR k ⟨p + 1, hp⟩ s) ⟨p + 1, hp⟩ 1 ≫ f)
       hcons).trans ?_
@@ -547,25 +531,6 @@ theorem phiTruncFunctor_obj_eq {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)
     (phiTruncFunctor hq m n).obj (dotTruncObj m n k) =
       fundTensorObj hq.sub_inv_ne_zero n (fun j ↦ (k j).toNat) :=
   phiObj_of_isNBounded hq.sub_inv_ne_zero hk
-
-private theorem map_eqToHom {C D : Type*} [Category C] [Category D] (F : C ⥤ D)
-    {X Y : C} (h : X = Y) : F.map (eqToHom h) = eqToHom (congrArg F.obj h) := by
-  subst h; simp
-
-private theorem dotTrunc_div_E_succ_right {q : K} {m n : ℕ} (hq : IsGenericQuantumParameter q)
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) :
-    dotTruncE (q := q) (n := n) i r k ≫ dotTruncE i 1 (k + r • simpleRoot i) =
-      quantumInteger q ((r + 1 : ℕ) : ℤ) •
-        (dotTruncE i (r + 1) k ≫
-          eqToHom (congrArg (dotTruncObj m n) (by
-            ext x; simp only [Pi.add_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
-            push_cast; ring))) := by
-  have h := dotTrunc_div_E (q := q) (n := n) i r 1 k
-  have hqb : qBinom q ((r + 1 : ℕ) : ℤ) r = quantumInteger q ((r + 1 : ℕ) : ℤ) := by
-    rw [← qBinom_symm hq (Nat.le_succ r), show r.succ - r = 1 by omega]
-    exact qBinom_one_right hq.sub_inv_ne_zero ((r + 1 : ℕ) : ℤ)
-  rw [hqb] at h
-  exact h
 
 private theorem dotTrunc_div_F_succ_right {q : K} {m n : ℕ} (hq : IsGenericQuantumParameter q)
     (i : Fin (m - 1)) (s : ℕ) (k : GlWeight m) :
@@ -660,16 +625,13 @@ theorem phiTruncFunctor_map_dotTruncE {u : Kˣ} (hq : IsGenericQuantumParameter 
         repTensorLadderFDiv hq' n (fun j ↦ (k j).toNat) i r
   | 0, k, hk, hl => by
     let hq' := hq.sub_inv_ne_zero
-    change (eqToIso (phiTruncFunctor_obj_eq hq hk)).inv ≫
-      (phiTruncFunctor hq m n).map (dotTruncE i 0 k) ≫
-      (eqToIso (phiTruncFunctor_obj_eq hq hl)).hom ≫
-      (eqToIso (congrArg (fundTensorObj hq' n) (toNat_add_nsmul_simpleRoot hk hl))).hom = _
+    dsimp only
     have h0 : k + 0 • simpleRoot i = k := by simp
     have hE0 := dotTruncE_zero (q := (u : K)) (n := n) i k
     have hmap : (phiTruncFunctor hq m n).map (dotTruncE i 0 k) =
         eqToHom (congrArg (phiTruncFunctor hq m n).obj (congrArg (dotTruncObj m n) h0)).symm := by
       have hm := congrArg (phiTruncFunctor hq m n).map hE0
-      rw [Functor.map_comp, CategoryTheory.Functor.map_id, map_eqToHom] at hm
+      rw [Functor.map_comp, CategoryTheory.Functor.map_id, eqToHom_map] at hm
       have hpost := congrArg (· ≫ eqToHom (congrArg (phiTruncFunctor hq m n).obj
         (congrArg (dotTruncObj m n) h0.symm))) hm
       simpa only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id,
@@ -690,10 +652,7 @@ theorem phiTruncFunctor_map_dotTruncE {u : Kˣ} (hq : IsGenericQuantumParameter 
     exact hL.trans hpost.symm
   | r + 1, k, hk, hl => by
     let hq' := hq.sub_inv_ne_zero
-    change (eqToIso (phiTruncFunctor_obj_eq hq hk)).inv ≫
-      (phiTruncFunctor hq m n).map (dotTruncE i (r + 1) k) ≫
-      (eqToIso (phiTruncFunctor_obj_eq hq hl)).hom ≫
-      (eqToIso (congrArg (fundTensorObj hq' n) (toNat_add_nsmul_simpleRoot hk hl))).hom = _
+    dsimp only
     have hmid : IsNBounded n (k + r • simpleRoot i) :=
       isNBounded_add_simpleRoot_of_le (Nat.le_succ r) hk hl
     have hstep_wt : k + r • simpleRoot i + 1 • simpleRoot i = k + (r + 1) • simpleRoot i := by
@@ -707,9 +666,9 @@ theorem phiTruncFunctor_map_dotTruncE {u : Kˣ} (hq : IsGenericQuantumParameter 
         repTensorLadderFDiv hq' n (fun j ↦ (k j).toNat) i r :=
       phiTruncFunctor_map_dotTruncE hq i r k hk hmid
     have h1 := phiTruncFunctor_map_dotTruncE_one hq i (k + r • simpleRoot i) hmid hmid1
-    have hdiv := dotTrunc_div_E_succ_right (q := (u : K)) (n := n) hq i r k
+    have hdiv := dotTrunc_div_E_succ_right (q := (u : K)) hq (n := n) i r k
     have hmap := congrArg (phiTruncFunctor hq m n).map hdiv
-    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, map_eqToHom] at hmap
+    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, eqToHom_map] at hmap
     have htn : (fun j ↦ ((k + r • simpleRoot i + 1 • simpleRoot i) j).toNat) =
         natWeightAddR (fun j ↦ (k j).toNat) i (r + 1) := by
       rw [hstep_wt]; exact toNat_add_nsmul_simpleRoot hk hl
@@ -804,16 +763,13 @@ theorem phiTruncFunctor_map_dotTruncF {u : Kˣ} (hq : IsGenericQuantumParameter 
         repTensorLadderEDiv hq' n (fun j ↦ (k j).toNat) i s
   | 0, k, hk, hl => by
     let hq' := hq.sub_inv_ne_zero
-    change (eqToIso (phiTruncFunctor_obj_eq hq hk)).inv ≫
-      (phiTruncFunctor hq m n).map (dotTruncF i 0 k) ≫
-      (eqToIso (phiTruncFunctor_obj_eq hq hl)).hom ≫
-      (eqToIso (congrArg (fundTensorObj hq' n) (toNat_sub_nsmul_simpleRoot hk hl))).hom = _
+    dsimp only
     have h0 : k - 0 • simpleRoot i = k := by simp
     have hF0 := dotTruncF_zero (q := (u : K)) (n := n) i k
     have hmap : (phiTruncFunctor hq m n).map (dotTruncF i 0 k) =
         eqToHom (congrArg (phiTruncFunctor hq m n).obj (congrArg (dotTruncObj m n) h0)).symm := by
       have hm := congrArg (phiTruncFunctor hq m n).map hF0
-      rw [Functor.map_comp, CategoryTheory.Functor.map_id, map_eqToHom] at hm
+      rw [Functor.map_comp, CategoryTheory.Functor.map_id, eqToHom_map] at hm
       have hpost := congrArg (· ≫ eqToHom (congrArg (phiTruncFunctor hq m n).obj
         (congrArg (dotTruncObj m n) h0.symm))) hm
       simpa only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id,
@@ -834,10 +790,7 @@ theorem phiTruncFunctor_map_dotTruncF {u : Kˣ} (hq : IsGenericQuantumParameter 
     exact hL.trans hpost.symm
   | s + 1, k, hk, hl => by
     let hq' := hq.sub_inv_ne_zero
-    change (eqToIso (phiTruncFunctor_obj_eq hq hk)).inv ≫
-      (phiTruncFunctor hq m n).map (dotTruncF i (s + 1) k) ≫
-      (eqToIso (phiTruncFunctor_obj_eq hq hl)).hom ≫
-      (eqToIso (congrArg (fundTensorObj hq' n) (toNat_sub_nsmul_simpleRoot hk hl))).hom = _
+    dsimp only
     have hmid : IsNBounded n (k - s • simpleRoot i) :=
       isNBounded_sub_simpleRoot_of_le (Nat.le_succ s) hk hl
     have hstep_wt : k - s • simpleRoot i - 1 • simpleRoot i = k - (s + 1) • simpleRoot i := by
@@ -853,7 +806,7 @@ theorem phiTruncFunctor_map_dotTruncF {u : Kˣ} (hq : IsGenericQuantumParameter 
     have h1 := phiTruncFunctor_map_dotTruncF_one hq i (k - s • simpleRoot i) hmid hmid1
     have hdiv := dotTrunc_div_F_succ_right (q := (u : K)) (n := n) hq i s k
     have hmap := congrArg (phiTruncFunctor hq m n).map hdiv
-    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, map_eqToHom] at hmap
+    rw [Functor.map_comp, Functor.map_smul, Functor.map_comp, eqToHom_map] at hmap
     have htn : (fun j ↦ ((k - s • simpleRoot i - 1 • simpleRoot i) j).toNat) =
         natWeightSubR (fun j ↦ (k j).toNat) i (s + 1) := by
       rw [hstep_wt]; exact toNat_sub_nsmul_simpleRoot hk hl
@@ -983,22 +936,13 @@ private theorem sum_whiskerRight' {q : K} {n : ℕ}
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, MonoidalPreadditive.add_whiskerRight, ih, Finset.sum_insert ha]
 
-private theorem whiskerLeft_sum' {q : K} {n : ℕ}
-    {X Y Z : FiniteHopfModuleCat K (UqSl K q n)} {ι : Type*} (s : Finset ι) (f : ι → (Y ⟶ Z)) :
-    X ◁ (∑ a ∈ s, f a) = ∑ a ∈ s, (X ◁ f a) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp [MonoidalPreadditive.whiskerLeft_zero]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, MonoidalPreadditive.whiskerLeft_add, ih, Finset.sum_insert ha]
-
 private theorem natWeightAddR_subR_eq_swap {m : ℕ} (k : Fin m → ℕ) (i : Fin (m - 1))
-    {A B : ℕ} (h : -(A : ℤ) + (B : ℤ) = (k ⟨i.1, by omega⟩ : ℤ) - (k ⟨i.1 + 1, by omega⟩ : ℤ) ∧
-      B ≤ k ⟨i.1, by omega⟩) :
+    {A B : ℕ} (h : -(A : ℤ) + (B : ℤ) = (k ⟨i.val, by omega⟩ : ℤ) - (k ⟨i.val + 1, by omega⟩ : ℤ) ∧
+      B ≤ k ⟨i.val, by omega⟩) :
     natWeightAddR (natWeightSubR k i B) i A = swapNatWeight k i := by
   ext j
   simp only [natWeightAddR_apply, natWeightSubR_apply, swapNatWeight_apply]
-  split_ifs with h1 h2 h3 h4 <;> simp_all [Fin.ext_iff] <;> omega
+  split_ifs with h1 h2 h3 h4 <;> simp only [Fin.ext_iff] at * <;> omega
 
 private theorem repTensorLadderEF_term_zero {q : K} (hq' : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ}
     (k : Fin (m + 2) → ℕ) {A B : ℕ}
@@ -1017,10 +961,10 @@ private theorem repTensorLadderEF_term_zero {q : K} (hq' : q - q⁻¹ ≠ 0) (n 
       (α_ (fundObj hq' n (k 1)) (fundObj hq' n (k 0))
         (fundTensorObj hq' n (fun j : Fin m ↦ k j.succ.succ))).hom := by
   let tail := fundTensorObj hq' n (fun j : Fin m ↦ k j.succ.succ)
-  have hcons := eqToIso_fundTensorObj_cons2 hq' n
+  have hcons := eqToIso_fundTensorObj_cons2 (hq := hq') (n := n)
     (a₁ := k 0 - B + A) (b₁ := k 1 + B - A) (a₂ := k 1) (b₂ := k 0)
-    (v₁ := fun j ↦ k j.succ.succ) (v₂ := fun j ↦ k j.succ.succ)
-    (by omega) (by omega) rfl (natWeightAddR_subR_eq_swap k ⟨0, Nat.succ_pos _⟩ h)
+    (t₁ := fun j ↦ k j.succ.succ) (t₂ := fun j ↦ k j.succ.succ)
+    (by omega) (by omega) rfl
   refine (congrArg (fun f ↦ repTensorLadderEDiv hq' n k ⟨0, Nat.succ_pos _⟩ B ≫
     repTensorLadderFDiv hq' n (natWeightSubR k ⟨0, Nat.succ_pos _⟩ B) ⟨0, Nat.succ_pos _⟩ A ≫ f)
     hcons).trans ?_
@@ -1062,9 +1006,8 @@ private theorem repTensorLadderEF_term_succ {q : K} (hq' : q - q⁻¹ ≠ 0) (n 
             (natWeightSubR (fun j ↦ k j.succ) ⟨p, by omega⟩ B) ⟨p, by omega⟩ A ≫
           (eqToIso (congrArg (fundTensorObj hq' n)
             (natWeightAddR_subR_eq_swap (fun j ↦ k j.succ) ⟨p, by omega⟩ h))).hom) := by
-  have hwt := natWeightAddR_subR_eq_swap k ⟨p + 1, hp⟩ h
   have hwt' := natWeightAddR_subR_eq_swap (fun j ↦ k j.succ) ⟨p, by omega⟩ h
-  have hcons := eqToIso_fundTensorObj_cons hq' n (a := k 0) (b := k 0) rfl hwt' hwt
+  have hcons := eqToIso_fundTensorObj_cons (hq := hq') (n := n) (a₁ := k 0) (a₂ := k 0) rfl hwt'
   refine (congrArg (fun f ↦ repTensorLadderEDiv hq' n k ⟨p + 1, hp⟩ B ≫
     repTensorLadderFDiv hq' n (natWeightSubR k ⟨p + 1, hp⟩ B) ⟨p + 1, hp⟩ A ≫ f)
     hcons).trans ?_
@@ -1092,8 +1035,8 @@ private def repTensorBraidTerm {u : Kˣ} (hq : IsGenericQuantumParameter (u : K)
     fundTensorObj hq.sub_inv_ne_zero n k ⟶
       fundTensorObj hq.sub_inv_ne_zero n (swapNatWeight k i) :=
   let hq' := hq.sub_inv_ne_zero
-  let a := k ⟨i.1, by omega⟩
-  let b := k ⟨i.1 + 1, by omega⟩
+  let a := k ⟨i.val, by omega⟩
+  let b := k ⟨i.val + 1, by omega⟩
   if h : -(A : ℤ) + (B : ℤ) = (a : ℤ) - (b : ℤ) ∧ B ≤ a then
     (-(u : K)) ^ (-(B : ℤ)) •
       (repTensorLadderEDiv hq' n k i B ≫
@@ -1153,8 +1096,8 @@ private theorem repTensorLadderEF_dite_succ {u : Kˣ}
 private theorem repTensorLadderEF_sum_eq_braidSumAdj {u : Kˣ}
     (hq : IsGenericQuantumParameter (u : K)) (v : Kˣ) (n : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (i : Fin (m - 1)),
-      let a := k ⟨i.1, by omega⟩
-      let b := k ⟨i.1 + 1, by omega⟩
+      let a := k ⟨i.val, by omega⟩
+      let b := k ⟨i.val + 1, by omega⟩
       ((-1 : K) ^ ((a : ℤ) + (a : ℤ) * (b : ℤ)) *
         (u : K) ^ (a : ℤ) * (v : K) ^ (-((a : ℤ) * (b : ℤ)))) •
         (∑ A ∈ range (n + 1), ∑ B ∈ range (n + 1), repTensorBraidTerm hq n k i A B) =
@@ -1204,7 +1147,7 @@ private theorem repTensorLadderEF_sum_eq_braidSumAdj {u : Kˣ}
           ∑ A ∈ range (n + 1), ∑ B ∈ range (n + 1),
             fundObj hq' n (k 0) ◁
               repTensorBraidTerm hq n (fun j ↦ k j.succ) ⟨p, by omega⟩ A B :=
-        (whiskerLeft_sum' _ _).trans (sum_congr rfl fun A _ ↦ whiskerLeft_sum' _ _)
+        (whiskerLeft_sum _ _ _).trans (sum_congr rfl fun A _ ↦ whiskerLeft_sum _ _ _)
       refine (sum_congr rfl fun A _ ↦ sum_congr rfl fun B _ ↦
         repTensorLadderEF_dite_succ hq n k hp A B).trans ?_
       exact h1.symm
@@ -1223,7 +1166,7 @@ private theorem repTensorLadderEF_sum_eq_braidSumAdj {u : Kˣ}
 
 private theorem repTensorLadderEDiv_eq_zero_of_gt {q : K} (hq' : q - q⁻¹ ≠ 0) {n B : ℕ} :
     ∀ {m : ℕ} (w : Fin m → ℕ) (i : Fin (m - 1)),
-      n < w ⟨i.1 + 1, by omega⟩ + B → repTensorLadderEDiv hq' n w i B = 0
+      n < w ⟨i.val + 1, by omega⟩ + B → repTensorLadderEDiv hq' n w i B = 0
   | 0, _, i, _ => Fin.elim0 i
   | 1, _, i, _ => Fin.elim0 i
   | _ + 2, w, ⟨0, _⟩, hgt => by
@@ -1254,30 +1197,28 @@ theorem phiTruncFunctor_map_braidGenT_eq_sum {u : Kˣ} (hq : IsGenericQuantumPar
       repTensorBraidSumAdj hq v n (fun j ↦ (k j).toNat) i := by
   let hq' := hq.sub_inv_ne_zero
   let hk' := (isNBounded_swapWeight i k).mpr hk
-  change (eqToIso (phiTruncFunctor_obj_eq hq hk)).inv ≫
-    (phiTruncFunctor hq m n).map (braidGenT v i k) ≫
-    (eqToIso (phiTruncFunctor_obj_eq hq hk')).hom ≫
-    (eqToIso (congrArg (fundTensorObj hq' n) (toNat_swapWeight i k))).hom = _
+  dsimp only
   rw [← repTensorLadderEF_sum_eq_braidSumAdj hq v n (fun j ↦ (k j).toNat) i]
   rw [braidGenT_def, lusztigT''_eq_single_sum hq, lusztigT''SingleEF_def]
   simp only [Functor.map_smul, Functor.map_sum, Linear.smul_comp, Linear.comp_smul,
     Preadditive.sum_comp, Preadditive.comp_sum]
-  have ha_nn : 0 ≤ k ⟨i.1, by omega⟩ := (hk ⟨i.1, by omega⟩).1
-  have hb_nn : 0 ≤ k ⟨i.1 + 1, by omega⟩ := (hk ⟨i.1 + 1, by omega⟩).1
-  have ha_eq : ((k ⟨i.1, by omega⟩).toNat : ℤ) = k ⟨i.1, by omega⟩ := Int.toNat_of_nonneg ha_nn
-  have hb_eq : ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ) = k ⟨i.1 + 1, by omega⟩ :=
+  have ha_nn : 0 ≤ k ⟨i.val, by omega⟩ := (hk ⟨i.val, by omega⟩).left
+  have hb_nn : 0 ≤ k ⟨i.val + 1, by omega⟩ := (hk ⟨i.val + 1, by omega⟩).left
+  have ha_eq : ((k ⟨i.val, by omega⟩).toNat : ℤ) = k ⟨i.val, by omega⟩ := Int.toNat_of_nonneg ha_nn
+  have hb_eq : ((k ⟨i.val + 1, by omega⟩).toNat : ℤ) = k ⟨i.val + 1, by omega⟩ :=
     Int.toNat_of_nonneg hb_nn
   have hpair_eq : weightPairing k i =
-      ((k ⟨i.1, by omega⟩).toNat : ℤ) - ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ) := by
+      ((k ⟨i.val, by omega⟩).toNat : ℤ) - ((k ⟨i.val + 1, by omega⟩).toNat : ℤ) := by
     simp only [weightPairing, ha_eq, hb_eq]
   have hscal :
-      (-1 : K) ^ (k ⟨i.1, by omega⟩ + k ⟨i.1, by omega⟩ * k ⟨i.1 + 1, by omega⟩) *
-        (u : K) ^ k ⟨i.1, by omega⟩ *
-        (v : K) ^ (-(k ⟨i.1, by omega⟩ * k ⟨i.1 + 1, by omega⟩)) =
-      (-1 : K) ^ (((k ⟨i.1, by omega⟩).toNat : ℤ) +
-          ((k ⟨i.1, by omega⟩).toNat : ℤ) * ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ)) *
-        (u : K) ^ ((k ⟨i.1, by omega⟩).toNat : ℤ) *
-        (v : K) ^ (-(((k ⟨i.1, by omega⟩).toNat : ℤ) * ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ))) := by
+      (-1 : K) ^ (k ⟨i.val, by omega⟩ + k ⟨i.val, by omega⟩ * k ⟨i.val + 1, by omega⟩) *
+        (u : K) ^ k ⟨i.val, by omega⟩ *
+        (v : K) ^ (-(k ⟨i.val, by omega⟩ * k ⟨i.val + 1, by omega⟩)) =
+      (-1 : K) ^ (((k ⟨i.val, by omega⟩).toNat : ℤ) +
+          ((k ⟨i.val, by omega⟩).toNat : ℤ) * ((k ⟨i.val + 1, by omega⟩).toNat : ℤ)) *
+        (u : K) ^ ((k ⟨i.val, by omega⟩).toNat : ℤ) *
+        (v : K) ^
+          (-(((k ⟨i.val, by omega⟩).toNat : ℤ) * ((k ⟨i.val + 1, by omega⟩).toNat : ℤ))) := by
     rw [ha_eq, hb_eq]
   rw [hscal]
   congr 1
@@ -1285,13 +1226,13 @@ theorem phiTruncFunctor_map_braidGenT_eq_sum {u : Kˣ} (hq : IsGenericQuantumPar
   unfold repTensorBraidTerm; dsimp only
   by_cases hAB : -(A : ℤ) + (B : ℤ) = weightPairing k i
   · have hAB' : -(A : ℤ) + (B : ℤ) =
-        ((k ⟨i.1, by omega⟩).toNat : ℤ) - ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ) := by
+        ((k ⟨i.val, by omega⟩).toNat : ℤ) - ((k ⟨i.val + 1, by omega⟩).toNat : ℤ) := by
       rw [← hpair_eq]; exact hAB
     rw [dite_eq_left_of_eq_true (eq_true hAB)]
-    by_cases hBk : B ≤ (k ⟨i.1, by omega⟩).toNat
+    by_cases hBk : B ≤ (k ⟨i.val, by omega⟩).toNat
     · have hcond : -(A : ℤ) + (B : ℤ) =
-          ((k ⟨i.1, by omega⟩).toNat : ℤ) - ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ) ∧
-          B ≤ (k ⟨i.1, by omega⟩).toNat := ⟨hAB', hBk⟩
+          ((k ⟨i.val, by omega⟩).toNat : ℤ) - ((k ⟨i.val + 1, by omega⟩).toNat : ℤ) ∧
+          B ≤ (k ⟨i.val, by omega⟩).toNat := ⟨hAB', hBk⟩
       rw [dite_eq_left_of_eq_true (eq_true hcond)]
       simp only [Functor.map_smul, Linear.smul_comp, Linear.comp_smul]
       congr 1
@@ -1324,7 +1265,7 @@ theorem phiTruncFunctor_map_braidGenT_eq_sum {u : Kˣ} (hq : IsGenericQuantumPar
           generalize htrF = hh
           revert hh; generalize (fun j ↦ ((k - B • simpleRoot i) j).toNat) = w; intro hh
           subst hh; simp
-        simp only [Functor.map_comp, map_eqToHom]
+        simp only [Functor.map_comp, eqToHom_map]
         have hcalc :
             ((eqToIso (phiTruncFunctor_obj_eq hq hk)).inv ≫
               (phiTruncFunctor hq m n).map (dotTruncF i B k) ≫
@@ -1351,34 +1292,34 @@ theorem phiTruncFunctor_map_braidGenT_eq_sum {u : Kˣ} (hq : IsGenericQuantumPar
           eqToHom_trans, eqToHom_refl, Category.id_comp] using hcalc
       · have hzeroL : dotTruncF (q := (u : K)) (n := n) i B k = 0 :=
           dotTrunc_hom_eq_zero_of_not_isNBounded_tgt hmid _
-        have hgt : n < (k ⟨i.1 + 1, by omega⟩).toNat + B := by
+        have hgt : n < (k ⟨i.val + 1, by omega⟩).toNat + B := by
           by_contra hle; push Not at hle
           apply hmid; intro j
           have hj := hk j
           simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply, simpleRoot]
           split_ifs with h1 h2
-          · rw [show j = ⟨i.1, by omega⟩ from Fin.ext h1]; omega
-          · rw [show j = ⟨i.1 + 1, by omega⟩ from Fin.ext h2]; omega
+          · rw [show j = ⟨i.val, by omega⟩ from Fin.ext h1]; omega
+          · rw [show j = ⟨i.val + 1, by omega⟩ from Fin.ext h2]; omega
           · omega
         have hzeroR : repTensorLadderEDiv hq' n (fun j ↦ (k j).toNat) i B = 0 :=
           repTensorLadderEDiv_eq_zero_of_gt hq' (fun j ↦ (k j).toNat) i hgt
         rw [hzeroL, hzeroR]
         simp
     · have hnot : ¬ (-(A : ℤ) + (B : ℤ) =
-          ((k ⟨i.1, by omega⟩).toNat : ℤ) - ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ) ∧
-          B ≤ (k ⟨i.1, by omega⟩).toNat) := fun hc ↦ hBk hc.2
+          ((k ⟨i.val, by omega⟩).toNat : ℤ) - ((k ⟨i.val + 1, by omega⟩).toNat : ℤ) ∧
+          B ≤ (k ⟨i.val, by omega⟩).toNat) := fun hc ↦ hBk hc.right
       rw [dite_eq_right_of_eq_false (eq_false hnot)]
       have hmid : ¬ IsNBounded n (k - B • simpleRoot i) := by
         intro hbd
-        have h1 := (hbd ⟨i.1, by omega⟩).1
+        have h1 := (hbd ⟨i.val, by omega⟩).left
         simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply, simpleRoot,
           ↓reduceIte] at h1
         omega
       rw [dotTrunc_hom_eq_zero_of_not_isNBounded_tgt hmid (dotTruncF i B k)]
       simp
   · have hnot : ¬ (-(A : ℤ) + (B : ℤ) =
-        ((k ⟨i.1, by omega⟩).toNat : ℤ) - ((k ⟨i.1 + 1, by omega⟩).toNat : ℤ) ∧
-        B ≤ (k ⟨i.1, by omega⟩).toNat) := fun hc ↦ hAB (hpair_eq.symm ▸ hc.1)
+        ((k ⟨i.val, by omega⟩).toNat : ℤ) - ((k ⟨i.val + 1, by omega⟩).toNat : ℤ) ∧
+        B ≤ (k ⟨i.val, by omega⟩).toNat) := fun hc ↦ hAB (hpair_eq.symm ▸ hc.left)
     rw [dite_eq_right_of_eq_false (eq_false hAB), dite_eq_right_of_eq_false (eq_false hnot)]
     simp
 

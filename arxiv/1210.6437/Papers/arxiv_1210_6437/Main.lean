@@ -39,7 +39,7 @@ $\mathbb{C}(q) = \mathrm{RatFunc}\,\mathbb{C}$.
 * **Proposition 5.2.1**: `psiFunctor`.
 * **Proposition 5.2.2**: `psiCompGammaIsoPhi`.
 * **Theorem 5.3.1**: `laddering_theorem` and `laddering_theorem_psi`.
-* **Lemma 6.1.1 (`le:singlesum`)**: `lusztigT''_eq_single_sum` and `lusztigT''_eq_single_sum_EF`.
+* **Lemma 6.1.1 (`le:singlesum`)**: `lusztigT''_eq_single_sum` and `lusztigT''_eq_single_sum_FE`.
 * **Lemma 6.1.2 (`le:braid`)**: `isIso_braidGenT`, `braidGenT_braid_rel`, `braidGenT_comm`.
 * **Lemma 6.1.3 (`le:natural`)**: `dotBulletBraiding_naturality_left`,
   `dotBulletBraiding_naturality_right`.
@@ -92,6 +92,7 @@ private theorem transcendental_ratFunc_X_pow {n : ℕ} (hn : 1 ≤ n) :
         algebraMap (Polynomial ℂ) (RatFunc ℂ)
           ((p.map (algebraMap ℚ ℂ)).comp (Polynomial.X ^ n)) := by
       let φ : Polynomial ℂ →ₐ[ℂ] RatFunc ℂ := IsScalarTower.toAlgHom ℂ (Polynomial ℂ) (RatFunc ℂ)
+      -- Express `algebraMap` as `φ` (`IsScalarTower.toAlgHom`) so `aeval_algHom_apply` matches.
       change Polynomial.aeval (φ (Polynomial.X ^ n)) p =
         φ ((p.map (algebraMap ℚ ℂ)).comp (Polynomial.X ^ n))
       rw [← Polynomial.aeval_map_algebraMap ℂ, Polynomial.aeval_algHom_apply]

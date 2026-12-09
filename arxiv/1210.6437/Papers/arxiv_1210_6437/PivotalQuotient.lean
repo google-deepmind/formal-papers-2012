@@ -140,6 +140,7 @@ def monoidalQuotientPivotalCategory (I : TauCeti.MonoidalIdeal C) :
         (fun X ↦ (toMonoidalQuotient I).mapIso (pivotalIsoApp X.as))
         (fun {X Y} f ↦ by
           obtain ⟨f, rfl⟩ := (toMonoidalQuotient I).map_surjective f
+          -- Unfold `doubleRightDualFunctor.map` and `mapIso` on quotient morphisms.
           change (toMonoidalQuotient I).map f ≫
               (toMonoidalQuotient I).map (pivotalIsoApp Y.as).hom =
             (toMonoidalQuotient I).map (pivotalIsoApp X.as).hom ≫
@@ -179,6 +180,7 @@ def monoidalQuotientPivotalCategory (I : TauCeti.MonoidalIdeal C) :
       rw [← hu_hom, Iso.inv_hom_id, hu_hom, ← CategoryTheory.Functor.map_comp,
         Iso.inv_hom_id, CategoryTheory.Functor.map_id]
       rfl
+    -- Unfold `NatIso.ofComponents` and `doubleRightDualFunctor_ε` in terms of `uQ`.
     change (toMonoidalQuotient I).map (pivotalIsoApp (𝟙_ C)).hom =
       uQ.inv ≫ (@rightAdjointMate _ _ _ _ _ (RightRigidCategory.rightDual _)
         (RightRigidCategory.rightDual (𝟙_ (MonoidalQuotient I))) uQ.hom)
@@ -213,6 +215,7 @@ def monoidalQuotientPivotalCategory (I : TauCeti.MonoidalIdeal C) :
             (toMonoidalQuotient I).map ((rightDualTensorIso A B).hom ▷ (A ⊗ B)) := rfl
         rw [hev, ← h2, CategoryTheory.Functor.map_comp, hw]
         congr 1
+        -- Unfold the tensor-product evaluation pairing on quotient objects `(A ⊗ B)`.
         change (toMonoidalQuotient I).map (ε_ (A ⊗ B) (Bᘁ ⊗ Aᘁ)) =
           ε_ ((toMonoidalQuotient I).obj A ⊗ (toMonoidalQuotient I).obj B)
             (((toMonoidalQuotient I).obj B)ᘁ ⊗ ((toMonoidalQuotient I).obj A)ᘁ)
@@ -242,12 +245,13 @@ def monoidalQuotientPivotalCategory (I : TauCeti.MonoidalIdeal C) :
       rw [← hhom, Iso.inv_hom_id, hhom, ← CategoryTheory.Functor.map_comp,
         Iso.inv_hom_id, CategoryTheory.Functor.map_id]
       rfl
+    -- Unfold `NatIso.ofComponents` and `doubleRightDualFunctor_μ` on quotient objects `X ⊗ Y`.
     change (toMonoidalQuotient I).map (pivotalIsoApp (X ⊗ Y)).hom =
       ((toMonoidalQuotient I).map (pivotalIsoApp X).hom ⊗ₘ
         (toMonoidalQuotient I).map (pivotalIsoApp Y).hom) ≫
       (rightDualTensorIso ((toMonoidalQuotient I).obj Yᘁ) ((toMonoidalQuotient I).obj Xᘁ)).inv ≫
         ((rightDualTensorIso ((toMonoidalQuotient I).obj X) ((toMonoidalQuotient I).obj Y)).hom)ᘁ
-    rw [(hrt Yᘁ Xᘁ).2, (hrt X Y).1, MonoidalQuotient.rightAdjointMate_map,
+    rw [(hrt Yᘁ Xᘁ).right, (hrt X Y).left, MonoidalQuotient.rightAdjointMate_map,
       CategoryTheory.Quotient.map_tensorHom_map, ← CategoryTheory.Functor.map_comp,
       ← CategoryTheory.Functor.map_comp]
     exact congrArg (toMonoidalQuotient I).map (by
@@ -300,6 +304,7 @@ theorem monoidalQuotient_lift_isPivotal (I : TauCeti.MonoidalIdeal C)
       F.map (pivotalIsoApp X).hom := by
     rw [monoidalQuotientPivotalCategory_pivotalIsoApp]
     rfl
+  -- Unfold `IsPivotal.mk'` on quotient objects `(toMonoidalQuotient I).obj X`.
   change L.map (pivotalIsoApp ((toMonoidalQuotient I).obj X)).hom ≫
       (L.mapRightDualIso ((toMonoidalQuotient I).obj Xᘁ)).hom =
     (pivotalIsoApp (F.obj X)).hom ≫ ((L.mapRightDualIso ((toMonoidalQuotient I).obj X)).hom)ᘁ
@@ -539,6 +544,7 @@ theorem mapDoubleRightDualIso_tensor {C' D' : Type*} [Category* C'] [MonoidalCat
         Functor.LaxMonoidal.μ (doubleRightDualFunctor D') (F.obj X) (F.obj Y) ≫
         (Functor.LaxMonoidal.μ F X Y)ᘁᘁ := by
   rw [Functor.mapDoubleRightDualIso_hom, doubleRightDualFunctor_μ, doubleRightDualFunctor_μ]
+  -- Unfold `mapDoubleRightDualIso` and `doubleRightDualFunctor_μ` into `rightDualTensorIso`.
   change F.map ((rightDualTensorIso Yᘁ Xᘁ).inv ≫ ((rightDualTensorIso X Y).hom)ᘁ) ≫
       (F.mapRightDualIso (X ⊗ Y)ᘁ).hom ≫ ((F.mapRightDualIso (X ⊗ Y)).inv)ᘁ =
     Functor.OplaxMonoidal.δ F Xᘁᘁ Yᘁᘁ ≫

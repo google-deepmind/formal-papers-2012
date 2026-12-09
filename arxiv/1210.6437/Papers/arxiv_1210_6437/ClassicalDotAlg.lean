@@ -27,7 +27,8 @@ import TauCeti.Algebra.Lie.GeneralLinear.HighestWeight
 
 Uses the Lie algebra homomorphism `glToDotAlgOne S : Matrix (Fin m) (Fin m) ℂ →ₗ⁅ℂ⁆`
 `DotAlgRing ℂ 1 S` from `ClassicalLieDotAlg` to establish the two classical sides of the
-simultaneous squeeze for Doty's theorem (Lemma 4.4 of Cautis–Kamnitzer–Morrison, `arXiv:1210.6437`):
+simultaneous squeeze for Doty's theorem (Lemma 4.4.2 of Cautis–Kamnitzer–Morrison,
+`arXiv:1210.6437`):
 
 1. Complete reducibility (`exists_isCompl_dotAlgRing_complex`), semisimplicity
    (`isSemisimpleRing_dotAlgRing_complex`), and dimension upper bounds
@@ -59,10 +60,9 @@ private def dotAlgLieHom {m : ℕ} (S : Finset (GlWeight m)) (M : Type*)
     Matrix (Fin m) (Fin m) ℂ →ₗ⁅ℂ⁆ Module.End ℂ M :=
   { toLinearMap := (Algebra.lsmul ℂ ℂ M).toLinearMap.comp (glToDotAlgOne S).toLinearMap
     map_lie' := fun {X Y} ↦ by
-      change (Algebra.lsmul ℂ ℂ M) (glToDotAlgOne S ⁅X, Y⁆) =
-        (Algebra.lsmul ℂ ℂ M) (glToDotAlgOne S X) * (Algebra.lsmul ℂ ℂ M) (glToDotAlgOne S Y) -
-          (Algebra.lsmul ℂ ℂ M) (glToDotAlgOne S Y) * (Algebra.lsmul ℂ ℂ M) (glToDotAlgOne S X)
-      rw [LieHom.map_lie, Ring.lie_def, map_sub, map_mul, map_mul] }
+      dsimp only [LinearMap.toFun_eq_coe, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+        LieHom.coe_toLinearMap]
+      rw [LieHom.map_lie, Ring.lie_def, Ring.lie_def, map_sub, map_mul, map_mul] }
 
 /-- Any `ℂ`-subspace invariant under `glToDotAlgOne S` is a `DotAlgRing ℂ 1 S`-submodule. -/
 private theorem isDotAlgSubmodule_of_lieSubmodule {m : ℕ} {S : Finset (GlWeight m)}
@@ -97,7 +97,7 @@ theorem exists_isCompl_dotAlgRing_complex {m : ℕ} {S : Finset (GlWeight m)} {c
   let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) M := LieRingModule.compLieHom M ρ
   let _ : LieModule ℂ (Matrix (Fin m) (Fin m) ℂ) M := LieModule.compLieHom M ρ
   have hc : ∀ v : M, ⁅(1 : Matrix (Fin m) (Fin m) ℂ), v⁆ = (c : ℂ) • v := fun v ↦ by
-    change glToDotAlgOne S 1 • v = (c : ℂ) • v
+    change glToDotAlgOne S 1 • v = (c : ℂ) • v -- unfold compLieHom and dotAlgLieHom
     rw [glToDotAlgOne_one S hsum, smul_assoc, one_smul]
   let Nlie : LieSubmodule ℂ (Matrix (Fin m) (Fin m) ℂ) M :=
     { toSubmodule := N.restrictScalars ℂ
@@ -138,7 +138,7 @@ scales by `μ j`. -/
 private theorem glToDotAlgOne_single_self_mul_idemp {m : ℕ} (S : Finset (GlWeight m))
     (j : Fin m) (μ : S) :
     glToDotAlgOne S (Matrix.single j j 1) * idemp (1 : ℂˣ) μ =
-      (μ.1 j : ℂ) • idemp (1 : ℂˣ) μ := by
+      (μ.val j : ℂ) • idemp (1 : ℂˣ) μ := by
   rw [glToDotAlgOne_single_self, Finset.sum_mul]
   rw [Finset.sum_eq_single μ]
   · rw [smul_mul_assoc, idemp_mul]; simp
@@ -188,10 +188,10 @@ private theorem glToDotAlgOne_single_lt_smul_eq_zero {m : ℕ} {S : Finset (GlWe
         ih a (by omega)
       rw [h1, h2, smul_zero, smul_zero, sub_self]
   intro a b hab
-  have ha : a = ⟨a.1, by omega⟩ := rfl
-  have hb : b = ⟨a.1 + (b.1 - a.1 - 1) + 1, by omega⟩ := by ext; dsimp; omega
+  have ha : a = ⟨a.val, by omega⟩ := rfl
+  have hb : b = ⟨a.val + (b.val - a.val - 1) + 1, by omega⟩ := by ext; dsimp; omega
   rw [ha, hb]
-  exact hstep (b.1 - a.1 - 1) a.1 (by omega)
+  exact hstep (b.val - a.val - 1) a.val (by omega)
 
 /-- Every nonzero finite-dimensional `DotAlgRing ℂ 1 S`-module carries a highest-weight vector
 whose weight $\mu \in S$ is dominant. -/
@@ -200,8 +200,8 @@ private theorem exists_glHighestWeight_of_nontrivial {m : ℕ} {S : Finset (GlWe
     [IsScalarTower ℂ (DotAlgRing ℂ (1 : ℂˣ) S) M] [FiniteDimensional ℂ M] [Nontrivial M] :
     let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) M :=
       LieRingModule.compLieHom M (dotAlgLieHom S M)
-    ∃ (μ : S) (v : M), IsDominant μ.1 ∧
-      TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ.1 j : ℂ)) v := by
+    ∃ (μ : S) (v : M), IsDominant μ.val ∧
+      TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ.val j : ℂ)) v := by
   classical
   let ρ := dotAlgLieHom S M
   let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) M := LieRingModule.compLieHom M ρ
@@ -218,10 +218,10 @@ private theorem exists_glHighestWeight_of_nontrivial {m : ℕ} {S : Finset (GlWe
       by_contra h0
       have hmem : ν ∈ active := Finset.mem_filter.mpr ⟨Finset.mem_univ ν, v, h0⟩
       rw [hemp] at hmem; exact Finset.notMem_empty ν hmem
-    simp [hall] at h1
+    simp only [hall, Finset.sum_const_zero] at h1
     exact hv h1.symm
-  obtain ⟨μ, hμ_mem, hμ_max⟩ := active.exists_max_image (fun ν : S ↦ weightHeight ν.1) hne
-  obtain ⟨v₀, hv₀⟩ := (Finset.mem_filter.mp hμ_mem).2
+  obtain ⟨μ, hμ_mem, hμ_max⟩ := active.exists_max_image (fun ν : S ↦ weightHeight ν.val) hne
+  obtain ⟨v₀, hv₀⟩ := (Finset.mem_filter.mp hμ_mem).right
   set v : M := idemp (1 : ℂˣ) μ • v₀
   have hv_idemp : idemp (1 : ℂˣ) μ • v = v := by
     dsimp only [v]; rw [← mul_smul, idemp_mul]; simp
@@ -230,35 +230,29 @@ private theorem exists_glHighestWeight_of_nontrivial {m : ℕ} {S : Finset (GlWe
     rw [← hv_idemp, ← mul_smul, e_mul_idemp]
     split_ifs with hm
     · by_contra h0
-      have hmem' : (⟨μ.1 + simpleRoot i, hm⟩ : S) ∈ active :=
+      have hmem' : (⟨μ.val + simpleRoot i, hm⟩ : S) ∈ active :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, genE (1 : ℂˣ) i • v, by rwa [← mul_smul]⟩
-      have hle := hμ_max ⟨μ.1 + simpleRoot i, hm⟩ hmem'
+      have hle := hμ_max ⟨μ.val + simpleRoot i, hm⟩ hmem'
       dsimp only at hle
-      have hinc : weightHeight (μ.1 + simpleRoot i) = weightHeight μ.1 + 1 := by
+      have hinc : weightHeight (μ.val + simpleRoot i) = weightHeight μ.val + 1 := by
         rw [weightHeight_add, weightHeight_simpleRoot]
       omega
     · simp
-  have hhw : TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ.1 j : ℂ)) v := by
+  have hhw : TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ.val j : ℂ)) v := by
     refine TauCeti.isGlHighestWeightVector_iff.mpr ⟨hv₀, fun j ↦ ?_, fun a b hab ↦ ?_⟩
-    · change glToDotAlgOne S (Matrix.single j j 1) • v = (μ.1 j : ℂ) • v
+    · change glToDotAlgOne S (Matrix.single j j 1) • v = (μ.val j : ℂ) • v
       rw [← hv_idemp, ← mul_smul, glToDotAlgOne_single_self_mul_idemp, smul_assoc, hv_idemp]
     · exact glToDotAlgOne_single_lt_smul_eq_zero hv_E hab
   have hdom_C := hhw.isGlDominantIntegral
-  have hdom : IsDominant μ.1 := by
+  have hdom : IsDominant μ.val := by
     intro i
     obtain ⟨k, hk⟩ := hdom_C.exists_natCast_sub_of_le
-      (show (⟨i.1, by omega⟩ : Fin m) ≤ ⟨i.1 + 1, by omega⟩ from Fin.mk_le_mk.mpr (Nat.le_succ _))
-    have hZ : μ.1 ⟨i.1, by omega⟩ - μ.1 ⟨i.1 + 1, by omega⟩ = (k : ℤ) := by
+      (show (⟨i.val, by omega⟩ : Fin m) ≤ ⟨i.val + 1, by omega⟩ from
+        Fin.mk_le_mk.mpr (Nat.le_succ _))
+    have hZ : μ.val ⟨i.val, by omega⟩ - μ.val ⟨i.val + 1, by omega⟩ = (k : ℤ) := by
       exact_mod_cast hk
     omega
   exact ⟨μ, v, hdom, hhw⟩
-
-/-- Helper: a `Nontrivial` instance on any simple module. -/
-private theorem nontrivial_of_isSimpleModule {R M : Type*} [Ring R] [AddCommGroup M]
-    [Module R M] [IsSimpleModule R M] : Nontrivial M := by
-  by_contra h
-  rw [not_nontrivial_iff_subsingleton] at h
-  exact bot_ne_top (Subsingleton.elim (⊥ : Submodule R M) ⊤)
 
 /-- Helper: `Nontrivial (LieSubmodule ℂ g M)` from `Nontrivial M`. -/
 private theorem nontrivial_lieSubmodule_of_nontrivial {g M : Type*} [LieRing g]
@@ -279,13 +273,13 @@ private theorem simple_dotAlg_equiv_glIrreducible {m : ℕ} {S : Finset (GlWeigh
       LieRingModule.compLieHom L (dotAlgLieHom S L)
     let _ : LieModule ℂ (Matrix (Fin m) (Fin m) ℂ) L :=
       LieModule.compLieHom L (dotAlgLieHom S L)
-    ∃ μ : S, IsDominant μ.1 ∧
+    ∃ μ : S, IsDominant μ.val ∧
       Nonempty (L ≃ₗ⁅ℂ,Matrix (Fin m) (Fin m) ℂ⁆
-        TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.1 j : ℂ))) := by
+        TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.val j : ℂ))) := by
   let ρ := dotAlgLieHom S L
   let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) L := LieRingModule.compLieHom L ρ
   let _ : LieModule ℂ (Matrix (Fin m) (Fin m) ℂ) L := LieModule.compLieHom L ρ
-  have _ : Nontrivial L := nontrivial_of_isSimpleModule (R := DotAlgRing ℂ (1 : ℂˣ) S)
+  have _ : Nontrivial L := IsSimpleModule.nontrivial (DotAlgRing ℂ (1 : ℂˣ) S) L
   have _ : FiniteDimensional ℂ (DotAlgRing ℂ (1 : ℂˣ) S) := moduleFinite ℂ (1 : ℂˣ) S
   have _ : FiniteDimensional ℂ L := by
     obtain ⟨v, hv⟩ := exists_ne (0 : L)
@@ -317,7 +311,7 @@ private theorem simple_dotAlg_equiv_glIrreducible {m : ℕ} {S : Finset (GlWeigh
       · left; ext v; exact SetLike.ext_iff.mp hbot v
       · right; ext v; exact SetLike.ext_iff.mp htop v⟩
   obtain ⟨μ, v, hdom, hhw⟩ := exists_glHighestWeight_of_nontrivial (S := S) (M := L)
-  have hdomC : TauCeti.IsGlDominantIntegral (fun j : Fin m ↦ (μ.1 j : ℂ)) :=
+  have hdomC : TauCeti.IsGlDominantIntegral (fun j : Fin m ↦ (μ.val j : ℂ)) :=
     hhw.isGlDominantIntegral
   exact ⟨μ, hdom, TauCeti.nonempty_lieModuleEquiv_glIrreducible hdomC hhw⟩
 
@@ -370,13 +364,13 @@ theorem finrank_dotAlgRing_complex_le {m : ℕ} {S : Finset (GlWeight m)} {c : �
           LieRingModule.compLieHom N (dotAlgLieHom S N)
         Nonempty (N ≃ₗ⁅ℂ,Matrix (Fin m) (Fin m) ℂ⁆
           TauCeti.glIrreducible m (fun j : Fin m ↦ (μ j : ℂ)))
-  let L : realised → Submodule A A := fun μ ↦ (Finset.mem_filter.mp μ.2).2.choose
+  let L : realised → Submodule A A := fun μ ↦ (Finset.mem_filter.mp μ.property).right.choose
   have hL_equiv : ∀ μ : realised,
       let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) (L μ) :=
         LieRingModule.compLieHom (L μ) (dotAlgLieHom S (L μ))
       Nonempty (L μ ≃ₗ⁅ℂ,Matrix (Fin m) (Fin m) ℂ⁆
-        TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.1 j : ℂ))) :=
-    fun μ ↦ (Finset.mem_filter.mp μ.2).2.choose_spec.2
+        TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.val j : ℂ))) :=
+    fun μ ↦ (Finset.mem_filter.mp μ.property).right.choose_spec.right
   have _ : ∀ μ : realised, FiniteDimensional ℂ (L μ) := fun μ ↦
     inferInstanceAs (FiniteDimensional ℂ ((L μ).restrictScalars ℂ))
   let π : A →ₐ[ℂ] ∀ μ : realised, Module.End ℂ (L μ) :=
@@ -386,11 +380,9 @@ theorem finrank_dotAlgRing_complex_le {m : ℕ} {S : Finset (GlWeight m)} {c : �
     by_contra hne
     let K : Submodule A A :=
       { carrier := RingHom.ker π
-        add_mem' := fun {a b} ha hb ↦ by
-          change π (a + b) = 0; rw [map_add, show π a = 0 from ha, show π b = 0 from hb, add_zero]
-        zero_mem' := by change π 0 = 0; exact map_zero π
-        smul_mem' := fun a {x} hx ↦ by
-          change π (a * x) = 0; rw [map_mul, show π x = 0 from hx, mul_zero] }
+        add_mem' := fun ha hb ↦ (RingHom.ker π).add_mem ha hb
+        zero_mem' := (RingHom.ker π).zero_mem
+        smul_mem' := fun a _ hx ↦ (RingHom.ker π).mul_mem_left a hx }
     have hK_ne : K ≠ ⊥ := by
       intro hbot; apply hne
       rw [eq_bot_iff]; intro x hx
@@ -410,9 +402,9 @@ theorem finrank_dotAlgRing_complex_le {m : ℕ} {S : Finset (GlWeight m)} {c : �
       omega
     have _ : IsSimpleModule A N := isSimpleModule_iff_isAtom.mpr hN_atom
     obtain ⟨μ, hdom, heq⟩ := simple_dotAlg_equiv_glIrreducible (S := S) (L := N)
-    have hμ_real : μ.1 ∈ realised :=
-      Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨μ.2, hdom⟩, N, inferInstance, heq⟩
-    let μ' : realised := ⟨μ.1, hμ_real⟩
+    have hμ_real : μ.val ∈ realised :=
+      Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨μ.property, hdom⟩, N, inferInstance, heq⟩
+    let μ' : realised := ⟨μ.val, hμ_real⟩
     let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) N :=
       LieRingModule.compLieHom N (dotAlgLieHom S N)
     let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) (L μ') :=
@@ -463,7 +455,7 @@ theorem finrank_dotAlgRing_complex_le {m : ℕ} {S : Finset (GlWeight m)} {c : �
   rw [hfin_pi] at hle
   have hterm : ∀ μ : realised,
       (Module.finrank ℂ (L μ)) ^ 2 =
-        (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.1 j : ℂ)))) ^ 2 := by
+        (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.val j : ℂ)))) ^ 2 := by
     intro μ
     let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) (L μ) :=
       LieRingModule.compLieHom (L μ) (dotAlgLieHom S (L μ))
@@ -471,7 +463,7 @@ theorem finrank_dotAlgRing_complex_le {m : ℕ} {S : Finset (GlWeight m)} {c : �
     rw [e.toLinearEquiv.finrank_eq]
   simp_rw [hterm] at hle
   have hcoe : (∑ μ : realised,
-      (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.1 j : ℂ)))) ^ 2) =
+      (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.val j : ℂ)))) ^ 2) =
       ∑ μ ∈ realised,
         (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ j : ℂ)))) ^ 2 :=
     Finset.sum_coe_sort realised
@@ -497,7 +489,7 @@ theorem finrank_cyclicIdeal_complex_le {m : ℕ} (μ : GlWeight m) (hdom : IsDom
   by_cases htriv : Subsingleton (cyclicIdeal ℂ (1 : ℂˣ) S μS)
   · rw [Module.finrank_zero_of_subsingleton]; exact Nat.zero_le _
   · rw [not_subsingleton_iff_nontrivial] at htriv
-    have hmax : ∀ i : Fin (m - 1), μS.1 + simpleRoot i ∉ S := by
+    have hmax : ∀ i : Fin (m - 1), μS.val + simpleRoot i ∉ S := by
       intro i hm
       have hdom' := (mem_dominatedFinset μ).mp hm
       have hle := dominanceLe_of_dominates hdom'
@@ -538,36 +530,36 @@ theorem finrank_cyclicIdeal_complex_le {m : ℕ} (μ : GlWeight m) (hdom : IsDom
           rw [← smul_add, hv12]
           exact Subtype.ext (by simp [idemp_mul])
         obtain ⟨c₁, hc₁⟩ :=
-          idemp_mul_dotAlgRing_mul_idemp_of_max (R := ℂ) (u := (1 : ℂˣ)) hmax v₁.1
+          idemp_mul_dotAlgRing_mul_idemp_of_max (R := ℂ) (u := (1 : ℂˣ)) hmax v₁.val
         obtain ⟨c₂, hc₂⟩ :=
-          idemp_mul_dotAlgRing_mul_idemp_of_max (R := ℂ) (u := (1 : ℂˣ)) hmax v₂.1
+          idemp_mul_dotAlgRing_mul_idemp_of_max (R := ℂ) (u := (1 : ℂˣ)) hmax v₂.val
         have hv1_eq : idemp (1 : ℂˣ) μS • v₁ =
             c₁ • (⟨idemp (1 : ℂˣ) μS, idemp_mem_cyclicIdeal μS⟩ :
               cyclicIdeal ℂ (1 : ℂˣ) S μS) := by
           apply Subtype.ext
-          change idemp 1 μS * v₁.1 = c₁ • idemp 1 μS
-          rw [← (mem_cyclicIdeal_iff μS v₁.1).mp v₁.2, ← mul_assoc, hc₁]
+          dsimp only [Submodule.coe_smul_of_tower, smul_eq_mul]
+          rw [← (mem_cyclicIdeal_iff μS v₁.val).mp v₁.property, ← mul_assoc, hc₁]
         have hv2_eq : idemp (1 : ℂˣ) μS • v₂ =
             c₂ • (⟨idemp (1 : ℂˣ) μS, idemp_mem_cyclicIdeal μS⟩ :
               cyclicIdeal ℂ (1 : ℂˣ) S μS) := by
           apply Subtype.ext
-          change idemp 1 μS * v₂.1 = c₂ • idemp 1 μS
-          rw [← (mem_cyclicIdeal_iff μS v₂.1).mp v₂.2, ← mul_assoc, hc₂]
+          dsimp only [Submodule.coe_smul_of_tower, smul_eq_mul]
+          rw [← (mem_cyclicIdeal_iff μS v₂.val).mp v₂.property, ← mul_assoc, hc₂]
         have he_ne : (⟨idemp (1 : ℂˣ) μS, idemp_mem_cyclicIdeal μS⟩ :
             cyclicIdeal ℂ (1 : ℂˣ) S μS) ≠ 0 := by
           intro h0
           have h0' : idemp (1 : ℂˣ) μS = 0 := congrArg Subtype.val h0
           obtain ⟨x, hx⟩ := exists_ne (0 : cyclicIdeal ℂ (1 : ℂˣ) S μS)
           apply hx; apply Subtype.ext
-          rw [← (mem_cyclicIdeal_iff μS x.1).mp x.2, h0', mul_zero]; rfl
+          rw [← (mem_cyclicIdeal_iff μS x.val).mp x.property, h0', mul_zero]; rfl
         have htop_of_mem : ∀ (P : Submodule A (cyclicIdeal ℂ (1 : ℂˣ) S μS)),
             (⟨idemp (1 : ℂˣ) μS, idemp_mem_cyclicIdeal μS⟩ : cyclicIdeal ℂ (1 : ℂˣ) S μS) ∈ P →
             P = ⊤ := by
           intro P hP
           rw [eq_top_iff]; intro x _
-          have hx : x = x.1 • ⟨idemp (1 : ℂˣ) μS, idemp_mem_cyclicIdeal μS⟩ :=
-            Subtype.ext ((mem_cyclicIdeal_iff μS x.1).mp x.2).symm
-          rw [hx]; exact P.smul_mem x.1 hP
+          have hx : x = x.val • ⟨idemp (1 : ℂˣ) μS, idemp_mem_cyclicIdeal μS⟩ :=
+            Subtype.ext ((mem_cyclicIdeal_iff μS x.val).mp x.property).symm
+          rw [hx]; exact P.smul_mem x.val hP
         by_cases hc1 : c₁ = 0
         · have hc2 : c₂ ≠ 0 := by
             intro hc2
@@ -613,10 +605,10 @@ theorem finrank_cyclicIdeal_complex_le {m : ℕ} (μ : GlWeight m) (hdom : IsDom
       have h0' : idemp (1 : ℂˣ) μS = 0 := congrArg Subtype.val h0
       obtain ⟨x, hx⟩ := exists_ne (0 : cyclicIdeal ℂ (1 : ℂˣ) S μS)
       apply hx; apply Subtype.ext
-      rw [← (mem_cyclicIdeal_iff μS x.1).mp x.2, h0', mul_zero]; rfl
+      rw [← (mem_cyclicIdeal_iff μS x.val).mp x.property, h0', mul_zero]; rfl
     have hv0_E : ∀ i : Fin (m - 1), (genE (1 : ℂˣ) i : DotAlgRing ℂ (1 : ℂˣ) S) • v0 = 0 :=
       fun i ↦ Subtype.ext (by
-        change genE (1 : ℂˣ) i * idemp (1 : ℂˣ) μS = 0
+        dsimp only [Submodule.coe_smul_of_tower, smul_eq_mul, v0, Submodule.coe_zero]
         rw [e_mul_idemp, dite_eq_right_of_eq_false (eq_false (hmax i))])
     have hhw : TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ j : ℂ)) v0 := by
       refine TauCeti.isGlHighestWeightVector_iff.mpr ⟨hv0_ne, fun j ↦ ?_, fun a b hab ↦ ?_⟩
@@ -640,6 +632,7 @@ open MulOpposite TauCeti TauCeti.TypeAHeckeAlgebra PaperLib.TypeAHeckeAlgebra He
 private lemma reverseOp_smul_eq_jimbo_aux {F : Type*} [CommRing F] (q : Fˣ) (m r : ℕ)
     (h : TypeAHeckeAlgebra F q r) (v : (Fin r → Fin m) →₀ F) :
     reverseOpEquiv q r h • v = jimbo (Fin m) q h v := by
+  -- Unfold Hecke-op scalar multiplication through reverseOpEquiv.symm and jimbo
   change jimbo (Fin m) q ((reverseOpEquiv q r).symm (reverseOpEquiv q r h)) v = jimbo (Fin m) q h v
   rw [AlgEquiv.symm_apply_apply]
 
@@ -648,18 +641,19 @@ private lemma reverseOp_smul_eq_jimbo_aux {F : Type*} [CommRing F] (q : Fˣ) (m 
 of `F` and `q`. -/
 theorem finrank_centralizer_jimbo (F : Type*) [Field F] (q : Fˣ) (m r : ℕ) :
     Module.finrank F (Subalgebra.centralizer F (Set.range (jimbo (Fin m) q (n := r)))) =
-      Nat.card (Σ p : WeakComposition m r × WeakComposition m r, DoubleCosetRep p.1 p.2) := by
+      Nat.card (Σ p : WeakComposition m r × WeakComposition m r, DoubleCosetRep p.fst p.snd) := by
   let e := tensorSpaceEquivDirectSumPermutation F q m r
   let eF := e.restrictScalars F
   let eqv : Subalgebra.centralizer F (Set.range (jimbo (Fin m) q (n := r))) ≃ₗ[F]
       QuantumSchurAlgebra F q m r :=
     { toFun := fun f ↦
-        { toFun := fun x ↦ e (f.1 (e.symm x))
+        { toFun := fun x ↦ e (f.val (e.symm x))
           map_add' := fun _ _ ↦ by simp
           map_smul' := fun a x ↦ by
             simp only [RingHom.id_apply]
             obtain ⟨h, rfl⟩ := (reverseOpEquiv q r).surjective a
-            have hc := (LinearMap.congr_fun (f.2 (jimbo (Fin m) q h) ⟨h, rfl⟩) (e.symm x)).symm
+            have hc :=
+              (LinearMap.congr_fun (f.property (jimbo (Fin m) q h) ⟨h, rfl⟩) (e.symm x)).symm
             simp only [mul_apply_eq_comp] at hc
             rw [map_smul, reverseOp_smul_eq_jimbo_aux, hc, ← reverseOp_smul_eq_jimbo_aux,
               map_smul] }
@@ -667,6 +661,7 @@ theorem finrank_centralizer_jimbo (F : Type*) [Field F] (q : Fˣ) (m r : ℕ) :
         ⟨{ toFun := fun v ↦ e.symm (g (e v))
            map_add' := fun _ _ ↦ by simp
            map_smul' := fun c v ↦ by
+             -- View e as its F-linear restriction eF to rewrite F-scalar multiplication
              change eF.symm (g (eF (c • v))) = c • eF.symm (g (eF v))
              rw [map_smul, ← algebraMap_smul (TypeAHeckeAlgebra F q r)ᵐᵒᵖ, map_smul,
                algebraMap_smul, map_smul] }, by
@@ -679,20 +674,11 @@ theorem finrank_centralizer_jimbo (F : Type*) [Field F] (q : Fˣ) (m r : ℕ) :
       left_inv := fun _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp
       right_inv := fun _ ↦ LinearMap.ext fun _ ↦ by simp
       map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ by simp
-      map_smul' := fun c f ↦ LinearMap.ext fun x ↦ by
-        change eF (c • f.1 (eF.symm x)) = c • eF (f.1 (eF.symm x)); rw [map_smul] }
+      map_smul' := fun c f ↦ LinearMap.ext fun x ↦ eF.map_smul c (f.val (eF.symm x)) }
   rw [eqv.finrank_eq]
   exact Module.finrank_eq_nat_card_basis (quantumSchurBasis F q m r)
 
 /-! Classical $\mathfrak{gl}_m(\mathbb{C})$ action on `((Fin r → Fin m) →₀ ℂ)` via derivations. -/
-
-private lemma sum_lie_left {ι A : Type*} [Ring A] (s : Finset ι) (f : ι → A) (y : A) :
-    ⁅∑ i ∈ s, f i, y⁆ = ∑ i ∈ s, ⁅f i, y⁆ := by
-  simp only [Ring.lie_def, Finset.sum_mul, Finset.mul_sum, Finset.sum_sub_distrib]
-
-private lemma sum_lie_right {ι A : Type*} [Ring A] (s : Finset ι) (x : A) (f : ι → A) :
-    ⁅x, ∑ i ∈ s, f i⁆ = ∑ i ∈ s, ⁅x, f i⁆ := by
-  simp only [Ring.lie_def, Finset.sum_mul, Finset.mul_sum, Finset.sum_sub_distrib]
 
 private def slotE {m r : ℕ} (a b : Fin m) (s : Fin r) :
     Module.End ℂ ((Fin r → Fin m) →₀ ℂ) :=
@@ -834,7 +820,7 @@ private def glToTensorEnd (m r : ℕ) :
 
 private theorem glToTensorEnd_single {m r : ℕ} (a b : Fin m) :
     glToTensorEnd m r (Matrix.single a b 1) = derivE a b := by
-  change ∑ i : Fin m, ∑ j : Fin m, Matrix.single a b (1 : ℂ) i j • derivE i j = derivE a b
+  dsimp only [glToTensorEnd, LieHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
   rw [Finset.sum_eq_single a]
   · rw [Finset.sum_eq_single b]
     · simp [Matrix.single]
@@ -929,11 +915,314 @@ private theorem glToTensorEnd_mem_centralizer {m r : ℕ} (M : Matrix (Fin m) (F
       Subalgebra.centralizer ℂ (Set.range (jimbo (Fin m) (1 : ℂˣ) (n := r))) := by
   rw [Subalgebra.mem_centralizer_iff]
   rintro _ ⟨h, rfl⟩
-  change (jimbo (Fin m) (1 : ℂˣ) h) * (∑ a : Fin m, ∑ b : Fin m, M a b • derivE a b) =
-    (∑ a : Fin m, ∑ b : Fin m, M a b • derivE a b) * (jimbo (Fin m) (1 : ℂˣ) h)
+  dsimp only [glToTensorEnd, LieHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
   simp only [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   rw [(commute_derivE_jimbo_one a b h).eq]
+
+private theorem card_filter_val_lt {r n : ℕ} (h : n ≤ r) :
+    (Finset.univ.filter fun k : Fin r ↦ k.val < n).card = n := by
+  let e : {k : Fin r // k.val < n} ≃ Fin n :=
+    { toFun := fun k ↦ ⟨k.val.val, k.property⟩
+      invFun := fun i ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt h⟩, i.isLt⟩
+      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+  rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fin]
+
+private def youngColLen {m r : ℕ} (μ : GlWeight m) (k : Fin r) : ℕ :=
+  (Finset.univ.filter fun j : Fin m ↦ k.val < (μ j).toNat).card
+
+private theorem youngColLen_le {m r : ℕ} (μ : GlWeight m) (k : Fin r) :
+    youngColLen μ k ≤ m :=
+  (Finset.card_le_univ _).trans_eq (Fintype.card_fin m)
+
+private theorem youngColLen_sum {m r : ℕ} {μ : GlWeight m}
+    (hnn : ∀ j, 0 ≤ μ j) (hsum : ∑ j : Fin m, μ j = (r : ℤ)) :
+    ∑ k : Fin r, youngColLen μ k = r := by
+  have hswap : ∑ k : Fin r, youngColLen μ k =
+      ∑ j : Fin m, (Finset.univ.filter fun k : Fin r ↦ k.val < (μ j).toNat).card := by
+    simp only [youngColLen, Finset.card_eq_sum_ones, Finset.sum_filter]
+    exact Finset.sum_comm
+  rw [hswap]
+  have hcard : ∀ j : Fin m,
+      (Finset.univ.filter fun k : Fin r ↦ k.val < (μ j).toNat).card = (μ j).toNat := fun j ↦ by
+    refine card_filter_val_lt ?_
+    have h1 : μ j ≤ ∑ i : Fin m, μ i :=
+      Finset.single_le_sum (fun i _ ↦ hnn i) (Finset.mem_univ j)
+    omega
+  simp_rw [hcard]
+  have hZ : ((∑ j : Fin m, (μ j).toNat : ℕ) : ℤ) = (r : ℤ) := by
+    rw [Nat.cast_sum]
+    calc ∑ j : Fin m, ((μ j).toNat : ℤ) = ∑ j : Fin m, μ j :=
+          Finset.sum_congr rfl fun j _ ↦ Int.toNat_of_nonneg (hnn j)
+      _ = (r : ℤ) := hsum
+  exact_mod_cast hZ
+
+private theorem youngColLen_lt_iff {m r : ℕ} {μ : GlWeight m}
+    (hdom : IsDominant μ) (k : Fin r) (j : Fin m) :
+    j.val < youngColLen μ k ↔ k.val < (μ j).toNat := by
+  let Sk := Finset.univ.filter fun i : Fin m ↦ k.val < (μ i).toNat
+  have hfilt : Sk = Finset.univ.filter fun i : Fin m ↦ i.val < youngColLen μ k := by
+    have hsub : ∀ i : Fin m, i ∈ Sk → i.val < youngColLen μ k := fun i hi ↦ by
+      have hle : (Finset.univ.filter fun a : Fin m ↦ a.val < i.val + 1).card ≤ Sk.card := by
+        refine Finset.card_le_card fun a ha ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ a, ?_⟩
+        have hab : a ≤ i := Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp (Finset.mem_filter.mp ha).right)
+        have hdom_le := isDominant_antitone hdom hab
+        have hki := (Finset.mem_filter.mp hi).right
+        omega
+      rw [card_filter_val_lt (Nat.succ_le_of_lt i.isLt)] at hle
+      exact hle
+    exact Finset.eq_of_subset_of_card_le
+      (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ i, hsub i hi⟩)
+      (by rw [card_filter_val_lt (youngColLen_le μ k)]; exact le_rfl)
+  simpa [Sk] using (Finset.ext_iff.mp hfilt j).symm
+
+private def colAntisymWord {m r : ℕ} {colLen : Fin r → ℕ}
+    (hcol_le : ∀ k, colLen k ≤ m)
+    (idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r) (s : Fin r) : Fin m :=
+  ⟨(idxEquiv.symm s).snd.val, lt_of_lt_of_le (idxEquiv.symm s).snd.isLt (hcol_le _)⟩
+
+private def colAntisymPerm {r : ℕ} {colLen : Fin r → ℕ}
+    (idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r)
+    (σ : ∀ k : Fin r, Equiv.Perm (Fin (colLen k))) : Equiv.Perm (Fin r) :=
+  idxEquiv.symm.trans ((Equiv.sigmaCongrRight σ).trans idxEquiv)
+
+private def colAntisymSign {r : ℕ} {colLen : Fin r → ℕ}
+    (σ : ∀ k : Fin r, Equiv.Perm (Fin (colLen k))) : ℂ :=
+  ∏ k : Fin r, ((Equiv.Perm.sign (σ k) : ℤ) : ℂ)
+
+private def colAntisymVec {m r : ℕ} {colLen : Fin r → ℕ}
+    (hcol_le : ∀ k, colLen k ≤ m)
+    (idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r) : (Fin r → Fin m) →₀ ℂ :=
+  ∑ σ : ∀ k : Fin r, Equiv.Perm (Fin (colLen k)), colAntisymSign σ •
+    Finsupp.single (colAntisymWord hcol_le idxEquiv ∘ colAntisymPerm idxEquiv σ) 1
+
+private theorem colAntisymWord_perm {m r : ℕ} {colLen : Fin r → ℕ}
+    (hcol_le : ∀ k, colLen k ≤ m)
+    (idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r)
+    (σ : ∀ k : Fin r, Equiv.Perm (Fin (colLen k))) (k : Fin r) (i : Fin (colLen k)) :
+    (colAntisymWord hcol_le idxEquiv (colAntisymPerm idxEquiv σ (idxEquiv ⟨k, i⟩))).val =
+      (σ k i).val := by
+  dsimp only [colAntisymWord, colAntisymPerm]
+  rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.sigmaCongrRight_apply,
+    Equiv.symm_apply_apply]
+
+private theorem colAntisymVec_ne_zero {m r : ℕ} {colLen : Fin r → ℕ}
+    (hcol_le : ∀ k, colLen k ≤ m)
+    (idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r) :
+    colAntisymVec hcol_le idxEquiv ≠ 0 := by
+  classical
+  let w₀ := colAntisymWord hcol_le idxEquiv
+  intro h0
+  have hcoeff : Finsupp.applyAddHom w₀ (colAntisymVec hcol_le idxEquiv) = 0 := by rw [h0]; rfl
+  simp only [colAntisymVec, map_sum, Finsupp.applyAddHom_apply, Finsupp.smul_apply,
+    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at hcoeff
+  rw [Finset.sum_eq_single (1 : ∀ k : Fin r, Equiv.Perm (Fin (colLen k)))] at hcoeff
+  · have hp1 : colAntisymPerm idxEquiv 1 = 1 := by ext s; simp [colAntisymPerm]
+    have hsign1 : colAntisymSign (colLen := colLen) 1 = 1 :=
+      Finset.prod_eq_one fun k _ ↦ by simp
+    simp only [hsign1, hp1, Equiv.Perm.coe_one, Function.comp_id, ↓reduceIte, w₀] at hcoeff
+    exact one_ne_zero hcoeff
+  · intro σ _ hσ
+    have hne : colAntisymWord hcol_le idxEquiv ∘ colAntisymPerm idxEquiv σ ≠
+        colAntisymWord hcol_le idxEquiv := fun heq ↦ by
+      apply hσ; funext k; ext i
+      have h1 := congrArg Fin.val (congrFun heq (idxEquiv ⟨k, i⟩))
+      simp only [Function.comp_apply, colAntisymWord_perm] at h1
+      have h2 : (colAntisymWord hcol_le idxEquiv (idxEquiv ⟨k, i⟩)).val = i.val := by
+        dsimp only [colAntisymWord]; rw [Equiv.symm_apply_apply]
+      rw [h2] at h1; exact h1
+    simp only [w₀, hne, ↓reduceIte]
+  · intro h; exact absurd (Finset.mem_univ _) h
+
+private theorem colAntisymVec_weight {m r : ℕ} {μ : GlWeight m}
+    (hdom : IsDominant μ) (hnn : ∀ j, 0 ≤ μ j) (hsum : ∑ j : Fin m, μ j = (r : ℤ))
+    (idxEquiv : (Σ k : Fin r, Fin (youngColLen μ k)) ≃ Fin r) (j : Fin m) :
+    glToTensorEnd m r (Matrix.single j j 1) (colAntisymVec (youngColLen_le μ) idxEquiv) =
+      (μ j : ℂ) • colAntisymVec (youngColLen_le μ) idxEquiv := by
+  classical
+  let w₀ := colAntisymWord (youngColLen_le μ) idxEquiv
+  rw [glToTensorEnd_single]
+  simp only [colAntisymVec, map_sum, map_smul, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [smul_comm]; congr 1; rw [derivE_single]
+  have hterm : ∀ s : Fin r,
+      (if (w₀ ∘ colAntisymPerm idxEquiv σ) s = j then
+          Finsupp.single (Function.update (w₀ ∘ colAntisymPerm idxEquiv σ) s j) (1 : ℂ)
+        else 0) =
+      (if (w₀ ∘ colAntisymPerm idxEquiv σ) s = j then
+          Finsupp.single (w₀ ∘ colAntisymPerm idxEquiv σ) 1 else 0) := fun s ↦ by
+    split_ifs with hs
+    · rw [← hs, Function.update_eq_self]
+    · rfl
+  simp_rw [w₀] at hterm
+  simp_rw [hterm, ← Finset.sum_filter, Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℂ]
+  congr 1
+  have hperm : (Finset.univ.filter fun s : Fin r ↦
+        (colAntisymWord (youngColLen_le μ) idxEquiv ∘ colAntisymPerm idxEquiv σ) s = j).card =
+      (Finset.univ.filter fun p : Σ k : Fin r, Fin (youngColLen μ k) ↦ p.snd.val = j.val).card := by
+    refine Finset.card_bij (fun s _ ↦ idxEquiv.symm (colAntisymPerm idxEquiv σ s)) ?_ ?_ ?_
+    · intro s hs
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply,
+        colAntisymWord, Fin.ext_iff] at hs ⊢
+      exact hs
+    · intro _ _ _ _ h
+      exact (colAntisymPerm idxEquiv σ).injective (idxEquiv.symm.injective h)
+    · intro p hp
+      refine ⟨(colAntisymPerm idxEquiv σ).symm (idxEquiv p), ?_, by simp⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply,
+        colAntisymWord, Fin.ext_iff] at hp ⊢
+      rw [Equiv.apply_symm_apply, Equiv.symm_apply_apply]; exact hp
+  have hcard_p : (Finset.univ.filter fun p : Σ k : Fin r, Fin (youngColLen μ k) ↦
+      p.snd.val = j.val).card =
+      (Finset.univ.filter fun k : Fin r ↦ k.val < (μ j).toNat).card := by
+    refine Finset.card_bij (fun p _ ↦ p.fst) ?_ ?_ ?_
+    · intro p hp
+      have hlt : j.val < youngColLen μ p.fst := (Finset.mem_filter.mp hp).right ▸ p.snd.isLt
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (youngColLen_lt_iff hdom p.fst j).mp hlt⟩
+    · intro p₁ hp₁ p₂ hp₂ heq
+      have h1 := (Finset.mem_filter.mp hp₁).right
+      have h2 := (Finset.mem_filter.mp hp₂).right
+      rcases p₁ with ⟨k₁, i₁⟩; rcases p₂ with ⟨k₂, i₂⟩
+      dsimp at heq h1 h2; subst heq; congr 1; exact Fin.ext (h1.trans h2.symm)
+    · intro k hk
+      have hlt : j.val < youngColLen μ k :=
+        (youngColLen_lt_iff hdom k j).mpr (Finset.mem_filter.mp hk).right
+      exact ⟨⟨k, ⟨j.val, hlt⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, rfl⟩
+  have hle : (μ j).toNat ≤ r := by
+    have h1 : μ j ≤ ∑ i : Fin m, μ i := Finset.single_le_sum (fun i _ ↦ hnn i) (Finset.mem_univ j)
+    omega
+  rw [hperm, hcard_p, card_filter_val_lt hle]
+  exact_mod_cast Int.toNat_of_nonneg (hnn j)
+
+private theorem colAntisymVec_raise_col_zero {m r : ℕ} {colLen : Fin r → ℕ}
+    (hcol_le : ∀ k, colLen k ≤ m)
+    (idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r)
+    {a b : Fin m} (hab : a < b) (k : Fin r) (hbk : b.val < colLen k) :
+    (∑ i : Fin (colLen k), ∑ σ : ∀ k' : Fin r, Equiv.Perm (Fin (colLen k')),
+      colAntisymSign σ •
+        if (colAntisymWord hcol_le idxEquiv ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, i⟩) = b then
+          Finsupp.single (Function.update
+            (colAntisymWord hcol_le idxEquiv ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, i⟩) a)
+            (1 : ℂ)
+        else 0) = 0 := by
+  classical
+  let w₀ := colAntisymWord hcol_le idxEquiv
+  let G := ∀ k' : Fin r, Equiv.Perm (Fin (colLen k'))
+  let a' : Fin (colLen k) := ⟨a.val, lt_trans hab hbk⟩
+  let b' : Fin (colLen k) := ⟨b.val, hbk⟩
+  have hab' : a' ≠ b' := fun h ↦
+    (ne_of_lt hab) (Fin.ext (congrArg (Fin.val : Fin (colLen k) → ℕ) h))
+  rw [Finset.sum_comm]
+  have hcollapse : ∀ σ : G,
+      (∑ i : Fin (colLen k), colAntisymSign σ •
+        if (w₀ ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, i⟩) = b then
+          Finsupp.single (Function.update (w₀ ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, i⟩) a)
+            (1 : ℂ)
+        else 0) =
+      colAntisymSign σ • Finsupp.single
+        (Function.update (w₀ ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, (σ k).symm b'⟩) a) 1 := by
+    intro σ
+    rw [Finset.sum_eq_single ((σ k).symm b')]
+    · have heq : (w₀ ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, (σ k).symm b'⟩) = b := by
+        apply Fin.ext; rw [Function.comp_apply, colAntisymWord_perm, Equiv.apply_symm_apply]
+      simp only [heq, ↓reduceIte]
+    · intro i _ hi
+      have hne : (w₀ ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, i⟩) ≠ b := fun heq ↦ hi <| by
+        have h1 : σ k i = b' := Fin.ext (by
+          have := congrArg Fin.val heq; rw [Function.comp_apply, colAntisymWord_perm] at this
+          exact this)
+        rw [← h1, Equiv.symm_apply_apply]
+      simp only [hne, ↓reduceIte, smul_zero]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  simp_rw [w₀] at hcollapse
+  simp_rw [hcollapse]
+  let τ : G := Function.update (1 : G) k (Equiv.swap a' b')
+  have hτ_mul : ∀ σ : G, (τ * σ) k = Equiv.swap a' b' * σ k := fun σ ↦ by simp [G, τ]
+  have hτ_ne : ∀ (σ : G) (k' : Fin r), k' ≠ k → (τ * σ) k' = σ k' := fun σ k' hk' ↦ by
+    rw [Pi.mul_apply]; have h1 : τ k' = 1 := by dsimp only [τ]; rw [Function.update_of_ne hk']; rfl
+    rw [h1, one_mul]
+  have hτ_sign : ∀ σ : G, colAntisymSign (τ * σ) = -colAntisymSign σ := fun σ ↦ by
+    simp only [colAntisymSign]
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k),
+      ← Finset.mul_prod_erase _ _ (Finset.mem_univ k), hτ_mul, map_mul,
+      Equiv.Perm.sign_swap hab', Units.val_mul, Units.val_neg, Units.val_one, Int.cast_mul,
+      Int.cast_neg, Int.cast_one, neg_one_mul, neg_mul]
+    congr 2
+    exact Finset.prod_congr rfl fun k' hk' ↦ by rw [hτ_ne σ k' (Finset.ne_of_mem_erase hk')]
+  have hτ_word : ∀ σ : G,
+      Function.update (w₀ ∘ colAntisymPerm idxEquiv (τ * σ))
+        (idxEquiv ⟨k, ((τ * σ) k).symm b'⟩) a =
+      Function.update (w₀ ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, (σ k).symm b'⟩) a := by
+    intro σ; funext s; obtain ⟨⟨k', i⟩, rfl⟩ := idxEquiv.surjective s
+    have hsym : ((τ * σ) k).symm b' = (σ k).symm a' := by
+      rw [hτ_mul, Equiv.Perm.mul_def, Equiv.symm_trans_apply, Equiv.symm_swap,
+        Equiv.swap_apply_right]
+    rw [hsym]
+    have hne_same : ∀ {x y : Fin (colLen k)}, x ≠ y → idxEquiv ⟨k, x⟩ ≠ idxEquiv ⟨k, y⟩ :=
+      fun hxy h ↦ hxy (eq_of_heq (Sigma.mk.inj_iff.mp (idxEquiv.injective h)).right)
+    by_cases hk' : k' = k
+    · subst k'
+      by_cases hi1 : i = (σ k).symm a'
+      · subst hi1
+        rw [Function.update_self,
+          Function.update_of_ne (hne_same fun h ↦ hab' ((σ k).symm.injective h))]
+        exact Fin.ext (by rw [Function.comp_apply, colAntisymWord_perm, Equiv.apply_symm_apply])
+      · by_cases hi2 : i = (σ k).symm b'
+        · subst hi2
+          rw [Function.update_of_ne (hne_same fun h ↦ hab' ((σ k).symm.injective h).symm),
+            Function.update_self]
+          exact Fin.ext (by
+            rw [Function.comp_apply, colAntisymWord_perm, hτ_mul, Equiv.Perm.mul_apply,
+              Equiv.apply_symm_apply, Equiv.swap_apply_right])
+        · rw [Function.update_of_ne (hne_same hi1), Function.update_of_ne (hne_same hi2)]
+          apply Fin.ext
+          rw [Function.comp_apply, Function.comp_apply, colAntisymWord_perm, colAntisymWord_perm,
+            hτ_mul, Equiv.Perm.mul_apply]
+          have hna : σ k i ≠ a' := fun h ↦ hi1 (by rw [← h, Equiv.symm_apply_apply])
+          have hnb : σ k i ≠ b' := fun h ↦ hi2 (by rw [← h, Equiv.symm_apply_apply])
+          rw [Equiv.swap_apply_of_ne_of_ne hna hnb]
+    · have hne_diff : ∀ x : Fin (colLen k), idxEquiv ⟨k', i⟩ ≠ idxEquiv ⟨k, x⟩ := fun _ h ↦
+        hk' (Sigma.mk.inj_iff.mp (idxEquiv.injective h)).left
+      rw [Function.update_of_ne (hne_diff _), Function.update_of_ne (hne_diff _)]
+      exact Fin.ext (by
+        rw [Function.comp_apply, Function.comp_apply, colAntisymWord_perm, colAntisymWord_perm,
+          hτ_ne σ k' hk'])
+  set Ssum := ∑ σ : G, colAntisymSign σ • Finsupp.single
+    (Function.update (w₀ ∘ colAntisymPerm idxEquiv σ) (idxEquiv ⟨k, (σ k).symm b'⟩) a) (1 : ℂ)
+  have hneg : Ssum = -Ssum := by
+    calc Ssum = ∑ σ : G, colAntisymSign (τ * σ) • Finsupp.single
+          (Function.update (w₀ ∘ colAntisymPerm idxEquiv (τ * σ))
+            (idxEquiv ⟨k, ((τ * σ) k).symm b'⟩) a) (1 : ℂ) :=
+          (Equiv.sum_comp (Equiv.mulLeft τ) _).symm
+      _ = ∑ σ : G, -(colAntisymSign σ • Finsupp.single
+          (Function.update (w₀ ∘ colAntisymPerm idxEquiv σ)
+            (idxEquiv ⟨k, (σ k).symm b'⟩) a) (1 : ℂ)) :=
+          Finset.sum_congr rfl fun σ _ ↦ by rw [hτ_sign, hτ_word, neg_smul]
+      _ = -Ssum := by rw [Finset.sum_neg_distrib]
+  have h2 : (2 : ℂ) • Ssum = 0 := by
+    rw [two_smul]; nth_rw 2 [hneg]; exact add_neg_cancel _
+  exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
+
+private theorem colAntisymVec_raise {m r : ℕ} {colLen : Fin r → ℕ}
+    (hcol_le : ∀ k, colLen k ≤ m)
+    (idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r)
+    {a b : Fin m} (hab : a < b) :
+    glToTensorEnd m r (Matrix.single a b 1) (colAntisymVec hcol_le idxEquiv) = 0 := by
+  classical
+  rw [glToTensorEnd_single]
+  simp only [colAntisymVec, map_sum, map_smul, derivE_single, Finset.smul_sum]
+  rw [Finset.sum_comm, ← Equiv.sum_comp idxEquiv, Fintype.sum_sigma]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  by_cases hbk : b.val < colLen k
+  · exact colAntisymVec_raise_col_zero hcol_le idxEquiv hab k hbk
+  · refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun σ _ ↦ ?_
+    have hne : (colAntisymWord hcol_le idxEquiv ∘ colAntisymPerm idxEquiv σ)
+        (idxEquiv ⟨k, i⟩) ≠ b := fun heq ↦ by
+      have hlt : ((colAntisymWord hcol_le idxEquiv ∘ colAntisymPerm idxEquiv σ)
+          (idxEquiv ⟨k, i⟩)).val < colLen k := by
+        rw [Function.comp_apply, colAntisymWord_perm]; exact (σ k i).isLt
+      rw [heq] at hlt; exact hbk hlt
+    simp only [hne, ↓reduceIte, smul_zero]
 
 /-- Explicit column-antisymmetrized highest-weight vector in `((Fin r → Fin m) →₀ ℂ)` for each
 dominant nonnegative weight `μ ∈ domNonnegSumFinset m r`. -/
@@ -943,314 +1232,23 @@ private theorem exists_glHighestWeight_in_tensorSpace {m r : ℕ} {μ : GlWeight
       LieRingModule.compLieHom _ (glToTensorEnd m r)
     ∃ v : (Fin r → Fin m) →₀ ℂ,
       TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ j : ℂ)) v := by
-  classical
   rcases mem_domNonnegSumFinset.mp hμ with ⟨hdom, hnn, hsum⟩
   let _ : LieRingModule (Matrix (Fin m) (Fin m) ℂ) ((Fin r → Fin m) →₀ ℂ) :=
     LieRingModule.compLieHom _ (glToTensorEnd m r)
-  let colLen : Fin r → ℕ := fun k ↦ (Finset.univ.filter fun j : Fin m ↦ k.1 < (μ j).toNat).card
-  have hcol_le : ∀ k : Fin r, colLen k ≤ m := fun k ↦ by
-    calc colLen k ≤ (Finset.univ : Finset (Fin m)).card := Finset.card_le_univ _
-      _ = m := Fintype.card_fin m
-  have hcol_sum : ∑ k : Fin r, colLen k = r := by
-    have hswap : ∑ k : Fin r, colLen k =
-        ∑ j : Fin m, (Finset.univ.filter fun k : Fin r ↦ k.1 < (μ j).toNat).card := by
-      simp only [colLen, Finset.card_eq_sum_ones, Finset.sum_filter]
-      exact Finset.sum_comm
-    rw [hswap]
-    have hcard : ∀ j : Fin m,
-        (Finset.univ.filter fun k : Fin r ↦ k.1 < (μ j).toNat).card = (μ j).toNat := by
-      intro j
-      have hle : (μ j).toNat ≤ r := by
-        have h1 : μ j ≤ ∑ i : Fin m, μ i :=
-          Finset.single_le_sum (fun i _ ↦ hnn i) (Finset.mem_univ j)
-        rw [show ∑ i : Fin m, μ i = (r : ℤ) from hsum] at h1; omega
-      let e : {k : Fin r // k.1 < (μ j).toNat} ≃ Fin (μ j).toNat :=
-        { toFun := fun k ↦ ⟨k.1.1, k.2⟩, invFun := fun i ↦ ⟨⟨i.1, lt_of_lt_of_le i.2 hle⟩, i.2⟩
-          left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-      rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fin]
-    simp_rw [hcard]
-    have hZ : ((∑ j : Fin m, (μ j).toNat : ℕ) : ℤ) = (r : ℤ) := by
-      rw [Nat.cast_sum]
-      calc ∑ j : Fin m, ((μ j).toNat : ℤ) = ∑ j : Fin m, μ j :=
-            Finset.sum_congr rfl fun j _ ↦ Int.toNat_of_nonneg (hnn j)
-        _ = (r : ℤ) := hsum
-    exact_mod_cast hZ
-  have hcard_sigma : Fintype.card (Σ k : Fin r, Fin (colLen k)) = Fintype.card (Fin r) := by
+  have hcard_sigma :
+      Fintype.card (Σ k : Fin r, Fin (youngColLen μ k)) = Fintype.card (Fin r) := by
     rw [Fintype.card_sigma, Fintype.card_fin]
-    simpa [Fintype.card_fin] using hcol_sum
-  let idxEquiv : (Σ k : Fin r, Fin (colLen k)) ≃ Fin r := Fintype.equivOfCardEq hcard_sigma
-  let w₀ : Fin r → Fin m := fun s ↦
-    let p := idxEquiv.symm s
-    ⟨p.2.1, lt_of_lt_of_le p.2.2 (hcol_le p.1)⟩
-  let G := ∀ k : Fin r, Equiv.Perm (Fin (colLen k))
-  let permOf : G → Equiv.Perm (Fin r) := fun σ ↦
-    idxEquiv.symm.trans ((Equiv.sigmaCongrRight σ).trans idxEquiv)
-  let signOf : G → ℂ := fun σ ↦ ∏ k : Fin r, ((Equiv.Perm.sign (σ k) : ℤ) : ℂ)
-  let v : (Fin r → Fin m) →₀ ℂ :=
-    ∑ σ : G, signOf σ • Finsupp.single (w₀ ∘ permOf σ) 1
-  have hw₀_perm : ∀ (σ : G) (k : Fin r) (i : Fin (colLen k)),
-      (w₀ (permOf σ (idxEquiv ⟨k, i⟩))).1 = (σ k i).1 := fun σ k i ↦ by
-    dsimp only [w₀, permOf]
-    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.sigmaCongrRight_apply,
-      Equiv.symm_apply_apply]
-  have hv_ne : v ≠ 0 := by
-    intro h0
-    have hcoeff : Finsupp.applyAddHom w₀ v = 0 := by rw [h0]; rfl
-    simp only [v, map_sum, Finsupp.applyAddHom_apply, Finsupp.smul_apply, Finsupp.single_apply,
-      smul_eq_mul, mul_ite, mul_one, mul_zero] at hcoeff
-    rw [Finset.sum_eq_single (1 : G)] at hcoeff
-    · have hp1 : permOf 1 = 1 := by ext s; simp [permOf]
-      have hsign1 : signOf 1 = 1 := Finset.prod_eq_one fun k _ ↦ by
-        change ((Equiv.Perm.sign (1 : Equiv.Perm (Fin (colLen k))) : ℤ) : ℂ) = 1; simp
-      simp only [hsign1, hp1, Equiv.Perm.coe_one, Function.comp_id, ↓reduceIte] at hcoeff
-      exact one_ne_zero hcoeff
-    · intro σ _ hσ
-      have hne : w₀ ∘ permOf σ ≠ w₀ := by
-        intro heq
-        apply hσ; funext k; ext i
-        have h1 := congrArg Fin.val (congrFun heq (idxEquiv ⟨k, i⟩))
-        simp only [Function.comp_apply, hw₀_perm] at h1
-        have h2 : (w₀ (idxEquiv ⟨k, i⟩)).1 = i.1 := by
-          dsimp only [w₀]; rw [Equiv.symm_apply_apply]
-        rw [h2] at h1
-        exact h1
-      simp only [hne, ↓reduceIte]
-    · intro h; exact absurd (Finset.mem_univ (1 : G)) h
-  have hv_wt : ∀ j : Fin m,
-      ⁅(Matrix.single j j 1 : Matrix (Fin m) (Fin m) ℂ), v⁆ = (μ j : ℂ) • v := by
-    intro j
-    change glToTensorEnd m r (Matrix.single j j 1) v = (μ j : ℂ) • v
-    rw [glToTensorEnd_single]
-    simp only [v, map_sum, map_smul, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    rw [smul_comm]
-    congr 1
-    rw [derivE_single]
-    have hterm : ∀ s : Fin r,
-        (if (w₀ ∘ permOf σ) s = j then
-            Finsupp.single (Function.update (w₀ ∘ permOf σ) s j) (1 : ℂ)
-          else 0) =
-        (if (w₀ ∘ permOf σ) s = j then Finsupp.single (w₀ ∘ permOf σ) 1 else 0) := fun s ↦ by
-      split_ifs with hs
-      · rw [← hs, Function.update_eq_self]
-      · rfl
-    simp_rw [hterm, ← Finset.sum_filter, Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℂ]
-    congr 1
-    have hcnt : (Finset.univ.filter fun s : Fin r ↦ (w₀ ∘ permOf σ) s = j).card = (μ j).toNat := by
-      have hperm : (Finset.univ.filter fun s : Fin r ↦ (w₀ ∘ permOf σ) s = j).card =
-          (Finset.univ.filter fun p : Σ k : Fin r, Fin (colLen k) ↦
-            (p.2.1 : ℕ) = j.1).card := by
-        refine Finset.card_bij (fun s _ ↦ idxEquiv.symm (permOf σ s)) ?_ ?_ ?_
-        · intro s hs
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply,
-            w₀, Fin.ext_iff] at hs ⊢
-          exact hs
-        · intro s₁ _ s₂ _ h
-          exact (permOf σ).injective (idxEquiv.symm.injective h)
-        · intro p hp
-          refine ⟨(permOf σ).symm (idxEquiv p), ?_, by simp⟩
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply,
-            w₀, Fin.ext_iff] at hp ⊢
-          rw [Equiv.apply_symm_apply, Equiv.symm_apply_apply]
-          exact hp
-      rw [hperm]
-      have hcol_iff : ∀ k : Fin r, j.1 < colLen k ↔ k.1 < (μ j).toNat := by
-        intro k
-        have hfilt : (Finset.univ.filter fun i : Fin m ↦ k.1 < (μ i).toNat) =
-            Finset.univ.filter fun i : Fin m ↦ i.1 < colLen k := by
-          have hdown : ∀ a b : Fin m, a ≤ b → k.1 < (μ b).toNat → k.1 < (μ a).toNat := by
-            intro a b hab hb
-            have hle := isDominant_antitone hdom hab
-            omega
-          by_cases he : (Finset.univ.filter fun i : Fin m ↦ k.1 < (μ i).toNat) =
-              Finset.univ.filter fun i : Fin m ↦ i.1 < colLen k
-          · exact he
-          · exfalso
-            let Sk := Finset.univ.filter fun i : Fin m ↦ k.1 < (μ i).toNat
-            have hsub : ∀ i : Fin m, i ∈ Sk → i.1 < colLen k := by
-              intro i hi
-              have hle : (Finset.univ.filter fun a : Fin m ↦ a ≤ i).card ≤ Sk.card := by
-                refine Finset.card_le_card fun a ha ↦ ?_
-                exact Finset.mem_filter.mpr ⟨Finset.mem_univ a,
-                  hdown a i (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hi).2⟩
-              have hcard_le : (Finset.univ.filter fun a : Fin m ↦ a ≤ i).card = i.1 + 1 := by
-                let e : {a : Fin m // a ≤ i} ≃ Fin (i.1 + 1) :=
-                  { toFun := fun a ↦ ⟨a.1.1, Nat.lt_succ_of_le a.2⟩
-                    invFun := fun b ↦ ⟨⟨b.1, by omega⟩, Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp b.2)⟩
-                    left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-                rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fin]
-              change i.1 < Sk.card; omega
-            have hcard_rhs :
-                (Finset.univ.filter fun i : Fin m ↦ i.1 < colLen k).card = colLen k := by
-              let e : {i : Fin m // i.1 < colLen k} ≃ Fin (colLen k) :=
-                { toFun := fun i ↦ ⟨i.1.1, i.2⟩
-                  invFun := fun b ↦ ⟨⟨b.1, lt_of_lt_of_le b.2 (hcol_le k)⟩, b.2⟩
-                  left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-              rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fin]
-            exact he (Finset.eq_of_subset_of_card_le
-              (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ i, hsub i hi⟩)
-              (by rw [hcard_rhs]))
-        have hmem := Finset.ext_iff.mp hfilt j
-        simpa using hmem.symm
-      have hcard_p : (Finset.univ.filter fun p : Σ k : Fin r, Fin (colLen k) ↦
-          p.2.1 = j.1).card = (Finset.univ.filter fun k : Fin r ↦ k.1 < (μ j).toNat).card := by
-        refine Finset.card_bij (fun p _ ↦ p.1) ?_ ?_ ?_
-        · intro p hp
-          have h1 : p.2.1 = j.1 := (Finset.mem_filter.mp hp).2
-          have hlt : j.1 < colLen p.1 := h1 ▸ p.2.2
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ p.1, (hcol_iff p.1).mp hlt⟩
-        · intro p₁ hp₁ p₂ hp₂ heq
-          have h1 : p₁.2.1 = j.1 := (Finset.mem_filter.mp hp₁).2
-          have h2 : p₂.2.1 = j.1 := (Finset.mem_filter.mp hp₂).2
-          rcases p₁ with ⟨k₁, i₁⟩; rcases p₂ with ⟨k₂, i₂⟩
-          dsimp at heq h1 h2; subst heq
-          congr 1; exact Fin.ext (h1.trans h2.symm)
-        · intro k hk
-          have hlt : j.1 < colLen k := (hcol_iff k).mpr (Finset.mem_filter.mp hk).2
-          exact ⟨⟨k, ⟨j.1, hlt⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, rfl⟩
-      rw [hcard_p]
-      have hle : (μ j).toNat ≤ r := by
-        have h1 : μ j ≤ ∑ i : Fin m, μ i :=
-          Finset.single_le_sum (fun i _ ↦ hnn i) (Finset.mem_univ j)
-        rw [show ∑ i : Fin m, μ i = (r : ℤ) from hsum] at h1; omega
-      let e : {k : Fin r // k.1 < (μ j).toNat} ≃ Fin (μ j).toNat :=
-        { toFun := fun k ↦ ⟨k.1.1, k.2⟩, invFun := fun i ↦ ⟨⟨i.1, lt_of_lt_of_le i.2 hle⟩, i.2⟩
-          left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-      rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fin]
-    rw [hcnt]
-    exact_mod_cast Int.toNat_of_nonneg (hnn j)
-  have hv_raise : ∀ a b : Fin m, a < b →
-      ⁅(Matrix.single a b 1 : Matrix (Fin m) (Fin m) ℂ), v⁆ = 0 := by
-    intro a b hab
-    change glToTensorEnd m r (Matrix.single a b 1) v = 0
-    rw [glToTensorEnd_single]
-    simp only [v, map_sum, map_smul, derivE_single, Finset.smul_sum]
-    rw [Finset.sum_comm]
-    rw [← Equiv.sum_comp idxEquiv, Fintype.sum_sigma]
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    by_cases hbk : b.1 < colLen k
-    · have hak : a.1 < colLen k := lt_trans hab hbk
-      let a' : Fin (colLen k) := ⟨a.1, hak⟩
-      let b' : Fin (colLen k) := ⟨b.1, hbk⟩
-      have hab' : a' ≠ b' := fun h ↦
-        (ne_of_lt hab) (Fin.ext (congrArg (Fin.val : Fin (colLen k) → ℕ) h))
-      rw [Finset.sum_comm]
-      have hcollapse : ∀ σ : G,
-          (∑ i : Fin (colLen k),
-            signOf σ •
-              if (w₀ ∘ permOf σ) (idxEquiv ⟨k, i⟩) = b then
-                Finsupp.single (Function.update (w₀ ∘ permOf σ) (idxEquiv ⟨k, i⟩) a) (1 : ℂ)
-              else 0) =
-          signOf σ •
-            Finsupp.single
-              (Function.update (w₀ ∘ permOf σ) (idxEquiv ⟨k, (σ k).symm b'⟩) a) 1 := by
-        intro σ
-        rw [Finset.sum_eq_single ((σ k).symm b')]
-        · have heq : (w₀ ∘ permOf σ) (idxEquiv ⟨k, (σ k).symm b'⟩) = b := by
-            apply Fin.ext
-            rw [Function.comp_apply, hw₀_perm, Equiv.apply_symm_apply]
-          simp only [heq, ↓reduceIte]
-        · intro i _ hi
-          have hne : (w₀ ∘ permOf σ) (idxEquiv ⟨k, i⟩) ≠ b := by
-            intro heq
-            apply hi
-            have h1 : σ k i = b' := Fin.ext (by
-              have := congrArg Fin.val heq
-              rw [Function.comp_apply, hw₀_perm] at this
-              exact this)
-            rw [← h1, Equiv.symm_apply_apply]
-          simp only [hne, ↓reduceIte, smul_zero]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      simp_rw [hcollapse]
-      let τ : G := Function.update (1 : G) k (Equiv.swap a' b')
-      have hτ_mul : ∀ σ : G, (τ * σ) k = Equiv.swap a' b' * σ k := fun σ ↦ by
-        change τ k * σ k = _; simp [τ]
-      have hτ_ne : ∀ (σ : G) (k' : Fin r), k' ≠ k → (τ * σ) k' = σ k' := fun σ k' hk' ↦ by
-        change τ k' * σ k' = _
-        have h1 : τ k' = 1 := by dsimp only [τ]; rw [Function.update_of_ne hk']; rfl
-        rw [h1, one_mul]
-      have hτ_sign : ∀ σ : G, signOf (τ * σ) = -signOf σ := fun σ ↦ by
-        simp only [signOf]
-        rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k),
-          ← Finset.mul_prod_erase _ _ (Finset.mem_univ k), hτ_mul, map_mul,
-          Equiv.Perm.sign_swap hab', Units.val_mul, Units.val_neg, Units.val_one, Int.cast_mul,
-          Int.cast_neg, Int.cast_one, neg_one_mul, neg_mul]
-        congr 2
-        refine Finset.prod_congr rfl fun k' hk' ↦ ?_
-        rw [hτ_ne σ k' (Finset.ne_of_mem_erase hk')]
-      have hτ_word : ∀ σ : G,
-          Function.update (w₀ ∘ permOf (τ * σ)) (idxEquiv ⟨k, ((τ * σ) k).symm b'⟩) a =
-            Function.update (w₀ ∘ permOf σ) (idxEquiv ⟨k, (σ k).symm b'⟩) a := by
-        intro σ
-        funext s
-        obtain ⟨⟨k', i⟩, rfl⟩ := idxEquiv.surjective s
-        have hsym : ((τ * σ) k).symm b' = (σ k).symm a' := by
-          rw [hτ_mul, Equiv.Perm.mul_def, Equiv.symm_trans_apply, Equiv.symm_swap,
-            Equiv.swap_apply_right]
-        rw [hsym]
-        by_cases hk' : k' = k
-        · subst k'
-          by_cases hi1 : i = (σ k).symm a'
-          · subst hi1
-            have hne : idxEquiv ⟨k, (σ k).symm a'⟩ ≠ idxEquiv ⟨k, (σ k).symm b'⟩ := by
-              intro h; apply hab'
-              have h1 := Sigma.mk.inj_iff.mp (idxEquiv.injective h)
-              exact (σ k).symm.injective (eq_of_heq h1.2)
-            rw [Function.update_self, Function.update_of_ne hne]
-            apply Fin.ext
-            rw [Function.comp_apply, hw₀_perm, Equiv.apply_symm_apply]
-          · by_cases hi2 : i = (σ k).symm b'
-            · subst hi2
-              have hne : idxEquiv ⟨k, (σ k).symm b'⟩ ≠ idxEquiv ⟨k, (σ k).symm a'⟩ := by
-                intro h; apply hab'
-                have h1 := Sigma.mk.inj_iff.mp (idxEquiv.injective h)
-                exact ((σ k).symm.injective (eq_of_heq h1.2)).symm
-              rw [Function.update_of_ne hne, Function.update_self]
-              apply Fin.ext
-              rw [Function.comp_apply, hw₀_perm, hτ_mul, Equiv.Perm.mul_apply,
-                Equiv.apply_symm_apply, Equiv.swap_apply_right]
-            · have hne1 : idxEquiv ⟨k, i⟩ ≠ idxEquiv ⟨k, (σ k).symm a'⟩ := fun h ↦
-                hi1 (eq_of_heq (Sigma.mk.inj_iff.mp (idxEquiv.injective h)).2)
-              have hne2 : idxEquiv ⟨k, i⟩ ≠ idxEquiv ⟨k, (σ k).symm b'⟩ := fun h ↦
-                hi2 (eq_of_heq (Sigma.mk.inj_iff.mp (idxEquiv.injective h)).2)
-              rw [Function.update_of_ne hne1, Function.update_of_ne hne2]
-              apply Fin.ext
-              rw [Function.comp_apply, Function.comp_apply, hw₀_perm, hw₀_perm, hτ_mul,
-                Equiv.Perm.mul_apply]
-              have hna : σ k i ≠ a' := fun h ↦ hi1 (by rw [← h, Equiv.symm_apply_apply])
-              have hnb : σ k i ≠ b' := fun h ↦ hi2 (by rw [← h, Equiv.symm_apply_apply])
-              rw [Equiv.swap_apply_of_ne_of_ne hna hnb]
-        · have hne1 : idxEquiv ⟨k', i⟩ ≠ idxEquiv ⟨k, (σ k).symm a'⟩ := fun h ↦
-            hk' (Sigma.mk.inj_iff.mp (idxEquiv.injective h)).1
-          have hne2 : idxEquiv ⟨k', i⟩ ≠ idxEquiv ⟨k, (σ k).symm b'⟩ := fun h ↦
-            hk' (Sigma.mk.inj_iff.mp (idxEquiv.injective h)).1
-          rw [Function.update_of_ne hne1, Function.update_of_ne hne2]
-          apply Fin.ext
-          rw [Function.comp_apply, Function.comp_apply, hw₀_perm, hw₀_perm, hτ_ne σ k' hk']
-      set Ssum := ∑ σ : G, signOf σ •
-        Finsupp.single (Function.update (w₀ ∘ permOf σ) (idxEquiv ⟨k, (σ k).symm b'⟩) a) (1 : ℂ)
-      have hneg : Ssum = -Ssum := by
-        calc Ssum = ∑ σ : G, signOf (τ * σ) •
-              Finsupp.single (Function.update (w₀ ∘ permOf (τ * σ))
-                (idxEquiv ⟨k, ((τ * σ) k).symm b'⟩) a) (1 : ℂ) :=
-              (Equiv.sum_comp (Equiv.mulLeft τ) _).symm
-          _ = ∑ σ : G, -(signOf σ •
-              Finsupp.single (Function.update (w₀ ∘ permOf σ)
-                (idxEquiv ⟨k, (σ k).symm b'⟩) a) (1 : ℂ)) := by
-              refine Finset.sum_congr rfl fun σ _ ↦ ?_
-              rw [hτ_sign, hτ_word, neg_smul]
-          _ = -Ssum := by rw [Finset.sum_neg_distrib]
-      have h2 : (2 : ℂ) • Ssum = 0 := by
-        rw [two_smul]; nth_rw 2 [hneg]; exact add_neg_cancel _
-      exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
-    · refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun σ _ ↦ ?_
-      have hne : (w₀ ∘ permOf σ) (idxEquiv ⟨k, i⟩) ≠ b := by
-        intro heq
-        have hlt : ((w₀ ∘ permOf σ) (idxEquiv ⟨k, i⟩)).1 < colLen k := by
-          rw [Function.comp_apply, hw₀_perm]; exact (σ k i).2
-        rw [heq] at hlt; exact hbk hlt
-      simp only [hne, ↓reduceIte, smul_zero]
-  exact ⟨v, TauCeti.isGlHighestWeightVector_iff.mpr ⟨hv_ne, hv_wt, hv_raise⟩⟩
+    simpa [Fintype.card_fin] using youngColLen_sum hnn hsum
+  let idxEquiv : (Σ k : Fin r, Fin (youngColLen μ k)) ≃ Fin r := Fintype.equivOfCardEq hcard_sigma
+  refine ⟨colAntisymVec (youngColLen_le μ) idxEquiv,
+    TauCeti.isGlHighestWeightVector_iff.mpr ⟨colAntisymVec_ne_zero _ idxEquiv, fun j ↦ ?_,
+      fun a b hab ↦ ?_⟩⟩
+  · -- Unfold `compLieHom` Lie bracket to `glToTensorEnd` action
+    change glToTensorEnd m r (Matrix.single j j 1) _ = _
+    exact colAntisymVec_weight hdom hnn hsum idxEquiv j
+  · -- Unfold `compLieHom` Lie bracket to `glToTensorEnd` action
+    change glToTensorEnd m r (Matrix.single a b 1) _ = 0
+    exact colAntisymVec_raise (youngColLen_le μ) idxEquiv hab
 
 /-- Action of `A = adjoin ℂ (range (glToTensorEnd m r))` on any `gl_m(ℂ)`-Lie submodule of the
 tensor space `((Fin r → Fin m) →₀ ℂ)`. -/
@@ -1273,9 +1271,9 @@ private def lieSubmoduleAction {m r : ℕ}
   have hle : Algebra.adjoin ℂ (Set.range (glToTensorEnd m r)) ≤ stab := by
     rw [Algebra.adjoin_le_iff]; rintro _ ⟨M, rfl⟩ w hw; exact L.lie_mem hw
   { toFun := fun a ↦
-      { toFun := fun x ↦ ⟨a.1 x.1, hle a.2 x.1 x.2⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add a.1 x.1 y.1)
-        map_smul' := fun c x ↦ Subtype.ext (map_smul a.1 c x.1) }
+      { toFun := fun x ↦ ⟨a.val x.val, hle a.property x.val x.property⟩
+        map_add' := fun x y ↦ Subtype.ext (map_add a.val x.val y.val)
+        map_smul' := fun c x ↦ Subtype.ext (map_smul a.val c x.val) }
     map_one' := LinearMap.ext fun _ ↦ Subtype.ext rfl
     map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext rfl
     map_zero' := LinearMap.ext fun _ ↦ Subtype.ext rfl
@@ -1301,15 +1299,15 @@ theorem sum_sq_finrank_glIrreducible_le_centralizer_jimbo (m r : ℕ) :
   let _ : LieModule ℂ (Matrix (Fin m) (Fin m) ℂ) V :=
     LieModule.compLieHom V (glToTensorEnd m r)
   have hone : ∀ v : V, ⁅(1 : Matrix (Fin m) (Fin m) ℂ), v⁆ = (r : ℂ) • v := fun v ↦ by
-    change glToTensorEnd m r 1 v = (r : ℂ) • v
+    change glToTensorEnd m r 1 v = (r : ℂ) • v -- unfold compLieHom bracket
     rw [glToTensorEnd_one, LinearMap.smul_apply, one_apply_eq_self]
   have hex_irred : ∀ μ : domNonnegSumFinset m r,
       ∃ L : LieSubmodule ℂ (Matrix (Fin m) (Fin m) ℂ) V,
         LieModule.IsIrreducible ℂ (Matrix (Fin m) (Fin m) ℂ) L ∧
         Nonempty (L ≃ₗ⁅ℂ,Matrix (Fin m) (Fin m) ℂ⁆
-          TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.1 j : ℂ))) := by
+          TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.val j : ℂ))) := by
     intro μ
-    obtain ⟨v, hhw⟩ := exists_glHighestWeight_in_tensorSpace μ.2
+    obtain ⟨v, hhw⟩ := exists_glHighestWeight_in_tensorSpace μ.property
     let N : LieSubmodule ℂ (Matrix (Fin m) (Fin m) ℂ) V :=
       LieSubmodule.lieSpan ℂ (Matrix (Fin m) (Fin m) ℂ) {v}
     have hvN : v ∈ N := LieSubmodule.subset_lieSpan (Set.mem_singleton v)
@@ -1342,7 +1340,7 @@ theorem sum_sq_finrank_glIrreducible_le_centralizer_jimbo (m r : ℕ) :
       by_cases hPR_eq : P ⊔ R = N
       · right
         refine le_antisymm hRL fun x hxL ↦ ?_
-        have hx : x ∈ P ⊔ R := hPR_eq.symm ▸ hxL.1
+        have hx : x ∈ P ⊔ R := hPR_eq.symm ▸ hxL.left
         rw [LieSubmodule.mem_sup] at hx
         rcases hx with ⟨p, hp, y, hyR, rfl⟩
         have hpL : p ∈ Llie := by simpa using Llie.sub_mem hxL (hRL hyR)
@@ -1398,12 +1396,13 @@ theorem sum_sq_finrank_glIrreducible_le_centralizer_jimbo (m r : ℕ) :
             zero_mem' := ⟨0, K.zero_mem, rfl⟩
             smul_mem' := by rintro c _ ⟨x, hx, rfl⟩; exact ⟨c • x, K.smul_mem c hx, rfl⟩
             lie_mem := by rintro M _ ⟨x, hx, rfl⟩; exact ⟨⁅M, x⁆, K.lie_mem hx, rfl⟩ }
-        rcases hLlie_irred Klie (by rintro _ ⟨x, _, rfl⟩; exact x.2) with hbot | htop
+        rcases hLlie_irred Klie (by rintro _ ⟨x, _, rfl⟩; exact x.property) with hbot | htop
         · left; rw [eq_bot_iff]; intro x hx
-          have hx' : x.1 ∈ Klie := ⟨x, hx, rfl⟩; rw [hbot] at hx'; exact Subtype.ext hx'
+          have hx' : x.val ∈ Klie := ⟨x, hx, rfl⟩; rw [hbot] at hx'; exact Subtype.ext hx'
         · right; rw [eq_top_iff]; intro x _
-          rcases (htop.symm ▸ x.2 : x.1 ∈ Klie) with ⟨y, hy, hyx⟩; exact Subtype.ext hyx ▸ hy⟩
-    have hhwL : TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ.1 j : ℂ))
+          rcases (htop.symm ▸ x.property : x.val ∈ Klie) with ⟨y, hy, hyx⟩
+          exact Subtype.ext hyx ▸ hy⟩
+    have hhwL : TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ.val j : ℂ))
         (⟨vl, hvl⟩ : Llie) := by
       refine TauCeti.isGlHighestWeightVector_iff.mpr
         ⟨fun h ↦ hvl_ne (congrArg Subtype.val h), fun j ↦ ?_, fun a b hab ↦ ?_⟩
@@ -1417,7 +1416,7 @@ theorem sum_sq_finrank_glIrreducible_le_centralizer_jimbo (m r : ℕ) :
     fun μ ↦ Module.compHom (L μ) (lieSubmoduleAction (L μ)).toRingHom
   let _ : ∀ μ : domNonnegSumFinset m r, IsScalarTower ℂ A (L μ) := fun μ ↦
     { smul_assoc := fun c a x ↦ Subtype.ext (by
-        change (c • a.1) x.1 = c • a.1 x.1; simp) }
+        change (c • a.val) x.val = c • a.val x.val; simp) } -- unfold compHom and Subalgebra smul
   have _ : ∀ μ : domNonnegSumFinset m r, FiniteDimensional ℂ (L μ) := fun μ ↦
     inferInstanceAs (FiniteDimensional ℂ (L μ).toSubmodule)
   have _ : ∀ μ : domNonnegSumFinset m r, IsSimpleModule A (L μ) := fun μ ↦ by
@@ -1454,14 +1453,16 @@ theorem sum_sq_finrank_glIrreducible_le_centralizer_jimbo (m r : ℕ) :
         right_inv := e.right_inv
         map_add' := fun x y ↦ map_add e x y
         map_smul' := fun c x ↦ by
-          change e (c • x) = c • e x
+          dsimp only [RingHom.id_apply]
           rw [← algebraMap_smul A c x, ← algebraMap_smul A c (e x), map_smul]
         map_lie' := fun {M x} ↦
           e.map_smul ⟨glToTensorEnd m r M, Algebra.subset_adjoin ⟨M, rfl⟩⟩ x }
-    have hdom₁ : TauCeti.IsGlDominantIntegral (fun j : Fin m ↦ (μ₁.1 j : ℂ)) :=
-      TauCeti.isGlDominantIntegral_intCast (isDominant_antitone (mem_domNonnegSumFinset.mp μ₁.2).1)
-    have hdom₂ : TauCeti.IsGlDominantIntegral (fun j : Fin m ↦ (μ₂.1 j : ℂ)) :=
-      TauCeti.isGlDominantIntegral_intCast (isDominant_antitone (mem_domNonnegSumFinset.mp μ₂.2).1)
+    have hdom₁ : TauCeti.IsGlDominantIntegral (fun j : Fin m ↦ (μ₁.val j : ℂ)) :=
+      TauCeti.isGlDominantIntegral_intCast
+        (isDominant_antitone (mem_domNonnegSumFinset.mp μ₁.property).left)
+    have hdom₂ : TauCeti.IsGlDominantIntegral (fun j : Fin m ↦ (μ₂.val j : ℂ)) :=
+      TauCeti.isGlDominantIntegral_intCast
+        (isDominant_antitone (mem_domNonnegSumFinset.mp μ₂.property).left)
     have heqC := (TauCeti.nonempty_lieModuleEquiv_glIrreducible_iff hdom₁ hdom₂).mp
       ⟨e₁.symm.trans (eLie.trans e₂)⟩
     apply Subtype.ext; funext j
@@ -1479,7 +1480,7 @@ theorem sum_sq_finrank_glIrreducible_le_centralizer_jimbo (m r : ℕ) :
     rw [Module.finrank_pi_fintype]
     have hterm : ∀ μ : domNonnegSumFinset m r,
         Module.finrank ℂ (Module.End ℂ (L μ)) =
-          (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.1 j : ℂ)))) ^ 2 := by
+          (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.val j : ℂ)))) ^ 2 := by
       intro μ
       rw [Module.finrank_linearMap, sq]
       obtain ⟨e⟩ := hL_equiv μ

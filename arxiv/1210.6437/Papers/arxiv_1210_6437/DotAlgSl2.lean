@@ -148,33 +148,33 @@ theorem sum_ringQInt_sl2 {K : Type u} [Field K] {u : Kˣ} (hq : (u : K) - (u : K
 theorem genF_pow_mul_idemp {R : Type u} [CommRing R] {u : Rˣ} {m : ℕ} {S : Finset (GlWeight m)}
     (i : Fin (m - 1)) (ν : S) :
     ∀ k : ℕ, genF (R := R) u i ^ k * idemp u ν =
-      if h : ν.1 - (k : ℤ) • simpleRoot i ∈ S then
-        idemp u ⟨ν.1 - (k : ℤ) • simpleRoot i, h⟩ * genF u i ^ k
+      if h : ν.val - (k : ℤ) • simpleRoot i ∈ S then
+        idemp u ⟨ν.val - (k : ℤ) • simpleRoot i, h⟩ * genF u i ^ k
       else 0
-  | 0 => by simp [ν.2]
+  | 0 => by simp [ν.property]
   | k + 1 => by
     rw [pow_succ', mul_assoc, genF_pow_mul_idemp i ν k]
-    by_cases hk : ν.1 - (k : ℤ) • simpleRoot i ∈ S
+    by_cases hk : ν.val - (k : ℤ) • simpleRoot i ∈ S
     · simp only [hk, ↓reduceDIte, ← mul_assoc, f_mul_idemp]
-      have hsub : ν.1 - (k : ℤ) • simpleRoot i - simpleRoot i =
-          ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i := by
+      have hsub : ν.val - (k : ℤ) • simpleRoot i - simpleRoot i =
+          ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i := by
         push_cast; rw [add_smul, one_smul, sub_sub]
-      by_cases hk1 : ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
-      · have hk1' : ν.1 - (k : ℤ) • simpleRoot i - simpleRoot i ∈ S := hsub.symm ▸ hk1
+      by_cases hk1 : ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
+      · have hk1' : ν.val - (k : ℤ) • simpleRoot i - simpleRoot i ∈ S := hsub.symm ▸ hk1
         simp only [hk1, hk1', ↓reduceDIte]
-        have hsub' : (⟨ν.1 - (k : ℤ) • simpleRoot i - simpleRoot i, hk1'⟩ : S) =
-            ⟨ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk1⟩ := Subtype.ext hsub
+        have hsub' : (⟨ν.val - (k : ℤ) • simpleRoot i - simpleRoot i, hk1'⟩ : S) =
+            ⟨ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk1⟩ := Subtype.ext hsub
         rw [hsub', mul_assoc, ← pow_succ']
-      · have hk1' : ν.1 - (k : ℤ) • simpleRoot i - simpleRoot i ∉ S := fun h ↦ hk1 (hsub ▸ h)
+      · have hk1' : ν.val - (k : ℤ) • simpleRoot i - simpleRoot i ∉ S := fun h ↦ hk1 (hsub ▸ h)
         simp only [hk1, hk1', ↓reduceDIte, zero_mul]
     · simp only [hk, ↓reduceDIte, mul_zero]
-      by_cases hk1 : ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
+      by_cases hk1 : ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
       · simp only [hk1, ↓reduceDIte]
         rw [← mul_assoc, idemp_mul_f]
-        have hadd : ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i =
-            ν.1 - (k : ℤ) • simpleRoot i := by
+        have hadd : ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i =
+            ν.val - (k : ℤ) • simpleRoot i := by
           push_cast; rw [add_smul, one_smul]; abel
-        have hnot : ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i ∉ S := fun h ↦
+        have hnot : ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i ∉ S := fun h ↦
           hk (hadd ▸ h)
         simp only [hnot, ↓reduceDIte, zero_mul]
       · simp only [hk1, ↓reduceDIte]
@@ -187,11 +187,11 @@ theorem genE_smul_genF_pow_of_hw {K : Type u} [Field K] {u : Kˣ} (hq : (u : K) 
     (i : Fin (m - 1)) (ν : S) {v : M} (hv_wt : idemp u ν • v = v)
     (hv_E : (genE u i : DotAlgRing K u S) • v = 0) :
     ∀ k : ℕ, (genE u i : DotAlgRing K u S) • ((genF u i : DotAlgRing K u S) ^ (k + 1) • v) =
-      (ringQInt u ((k : ℤ) + 1) * ringQInt u (weightPairing ν.1 i - (k : ℤ))) •
+      (ringQInt u ((k : ℤ) + 1) * ringQInt u (weightPairing ν.val i - (k : ℤ))) •
         ((genF u i : DotAlgRing K u S) ^ k • v) := by
   have hsum_rec : ∀ k : ℕ,
       (genE u i : DotAlgRing K u S) • ((genF u i : DotAlgRing K u S) ^ (k + 1) • v) =
-        (∑ j ∈ Finset.range (k + 1), ringQInt u (weightPairing ν.1 i - 2 * (j : ℤ))) •
+        (∑ j ∈ Finset.range (k + 1), ringQInt u (weightPairing ν.val i - 2 * (j : ℤ))) •
           ((genF u i : DotAlgRing K u S) ^ k • v) := by
     intro k
     induction k with
@@ -199,7 +199,7 @@ theorem genE_smul_genF_pow_of_hw {K : Type u} [Field K] {u : Kˣ} (hq : (u : K) 
       simp only [zero_add, pow_one, pow_zero, one_smul, Finset.range_one, Finset.sum_singleton,
         Nat.cast_zero, mul_zero, sub_zero]
       have hcomm : (genE u i * genF u i : DotAlgRing K u S) =
-          genF u i * genE u i + ∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η :=
+          genF u i * genE u i + ∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η :=
         eq_add_of_sub_eq' (ef_comm_same i)
       rw [← mul_smul, hcomm, add_smul, mul_smul, hv_E, smul_zero, zero_add, Finset.sum_smul]
       rw [Finset.sum_eq_single ν]
@@ -210,24 +210,24 @@ theorem genE_smul_genF_pow_of_hw {K : Type u} [Field K] {u : Kˣ} (hq : (u : K) 
     | succ k ih =>
       rw [pow_succ', mul_smul, ← mul_smul (genE u i)]
       have hcomm : (genE u i * genF u i : DotAlgRing K u S) =
-          genF u i * genE u i + ∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η :=
+          genF u i * genE u i + ∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η :=
         eq_add_of_sub_eq' (ef_comm_same i)
       rw [hcomm, add_smul, mul_smul, ih, smul_comm, ← mul_smul, ← pow_succ']
-      have hmid : (∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η) •
+      have hmid : (∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η) •
           ((genF u i : DotAlgRing K u S) ^ (k + 1) • v) =
-          ringQInt u (weightPairing ν.1 i - 2 * ((k + 1 : ℕ) : ℤ)) •
+          ringQInt u (weightPairing ν.val i - 2 * ((k + 1 : ℕ) : ℤ)) •
             ((genF u i : DotAlgRing K u S) ^ (k + 1) • v) := by
         rw [← hv_wt, ← mul_smul (genF u i ^ (k + 1)), genF_pow_mul_idemp]
-        by_cases hk : ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
+        by_cases hk : ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
         · simp only [hk, ↓reduceDIte]
-          let η₀ : S := ⟨ν.1 - ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk⟩
+          let η₀ : S := ⟨ν.val - ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk⟩
           rw [Finset.sum_smul, Finset.sum_eq_single η₀]
           · rw [smul_assoc, ← mul_smul, ← mul_assoc, idemp_mul]
             simp only [η₀, ↓reduceIte]
             congr 2
-            have hp : weightPairing η₀.1 i = weightPairing ν.1 i - 2 * ((k + 1 : ℕ) : ℤ) := by
+            have hp : weightPairing η₀.val i = weightPairing ν.val i - 2 * ((k + 1 : ℕ) : ℤ) := by
               simp only [η₀, weightPairing, Pi.sub_apply, Pi.smul_apply, simpleRoot, smul_eq_mul]
-              have hne : i.1 + 1 ≠ i.1 := by omega
+              have hne : i.val + 1 ≠ i.val := by omega
               simp only [hne, ↓reduceIte]; ring
             rw [hp]
           · intro η _ hη
@@ -247,27 +247,28 @@ theorem isDominant_of_max_weightHeight {K : Type u} [Field K] [CharZero K] {u : 
     [IsScalarTower K (DotAlgRing K u S) M]
     {μ : S} {v : M} (hv_ne : v ≠ 0) (hv_wt : idemp u μ • v = v)
     (hv_E : ∀ i : Fin (m - 1), (genE u i : DotAlgRing K u S) • v = 0) :
-    IsDominant μ.1 := by
+    IsDominant μ.val := by
   classical
   intro i
   have hex : ∃ k : ℕ, (genF u i : DotAlgRing K u S) ^ k • v = 0 := by
-    let bound : ℕ := (S.sup fun η ↦ (weightHeight μ.1 - weightHeight η).toNat) + 1
+    let bound : ℕ := (S.sup fun η ↦ (weightHeight μ.val - weightHeight η).toNat) + 1
     refine ⟨bound, ?_⟩
     rw [← hv_wt, ← mul_smul, genF_pow_mul_idemp]
-    have hnot : μ.1 - (bound : ℤ) • simpleRoot i ∉ S := by
+    have hnot : μ.val - (bound : ℤ) • simpleRoot i ∉ S := by
       intro hm
-      have hle : (weightHeight μ.1 - weightHeight (μ.1 - (bound : ℤ) • simpleRoot i)).toNat ≤
-          S.sup fun η ↦ (weightHeight μ.1 - weightHeight η).toNat :=
-        Finset.le_sup (f := fun η ↦ (weightHeight μ.1 - weightHeight η).toNat) hm
-      have hwh : weightHeight (μ.1 - (bound : ℤ) • simpleRoot i) = weightHeight μ.1 - bound := by
-        have hsm : ∀ (n : ℕ), weightHeight (μ.1 - (n : ℤ) • simpleRoot i) =
-            weightHeight μ.1 - n := by
+      have hle : (weightHeight μ.val - weightHeight (μ.val - (bound : ℤ) • simpleRoot i)).toNat ≤
+          S.sup fun η ↦ (weightHeight μ.val - weightHeight η).toNat :=
+        Finset.le_sup (f := fun η ↦ (weightHeight μ.val - weightHeight η).toNat) hm
+      have hwh : weightHeight (μ.val - (bound : ℤ) • simpleRoot i) =
+          weightHeight μ.val - bound := by
+        have hsm : ∀ (n : ℕ), weightHeight (μ.val - (n : ℤ) • simpleRoot i) =
+            weightHeight μ.val - n := by
           intro n
           induction n with
           | zero => simp
           | succ n ih =>
-            have h1 : μ.1 - ((n + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i =
-                μ.1 - (n : ℤ) • simpleRoot i := by
+            have h1 : μ.val - ((n + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i =
+                μ.val - (n : ℤ) • simpleRoot i := by
               push_cast; rw [add_smul, one_smul]; abel
             have h2 := congrArg weightHeight h1
             rw [weightHeight_add, weightHeight_simpleRoot, ih] at h2
@@ -289,13 +290,13 @@ theorem isDominant_of_max_weightHeight {K : Type u} [Field K] [CharZero K] {u : 
       (genE u i : DotAlgRing K u S) • ((genF u i : DotAlgRing K u S) ^ (k + 1) • v) = 0 := by
     rw [← Nat.succ_eq_add_one, ← hk, hk0_zero, smul_zero]
   rw [genE_smul_genF_pow_of_hw (sub_inv_ne_zero_of_transcendental hq) i μ hv_wt (hv_E i)] at hE0
-  have hcoeff : ringQInt u ((k : ℤ) + 1) * ringQInt u (weightPairing μ.1 i - (k : ℤ)) = 0 :=
+  have hcoeff : ringQInt u ((k : ℤ) + 1) * ringQInt u (weightPairing μ.val i - (k : ℤ)) = 0 :=
     (smul_eq_zero.mp hE0).resolve_right hvk_ne
   have hne1 : ringQInt u ((k : ℤ) + 1) ≠ 0 :=
     ringQInt_ne_zero_of_transcendental hq (by omega)
-  have hzero2 : ringQInt u (weightPairing μ.1 i - (k : ℤ)) = 0 :=
+  have hzero2 : ringQInt u (weightPairing μ.val i - (k : ℤ)) = 0 :=
     (mul_eq_zero.mp hcoeff).resolve_left hne1
-  have hdiff : weightPairing μ.1 i - (k : ℤ) = 0 := by
+  have hdiff : weightPairing μ.val i - (k : ℤ) = 0 := by
     by_contra hne
     exact ringQInt_ne_zero_of_transcendental hq hne hzero2
   simp only [weightPairing] at hdiff
@@ -305,33 +306,33 @@ theorem isDominant_of_max_weightHeight {K : Type u} [Field K] [CharZero K] {u : 
 theorem genE_pow_mul_idemp {R : Type u} [CommRing R] {u : Rˣ} {m : ℕ} {S : Finset (GlWeight m)}
     (i : Fin (m - 1)) (ν : S) :
     ∀ k : ℕ, genE (R := R) u i ^ k * idemp u ν =
-      if h : ν.1 + (k : ℤ) • simpleRoot i ∈ S then
-        idemp u ⟨ν.1 + (k : ℤ) • simpleRoot i, h⟩ * genE u i ^ k
+      if h : ν.val + (k : ℤ) • simpleRoot i ∈ S then
+        idemp u ⟨ν.val + (k : ℤ) • simpleRoot i, h⟩ * genE u i ^ k
       else 0
-  | 0 => by simp [ν.2]
+  | 0 => by simp [ν.property]
   | k + 1 => by
     rw [pow_succ', mul_assoc, genE_pow_mul_idemp i ν k]
-    by_cases hk : ν.1 + (k : ℤ) • simpleRoot i ∈ S
+    by_cases hk : ν.val + (k : ℤ) • simpleRoot i ∈ S
     · simp only [hk, ↓reduceDIte, ← mul_assoc, e_mul_idemp]
-      have hadd : ν.1 + (k : ℤ) • simpleRoot i + simpleRoot i =
-          ν.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i := by
+      have hadd : ν.val + (k : ℤ) • simpleRoot i + simpleRoot i =
+          ν.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i := by
         push_cast; rw [add_smul, one_smul, add_assoc]
-      by_cases hk1 : ν.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
-      · have hk1' : ν.1 + (k : ℤ) • simpleRoot i + simpleRoot i ∈ S := hadd.symm ▸ hk1
+      by_cases hk1 : ν.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
+      · have hk1' : ν.val + (k : ℤ) • simpleRoot i + simpleRoot i ∈ S := hadd.symm ▸ hk1
         simp only [hk1, hk1', ↓reduceDIte]
-        have hsub' : (⟨ν.1 + (k : ℤ) • simpleRoot i + simpleRoot i, hk1'⟩ : S) =
-            ⟨ν.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk1⟩ := Subtype.ext hadd
+        have hsub' : (⟨ν.val + (k : ℤ) • simpleRoot i + simpleRoot i, hk1'⟩ : S) =
+            ⟨ν.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk1⟩ := Subtype.ext hadd
         rw [hsub', mul_assoc, ← pow_succ']
-      · have hk1' : ν.1 + (k : ℤ) • simpleRoot i + simpleRoot i ∉ S := fun h ↦ hk1 (hadd ▸ h)
+      · have hk1' : ν.val + (k : ℤ) • simpleRoot i + simpleRoot i ∉ S := fun h ↦ hk1 (hadd ▸ h)
         simp only [hk1, hk1', ↓reduceDIte, zero_mul]
     · simp only [hk, ↓reduceDIte, mul_zero]
-      by_cases hk1 : ν.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
+      by_cases hk1 : ν.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
       · simp only [hk1, ↓reduceDIte]
         rw [← mul_assoc, idemp_mul_e]
-        have hsub' : ν.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i - simpleRoot i =
-            ν.1 + (k : ℤ) • simpleRoot i := by
+        have hsub' : ν.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i - simpleRoot i =
+            ν.val + (k : ℤ) • simpleRoot i := by
           push_cast; rw [add_smul, one_smul]; abel
-        have hnot : ν.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i - simpleRoot i ∉ S := fun h ↦
+        have hnot : ν.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i - simpleRoot i ∉ S := fun h ↦
           hk (hsub' ▸ h)
         simp only [hnot, ↓reduceDIte, zero_mul]
       · simp only [hk1, ↓reduceDIte]
@@ -344,14 +345,14 @@ theorem genF_smul_genE_pow_of_lw {K : Type u} [Field K] {u : Kˣ} (hq : (u : K) 
     (i : Fin (m - 1)) (ξ : S) {z : M} (hz_wt : idemp u ξ • z = z)
     (hz_F : (genF u i : DotAlgRing K u S) • z = 0) :
     ∀ k : ℕ, (genF u i : DotAlgRing K u S) • ((genE u i : DotAlgRing K u S) ^ (k + 1) • z) =
-      (ringQInt u ((k : ℤ) + 1) * ringQInt u (-weightPairing ξ.1 i - (k : ℤ))) •
+      (ringQInt u ((k : ℤ) + 1) * ringQInt u (-weightPairing ξ.val i - (k : ℤ))) •
         ((genE u i : DotAlgRing K u S) ^ k • z) := by
   have hneg_qInt : ∀ a : ℤ, -ringQInt u a = ringQInt u (-a) := fun a ↦ by
     rw [ringQInt_eq_inv_mul_zpow_sub hq, ringQInt_eq_inv_mul_zpow_sub hq, neg_neg, ← mul_neg,
       neg_sub]
   have hsum_rec : ∀ k : ℕ,
       (genF u i : DotAlgRing K u S) • ((genE u i : DotAlgRing K u S) ^ (k + 1) • z) =
-        (∑ j ∈ Finset.range (k + 1), ringQInt u (-weightPairing ξ.1 i - 2 * (j : ℤ))) •
+        (∑ j ∈ Finset.range (k + 1), ringQInt u (-weightPairing ξ.val i - 2 * (j : ℤ))) •
           ((genE u i : DotAlgRing K u S) ^ k • z) := by
     intro k
     induction k with
@@ -359,11 +360,11 @@ theorem genF_smul_genE_pow_of_lw {K : Type u} [Field K] {u : Kˣ} (hq : (u : K) 
       simp only [zero_add, pow_one, pow_zero, one_smul, Finset.range_one, Finset.sum_singleton,
         Nat.cast_zero, mul_zero, sub_zero]
       have hcomm : (genF u i * genE u i : DotAlgRing K u S) =
-          genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η := by
+          genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η := by
         have h := ef_comm_same (R := K) (u := u) (S := S) i
         calc (genF u i * genE u i : DotAlgRing K u S)
             = genE u i * genF u i - (genE u i * genF u i - genF u i * genE u i) := by abel
-          _ = genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η := by
+          _ = genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η := by
               rw [h]
       rw [← mul_smul, hcomm, sub_smul, mul_smul, hz_F, smul_zero, zero_sub, Finset.sum_smul]
       rw [Finset.sum_eq_single ξ]
@@ -374,28 +375,28 @@ theorem genF_smul_genE_pow_of_lw {K : Type u} [Field K] {u : Kˣ} (hq : (u : K) 
     | succ k ih =>
       rw [pow_succ', mul_smul, ← mul_smul (genF u i)]
       have hcomm : (genF u i * genE u i : DotAlgRing K u S) =
-          genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η := by
+          genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η := by
         have h := ef_comm_same (R := K) (u := u) (S := S) i
         calc (genF u i * genE u i : DotAlgRing K u S)
             = genE u i * genF u i - (genE u i * genF u i - genF u i * genE u i) := by abel
-          _ = genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η := by
+          _ = genE u i * genF u i - ∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η := by
               rw [h]
       rw [hcomm, sub_smul, mul_smul, ih, smul_comm, ← mul_smul, ← pow_succ']
-      have hmid : -((∑ η : S, ringQInt u (weightPairing η.1 i) • idemp u η) •
+      have hmid : -((∑ η : S, ringQInt u (weightPairing η.val i) • idemp u η) •
           ((genE u i : DotAlgRing K u S) ^ (k + 1) • z)) =
-          ringQInt u (-weightPairing ξ.1 i - 2 * ((k + 1 : ℕ) : ℤ)) •
+          ringQInt u (-weightPairing ξ.val i - 2 * ((k + 1 : ℕ) : ℤ)) •
             ((genE u i : DotAlgRing K u S) ^ (k + 1) • z) := by
         rw [← hz_wt, ← mul_smul (genE u i ^ (k + 1)), genE_pow_mul_idemp]
-        by_cases hk : ξ.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
+        by_cases hk : ξ.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i ∈ S
         · simp only [hk, ↓reduceDIte]
-          let η₀ : S := ⟨ξ.1 + ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk⟩
+          let η₀ : S := ⟨ξ.val + ((k + 1 : ℕ) : ℤ) • simpleRoot i, hk⟩
           rw [Finset.sum_smul, Finset.sum_eq_single η₀]
           · rw [smul_assoc, ← mul_smul, ← mul_assoc, idemp_mul]
             simp only [η₀, ↓reduceIte, ← neg_smul, hneg_qInt]
             congr 2
-            have hp : -weightPairing η₀.1 i = -weightPairing ξ.1 i - 2 * ((k + 1 : ℕ) : ℤ) := by
+            have hp : -weightPairing η₀.val i = -weightPairing ξ.val i - 2 * ((k + 1 : ℕ) : ℤ) := by
               simp only [η₀, weightPairing, Pi.add_apply, Pi.smul_apply, simpleRoot, smul_eq_mul]
-              have hne : i.1 + 1 ≠ i.1 := by omega
+              have hne : i.val + 1 ≠ i.val := by omega
               simp only [hne, ↓reduceIte]; ring
             rw [hp]
           · intro η _ hη
@@ -414,30 +415,32 @@ theorem active_weight_swap_of_lt {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     {M : Type*} [AddCommGroup M] [Module K M] [Module (DotAlgRing K u S) M]
     [IsScalarTower K (DotAlgRing K u S) M]
     {ν : S} {v : M} (hv_ne : v ≠ 0) (hv_wt : idemp u ν • v = v)
-    (i : Fin (m - 1)) (hlt : ν.1 ⟨i.1, by omega⟩ < ν.1 ⟨i.1 + 1, by omega⟩) :
-    ∃ (hmem : ν.1 ∘ Equiv.swap (⟨i.1, by omega⟩ : Fin m) ⟨i.1 + 1, by omega⟩ ∈ S) (w : M),
+    (i : Fin (m - 1)) (hlt : ν.val ⟨i.val, by omega⟩ < ν.val ⟨i.val + 1, by omega⟩) :
+    ∃ (hmem : ν.val ∘ Equiv.swap (⟨i.val, by omega⟩ : Fin m) ⟨i.val + 1, by omega⟩ ∈ S) (w : M),
       w ≠ 0 ∧
-        idemp u ⟨ν.1 ∘ Equiv.swap (⟨i.1, by omega⟩ : Fin m) ⟨i.1 + 1, by omega⟩, hmem⟩ • w = w := by
+        idemp u ⟨ν.val ∘ Equiv.swap (⟨i.val, by omega⟩ : Fin m) ⟨i.val + 1, by omega⟩, hmem⟩ •
+          w = w := by
   classical
   have hsub := sub_inv_ne_zero_of_transcendental hq
   have hexF : ∃ q : ℕ, (genF u i : DotAlgRing K u S) ^ q • v = 0 := by
-    let bound : ℕ := (S.sup fun η ↦ (weightHeight ν.1 - weightHeight η).toNat) + 1
+    let bound : ℕ := (S.sup fun η ↦ (weightHeight ν.val - weightHeight η).toNat) + 1
     refine ⟨bound, ?_⟩
     rw [← hv_wt, ← mul_smul, genF_pow_mul_idemp]
-    have hnot : ν.1 - (bound : ℤ) • simpleRoot i ∉ S := by
+    have hnot : ν.val - (bound : ℤ) • simpleRoot i ∉ S := by
       intro hm
-      have hle : (weightHeight ν.1 - weightHeight (ν.1 - (bound : ℤ) • simpleRoot i)).toNat ≤
-          S.sup fun η ↦ (weightHeight ν.1 - weightHeight η).toNat :=
-        Finset.le_sup (f := fun η ↦ (weightHeight ν.1 - weightHeight η).toNat) hm
-      have hwh : weightHeight (ν.1 - (bound : ℤ) • simpleRoot i) = weightHeight ν.1 - bound := by
-        have hsm : ∀ n : ℕ, weightHeight (ν.1 - (n : ℤ) • simpleRoot i) =
-            weightHeight ν.1 - n := by
+      have hle : (weightHeight ν.val - weightHeight (ν.val - (bound : ℤ) • simpleRoot i)).toNat ≤
+          S.sup fun η ↦ (weightHeight ν.val - weightHeight η).toNat :=
+        Finset.le_sup (f := fun η ↦ (weightHeight ν.val - weightHeight η).toNat) hm
+      have hwh : weightHeight (ν.val - (bound : ℤ) • simpleRoot i) =
+          weightHeight ν.val - bound := by
+        have hsm : ∀ n : ℕ, weightHeight (ν.val - (n : ℤ) • simpleRoot i) =
+            weightHeight ν.val - n := by
           intro n
           induction n with
           | zero => simp
           | succ n ih =>
-            have h1 : ν.1 - ((n + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i =
-                ν.1 - (n : ℤ) • simpleRoot i := by push_cast; rw [add_smul, one_smul]; abel
+            have h1 : ν.val - ((n + 1 : ℕ) : ℤ) • simpleRoot i + simpleRoot i =
+                ν.val - (n : ℤ) • simpleRoot i := by push_cast; rw [add_smul, one_smul]; abel
             have h2 := congrArg weightHeight h1
             rw [weightHeight_add, weightHeight_simpleRoot, ih] at h2; omega
         exact hsm bound
@@ -453,21 +456,21 @@ theorem active_weight_swap_of_lt {K : Type u} [Field K] [CharZero K] {u : Kˣ}
   have hz_ne : z ≠ 0 := Nat.find_min hexF (by omega)
   have hz_F : (genF u i : DotAlgRing K u S) • z = 0 := by
     dsimp only [z]; rw [← mul_smul, ← pow_succ', ← Nat.succ_eq_add_one, ← hq_succ]; exact hq0_zero
-  have hξ_mem : ν.1 - (q : ℤ) • simpleRoot i ∈ S := by
+  have hξ_mem : ν.val - (q : ℤ) • simpleRoot i ∈ S := by
     by_contra hm; apply hz_ne; dsimp only [z]
     rw [← hv_wt, ← mul_smul, genF_pow_mul_idemp]; simp only [hm, ↓reduceDIte, zero_smul]
-  let ξ : S := ⟨ν.1 - (q : ℤ) • simpleRoot i, hξ_mem⟩
+  let ξ : S := ⟨ν.val - (q : ℤ) • simpleRoot i, hξ_mem⟩
   have hz_wt : idemp u ξ • z = z := by
     dsimp only [z]; rw [← hv_wt, ← mul_smul (genF u i ^ q), genF_pow_mul_idemp]
     simp only [hξ_mem, ↓reduceDIte, ← mul_smul, ← mul_assoc, idemp_mul, ξ, ↓reduceIte]
-  let δ : ℕ := (ν.1 ⟨i.1 + 1, by omega⟩ - ν.1 ⟨i.1, by omega⟩).toNat
-  have hδ : (δ : ℤ) = ν.1 ⟨i.1 + 1, by omega⟩ - ν.1 ⟨i.1, by omega⟩ :=
+  let δ : ℕ := (ν.val ⟨i.val + 1, by omega⟩ - ν.val ⟨i.val, by omega⟩).toNat
+  have hδ : (δ : ℤ) = ν.val ⟨i.val + 1, by omega⟩ - ν.val ⟨i.val, by omega⟩ :=
     Int.toNat_of_nonneg (by omega)
-  have hneg_wp : -weightPairing ξ.1 i = (δ : ℤ) + 2 * (q : ℤ) := by
+  have hneg_wp : -weightPairing ξ.val i = (δ : ℤ) + 2 * (q : ℤ) := by
     simp only [ξ, weightPairing, Pi.sub_apply, Pi.smul_apply, simpleRoot, smul_eq_mul]
-    have hne : i.1 + 1 ≠ i.1 := by omega
+    have hne : i.val + 1 ≠ i.val := by omega
     simp only [hne, ↓reduceIte]; omega
-  have hE_ne : ∀ k : ℕ, (k : ℤ) ≤ -weightPairing ξ.1 i →
+  have hE_ne : ∀ k : ℕ, (k : ℤ) ≤ -weightPairing ξ.val i →
       (genE u i : DotAlgRing K u S) ^ k • z ≠ 0 := by
     intro k hk
     induction k with
@@ -478,28 +481,28 @@ theorem active_weight_swap_of_lt {K : Type u} [Field K] [CharZero K] {u : Kˣ}
           (genF u i : DotAlgRing K u S) • ((genE u i : DotAlgRing K u S) ^ (k + 1) • z) = 0 := by
         rw [h0, smul_zero]
       rw [genF_smul_genE_pow_of_lw hsub i ξ hz_wt hz_F] at hF0
-      have hne_c : ringQInt u ((k : ℤ) + 1) * ringQInt u (-weightPairing ξ.1 i - (k : ℤ)) ≠ 0 :=
+      have hne_c : ringQInt u ((k : ℤ) + 1) * ringQInt u (-weightPairing ξ.val i - (k : ℤ)) ≠ 0 :=
         mul_ne_zero (ringQInt_ne_zero_of_transcendental hq (by omega))
           (ringQInt_ne_zero_of_transcendental hq (by omega))
       exact ih (by omega) ((smul_eq_zero.mp hF0).resolve_left hne_c)
-  have hwt_eq : ξ.1 + ((q + δ : ℕ) : ℤ) • simpleRoot i =
-      ν.1 ∘ Equiv.swap (⟨i.1, by omega⟩ : Fin m) ⟨i.1 + 1, by omega⟩ := by
+  have hwt_eq : ξ.val + ((q + δ : ℕ) : ℤ) • simpleRoot i =
+      ν.val ∘ Equiv.swap (⟨i.val, by omega⟩ : Fin m) ⟨i.val + 1, by omega⟩ := by
     funext j
     simp only [ξ, Function.comp_apply, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, simpleRoot,
       smul_eq_mul, Equiv.swap_apply_def]
-    by_cases h1 : j = ⟨i.1, by omega⟩
+    by_cases h1 : j = ⟨i.val, by omega⟩
     · subst h1
       simp only [↓reduceIte]; push_cast; omega
-    · by_cases h2 : j = ⟨i.1 + 1, by omega⟩
+    · by_cases h2 : j = ⟨i.val + 1, by omega⟩
       · subst h2
-        have hne : i.1 + 1 ≠ i.1 := by omega
+        have hne : i.val + 1 ≠ i.val := by omega
         simp only [h1, ↓reduceIte, hne]; push_cast; omega
-      · have h1' : j.1 ≠ i.1 := fun h ↦ h1 (Fin.ext h)
-        have h2' : j.1 ≠ i.1 + 1 := fun h ↦ h2 (Fin.ext h)
+      · have h1' : j.val ≠ i.val := fun h ↦ h1 (Fin.ext h)
+        have h2' : j.val ≠ i.val + 1 := fun h ↦ h2 (Fin.ext h)
         simp [h1, h2, h1', h2']
   have hw_ne : (genE u i : DotAlgRing K u S) ^ (q + δ) • z ≠ 0 :=
     hE_ne (q + δ) (by rw [hneg_wp]; push_cast; omega)
-  have hmem : ν.1 ∘ Equiv.swap (⟨i.1, by omega⟩ : Fin m) ⟨i.1 + 1, by omega⟩ ∈ S := by
+  have hmem : ν.val ∘ Equiv.swap (⟨i.val, by omega⟩ : Fin m) ⟨i.val + 1, by omega⟩ ∈ S := by
     rw [← hwt_eq]
     by_contra hm
     apply hw_ne
@@ -507,10 +510,10 @@ theorem active_weight_swap_of_lt {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     simp only [hm, ↓reduceDIte, zero_smul]
   refine ⟨hmem, (genE u i : DotAlgRing K u S) ^ (q + δ) • z, hw_ne, ?_⟩
   rw [← hz_wt, ← mul_smul (genE u i ^ (q + δ)), genE_pow_mul_idemp]
-  have hmem' : ξ.1 + ((q + δ : ℕ) : ℤ) • simpleRoot i ∈ S := hwt_eq.symm ▸ hmem
+  have hmem' : ξ.val + ((q + δ : ℕ) : ℤ) • simpleRoot i ∈ S := hwt_eq.symm ▸ hmem
   simp only [hmem', ↓reduceDIte, ← mul_smul, ← mul_assoc, idemp_mul]
-  have hsub' : (⟨ν.1 ∘ Equiv.swap (⟨i.1, by omega⟩ : Fin m) ⟨i.1 + 1, by omega⟩, hmem⟩ : S) =
-      ⟨ξ.1 + ((q + δ : ℕ) : ℤ) • simpleRoot i, hmem'⟩ := Subtype.ext hwt_eq.symm
+  have hsub' : (⟨ν.val ∘ Equiv.swap (⟨i.val, by omega⟩ : Fin m) ⟨i.val + 1, by omega⟩, hmem⟩ : S) =
+      ⟨ξ.val + ((q + δ : ℕ) : ℤ) • simpleRoot i, hmem'⟩ := Subtype.ext hwt_eq.symm
   simp [hsub']
 
 /-- By bubble-sorting via `active_weight_swap_of_lt`, every active weight `ν : S` of a
@@ -520,46 +523,46 @@ theorem exists_active_dominant_perm {K : Type u} [Field K] [CharZero K] {u : Kˣ
     {M : Type*} [AddCommGroup M] [Module K M] [Module (DotAlgRing K u S) M]
     [IsScalarTower K (DotAlgRing K u S) M]
     (ν : S) (v : M) (hv_ne : v ≠ 0) (hv_wt : idemp u ν • v = v) :
-    ∃ (σ : Equiv.Perm (Fin m)) (hmem : ν.1 ∘ σ ∈ S) (w : M),
-      IsDominant (ν.1 ∘ σ) ∧ w ≠ 0 ∧ idemp u ⟨ν.1 ∘ σ, hmem⟩ • w = w := by
+    ∃ (σ : Equiv.Perm (Fin m)) (hmem : ν.val ∘ σ ∈ S) (w : M),
+      IsDominant (ν.val ∘ σ) ∧ w ≠ 0 ∧ idemp u ⟨ν.val ∘ σ, hmem⟩ • w = w := by
   classical
   let invCount : GlWeight m → ℕ := fun η ↦
-    (Finset.univ.filter fun p : Fin m × Fin m ↦ p.1 < p.2 ∧ η p.1 < η p.2).card
-  have hrec : ∀ (n : ℕ) (η : S) (x : M), invCount η.1 = n → x ≠ 0 → idemp u η • x = x →
-      ∃ (σ : Equiv.Perm (Fin m)) (hmem : η.1 ∘ σ ∈ S) (w : M),
-        IsDominant (η.1 ∘ σ) ∧ w ≠ 0 ∧ idemp u ⟨η.1 ∘ σ, hmem⟩ • w = w := by
+    (Finset.univ.filter fun p : Fin m × Fin m ↦ p.fst < p.snd ∧ η p.fst < η p.snd).card
+  have hrec : ∀ (n : ℕ) (η : S) (x : M), invCount η.val = n → x ≠ 0 → idemp u η • x = x →
+      ∃ (σ : Equiv.Perm (Fin m)) (hmem : η.val ∘ σ ∈ S) (w : M),
+        IsDominant (η.val ∘ σ) ∧ w ≠ 0 ∧ idemp u ⟨η.val ∘ σ, hmem⟩ • w = w := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>
       intro η x hcnt hx_ne hx_wt
-      by_cases hdom : IsDominant η.1
-      · exact ⟨1, η.2, x, hdom, hx_ne, hx_wt⟩
+      by_cases hdom : IsDominant η.val
+      · exact ⟨1, η.property, x, hdom, hx_ne, hx_wt⟩
       · simp only [IsDominant, not_forall, not_le] at hdom
         rcases hdom with ⟨i, hi⟩
         obtain ⟨hmem', w', hw'_ne, hw'_wt⟩ := active_weight_swap_of_lt hq hx_ne hx_wt i hi
-        let τ : Equiv.Perm (Fin m) := Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩
-        have hlt : invCount (η.1 ∘ τ) < invCount η.1 := by
+        let τ : Equiv.Perm (Fin m) := Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩
+        have hlt : invCount (η.val ∘ τ) < invCount η.val := by
           let invSet : GlWeight m → Finset (Fin m × Fin m) := fun f ↦
-            Finset.univ.filter fun p : Fin m × Fin m ↦ p.1 < p.2 ∧ f p.1 < f p.2
-          let i0 : Fin m := ⟨i.1, by omega⟩
-          let i1 : Fin m := ⟨i.1 + 1, by omega⟩
-          have hi01 : i0 < i1 := Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1)
-          have hinj : Function.Injective (fun p : Fin m × Fin m ↦ (τ p.1, τ p.2)) :=
+            Finset.univ.filter fun p : Fin m × Fin m ↦ p.fst < p.snd ∧ f p.fst < f p.snd
+          let i0 : Fin m := ⟨i.val, by omega⟩
+          let i1 : Fin m := ⟨i.val + 1, by omega⟩
+          have hi01 : i0 < i1 := Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val)
+          have hinj : Function.Injective (fun p : Fin m × Fin m ↦ (τ p.fst, τ p.snd)) :=
             fun p q h ↦ Prod.ext (τ.injective (congrArg Prod.fst h))
               (τ.injective (congrArg Prod.snd h))
-          have himg : (invSet (η.1 ∘ τ)).image (fun p ↦ (τ p.1, τ p.2)) ⊂ invSet η.1 := by
+          have himg : (invSet (η.val ∘ τ)).image (fun p ↦ (τ p.fst, τ p.snd)) ⊂ invSet η.val := by
             rw [Finset.ssubset_iff_subset_ne]
             refine ⟨?_, ?_⟩
             · intro q hq'
               rcases Finset.mem_image.mp hq' with ⟨⟨a, b⟩, hab, rfl⟩
-              rcases (Finset.mem_filter.mp hab).2 with ⟨hab_lt, hval_lt⟩
+              rcases (Finset.mem_filter.mp hab).right with ⟨hab_lt, hval_lt⟩
               refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, hval_lt⟩
               have hne_pair : ¬ (a = i0 ∧ b = i1) := by
                 rintro ⟨rfl, rfl⟩
                 simp only [Function.comp_apply, τ, i0, i1, Equiv.swap_apply_left,
                   Equiv.swap_apply_right] at hval_lt
                 omega
-              have hab_val : a.1 < b.1 := hab_lt
+              have hab_val : a.val < b.val := hab_lt
               have hτ0 : τ i0 = i1 := Equiv.swap_apply_left _ _
               have hτ1 : τ i1 = i0 := Equiv.swap_apply_right _ _
               have hτ_other : ∀ x : Fin m, x ≠ i0 → x ≠ i1 → τ x = x := fun x h0 h1 ↦
@@ -571,7 +574,7 @@ theorem exists_active_dominant_perm {K : Type u} [Field K] [CharZero K] {u : Kˣ
                 · by_cases hb1 : b = i1
                   · subst hb1; exact (hne_pair ⟨rfl, rfl⟩).elim
                   · rw [hτ0, hτ_other b hb0 hb1]
-                    have : b.1 ≠ i1.1 := fun h ↦ hb1 (Fin.ext h)
+                    have : b.val ≠ i1.val := fun h ↦ hb1 (Fin.ext h)
                     exact Fin.mk_lt_mk.mpr (by dsimp only [i0, i1] at *; omega)
               · by_cases ha1 : a = i1
                 · subst ha1
@@ -588,12 +591,12 @@ theorem exists_active_dominant_perm {K : Type u} [Field K] [CharZero K] {u : Kˣ
                   · by_cases hb1 : b = i1
                     · subst hb1
                       rw [hτ_other a ha0 ha1, hτ1]
-                      have : a.1 ≠ i0.1 := fun h ↦ ha0 (Fin.ext h)
+                      have : a.val ≠ i0.val := fun h ↦ ha0 (Fin.ext h)
                       exact Fin.mk_lt_mk.mpr (by dsimp only [i0, i1] at *; omega)
                     · rw [hτ_other a ha0 ha1, hτ_other b hb0 hb1]
                       exact hab_lt
             · intro heq
-              have hmem_pair : (i0, i1) ∈ invSet η.1 :=
+              have hmem_pair : (i0, i1) ∈ invSet η.val :=
                 Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi01, hi⟩
               rw [← heq] at hmem_pair
               rcases Finset.mem_image.mp hmem_pair with ⟨⟨a, b⟩, hab, heq'⟩
@@ -609,17 +612,17 @@ theorem exists_active_dominant_perm {K : Type u} [Field K] [CharZero K] {u : Kˣ
                 have h2 := hinv b
                 rw [h1, show τ i1 = i0 from Equiv.swap_apply_right _ _] at h2
                 exact h2.symm
-              have hab_lt : a < b := (Finset.mem_filter.mp hab).2.1
+              have hab_lt : a < b := (Finset.mem_filter.mp hab).right.left
               rw [ha, hb] at hab_lt
               exact lt_asymm hi01 hab_lt
-          calc invCount (η.1 ∘ τ)
-              = ((invSet (η.1 ∘ τ)).image (fun p ↦ (τ p.1, τ p.2))).card :=
+          calc invCount (η.val ∘ τ)
+              = ((invSet (η.val ∘ τ)).image (fun p ↦ (τ p.fst, τ p.snd))).card :=
                 (Finset.card_image_of_injective _ hinj).symm
-            _ < (invSet η.1).card := Finset.card_lt_card himg
+            _ < (invSet η.val).card := Finset.card_lt_card himg
         obtain ⟨σ', hmem'', w'', hdom'', hw''_ne, hw''_wt⟩ :=
-          ih (invCount (η.1 ∘ τ)) (hcnt ▸ hlt) ⟨η.1 ∘ τ, hmem'⟩ w' rfl hw'_ne hw'_wt
+          ih (invCount (η.val ∘ τ)) (hcnt ▸ hlt) ⟨η.val ∘ τ, hmem'⟩ w' rfl hw'_ne hw'_wt
         exact ⟨σ'.trans τ, hmem'', w'', hdom'', hw''_ne, hw''_wt⟩
-  exact hrec (invCount ν.1) ν v rfl hv_ne hv_wt
+  exact hrec (invCount ν.val) ν v rfl hv_ne hv_wt
 
 /-- In a simple `DotAlgRing K u S`-module `M` (with `u` transcendental), if `μ : S` is a
 maximal-height active weight, then every active weight `ν : S` lies in `dominatedFinset μ.1`. -/
@@ -630,9 +633,9 @@ theorem active_weight_mem_dominatedFinset {K : Type u} [Field K] [CharZero K] {u
     {μ : S} {v : M} (hv_ne : v ≠ 0) (hv_wt : idemp u μ • v = v)
     (hv_E : ∀ i : Fin (m - 1), (genE u i : DotAlgRing K u S) • v = 0)
     {ν : S} {w : M} (hw_ne : w ≠ 0) (hw_wt : idemp u ν • w = w) :
-    ν.1 ∈ dominatedFinset μ.1 := by
+    ν.val ∈ dominatedFinset μ.val := by
   classical
-  have hle_of_active : ∀ (η : S) (x : M), x ≠ 0 → idemp u η • x = x → DominanceLe η.1 μ.1 := by
+  have hle_of_active : ∀ (η : S) (x : M), x ≠ 0 → idemp u η • x = x → DominanceLe η.val μ.val := by
     intro η x hx_ne hx_wt
     let f : DotAlgRing K u S →ₗ[DotAlgRing K u S] M :=
       LinearMap.toSpanSingleton (DotAlgRing K u S) M v
@@ -696,7 +699,7 @@ theorem active_weight_mem_dominatedFinset {K : Type u} [Field K] [CharZero K] {u
     rw [wordE_nil, mul_one] at hterm
     have hshift : ∀ (l : List (Fin (m - 1))) (η' ζ : S),
         (idemp (R := K) u η' * wordF u l * idemp u ζ) ≠ 0 →
-        ζ.1 = η'.1 + (l.map fun i ↦ simpleRoot i).sum := by
+        ζ.val = η'.val + (l.map fun i ↦ simpleRoot i).sum := by
       intro l
       induction l with
       | nil =>
@@ -708,17 +711,17 @@ theorem active_weight_mem_dominatedFinset {K : Type u} [Field K] [CharZero K] {u
       | cons i tl ih =>
         intro η' ζ hne
         rw [wordF_cons, ← mul_assoc, idemp_mul_f] at hne
-        by_cases hmem : η'.1 + simpleRoot i ∈ S
+        by_cases hmem : η'.val + simpleRoot i ∈ S
         · simp only [hmem, ↓reduceDIte] at hne
           rw [mul_assoc, mul_assoc] at hne
           have hne' :
-              idemp (R := K) u ⟨η'.1 + simpleRoot i, hmem⟩ * wordF u tl * idemp u ζ ≠ 0 := by
+              idemp (R := K) u ⟨η'.val + simpleRoot i, hmem⟩ * wordF u tl * idemp u ζ ≠ 0 := by
             intro h0; apply hne
-            have h1 : (genF (R := K) u i * (idemp u ⟨η'.1 + simpleRoot i, hmem⟩ *
+            have h1 : (genF (R := K) u i * (idemp u ⟨η'.val + simpleRoot i, hmem⟩ *
                 (wordF u tl * idemp u ζ))) = 0 := by
               rw [← mul_assoc (idemp u _), h0, mul_zero]
             exact h1
-          have hrec := ih ⟨η'.1 + simpleRoot i, hmem⟩ ζ hne'
+          have hrec := ih ⟨η'.val + simpleRoot i, hmem⟩ ζ hne'
           rw [List.map_cons, List.sum_cons, hrec]
           exact add_assoc _ _ _
         · simp [hmem] at hne
@@ -751,7 +754,7 @@ theorem active_weight_mem_dominatedFinset {K : Type u} [Field K] [CharZero K] {u
       · intro h; exact absurd (Finset.mem_univ j) h
   obtain ⟨σ, hmemσ, wσ, hdomσ, hwσ_ne, hwσ_wt⟩ := exists_active_dominant_perm hq ν w hw_ne hw_wt
   rw [mem_dominatedFinset]
-  exact ⟨σ, hdomσ, hle_of_active ⟨ν.1 ∘ σ, hmemσ⟩ wσ hwσ_ne hwσ_wt⟩
+  exact ⟨σ, hdomσ, hle_of_active ⟨ν.val ∘ σ, hmemσ⟩ wσ hwσ_ne hwσ_wt⟩
 
 end Sl2Strings
 
@@ -768,7 +771,7 @@ def DotAlgRing.restrictFinset {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     DotAlgRing R u S →ₐ[R] DotAlgRing R u S' :=
   let Φ : FreeAlgebra R (DotAlgGen m S) →ₐ[R] DotAlgRing R u S' :=
     FreeAlgebra.lift R fun g ↦ match g with
-      | .idemp ν => if h : ν.1 ∈ S' then idemp u ⟨ν.1, h⟩ else 0
+      | .idemp ν => if h : ν.val ∈ S' then idemp u ⟨ν.val, h⟩ else 0
       | .genE i => genE u i
       | .genF i => genF u i
   RingQuot.liftAlgHom R ⟨Φ, by
@@ -776,12 +779,12 @@ def DotAlgRing.restrictFinset {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     cases hr with
     | idemp_mul ν ν' =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
-      by_cases h1 : ν.1 ∈ S' <;> by_cases h2 : ν'.1 ∈ S'
+      by_cases h1 : ν.val ∈ S' <;> by_cases h2 : ν'.val ∈ S'
       · simp only [h1, h2, ↓reduceDIte, idemp_mul]
         by_cases h3 : ν = ν'
         · subst h3; simp [h1]
-        · have hne : (⟨ν.1, h1⟩ : S') ≠ ⟨ν'.1, h2⟩ := fun h ↦
-            h3 (Subtype.ext (congrArg (fun x : S' ↦ x.1) h))
+        · have hne : (⟨ν.val, h1⟩ : S') ≠ ⟨ν'.val, h2⟩ := fun h ↦
+            h3 (Subtype.ext (congrArg (fun x : S' ↦ x.val) h))
           simp [h3, hne]
       · simp only [h1, h2, ↓reduceDIte, mul_zero]
         by_cases h3 : ν = ν'
@@ -797,86 +800,86 @@ def DotAlgRing.restrictFinset {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
         · simp [h3]
     | sum_idemp =>
       simp only [map_sum, map_one, Φ, FreeAlgebra.lift_ι_apply]
-      have hbij : (∑ ν : S, if h : ν.1 ∈ S' then idemp (R := R) u ⟨ν.1, h⟩ else 0) =
+      have hbij : (∑ ν : S, if h : ν.val ∈ S' then idemp (R := R) u ⟨ν.val, h⟩ else 0) =
           ∑ ν : S', idemp (R := R) u ν := by
         symm
-        refine Finset.sum_bij_ne_zero (fun ν _ _ ↦ ⟨ν.1, hSub ν.2⟩)
+        refine Finset.sum_bij_ne_zero (fun ν _ _ ↦ ⟨ν.val, hSub ν.property⟩)
           (fun _ _ _ ↦ Finset.mem_univ _)
-          (fun ν₁ _ _ ν₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.1) h))
+          (fun ν₁ _ _ ν₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.val) h))
           (fun η _ hne ↦ by
-            have hmem : η.1 ∈ S' := by by_contra hm; exact hne (by simp [hm])
-            refine ⟨⟨η.1, hmem⟩, Finset.mem_univ _, ?_, Subtype.ext rfl⟩
+            have hmem : η.val ∈ S' := by by_contra hm; exact hne (by simp [hm])
+            refine ⟨⟨η.val, hmem⟩, Finset.mem_univ _, ?_, Subtype.ext rfl⟩
             intro h0; apply hne; simp [hmem, h0])
-          (fun ν _ _ ↦ by simp [ν.2])
+          (fun ν _ _ ↦ by simp [ν.property])
       rw [hbij, sum_idemp]
     | e_mul_idemp i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
-      by_cases h1 : ν.1 ∈ S' <;> by_cases h2 : ν.1 + simpleRoot i ∈ S
-      · by_cases h3 : ν.1 + simpleRoot i ∈ S'
+      by_cases h1 : ν.val ∈ S' <;> by_cases h2 : ν.val + simpleRoot i ∈ S
+      · by_cases h3 : ν.val + simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, e_mul_idemp]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, zero_mul,
             e_mul_idemp]
-      · have hnot : ν.1 + simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
+      · have hnot : ν.val + simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
         simp only [h1, h2, hnot, ↓reduceDIte, map_zero, e_mul_idemp]
-      · by_cases h3 : ν.1 + simpleRoot i ∈ S'
+      · by_cases h3 : ν.val + simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero]
           rw [idemp_mul_e]
-          have hsub' : ν.1 + simpleRoot i - simpleRoot i = ν.1 := add_sub_cancel_right _ _
-          have hnot : ν.1 + simpleRoot i - simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hsub'] at h)
+          have hsub' : ν.val + simpleRoot i - simpleRoot i = ν.val := add_sub_cancel_right _ _
+          have hnot : ν.val + simpleRoot i - simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hsub'] at h)
           simp only [hnot, ↓reduceDIte]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero,
             zero_mul]
       · simp [h1, h2]
     | idemp_mul_e i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
-      by_cases h1 : ν.1 ∈ S' <;> by_cases h2 : ν.1 - simpleRoot i ∈ S
-      · by_cases h3 : ν.1 - simpleRoot i ∈ S'
+      by_cases h1 : ν.val ∈ S' <;> by_cases h2 : ν.val - simpleRoot i ∈ S
+      · by_cases h3 : ν.val - simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, idemp_mul_e]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero,
             idemp_mul_e]
-      · have hnot : ν.1 - simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
+      · have hnot : ν.val - simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
         simp only [h1, h2, hnot, ↓reduceDIte, map_zero, idemp_mul_e]
-      · by_cases h3 : ν.1 - simpleRoot i ∈ S'
+      · by_cases h3 : ν.val - simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, zero_mul]
           rw [e_mul_idemp]
-          have hadd : ν.1 - simpleRoot i + simpleRoot i = ν.1 := sub_add_cancel _ _
-          have hnot : ν.1 - simpleRoot i + simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hadd] at h)
+          have hadd : ν.val - simpleRoot i + simpleRoot i = ν.val := sub_add_cancel _ _
+          have hnot : ν.val - simpleRoot i + simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hadd] at h)
           simp only [hnot, ↓reduceDIte]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero,
             zero_mul]
       · simp [h1, h2]
     | f_mul_idemp i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
-      by_cases h1 : ν.1 ∈ S' <;> by_cases h2 : ν.1 - simpleRoot i ∈ S
-      · by_cases h3 : ν.1 - simpleRoot i ∈ S'
+      by_cases h1 : ν.val ∈ S' <;> by_cases h2 : ν.val - simpleRoot i ∈ S
+      · by_cases h3 : ν.val - simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, f_mul_idemp]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, zero_mul,
             f_mul_idemp]
-      · have hnot : ν.1 - simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
+      · have hnot : ν.val - simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
         simp only [h1, h2, hnot, ↓reduceDIte, map_zero, f_mul_idemp]
-      · by_cases h3 : ν.1 - simpleRoot i ∈ S'
+      · by_cases h3 : ν.val - simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero]
           rw [idemp_mul_f]
-          have hadd : ν.1 - simpleRoot i + simpleRoot i = ν.1 := sub_add_cancel _ _
-          have hnot : ν.1 - simpleRoot i + simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hadd] at h)
+          have hadd : ν.val - simpleRoot i + simpleRoot i = ν.val := sub_add_cancel _ _
+          have hnot : ν.val - simpleRoot i + simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hadd] at h)
           simp only [hnot, ↓reduceDIte]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero,
             zero_mul]
       · simp [h1, h2]
     | idemp_mul_f i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
-      by_cases h1 : ν.1 ∈ S' <;> by_cases h2 : ν.1 + simpleRoot i ∈ S
-      · by_cases h3 : ν.1 + simpleRoot i ∈ S'
+      by_cases h1 : ν.val ∈ S' <;> by_cases h2 : ν.val + simpleRoot i ∈ S
+      · by_cases h3 : ν.val + simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, idemp_mul_f]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero,
             idemp_mul_f]
-      · have hnot : ν.1 + simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
+      · have hnot : ν.val + simpleRoot i ∉ S' := fun h ↦ h2 (hSub h)
         simp only [h1, h2, hnot, ↓reduceDIte, map_zero, idemp_mul_f]
-      · by_cases h3 : ν.1 + simpleRoot i ∈ S'
+      · by_cases h3 : ν.val + simpleRoot i ∈ S'
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, zero_mul]
           rw [f_mul_idemp]
-          have hsub' : ν.1 + simpleRoot i - simpleRoot i = ν.1 := add_sub_cancel_right _ _
-          have hnot : ν.1 + simpleRoot i - simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hsub'] at h)
+          have hsub' : ν.val + simpleRoot i - simpleRoot i = ν.val := add_sub_cancel_right _ _
+          have hnot : ν.val + simpleRoot i - simpleRoot i ∉ S' := fun h ↦ h1 (by rwa [hsub'] at h)
           simp only [hnot, ↓reduceDIte]
         · simp only [h1, h2, h3, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply, mul_zero,
             zero_mul]
@@ -884,14 +887,14 @@ def DotAlgRing.restrictFinset {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     | ef_comm_same i =>
       simp only [map_sub, map_mul, map_sum, map_smul, Φ, FreeAlgebra.lift_ι_apply]
       rw [ef_comm_same]
-      refine Finset.sum_bij_ne_zero (fun ν _ _ ↦ ⟨ν.1, hSub ν.2⟩)
+      refine Finset.sum_bij_ne_zero (fun ν _ _ ↦ ⟨ν.val, hSub ν.property⟩)
         (fun _ _ _ ↦ Finset.mem_univ _)
-        (fun ν₁ _ _ ν₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.1) h))
+        (fun ν₁ _ _ ν₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.val) h))
         (fun η _ hne ↦ by
-          have hmem : η.1 ∈ S' := by by_contra hm; exact hne (by simp [hm])
-          refine ⟨⟨η.1, hmem⟩, Finset.mem_univ _, ?_, Subtype.ext rfl⟩
+          have hmem : η.val ∈ S' := by by_contra hm; exact hne (by simp [hm])
+          refine ⟨⟨η.val, hmem⟩, Finset.mem_univ _, ?_, Subtype.ext rfl⟩
           intro h0; apply hne; simp [hmem, h0])
-        (fun ν _ _ ↦ by simp [ν.2])
+        (fun ν _ _ ↦ by simp [ν.property])
     | ef_comm_ne hij => simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]; exact ef_comm_ne hij
     | serre_e hadj =>
       simp only [map_add, map_mul, map_smul, Φ, FreeAlgebra.lift_ι_apply]; exact serre_e hadj
@@ -903,7 +906,7 @@ def DotAlgRing.restrictFinset {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
 @[simp] theorem DotAlgRing.restrictFinset_idemp {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     {S' S : Finset (GlWeight m)} (hSub : S' ⊆ S) (ν : S) :
     DotAlgRing.restrictFinset (R := R) u hSub (idemp u ν) =
-      if h : ν.1 ∈ S' then idemp u ⟨ν.1, h⟩ else 0 := by
+      if h : ν.val ∈ S' then idemp u ⟨ν.val, h⟩ else 0 := by
   simp [DotAlgRing.restrictFinset, idemp]
 
 @[simp] theorem DotAlgRing.restrictFinset_genE {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
@@ -927,7 +930,8 @@ theorem DotAlgRing.restrictFinset_surjective {R : Type u} [CommRing R] (u : Rˣ)
   | grade1 g =>
     cases g with
     | idemp ν =>
-      exact ⟨idemp u ⟨ν.1, hSub ν.2⟩, by rw [DotAlgRing.restrictFinset_idemp]; simp [ν.2, idemp]⟩
+      exact ⟨idemp u ⟨ν.val, hSub ν.property⟩, by
+        rw [DotAlgRing.restrictFinset_idemp]; simp [ν.property, idemp]⟩
     | genE i => exact ⟨genE u i, by rw [DotAlgRing.restrictFinset_genE]; rfl⟩
     | genF i => exact ⟨genF u i, by rw [DotAlgRing.restrictFinset_genF]; rfl⟩
   | add x₁ x₂ h₁ h₂ =>
@@ -993,7 +997,7 @@ def DotAlgRing.shiftHom {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     (S : Finset (GlWeight m)) (c : ℤ) :
     DotAlgRing R u S →ₐ[R] DotAlgRing R u (S.image (shiftWeight c)) :=
   let S' := S.image (shiftWeight c)
-  let emb : S → S' := fun ν ↦ ⟨shiftWeight c ν.1, Finset.mem_image_of_mem _ ν.2⟩
+  let emb : S → S' := fun ν ↦ ⟨shiftWeight c ν.val, Finset.mem_image_of_mem _ ν.property⟩
   let Φ : FreeAlgebra R (DotAlgGen m S) →ₐ[R] DotAlgRing R u S' :=
     FreeAlgebra.lift R fun g ↦ match g with
       | .idemp ν => idemp u (emb ν)
@@ -1014,61 +1018,61 @@ def DotAlgRing.shiftHom {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
         refine Finset.sum_bij (fun ν _ ↦ emb ν) (fun _ _ ↦ Finset.mem_univ _)
           (fun ν₁ _ ν₂ _ h ↦ Subtype.ext (shiftWeight_injective c (congrArg Subtype.val h)))
           (fun η _ ↦ by
-            rcases Finset.mem_image.mp η.2 with ⟨ν, hν, hEq⟩
+            rcases Finset.mem_image.mp η.property with ⟨ν, hν, hEq⟩
             exact ⟨⟨ν, hν⟩, Finset.mem_univ _, Subtype.ext hEq⟩)
           (fun _ _ ↦ rfl)
       rw [hbij, sum_idemp]
     | e_mul_idemp i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply, e_mul_idemp, emb]
-      have hiff : ν.1 + simpleRoot i ∈ S ↔ shiftWeight c ν.1 + simpleRoot i ∈ S' := by
+      have hiff : ν.val + simpleRoot i ∈ S ↔ shiftWeight c ν.val + simpleRoot i ∈ S' := by
         rw [← shiftWeight_add_simpleRoot]
         exact ⟨Finset.mem_image_of_mem _, fun h ↦ by
           rcases Finset.mem_image.mp h with ⟨η, hη, heq⟩
           exact (shiftWeight_injective c heq) ▸ hη⟩
-      by_cases hm : ν.1 + simpleRoot i ∈ S
-      · have hm' : shiftWeight c ν.1 + simpleRoot i ∈ S' := hiff.mp hm
+      by_cases hm : ν.val + simpleRoot i ∈ S
+      · have hm' : shiftWeight c ν.val + simpleRoot i ∈ S' := hiff.mp hm
         simp only [hm, hm', ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-        congr 2; exact Subtype.ext (shiftWeight_add_simpleRoot c ν.1 i).symm
-      · have hm' : shiftWeight c ν.1 + simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
+        congr 2; exact Subtype.ext (shiftWeight_add_simpleRoot c ν.val i).symm
+      · have hm' : shiftWeight c ν.val + simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
         simp only [hm, hm', ↓reduceDIte, map_zero]
     | idemp_mul_e i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply, idemp_mul_e, emb]
-      have hiff : ν.1 - simpleRoot i ∈ S ↔ shiftWeight c ν.1 - simpleRoot i ∈ S' := by
+      have hiff : ν.val - simpleRoot i ∈ S ↔ shiftWeight c ν.val - simpleRoot i ∈ S' := by
         rw [← shiftWeight_sub_simpleRoot]
         exact ⟨Finset.mem_image_of_mem _, fun h ↦ by
           rcases Finset.mem_image.mp h with ⟨η, hη, heq⟩
           exact (shiftWeight_injective c heq) ▸ hη⟩
-      by_cases hm : ν.1 - simpleRoot i ∈ S
-      · have hm' : shiftWeight c ν.1 - simpleRoot i ∈ S' := hiff.mp hm
+      by_cases hm : ν.val - simpleRoot i ∈ S
+      · have hm' : shiftWeight c ν.val - simpleRoot i ∈ S' := hiff.mp hm
         simp only [hm, hm', ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-        congr 2; exact Subtype.ext (shiftWeight_sub_simpleRoot c ν.1 i).symm
-      · have hm' : shiftWeight c ν.1 - simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
+        congr 2; exact Subtype.ext (shiftWeight_sub_simpleRoot c ν.val i).symm
+      · have hm' : shiftWeight c ν.val - simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
         simp only [hm, hm', ↓reduceDIte, map_zero]
     | f_mul_idemp i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply, f_mul_idemp, emb]
-      have hiff : ν.1 - simpleRoot i ∈ S ↔ shiftWeight c ν.1 - simpleRoot i ∈ S' := by
+      have hiff : ν.val - simpleRoot i ∈ S ↔ shiftWeight c ν.val - simpleRoot i ∈ S' := by
         rw [← shiftWeight_sub_simpleRoot]
         exact ⟨Finset.mem_image_of_mem _, fun h ↦ by
           rcases Finset.mem_image.mp h with ⟨η, hη, heq⟩
           exact (shiftWeight_injective c heq) ▸ hη⟩
-      by_cases hm : ν.1 - simpleRoot i ∈ S
-      · have hm' : shiftWeight c ν.1 - simpleRoot i ∈ S' := hiff.mp hm
+      by_cases hm : ν.val - simpleRoot i ∈ S
+      · have hm' : shiftWeight c ν.val - simpleRoot i ∈ S' := hiff.mp hm
         simp only [hm, hm', ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-        congr 2; exact Subtype.ext (shiftWeight_sub_simpleRoot c ν.1 i).symm
-      · have hm' : shiftWeight c ν.1 - simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
+        congr 2; exact Subtype.ext (shiftWeight_sub_simpleRoot c ν.val i).symm
+      · have hm' : shiftWeight c ν.val - simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
         simp only [hm, hm', ↓reduceDIte, map_zero]
     | idemp_mul_f i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply, idemp_mul_f, emb]
-      have hiff : ν.1 + simpleRoot i ∈ S ↔ shiftWeight c ν.1 + simpleRoot i ∈ S' := by
+      have hiff : ν.val + simpleRoot i ∈ S ↔ shiftWeight c ν.val + simpleRoot i ∈ S' := by
         rw [← shiftWeight_add_simpleRoot]
         exact ⟨Finset.mem_image_of_mem _, fun h ↦ by
           rcases Finset.mem_image.mp h with ⟨η, hη, heq⟩
           exact (shiftWeight_injective c heq) ▸ hη⟩
-      by_cases hm : ν.1 + simpleRoot i ∈ S
-      · have hm' : shiftWeight c ν.1 + simpleRoot i ∈ S' := hiff.mp hm
+      by_cases hm : ν.val + simpleRoot i ∈ S
+      · have hm' : shiftWeight c ν.val + simpleRoot i ∈ S' := hiff.mp hm
         simp only [hm, hm', ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-        congr 2; exact Subtype.ext (shiftWeight_add_simpleRoot c ν.1 i).symm
-      · have hm' : shiftWeight c ν.1 + simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
+        congr 2; exact Subtype.ext (shiftWeight_add_simpleRoot c ν.val i).symm
+      · have hm' : shiftWeight c ν.val + simpleRoot i ∉ S' := fun h ↦ hm (hiff.mpr h)
         simp only [hm, hm', ↓reduceDIte, map_zero]
     | ef_comm_same i =>
       simp only [map_sub, map_mul, map_sum, map_smul, Φ, FreeAlgebra.lift_ι_apply, ef_comm_same]
@@ -1076,7 +1080,7 @@ def DotAlgRing.shiftHom {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
       refine Finset.sum_bij (fun ν _ ↦ emb ν) (fun _ _ ↦ Finset.mem_univ _)
         (fun ν₁ _ ν₂ _ h ↦ Subtype.ext (shiftWeight_injective c (congrArg Subtype.val h)))
         (fun η _ ↦ by
-          rcases Finset.mem_image.mp η.2 with ⟨ν, hν, hEq⟩
+          rcases Finset.mem_image.mp η.property with ⟨ν, hν, hEq⟩
           exact ⟨⟨ν, hν⟩, Finset.mem_univ _, Subtype.ext hEq⟩)
         (fun ν _ ↦ by simp only [emb, weightPairing_shiftWeight])
     | ef_comm_ne hij => simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]; exact ef_comm_ne hij
@@ -1090,7 +1094,7 @@ def DotAlgRing.shiftHom {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
 @[simp] theorem DotAlgRing.shiftHom_idemp {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     (S : Finset (GlWeight m)) (c : ℤ) (ν : S) :
     DotAlgRing.shiftHom (R := R) u S c (idemp u ν) =
-      idemp u ⟨shiftWeight c ν.1, Finset.mem_image_of_mem _ ν.2⟩ := by
+      idemp u ⟨shiftWeight c ν.val, Finset.mem_image_of_mem _ ν.property⟩ := by
   simp [DotAlgRing.shiftHom, idemp]
 
 @[simp] theorem DotAlgRing.shiftHom_genE {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
@@ -1111,7 +1115,7 @@ def DotAlgRing.equivOfEq {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
 
 @[simp] theorem DotAlgRing.equivOfEq_idemp {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     {S₁ S₂ : Finset (GlWeight m)} (h : S₁ = S₂) (ν : S₁) :
-    DotAlgRing.equivOfEq (R := R) u h (idemp u ν) = idemp u ⟨ν.1, h ▸ ν.2⟩ := by
+    DotAlgRing.equivOfEq (R := R) u h (idemp u ν) = idemp u ⟨ν.val, h ▸ ν.property⟩ := by
   subst h; rfl
 
 @[simp] theorem DotAlgRing.equivOfEq_genE {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
@@ -1146,9 +1150,10 @@ def DotAlgRing.shiftEquiv {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     apply FreeAlgebra.hom_ext; funext g
     cases g with
     | idemp η =>
-      rcases Finset.mem_image.mp η.2 with ⟨ν, hν, hEq⟩
+      rcases Finset.mem_image.mp η.property with ⟨ν, hν, hEq⟩
       have hη : η = ⟨shiftWeight c ν, Finset.mem_image_of_mem _ hν⟩ := Subtype.ext hEq.symm
       subst hη
+      -- Unfold AlgHom.comp/id and fold RingQuot.mkAlgHom (FreeAlgebra.ι _) to idemp
       change fwd (bwd (idemp u _)) = idemp u _
       have hb :
           bwd (idemp u ⟨shiftWeight c ν, Finset.mem_image_of_mem _ hν⟩) = idemp u ⟨ν, hν⟩ := by
@@ -1158,6 +1163,7 @@ def DotAlgRing.shiftEquiv {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
         congr 1; exact Subtype.ext (by funext j; simp [shiftWeight])
       rw [hb, DotAlgRing.shiftHom_idemp]
     | genE i =>
+      -- Unfold AlgHom.comp/id and fold RingQuot.mkAlgHom (FreeAlgebra.ι _) to genE
       change fwd (bwd (genE u i)) = genE u i
       have hb : bwd (genE u i) = genE u i := by
         dsimp only [bwd]
@@ -1165,6 +1171,7 @@ def DotAlgRing.shiftEquiv {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
           DotAlgRing.equivOfEq_genE]
       rw [hb, DotAlgRing.shiftHom_genE]
     | genF i =>
+      -- Unfold AlgHom.comp/id and fold RingQuot.mkAlgHom (FreeAlgebra.ι _) to genF
       change fwd (bwd (genF u i)) = genF u i
       have hb : bwd (genF u i) = genF u i := by
         dsimp only [bwd]
@@ -1175,6 +1182,7 @@ def DotAlgRing.shiftEquiv {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     apply FreeAlgebra.hom_ext; funext g
     cases g with
     | idemp ν =>
+      -- Unfold AlgHom.comp/id and fold RingQuot.mkAlgHom (FreeAlgebra.ι _) to idemp
       change bwd (fwd (idemp u ν)) = idemp u ν
       rw [DotAlgRing.shiftHom_idemp]
       dsimp only [bwd]
@@ -1182,12 +1190,14 @@ def DotAlgRing.shiftEquiv {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
         DotAlgRing.equivOfEq_idemp]
       congr 1; exact Subtype.ext (by funext j; simp [shiftWeight])
     | genE i =>
+      -- Unfold AlgHom.comp/id and fold RingQuot.mkAlgHom (FreeAlgebra.ι _) to genE
       change bwd (fwd (genE u i)) = genE u i
       rw [DotAlgRing.shiftHom_genE]
       dsimp only [bwd]
       rw [AlgHom.comp_apply, DotAlgRing.shiftHom_genE, AlgEquiv.coe_toAlgHom,
         DotAlgRing.equivOfEq_genE]
     | genF i =>
+      -- Unfold AlgHom.comp/id and fold RingQuot.mkAlgHom (FreeAlgebra.ι _) to genF
       change bwd (fwd (genF u i)) = genF u i
       rw [DotAlgRing.shiftHom_genF]
       dsimp only [bwd]
@@ -1197,7 +1207,7 @@ def DotAlgRing.shiftEquiv {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
 @[simp] theorem DotAlgRing.shiftEquiv_idemp {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}
     (S : Finset (GlWeight m)) (c : ℤ) (ν : S) :
     DotAlgRing.shiftEquiv (R := R) u S c (idemp u ν) =
-      idemp u ⟨shiftWeight c ν.1, Finset.mem_image_of_mem _ ν.2⟩ :=
+      idemp u ⟨shiftWeight c ν.val, Finset.mem_image_of_mem _ ν.property⟩ :=
   DotAlgRing.shiftHom_idemp u S c ν
 
 @[simp] theorem DotAlgRing.shiftEquiv_genE {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ}

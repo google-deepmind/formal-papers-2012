@@ -38,12 +38,6 @@ section DotUqGlBulletCat
 
 variable {K : Type u} [Field K]
 
-private theorem dite_pos {c : Prop} [Decidable c] {α : Sort*} {t : c → α} {e : ¬ c → α}
-    (h : c) : (if h : c then t h else e h) = t h := by split_ifs; rfl
-
-private theorem dite_neg {c : Prop} [Decidable c] {α : Sort*} {t : c → α} {e : ¬ c → α}
-    (h : ¬ c) : (if h : c then t h else e h) = e h := by split_ifs; rfl
-
 /-- Objects of $\dot{U}^n(\mathfrak{gl}_\bullet) = \bigoplus_{m \ge 0} \dot{U}^n(\mathfrak{gl}_m)$:
 finite $n$-bounded weight tuples $\underline{k} = (k_1, \dots, k_m)$ (`arXiv:1210.6437v4`, §6). -/
 structure DotUqGlBullet (K : Type u) [Field K] (q : K) (n : ℕ) where
@@ -72,12 +66,12 @@ private theorem dotBulletHomRaw_eq_of_eq {q : K} {n : ℕ} {X Y : DotUqGlBullet 
     DotBulletHomRaw X Y =
       (dotTruncObj (K := K) (q := q) X.len n (natToGlWeight X.weight) ⟶
         dotTruncObj X.len n (natToGlWeight (fun i ↦ Y.weight (Fin.cast h i)))) := by
-  rw [DotBulletHomRaw, dite_pos h]
+  rw [DotBulletHomRaw, dite_eq_left h]
 
 private theorem dotBulletHomRaw_eq_of_ne {q : K} {n : ℕ} {X Y : DotUqGlBullet K q n}
     (h : X.len ≠ Y.len) :
     DotBulletHomRaw X Y = PUnit.{u + 1} := by
-  rw [DotBulletHomRaw, dite_neg h]
+  rw [DotBulletHomRaw, dite_eq_right h]
 
 /-- Construct a morphism in `DotUqGlBullet` between equal-length objects from `DotUqGlTrunc`. -/
 def DotBulletHom.ofEq {q : K} {n : ℕ} {X Y : DotUqGlBullet K q n} (h : X.len = Y.len)
@@ -134,14 +128,14 @@ private theorem dotBulletComp_toTrunc_of_eq {q : K} {n : ℕ} {X Y Z : DotUqGlBu
     (dotBulletComp f g).toTrunc (hXY.trans hYZ) =
       f.toTrunc hXY ≫ dotTruncHomCast hXY (g.toTrunc hYZ) := by
   dsimp only [dotBulletComp]
-  rw [dite_pos (hXY.trans hYZ), dite_pos hXY, DotBulletHom.toTrunc_ofEq]
+  rw [dite_eq_left (hXY.trans hYZ), dite_eq_left hXY, DotBulletHom.toTrunc_ofEq]
 
 private theorem dotBulletComp_toTrunc_of_ne {q : K} {n : ℕ} {X Y Z : DotUqGlBullet K q n}
     (hXY : X.len ≠ Y.len) (hXZ : X.len = Z.len)
     (f : DotBulletHom X Y) (g : DotBulletHom Y Z) :
     (dotBulletComp f g).toTrunc hXZ = 0 := by
   dsimp only [dotBulletComp]
-  rw [dite_pos hXZ, dite_neg hXY, DotBulletHom.toTrunc_ofEq]
+  rw [dite_eq_left hXZ, dite_eq_right hXY, DotBulletHom.toTrunc_ofEq]
 
 instance instCategoryDotUqGlBullet (q : K) (n : ℕ) : Category.{u} (DotUqGlBullet K q n) where
   Hom X Y := DotBulletHom X Y
@@ -220,84 +214,100 @@ def dotBulletAddCommGroup {q : K} {n : ℕ} (X Y : DotUqGlBullet K q n) :
   add_assoc f g h' := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold outer dotBulletAddCommGroup addition on both sides
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+      simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
+      -- Unfold inner dotBulletAddCommGroup additions on both sides
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h + _ =
         _ + (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp [dite_pos h, add_assoc]
+      simp [dite_eq_left h, add_assoc]
     · exact DotBulletHom.ext_of_ne h _ _
   zero_add f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup addition
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h = _
-      simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+      simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
+      -- Unfold dotBulletAddCommGroup zero
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h + _ = _
-      simp [dite_pos h]
+      simp [dite_eq_left h]
     · exact DotBulletHom.ext_of_ne h _ _
   add_zero f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup addition
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h = _
-      simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+      simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
+      -- Unfold dotBulletAddCommGroup zero
       change _ + (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h = _
-      simp [dite_pos h]
+      simp [dite_eq_left h]
     · exact DotBulletHom.ext_of_ne h _ _
   nsmul_zero f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup nsmul and zero
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp [dite_pos h]
+      simp [dite_eq_left h]
     · exact DotBulletHom.ext_of_ne h _ _
   nsmul_succ k f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup nsmul and outer addition
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+      simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
+      -- Unfold inner dotBulletAddCommGroup nsmul on RHS
       change _ = (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h + _
-      simp [dite_pos h, add_nsmul]
+      simp [dite_eq_left h, add_nsmul]
     · exact DotBulletHom.ext_of_ne h _ _
   zsmul_zero' f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup zsmul and zero
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp [dite_pos h]
+      simp [dite_eq_left h]
     · exact DotBulletHom.ext_of_ne h _ _
   zsmul_succ' k f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup zsmul and outer addition
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+      simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
+      -- Unfold inner dotBulletAddCommGroup zsmul on RHS
       change _ = (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h + _
-      simp [dite_pos h, add_zsmul]
+      simp [dite_eq_left h, add_zsmul]
     · exact DotBulletHom.ext_of_ne h _ _
   zsmul_neg' k f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup zsmul and neg
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+      simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
+      -- Unfold inner dotBulletAddCommGroup zsmul under negation
       change _ = -(if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp [dite_pos h, add_zsmul, Int.negSucc_eq]
+      simp [dite_eq_left h, add_zsmul, Int.negSucc_eq]
     · exact DotBulletHom.ext_of_ne h _ _
   neg_add_cancel f := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup addition, neg, and zero
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+      simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
       exact neg_add_cancel _
     · exact DotBulletHom.ext_of_ne h _ _
   add_comm f g := by
     by_cases h : X.len = Y.len
     · apply DotBulletHom.ext_of_eq h
+      -- Unfold dotBulletAddCommGroup addition on both sides
       change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
         (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-      simp [dite_pos h, add_comm]
+      simp [dite_eq_left h, add_comm]
     · exact DotBulletHom.ext_of_ne h _ _
 
 instance instPreadditiveDotUqGlBullet (q : K) (n : ℕ) :
@@ -309,14 +319,16 @@ instance instPreadditiveDotUqGlBullet (q : K) (n : ℕ) :
       by_cases hPQ : P.len = Q.len
       · have hQR : Q.len = R.len := hPQ.symm.trans hPR
         rw [dotBullet_comp_toTrunc hPQ hQR]
+        -- Unfold dotBulletAddCommGroup addition on both sides
         change (if h : P.len = Q.len then DotBulletHom.ofEq h _ else _).toTrunc hPQ ≫ _ =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hPQ, dite_pos hPR, dotBullet_comp_toTrunc hPQ hQR,
+        simp [dite_eq_left hPQ, dite_eq_left hPR, dotBullet_comp_toTrunc hPQ hQR,
           Preadditive.add_comp]
       · rw [dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        -- Unfold dotBulletAddCommGroup addition on RHS
         change (0 : _ ⟶ _) =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        simp [dite_eq_left hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
     · exact DotBulletHom.ext_of_ne hPR _ _
   comp_add P Q R f g g' := by
     by_cases hPR : P.len = R.len
@@ -324,28 +336,32 @@ instance instPreadditiveDotUqGlBullet (q : K) (n : ℕ) :
       by_cases hPQ : P.len = Q.len
       · have hQR : Q.len = R.len := hPQ.symm.trans hPR
         rw [dotBullet_comp_toTrunc hPQ hQR]
+        -- Unfold dotBulletAddCommGroup addition on both sides
         change f.toTrunc hPQ ≫ dotTruncHomCast hPQ
             ((if h : Q.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hQR) =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hQR, dite_pos hPR, dotBullet_comp_toTrunc hPQ hQR,
+        simp [dite_eq_left hQR, dite_eq_left hPR, dotBullet_comp_toTrunc hPQ hQR,
           dotTruncHomCast_add, Preadditive.comp_add]
       · rw [dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        -- Unfold dotBulletAddCommGroup addition on RHS
         change (0 : _ ⟶ _) =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        simp [dite_eq_left hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
     · exact DotBulletHom.ext_of_ne hPR _ _
 
 theorem dotBullet_zero_toTrunc {q : K} {n : ℕ} {X Y : DotUqGlBullet K q n} (h : X.len = Y.len) :
     (0 : X ⟶ Y).toTrunc h = 0 := by
+  -- Unfold dotBulletAddCommGroup zero
   change (if h' : X.len = Y.len then DotBulletHom.ofEq h' 0 else _).toTrunc h = 0
-  rw [dite_pos h, DotBulletHom.toTrunc_ofEq]
+  rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
 
 theorem dotBullet_add_toTrunc {q : K} {n : ℕ} {X Y : DotUqGlBullet K q n}
     (h : X.len = Y.len) (f g : X ⟶ Y) :
     (f + g).toTrunc h = f.toTrunc h + g.toTrunc h := by
+  -- Unfold dotBulletAddCommGroup addition
   change (if h' : X.len = Y.len then DotBulletHom.ofEq h' (f.toTrunc h' + g.toTrunc h')
     else _).toTrunc h = _
-  rw [dite_pos h, DotBulletHom.toTrunc_ofEq]
+  rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
 
 instance instLinearDotUqGlBullet (q : K) (n : ℕ) : Linear K (DotUqGlBullet K q n) where
   homModule X Y :=
@@ -354,52 +370,61 @@ instance instLinearDotUqGlBullet (q : K) (n : ℕ) : Linear K (DotUqGlBullet K q
       one_smul f := by
         by_cases h : X.len = Y.len
         · apply DotBulletHom.ext_of_eq h
+          -- Unfold instLinearDotUqGlBullet scalar multiplication
           change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h = _
-          simp [dite_pos h]
+          simp [dite_eq_left h]
         · exact DotBulletHom.ext_of_ne h _ _
       mul_smul a b f := by
         by_cases h : X.len = Y.len
         · apply DotBulletHom.ext_of_eq h
+          -- Unfold outer instLinearDotUqGlBullet scalar multiplications
           change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
             (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-          simp only [dite_pos h, DotBulletHom.toTrunc_ofEq]
+          simp only [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
+          -- Unfold inner instLinearDotUqGlBullet scalar multiplication on RHS
           change _ = a • (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-          simp [dite_pos h, mul_smul]
+          simp [dite_eq_left h, mul_smul]
         · exact DotBulletHom.ext_of_ne h _ _
       smul_zero c := by
         by_cases h : X.len = Y.len
         · apply DotBulletHom.ext_of_eq h
+          -- Unfold instLinearDotUqGlBullet scalar multiplication
           change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
             (0 : X ⟶ Y).toTrunc h
-          rw [dite_pos h, DotBulletHom.toTrunc_ofEq, dotBullet_zero_toTrunc h, smul_zero]
+          rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq, dotBullet_zero_toTrunc h, smul_zero]
         · exact DotBulletHom.ext_of_ne h _ _
       smul_add c f g := by
         by_cases h : X.len = Y.len
         · apply DotBulletHom.ext_of_eq h
+          -- Unfold outer instLinearDotUqGlBullet scalar multiplication on LHS
           change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h = _
-          rw [dite_pos h, DotBulletHom.toTrunc_ofEq, dotBullet_add_toTrunc h,
+          rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq, dotBullet_add_toTrunc h,
             dotBullet_add_toTrunc h]
+          -- Unfold instLinearDotUqGlBullet scalar multiplications on RHS
           change c • (f.toTrunc h + g.toTrunc h) =
             (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h +
             (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-          simp [dite_pos h, smul_add]
+          simp [dite_eq_left h, smul_add]
         · exact DotBulletHom.ext_of_ne h _ _
       add_smul a b f := by
         by_cases h : X.len = Y.len
         · apply DotBulletHom.ext_of_eq h
+          -- Unfold instLinearDotUqGlBullet scalar multiplication on LHS
           change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h = _
-          rw [dite_pos h, DotBulletHom.toTrunc_ofEq, dotBullet_add_toTrunc h]
+          rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq, dotBullet_add_toTrunc h]
+          -- Unfold instLinearDotUqGlBullet scalar multiplications on RHS
           change (a + b) • f.toTrunc h =
             (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h +
             (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h
-          simp [dite_pos h, add_smul]
+          simp [dite_eq_left h, add_smul]
         · exact DotBulletHom.ext_of_ne h _ _
       zero_smul f := by
         by_cases h : X.len = Y.len
         · apply DotBulletHom.ext_of_eq h
+          -- Unfold instLinearDotUqGlBullet scalar multiplication
           change (if h' : X.len = Y.len then DotBulletHom.ofEq h' _ else _).toTrunc h =
             (0 : X ⟶ Y).toTrunc h
-          rw [dite_pos h, DotBulletHom.toTrunc_ofEq, dotBullet_zero_toTrunc h, zero_smul]
+          rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq, dotBullet_zero_toTrunc h, zero_smul]
         · exact DotBulletHom.ext_of_ne h _ _ }
   smul_comp P Q R c f g := by
     by_cases hPR : P.len = R.len
@@ -407,14 +432,16 @@ instance instLinearDotUqGlBullet (q : K) (n : ℕ) : Linear K (DotUqGlBullet K q
       by_cases hPQ : P.len = Q.len
       · have hQR : Q.len = R.len := hPQ.symm.trans hPR
         rw [dotBullet_comp_toTrunc hPQ hQR]
+        -- Unfold instLinearDotUqGlBullet scalar multiplication on both sides
         change (if h : P.len = Q.len then DotBulletHom.ofEq h _ else _).toTrunc hPQ ≫ _ =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hPQ, dite_pos hPR, dotBullet_comp_toTrunc hPQ hQR,
+        simp [dite_eq_left hPQ, dite_eq_left hPR, dotBullet_comp_toTrunc hPQ hQR,
           Linear.smul_comp]
       · rw [dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        -- Unfold instLinearDotUqGlBullet scalar multiplication on RHS
         change (0 : _ ⟶ _) =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        simp [dite_eq_left hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
     · exact DotBulletHom.ext_of_ne hPR _ _
   comp_smul P Q R f c g := by
     by_cases hPR : P.len = R.len
@@ -422,23 +449,26 @@ instance instLinearDotUqGlBullet (q : K) (n : ℕ) : Linear K (DotUqGlBullet K q
       by_cases hPQ : P.len = Q.len
       · have hQR : Q.len = R.len := hPQ.symm.trans hPR
         rw [dotBullet_comp_toTrunc hPQ hQR]
+        -- Unfold instLinearDotUqGlBullet scalar multiplication on both sides
         change f.toTrunc hPQ ≫ dotTruncHomCast hPQ
             ((if h : Q.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hQR) =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hQR, dite_pos hPR, dotBullet_comp_toTrunc hPQ hQR,
+        simp [dite_eq_left hQR, dite_eq_left hPR, dotBullet_comp_toTrunc hPQ hQR,
           dotTruncHomCast_smul, Linear.comp_smul]
       · rw [dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        -- Unfold instLinearDotUqGlBullet scalar multiplication on RHS
         change (0 : _ ⟶ _) =
           (if h : P.len = R.len then DotBulletHom.ofEq h _ else _).toTrunc hPR
-        simp [dite_pos hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
+        simp [dite_eq_left hPR, dotBullet_comp_toTrunc_of_ne hPQ hPR]
     · exact DotBulletHom.ext_of_ne hPR _ _
 
 theorem dotBullet_smul_toTrunc {q : K} {n : ℕ} {X Y : DotUqGlBullet K q n}
     (h : X.len = Y.len) (c : K) (f : X ⟶ Y) :
     (c • f).toTrunc h = c • f.toTrunc h := by
+  -- Unfold instLinearDotUqGlBullet scalar multiplication
   change (if h' : X.len = Y.len then DotBulletHom.ofEq h' (c • f.toTrunc h')
     else _).toTrunc h = _
-  rw [dite_pos h, DotBulletHom.toTrunc_ofEq]
+  rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
 
 /-- Canonical isomorphism between two objects of `DotUqGlBullet` with equal lengths and equal
 weights (up to `Fin.cast`). -/
@@ -616,13 +646,12 @@ def dotBulletWhiskerLeft {q : K} {n : ℕ} (X : DotUqGlBullet K q n)
         (natToGlWeight (fun i ↦ Y₂.weight (Fin.cast h i))) =
         natToGlWeight (fun i ↦ finPrepend X.weight Y₂.weight (Fin.cast hlen i)) := by
       ext j
-      by_cases hj : j.1 < X.len
+      by_cases hj : j.val < X.len
       · rw [glPrepend_apply_lt _ _ _ hj]
-        change (X.weight ⟨j.1, hj⟩ : ℤ) = (finPrepend X.weight Y₂.weight (Fin.cast hlen j) : ℤ)
+        dsimp only [natToGlWeight]
         rw [finPrepend_apply_lt _ _ _ (by dsimp; omega)]; rfl
       · rw [glPrepend_apply_ge _ _ _ (by omega)]
-        change (Y₂.weight (Fin.cast h ⟨j.1 - X.len, by omega⟩) : ℤ) =
-          (finPrepend X.weight Y₂.weight (Fin.cast hlen j) : ℤ)
+        dsimp only [natToGlWeight]
         rw [finPrepend_apply_ge _ _ _ (by dsimp; omega)]; rfl
     DotBulletHom.ofEq hlen
       (eqToHom (congrArg (dotTruncObj (Y₁.len + X.len) n)
@@ -641,14 +670,12 @@ def dotBulletWhiskerRight {q : K} {n : ℕ} {X₁ X₂ : DotUqGlBullet K q n}
         (natToGlWeight Y.weight) =
         natToGlWeight (fun i ↦ finPrepend X₂.weight Y.weight (Fin.cast hlen i)) := by
       ext j
-      by_cases hj : j.1 < X₁.len
+      by_cases hj : j.val < X₁.len
       · rw [glPrepend_apply_lt _ _ _ hj]
-        change (X₂.weight (Fin.cast h ⟨j.1, hj⟩) : ℤ) =
-          (finPrepend X₂.weight Y.weight (Fin.cast hlen j) : ℤ)
+        dsimp only [natToGlWeight]
         rw [finPrepend_apply_lt _ _ _ (by dsimp; omega)]; rfl
       · rw [glPrepend_apply_ge _ _ _ (by omega)]
-        change (Y.weight ⟨j.1 - X₁.len, by omega⟩ : ℤ) =
-          (finPrepend X₂.weight Y.weight (Fin.cast hlen j) : ℤ)
+        dsimp only [natToGlWeight]
         rw [finPrepend_apply_ge _ _ _ (by dsimp; omega)]
         congr 2; ext; dsimp; omega
     DotBulletHom.ofEq hlen
@@ -688,7 +715,7 @@ private theorem dotBulletWhiskerRight_comp {q : K} {n : ℕ}
     · have h23 : A₂.len = A₃.len := h12.symm.trans h13
       rw [dotBullet_comp_toTrunc (congrArg (B.len + ·) h12) (congrArg (B.len + ·) h23)]
       dsimp only [dotBulletWhiskerRight, dotBulletTensorObj]
-      rw [dite_pos h13, dite_pos h12, dite_pos h23,
+      rw [dite_eq_left h13, dite_eq_left h12, dite_eq_left h23,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         dotBullet_comp_toTrunc h12 h23, dotTruncWRMap_comp]
       rcases A₁ with ⟨l1, w1, _⟩; rcases A₂ with ⟨l2, w2, _⟩; rcases A₃ with ⟨l3, w3, _⟩
@@ -698,7 +725,7 @@ private theorem dotBulletWhiskerRight_comp {q : K} {n : ℕ}
     · rw [dotBullet_comp_toTrunc_of_ne (by dsimp [dotBulletTensorObj]; omega)
         (congrArg (B.len + ·) h13)]
       dsimp only [dotBulletWhiskerRight]
-      rw [dite_pos h13, DotBulletHom.toTrunc_ofEq, dotBullet_comp_toTrunc_of_ne h12 h13,
+      rw [dite_eq_left h13, DotBulletHom.toTrunc_ofEq, dotBullet_comp_toTrunc_of_ne h12 h13,
         dotTruncWRMap_zero, Limits.zero_comp, Limits.comp_zero]
   · exact DotBulletHom.ext_of_ne (by dsimp [dotBulletTensorObj]; omega) _ _
 
@@ -712,7 +739,7 @@ private theorem dotBulletWhiskerLeft_comp {q : K} {n : ℕ}
     · have h23 : B₂.len = B₃.len := h12.symm.trans h13
       rw [dotBullet_comp_toTrunc (congrArg (· + A.len) h12) (congrArg (· + A.len) h23)]
       dsimp only [dotBulletWhiskerLeft, dotBulletTensorObj]
-      rw [dite_pos h13, dite_pos h12, dite_pos h23,
+      rw [dite_eq_left h13, dite_eq_left h12, dite_eq_left h23,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         dotBullet_comp_toTrunc h12 h23, dotTruncWLMap_comp]
       rcases B₁ with ⟨l1, w1, _⟩; rcases B₂ with ⟨l2, w2, _⟩; rcases B₃ with ⟨l3, w3, _⟩
@@ -722,7 +749,7 @@ private theorem dotBulletWhiskerLeft_comp {q : K} {n : ℕ}
     · rw [dotBullet_comp_toTrunc_of_ne (by dsimp [dotBulletTensorObj]; omega)
         (congrArg (· + A.len) h13)]
       dsimp only [dotBulletWhiskerLeft]
-      rw [dite_pos h13, DotBulletHom.toTrunc_ofEq, dotBullet_comp_toTrunc_of_ne h12 h13,
+      rw [dite_eq_left h13, DotBulletHom.toTrunc_ofEq, dotBullet_comp_toTrunc_of_ne h12 h13,
         dotTruncWLMap_zero, Limits.zero_comp, Limits.comp_zero]
   · exact DotBulletHom.ext_of_ne (by dsimp [dotBulletTensorObj]; omega) _ _
 
@@ -749,12 +776,13 @@ theorem dotBullet_assoc_natural {q : K} {n : ℕ}
       dsimp only [dotBulletWhiskerRight, dotBulletAssociator, dotBulletCastIso, dotBulletTensorObj]
       let u0 : dotTruncObj (K := K) (q := q) la₁ n (natToGlWeight wa₁) ⟶
           dotTruncObj la₁ n (natToGlWeight wa₂) := u.toTrunc rfl
-      rw [dite_pos rfl, dite_pos rfl, dite_pos rfl,
+      rw [dite_eq_left rfl, dite_eq_left rfl, dite_eq_left rfl,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, dotTruncHomCast_rfl,
         dotTruncHomCast_eq_gl]
       on_goal 2 => exact natToGlWeight_finPrepend _ _
       on_goal 2 => exact (natToGlWeight_finPrepend _ _).symm
+      -- Fold u.toTrunc rfl into local abbreviation u0 and normalize eqToHom/dotTruncHomCastGl
       change (eqToHom _ ≫ dotTruncWRMap (natToGlWeight wc)
           (eqToHom _ ≫ dotTruncWRMap (natToGlWeight wb) u0 ≫ eqToHom _) ≫ eqToHom _) ≫
           eqToHom _ =
@@ -777,6 +805,7 @@ theorem dotBullet_assoc_natural {q : K} {n : ℕ}
         u0
       have hid : (dotShiftFunctor (K := K) q idSpec).map u0 = u0 := by
         have h := dotShiftFunctor_id_cast_eq (q := q) rfl idSpec rfl (fun _ ↦ rfl) u0
+        -- Reduce eqToHom rfl and dotTruncHomCastGl rfl to 𝟙 _ and u0 in h
         change (dotShiftFunctor (K := K) q idSpec).map u0 ≫ 𝟙 _ = 𝟙 _ ≫ u0 at h
         simpa only [Category.comp_id, Category.id_comp] using h
       rw [hid] at h1
@@ -804,12 +833,13 @@ theorem dotBullet_assoc_natural {q : K} {n : ℕ}
         dotBulletCastIso, dotBulletTensorObj]
       let v0 : dotTruncObj (K := K) (q := q) lb₁ n (natToGlWeight wb₁) ⟶
           dotTruncObj lb₁ n (natToGlWeight wb₂) := v.toTrunc rfl
-      rw [dite_pos rfl, dite_pos rfl, dite_pos rfl, dite_pos rfl,
+      rw [dite_eq_left rfl, dite_eq_left rfl, dite_eq_left rfl, dite_eq_left rfl,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         dotTruncHomCast_rfl, dotTruncHomCast_eq_gl]
       on_goal 2 => exact natToGlWeight_finPrepend _ _
       on_goal 2 => exact (natToGlWeight_finPrepend _ _).symm
+      -- Fold v.toTrunc rfl into local abbreviation v0 and normalize eqToHom/dotTruncHomCastGl
       change (eqToHom _ ≫ dotTruncWRMap (natToGlWeight wc)
           (eqToHom _ ≫ dotTruncWLMap (natToGlWeight wa) v0 ≫ eqToHom _) ≫ eqToHom _) ≫
           eqToHom _ =
@@ -851,12 +881,13 @@ theorem dotBullet_assoc_natural {q : K} {n : ℕ}
       dsimp only [dotBulletWhiskerLeft, dotBulletAssociator, dotBulletCastIso, dotBulletTensorObj]
       let w0 : dotTruncObj (K := K) (q := q) lc₁ n (natToGlWeight wc₁) ⟶
           dotTruncObj lc₁ n (natToGlWeight wc₂) := w.toTrunc rfl
-      rw [dite_pos rfl, dite_pos rfl, dite_pos rfl,
+      rw [dite_eq_left rfl, dite_eq_left rfl, dite_eq_left rfl,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq, dotTruncHomCast_rfl,
         dotTruncHomCast_eq_gl]
       on_goal 2 => exact natToGlWeight_finPrepend _ _
       on_goal 2 => exact (natToGlWeight_finPrepend _ _).symm
+      -- Fold w.toTrunc rfl into local abbreviation w0 and normalize eqToHom/dotTruncHomCastGl
       change (eqToHom _ ≫ dotTruncWLMap (natToGlWeight (finPrepend wa wb)) w0 ≫ eqToHom _) ≫
           eqToHom _ =
         eqToHom _ ≫ eqToHom _ ≫ dotTruncHomCastGl hlen
@@ -880,6 +911,7 @@ theorem dotBullet_assoc_natural {q : K} {n : ℕ}
         w0
       have hid : (dotShiftFunctor (K := K) q idSpec).map w0 = w0 := by
         have h := dotShiftFunctor_id_cast_eq (q := q) rfl idSpec rfl (fun _ ↦ rfl) w0
+        -- Reduce eqToHom rfl and dotTruncHomCastGl rfl to 𝟙 _ and w0 in h
         change (dotShiftFunctor (K := K) q idSpec).map w0 ≫ 𝟙 _ = 𝟙 _ ≫ w0 at h
         simpa only [Category.comp_id, Category.id_comp] using h
       rw [hid] at h1
@@ -911,7 +943,7 @@ private theorem dotBullet_whisker_interchange {q : K} {n : ℕ}
     rw [dotBullet_comp_toTrunc_eq (by rfl) (by rfl),
       dotBullet_comp_toTrunc_eq (by rfl) (by rfl)]
     dsimp only [dotBulletWhiskerRight, dotBulletWhiskerLeft, dotBulletTensorObj]
-    rw [dite_pos rfl, dite_pos rfl, dite_pos rfl, dite_pos rfl,
+    rw [dite_eq_left rfl, dite_eq_left rfl, dite_eq_left rfl, dite_eq_left rfl,
       DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
       DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
       dotTruncHomCast_rfl, dotTruncHomCast_rfl]
@@ -919,6 +951,7 @@ private theorem dotBullet_whisker_interchange {q : K} {n : ℕ}
         dotTruncObj la₁ n (natToGlWeight wa₂) := u.toTrunc rfl
     let v0 : dotTruncObj (K := K) (q := q) lb₁ n (natToGlWeight wb₁) ⟶
         dotTruncObj lb₁ n (natToGlWeight wb₂) := v.toTrunc rfl
+    -- Fold u.toTrunc rfl, v.toTrunc rfl into local abbreviations u0, v0
     change (eqToHom _ ≫ dotTruncWRMap (natToGlWeight wb₁) u0 ≫ eqToHom _) ≫
         (eqToHom _ ≫ dotTruncWLMap (natToGlWeight wa₂) v0 ≫ eqToHom _) =
       (eqToHom _ ≫ dotTruncWLMap (natToGlWeight wa₁) v0 ≫ eqToHom _) ≫
@@ -957,7 +990,7 @@ instance instMonoidalCategoryDotUqGlBullet (q : K) (n : ℕ) :
     apply DotBulletHom.ext_of_eq rfl
     rw [dotBullet_comp_toTrunc rfl rfl, dotBullet_id_toTrunc]
     dsimp only [dotBulletWhiskerRight, dotBulletWhiskerLeft, dotBulletTensorObj]
-    rw [dite_pos rfl, dite_pos rfl, DotBulletHom.toTrunc_ofEq,
+    rw [dite_eq_left rfl, dite_eq_left rfl, DotBulletHom.toTrunc_ofEq,
       DotBulletHom.toTrunc_ofEq, dotBullet_id_toTrunc, dotBullet_id_toTrunc,
       dotTruncWRMap_id, dotTruncWLMap_id]
     simp only [dotTruncHomCast_rfl, Category.id_comp, eqToHom_trans, eqToHom_refl]
@@ -968,13 +1001,13 @@ instance instMonoidalCategoryDotUqGlBullet (q : K) (n : ℕ) :
   whiskerLeft_id X Y := by
     apply DotBulletHom.ext_of_eq rfl
     dsimp only [dotBulletWhiskerLeft, dotBulletTensorObj]
-    rw [dite_pos rfl, DotBulletHom.toTrunc_ofEq, dotBullet_id_toTrunc,
+    rw [dite_eq_left rfl, DotBulletHom.toTrunc_ofEq, dotBullet_id_toTrunc,
       dotBullet_id_toTrunc, dotTruncWLMap_id]
     simp only [Category.id_comp, eqToHom_trans, eqToHom_refl]
   id_whiskerRight X Y := by
     apply DotBulletHom.ext_of_eq rfl
     dsimp only [dotBulletWhiskerRight, dotBulletTensorObj]
-    rw [dite_pos rfl, DotBulletHom.toTrunc_ofEq, dotBullet_id_toTrunc,
+    rw [dite_eq_left rfl, DotBulletHom.toTrunc_ofEq, dotBullet_id_toTrunc,
       dotBullet_id_toTrunc, dotTruncWRMap_id]
     simp only [Category.id_comp, eqToHom_trans, eqToHom_refl]
   associator_naturality f g h := dotBullet_assoc_natural f g h
@@ -987,10 +1020,11 @@ instance instMonoidalCategoryDotUqGlBullet (q : K) (n : ℕ) :
         dotBullet_comp_toTrunc_eq (by rfl) (by rfl)]
       dsimp only [dotBulletWhiskerLeft, dotBulletLeftUnitor, dotBulletCastIso,
         dotBulletTensorUnit, dotBulletTensorObj]
-      rw [dite_pos rfl, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
+      rw [dite_eq_left rfl, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         DotBulletHom.toTrunc_ofEq, dotTruncHomCast_rfl, dotTruncHomCast_rfl]
       let f0 : dotTruncObj (K := K) (q := q) lx n (natToGlWeight wx) ⟶
           dotTruncObj lx n (natToGlWeight wy) := f.toTrunc rfl
+      -- Fold f.toTrunc rfl into local abbreviation f0 and normalize eqToHom terms
       change (eqToHom _ ≫ dotTruncWLMap (natToGlWeight (Fin.elim0 : Fin 0 → ℕ)) f0 ≫ eqToHom _) ≫
           eqToHom _ = eqToHom _ ≫ f0
       simp only [Category.assoc, eqToHom_trans]
@@ -999,7 +1033,9 @@ instance instMonoidalCategoryDotUqGlBullet (q : K) (n : ℕ) :
           eqToHom (congrArg (dotTruncObj lx n) rfl) ≫ f0 :=
         dotShiftFunctor_id_cast_eq (q := q) rfl
           (dotWhiskerLeftSpec n (natToGlWeight (Fin.elim0 : Fin 0 → ℕ))) rfl (fun _ ↦ rfl) f0
+      -- Reduce eqToHom rfl to 𝟙 _ in goal and h1
       change 𝟙 _ ≫ dotTruncWLMap (natToGlWeight (Fin.elim0 : Fin 0 → ℕ)) f0 ≫ 𝟙 _ = 𝟙 _ ≫ f0
+      -- Reduce eqToHom rfl to 𝟙 _ in h1
       change dotTruncWLMap (natToGlWeight (Fin.elim0 : Fin 0 → ℕ)) f0 ≫ 𝟙 _ = 𝟙 _ ≫ f0 at h1
       simpa only [Category.id_comp, Category.comp_id] using h1
     · exact DotBulletHom.ext_of_ne h _ _
@@ -1016,10 +1052,11 @@ instance instMonoidalCategoryDotUqGlBullet (q : K) (n : ℕ) :
       on_goal 2 => rfl
       dsimp only [dotBulletWhiskerRight, dotBulletRightUnitor, dotBulletCastIso,
         dotBulletTensorUnit, dotBulletTensorObj]
-      rw [dite_pos rfl, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
+      rw [dite_eq_left rfl, DotBulletHom.toTrunc_ofEq, DotBulletHom.toTrunc_ofEq,
         DotBulletHom.toTrunc_ofEq, dotTruncHomCast_rfl]
       let f0 : dotTruncObj (K := K) (q := q) lx n (natToGlWeight wx) ⟶
           dotTruncObj lx n (natToGlWeight wy) := f.toTrunc rfl
+      -- Fold f.toTrunc rfl into local abbreviation f0 and normalize eqToHom terms
       change (eqToHom _ ≫ dotTruncWRMap (natToGlWeight (Fin.elim0 : Fin 0 → ℕ)) f0 ≫ eqToHom _) ≫
           eqToHom _ = eqToHom _ ≫ dotTruncHomCast (Nat.zero_add lx) f0
       have h1 : dotTruncWRMap (natToGlWeight (Fin.elim0 : Fin 0 → ℕ)) f0 ≫
@@ -1044,8 +1081,8 @@ instance instMonoidalCategoryDotUqGlBullet (q : K) (n : ℕ) :
     any_goals (dsimp only [dotBulletTensorObj]; omega)
     dsimp only [dotBulletWhiskerRight, dotBulletWhiskerLeft, dotBulletAssociator, dotBulletCastIso,
       dotBulletTensorObj]
-    rw [dite_pos (Nat.add_assoc Y.len X.len W.len).symm,
-      dite_pos (Nat.add_assoc Z.len Y.len X.len).symm]
+    rw [dite_eq_left (Nat.add_assoc Y.len X.len W.len).symm,
+      dite_eq_left (Nat.add_assoc Z.len Y.len X.len).symm]
     simp only [DotBulletHom.toTrunc_ofEq, dotTruncWRMap_eqToHom, dotTruncWLMap_eqToHom,
       dotTruncHomCast_eqToHom_any, eqToHom_trans]
   triangle X Y := by
@@ -1056,7 +1093,7 @@ instance instMonoidalCategoryDotUqGlBullet (q : K) (n : ℕ) :
     dsimp only [dotBulletWhiskerRight, dotBulletWhiskerLeft, dotBulletAssociator,
       dotBulletLeftUnitor, dotBulletRightUnitor, dotBulletCastIso, dotBulletTensorUnit,
       dotBulletTensorObj]
-    rw [dite_pos (Nat.zero_add X.len), dite_pos (Nat.add_zero Y.len)]
+    rw [dite_eq_left (Nat.zero_add X.len), dite_eq_left (Nat.add_zero Y.len)]
     simp only [DotBulletHom.toTrunc_ofEq, dotTruncWRMap_eqToHom, dotTruncWLMap_eqToHom,
       dotTruncHomCast_eqToHom_any, eqToHom_trans]
 
@@ -1078,6 +1115,7 @@ theorem dotBullet_associator_hom_toTrunc {q : K} {n : ℕ} (X Y Z : DotUqGlBulle
 
 theorem dotBullet_leftUnitor_hom_toTrunc {q : K} {n : ℕ} (X : DotUqGlBullet K q n) :
     (λ_ X).hom.toTrunc (Nat.add_zero X.len) = 𝟙 _ := by
+  -- Unfold MonoidalCategory.leftUnitor to dotBulletLeftUnitor
   change (dotBulletLeftUnitor X).hom.toTrunc (Nat.add_zero X.len) = 𝟙 _
   dsimp only [dotBulletLeftUnitor, dotBulletCastIso]
   rw [DotBulletHom.toTrunc_ofEq]
@@ -1097,18 +1135,18 @@ theorem dotBullet_whiskerLeft_toTrunc {q : K} {n : ℕ} (X : DotUqGlBullet K q n
         dotTruncWLMap (natToGlWeight X.weight) (g.toTrunc h) ≫
         eqToHom (congrArg (dotTruncObj (Y₁.len + X.len) n) (by
           ext j
-          by_cases hj : j.1 < X.len
+          by_cases hj : j.val < X.len
           · rw [glPrepend_apply_lt _ _ _ hj]
-            change (X.weight ⟨j.1, hj⟩ : ℤ) =
-              (finPrepend X.weight Y₂.weight (Fin.cast (congrArg (· + X.len) h) j) : ℤ)
-            rw [finPrepend_apply_lt _ _ _ (by dsimp; omega)]; rfl
+            dsimp only [natToGlWeight]
+            rw [dotBullet_tensorObj_weight, finPrepend_apply_lt _ _ _ (by dsimp; omega)]; rfl
           · rw [glPrepend_apply_ge _ _ _ (by omega)]
-            change (Y₂.weight (Fin.cast h ⟨j.1 - X.len, by omega⟩) : ℤ) =
-              (finPrepend X.weight Y₂.weight (Fin.cast (congrArg (· + X.len) h) j) : ℤ)
-            rw [finPrepend_apply_ge _ _ _ (by dsimp; omega)]; rfl)) := by
+            dsimp only [natToGlWeight]
+            rw [dotBullet_tensorObj_weight, finPrepend_apply_ge _ _ _ (by dsimp; omega)]
+            rfl)) := by
+  -- Unfold MonoidalCategory.whiskerLeft to dotBulletWhiskerLeft
   change (dotBulletWhiskerLeft X g).toTrunc (congrArg (· + X.len) h) = _
   dsimp only [dotBulletWhiskerLeft]
-  rw [dite_pos h, DotBulletHom.toTrunc_ofEq]
+  rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
 
 theorem dotBullet_whiskerRight_toTrunc {q : K} {n : ℕ} {X₁ X₂ : DotUqGlBullet K q n}
     (h : X₁.len = X₂.len) (f : X₁ ⟶ X₂) (Y : DotUqGlBullet K q n) :
@@ -1118,19 +1156,18 @@ theorem dotBullet_whiskerRight_toTrunc {q : K} {n : ℕ} {X₁ X₂ : DotUqGlBul
         dotTruncWRMap (natToGlWeight Y.weight) (f.toTrunc h) ≫
         eqToHom (congrArg (dotTruncObj (Y.len + X₁.len) n) (by
           ext j
-          by_cases hj : j.1 < X₁.len
+          by_cases hj : j.val < X₁.len
           · rw [glPrepend_apply_lt _ _ _ hj]
-            change (X₂.weight (Fin.cast h ⟨j.1, hj⟩) : ℤ) =
-              (finPrepend X₂.weight Y.weight (Fin.cast (congrArg (Y.len + ·) h) j) : ℤ)
-            rw [finPrepend_apply_lt _ _ _ (by dsimp; omega)]; rfl
+            dsimp only [natToGlWeight]
+            rw [dotBullet_tensorObj_weight, finPrepend_apply_lt _ _ _ (by dsimp; omega)]; rfl
           · rw [glPrepend_apply_ge _ _ _ (by omega)]
-            change (Y.weight ⟨j.1 - X₁.len, by omega⟩ : ℤ) =
-              (finPrepend X₂.weight Y.weight (Fin.cast (congrArg (Y.len + ·) h) j) : ℤ)
-            rw [finPrepend_apply_ge _ _ _ (by dsimp; omega)]
+            dsimp only [natToGlWeight]
+            rw [dotBullet_tensorObj_weight, finPrepend_apply_ge _ _ _ (by dsimp; omega)]
             congr 2; ext; dsimp; omega)) := by
+  -- Unfold MonoidalCategory.whiskerRight to dotBulletWhiskerRight
   change (dotBulletWhiskerRight f Y).toTrunc (congrArg (Y.len + ·) h) = _
   dsimp only [dotBulletWhiskerRight]
-  rw [dite_pos h, DotBulletHom.toTrunc_ofEq]
+  rw [dite_eq_left h, DotBulletHom.toTrunc_ofEq]
 
 end DotUqGlBulletCat
 

@@ -44,7 +44,8 @@ private structure BlockHom {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (X Y : BlockCat K u S) where
   val : DotAlgRing K u S
   prop : (if h : X.weight ∈ S ∧ Y.weight ∈ S then
-    DotAlgRing.idemp u ⟨Y.weight, h.2⟩ * val * DotAlgRing.idemp u ⟨X.weight, h.1⟩ else 0) = val
+    DotAlgRing.idemp u ⟨Y.weight, h.right⟩ * val * DotAlgRing.idemp u ⟨X.weight, h.left⟩
+    else 0) = val
 
 private theorem blockHom_ext {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} {X Y : BlockCat K u S} {f g : BlockHom X Y}
@@ -54,7 +55,8 @@ private theorem blockHom_ext {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 private theorem blockHom_eq_of_mem {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} {X Y : BlockCat K u S} (f : BlockHom X Y)
     (h : X.weight ∈ S ∧ Y.weight ∈ S) :
-    DotAlgRing.idemp u ⟨Y.weight, h.2⟩ * f.val * DotAlgRing.idemp u ⟨X.weight, h.1⟩ = f.val := by
+    DotAlgRing.idemp u ⟨Y.weight, h.right⟩ * f.val *
+      DotAlgRing.idemp u ⟨X.weight, h.left⟩ = f.val := by
   have hp := f.prop
   rw [dite_eq_left_of_eq_true (eq_true h)] at hp
   exact hp
@@ -62,7 +64,7 @@ private theorem blockHom_eq_of_mem {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 private theorem blockHom_left_idemp {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} {X Y : BlockCat K u S} (f : BlockHom X Y)
     (h : X.weight ∈ S ∧ Y.weight ∈ S) :
-    DotAlgRing.idemp u ⟨Y.weight, h.2⟩ * f.val = f.val := by
+    DotAlgRing.idemp u ⟨Y.weight, h.right⟩ * f.val = f.val := by
   conv_lhs => rw [← blockHom_eq_of_mem f h]
   rw [← mul_assoc, ← mul_assoc, DotAlgRing.idemp_mul]; simp only [↓reduceIte]
   exact blockHom_eq_of_mem f h
@@ -70,7 +72,7 @@ private theorem blockHom_left_idemp {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 private theorem blockHom_right_idemp {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} {X Y : BlockCat K u S} (f : BlockHom X Y)
     (h : X.weight ∈ S ∧ Y.weight ∈ S) :
-    f.val * DotAlgRing.idemp u ⟨X.weight, h.1⟩ = f.val := by
+    f.val * DotAlgRing.idemp u ⟨X.weight, h.left⟩ = f.val := by
   conv_lhs => rw [← blockHom_eq_of_mem f h]
   rw [mul_assoc, DotAlgRing.idemp_mul]; simp only [↓reduceIte]
   exact blockHom_eq_of_mem f h
@@ -86,7 +88,7 @@ private def blockHomMk {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} {X Y : BlockCat K u S} (a : DotAlgRing K u S) :
     BlockHom X Y where
   val := if h : X.weight ∈ S ∧ Y.weight ∈ S then
-    DotAlgRing.idemp u ⟨Y.weight, h.2⟩ * a * DotAlgRing.idemp u ⟨X.weight, h.1⟩ else 0
+    DotAlgRing.idemp u ⟨Y.weight, h.right⟩ * a * DotAlgRing.idemp u ⟨X.weight, h.left⟩ else 0
   prop := by
     split_ifs with h
     · rw [← mul_assoc, ← mul_assoc, DotAlgRing.idemp_mul]; simp only [↓reduceIte]
@@ -109,28 +111,28 @@ private instance instCategoryBlockCat (K : Type u) [Field K] (u : Kˣ) {m : ℕ}
         by_cases hxz : X.weight ∈ S ∧ Z.weight ∈ S
         · rw [dite_eq_left_of_eq_true (eq_true hxz)]
           by_cases hy : Y.weight ∈ S
-          · rw [← mul_assoc, blockHom_left_idemp g ⟨hy, hxz.2⟩,
-              mul_assoc, blockHom_right_idemp f ⟨hxz.1, hy⟩]
-          · rw [blockHom_eq_zero_of_not_mem f (fun h ↦ hy h.2), mul_zero, mul_zero, zero_mul]
+          · rw [← mul_assoc, blockHom_left_idemp g ⟨hy, hxz.right⟩,
+              mul_assoc, blockHom_right_idemp f ⟨hxz.left, hy⟩]
+          · rw [blockHom_eq_zero_of_not_mem f (fun h ↦ hy h.right), mul_zero, mul_zero, zero_mul]
         · rw [dite_eq_right_of_eq_false (eq_false hxz)]
           symm
           by_cases hx : X.weight ∈ S
           · exact mul_eq_zero_of_left
-              (blockHom_eq_zero_of_not_mem g (fun h ↦ hxz ⟨hx, h.2⟩)) _
+              (blockHom_eq_zero_of_not_mem g (fun h ↦ hxz ⟨hx, h.right⟩)) _
           · exact mul_eq_zero_of_right _
-              (blockHom_eq_zero_of_not_mem f (fun h ↦ hx h.1)) }
+              (blockHom_eq_zero_of_not_mem f (fun h ↦ hx h.left)) }
   id_comp {X Y} f := blockHom_ext <| by
-    change f.val * (if h : X.weight ∈ S then DotAlgRing.idemp u ⟨X.weight, h⟩ else 0) = f.val
+    dsimp only
     by_cases hxy : X.weight ∈ S ∧ Y.weight ∈ S
-    · simp only [hxy.1, ↓reduceDIte, blockHom_right_idemp f hxy]
+    · simp only [hxy.left, ↓reduceDIte, blockHom_right_idemp f hxy]
     · rw [blockHom_eq_zero_of_not_mem f hxy, zero_mul]
   comp_id {X Y} f := blockHom_ext <| by
-    change (if h : Y.weight ∈ S then DotAlgRing.idemp u ⟨Y.weight, h⟩ else 0) * f.val = f.val
+    dsimp only
     by_cases hxy : X.weight ∈ S ∧ Y.weight ∈ S
-    · simp only [hxy.2, ↓reduceDIte, blockHom_left_idemp f hxy]
+    · simp only [hxy.right, ↓reduceDIte, blockHom_left_idemp f hxy]
     · rw [blockHom_eq_zero_of_not_mem f hxy, mul_zero]
   assoc f g h := blockHom_ext <| by
-    change h.val * (g.val * f.val) = (h.val * g.val) * f.val
+    dsimp only
     rw [mul_assoc]
 
 private instance instPreadditiveBlockCat (K : Type u) [Field K] (u : Kˣ) {m : ℕ}
@@ -230,13 +232,13 @@ private theorem blockHom_eqToHom_val {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 
 private theorem mul_idemp_shiftE {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (x : DotAlgRing K u S) (i : Fin (m - 1)) (r : ℕ) (ν : S) :
-    (if h : ν.1 + r • simpleRoot i ∈ S then
-        x * DotAlgRing.idemp u ⟨ν.1 + r • simpleRoot i, h⟩ else 0) *
+    (if h : ν.val + r • simpleRoot i ∈ S then
+        x * DotAlgRing.idemp u ⟨ν.val + r • simpleRoot i, h⟩ else 0) *
       (dotAlgEDiv i r * DotAlgRing.idemp u ν) =
     x * dotAlgEDiv i r * DotAlgRing.idemp u ν := by
-  by_cases h : ν.1 + r • simpleRoot i ∈ S
+  by_cases h : ν.val + r • simpleRoot i ∈ S
   · have hE : dotAlgEDiv (u := u) (S := S) i r * DotAlgRing.idemp u ν =
-        DotAlgRing.idemp u ⟨ν.1 + r • simpleRoot i, h⟩ * dotAlgEDiv i r := by
+        DotAlgRing.idemp u ⟨ν.val + r • simpleRoot i, h⟩ * dotAlgEDiv i r := by
       rw [dotAlgEDiv_mul_idemp, dite_eq_left_of_eq_true (eq_true h)]
     rw [dite_eq_left_of_eq_true (eq_true h), hE, mul_assoc x,
       ← mul_assoc (DotAlgRing.idemp u _), DotAlgRing.idemp_mul]
@@ -247,13 +249,13 @@ private theorem mul_idemp_shiftE {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 
 private theorem mul_idemp_shiftF {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (x : DotAlgRing K u S) (i : Fin (m - 1)) (r : ℕ) (ν : S) :
-    (if h : ν.1 - r • simpleRoot i ∈ S then
-        x * DotAlgRing.idemp u ⟨ν.1 - r • simpleRoot i, h⟩ else 0) *
+    (if h : ν.val - r • simpleRoot i ∈ S then
+        x * DotAlgRing.idemp u ⟨ν.val - r • simpleRoot i, h⟩ else 0) *
       (dotAlgFDiv i r * DotAlgRing.idemp u ν) =
     x * dotAlgFDiv i r * DotAlgRing.idemp u ν := by
-  by_cases h : ν.1 - r • simpleRoot i ∈ S
+  by_cases h : ν.val - r • simpleRoot i ∈ S
   · have hF : dotAlgFDiv (u := u) (S := S) i r * DotAlgRing.idemp u ν =
-        DotAlgRing.idemp u ⟨ν.1 - r • simpleRoot i, h⟩ * dotAlgFDiv i r := by
+        DotAlgRing.idemp u ⟨ν.val - r • simpleRoot i, h⟩ * dotAlgFDiv i r := by
       rw [dotAlgFDiv_mul_idemp, dite_eq_left_of_eq_true (eq_true h)]
     rw [dite_eq_left_of_eq_true (eq_true h), hF, mul_assoc x,
       ← mul_assoc (DotAlgRing.idemp u _), DotAlgRing.idemp_mul]
@@ -264,16 +266,16 @@ private theorem mul_idemp_shiftF {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 
 private theorem idemp_shiftE {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (i : Fin (m - 1)) (r : ℕ) (ν : S) :
-    (if h : ν.1 + r • simpleRoot i ∈ S then
-        DotAlgRing.idemp u ⟨ν.1 + r • simpleRoot i, h⟩ else 0) *
+    (if h : ν.val + r • simpleRoot i ∈ S then
+        DotAlgRing.idemp u ⟨ν.val + r • simpleRoot i, h⟩ else 0) *
       (dotAlgEDiv i r * DotAlgRing.idemp u ν) =
     dotAlgEDiv i r * DotAlgRing.idemp u ν := by
   simpa only [one_mul] using mul_idemp_shiftE (1 : DotAlgRing K u S) i r ν
 
 private theorem idemp_shiftF {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (i : Fin (m - 1)) (r : ℕ) (ν : S) :
-    (if h : ν.1 - r • simpleRoot i ∈ S then
-        DotAlgRing.idemp u ⟨ν.1 - r • simpleRoot i, h⟩ else 0) *
+    (if h : ν.val - r • simpleRoot i ∈ S then
+        DotAlgRing.idemp u ⟨ν.val - r • simpleRoot i, h⟩ else 0) *
       (dotAlgFDiv i r * DotAlgRing.idemp u ν) =
     dotAlgFDiv i r * DotAlgRing.idemp u ν := by
   simpa only [one_mul] using mul_idemp_shiftF (1 : DotAlgRing K u S) i r ν
@@ -281,15 +283,15 @@ private theorem idemp_shiftF {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
 private theorem mul_idemp_shiftE_shiftE {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (x : DotAlgRing K u S)
     (a b : Fin (m - 1)) (ra rb : ℕ) (ν : S) :
-    (if h : ν.1 + rb • simpleRoot b + ra • simpleRoot a ∈ S then
-        x * DotAlgRing.idemp u ⟨ν.1 + rb • simpleRoot b + ra • simpleRoot a, h⟩ else 0) *
-      ((if h : ν.1 + rb • simpleRoot b ∈ S then
-          dotAlgEDiv (u := u) (S := S) a ra * DotAlgRing.idemp u ⟨ν.1 + rb • simpleRoot b, h⟩
+    (if h : ν.val + rb • simpleRoot b + ra • simpleRoot a ∈ S then
+        x * DotAlgRing.idemp u ⟨ν.val + rb • simpleRoot b + ra • simpleRoot a, h⟩ else 0) *
+      ((if h : ν.val + rb • simpleRoot b ∈ S then
+          dotAlgEDiv (u := u) (S := S) a ra * DotAlgRing.idemp u ⟨ν.val + rb • simpleRoot b, h⟩
         else 0) * (dotAlgEDiv b rb * DotAlgRing.idemp u ν)) =
     x * dotAlgEDiv a ra * dotAlgEDiv b rb * DotAlgRing.idemp u ν := by
-  by_cases h1 : ν.1 + rb • simpleRoot b ∈ S
+  by_cases h1 : ν.val + rb • simpleRoot b ∈ S
   · rw [dite_eq_left_of_eq_true (eq_true h1), ← mul_assoc,
-      mul_idemp_shiftE x a ra ⟨ν.1 + rb • simpleRoot b, h1⟩]
+      mul_idemp_shiftE x a ra ⟨ν.val + rb • simpleRoot b, h1⟩]
     have := mul_idemp_shiftE (x * dotAlgEDiv a ra) b rb ν
     rw [dite_eq_left_of_eq_true (eq_true h1)] at this
     exact this
@@ -301,15 +303,15 @@ private theorem mul_idemp_shiftE_shiftE {K : Type u} [Field K] {u : Kˣ} {m : �
 private theorem mul_idemp_shiftF_shiftF {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (x : DotAlgRing K u S)
     (a b : Fin (m - 1)) (ra rb : ℕ) (ν : S) :
-    (if h : ν.1 - rb • simpleRoot b - ra • simpleRoot a ∈ S then
-        x * DotAlgRing.idemp u ⟨ν.1 - rb • simpleRoot b - ra • simpleRoot a, h⟩ else 0) *
-      ((if h : ν.1 - rb • simpleRoot b ∈ S then
-          dotAlgFDiv (u := u) (S := S) a ra * DotAlgRing.idemp u ⟨ν.1 - rb • simpleRoot b, h⟩
+    (if h : ν.val - rb • simpleRoot b - ra • simpleRoot a ∈ S then
+        x * DotAlgRing.idemp u ⟨ν.val - rb • simpleRoot b - ra • simpleRoot a, h⟩ else 0) *
+      ((if h : ν.val - rb • simpleRoot b ∈ S then
+          dotAlgFDiv (u := u) (S := S) a ra * DotAlgRing.idemp u ⟨ν.val - rb • simpleRoot b, h⟩
         else 0) * (dotAlgFDiv b rb * DotAlgRing.idemp u ν)) =
     x * dotAlgFDiv a ra * dotAlgFDiv b rb * DotAlgRing.idemp u ν := by
-  by_cases h1 : ν.1 - rb • simpleRoot b ∈ S
+  by_cases h1 : ν.val - rb • simpleRoot b ∈ S
   · rw [dite_eq_left_of_eq_true (eq_true h1), ← mul_assoc,
-      mul_idemp_shiftF x a ra ⟨ν.1 - rb • simpleRoot b, h1⟩]
+      mul_idemp_shiftF x a ra ⟨ν.val - rb • simpleRoot b, h1⟩]
     have := mul_idemp_shiftF (x * dotAlgFDiv a ra) b rb ν
     rw [dite_eq_left_of_eq_true (eq_true h1)] at this
     exact this
@@ -321,15 +323,15 @@ private theorem mul_idemp_shiftF_shiftF {K : Type u} [Field K] {u : Kˣ} {m : �
 private theorem mul_idemp_shiftF_shiftE {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
     {S : Finset (GlWeight m)} (x : DotAlgRing K u S)
     (a b : Fin (m - 1)) (ra rb : ℕ) (ν : S) :
-    (if h : ν.1 + rb • simpleRoot b - ra • simpleRoot a ∈ S then
-        x * DotAlgRing.idemp u ⟨ν.1 + rb • simpleRoot b - ra • simpleRoot a, h⟩ else 0) *
-      ((if h : ν.1 + rb • simpleRoot b ∈ S then
-          dotAlgFDiv (u := u) (S := S) a ra * DotAlgRing.idemp u ⟨ν.1 + rb • simpleRoot b, h⟩
+    (if h : ν.val + rb • simpleRoot b - ra • simpleRoot a ∈ S then
+        x * DotAlgRing.idemp u ⟨ν.val + rb • simpleRoot b - ra • simpleRoot a, h⟩ else 0) *
+      ((if h : ν.val + rb • simpleRoot b ∈ S then
+          dotAlgFDiv (u := u) (S := S) a ra * DotAlgRing.idemp u ⟨ν.val + rb • simpleRoot b, h⟩
         else 0) * (dotAlgEDiv b rb * DotAlgRing.idemp u ν)) =
     x * dotAlgFDiv a ra * dotAlgEDiv b rb * DotAlgRing.idemp u ν := by
-  by_cases h1 : ν.1 + rb • simpleRoot b ∈ S
+  by_cases h1 : ν.val + rb • simpleRoot b ∈ S
   · rw [dite_eq_left_of_eq_true (eq_true h1), ← mul_assoc,
-      mul_idemp_shiftF x a ra ⟨ν.1 + rb • simpleRoot b, h1⟩]
+      mul_idemp_shiftF x a ra ⟨ν.val + rb • simpleRoot b, h1⟩]
     have := mul_idemp_shiftE (x * dotAlgFDiv a ra) b rb ν
     rw [dite_eq_left_of_eq_true (eq_true h1)] at this
     exact this
@@ -357,17 +359,14 @@ private theorem blockLift_mapE_val {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
       if hk : k ∈ S then dotAlgEDiv (u := u) (S := S) i r * DotAlgRing.idemp u ⟨k, hk⟩
       else 0 := by
   rw [FreeDotUqGl.lift_map_eDiv]
-  change (if h : k ∈ S ∧ k + r • simpleRoot i ∈ S then
-      DotAlgRing.idemp u ⟨k + r • simpleRoot i, h.2⟩ * dotAlgEDiv i r *
-        DotAlgRing.idemp u ⟨k, h.1⟩
-    else 0) = _
+  dsimp only [blockLiftData, blockHomMk]
   by_cases hk : k ∈ S
   · rw [dite_eq_left_of_eq_true (eq_true hk)]
     by_cases hk' : k + r • simpleRoot i ∈ S
     · rw [dite_eq_left_of_eq_true (eq_true ⟨hk, hk'⟩), dotAlgEDiv_mul_idemp_both]
-    · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk' h.2), dotAlgEDiv_mul_idemp,
+    · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk' h.right), dotAlgEDiv_mul_idemp,
         dite_eq_right_of_eq_false (eq_false hk')]
-  · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk h.1),
+  · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk h.left),
       dite_eq_right_of_eq_false (eq_false hk)]
 
 private theorem blockLift_mapF_val {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
@@ -376,17 +375,14 @@ private theorem blockLift_mapF_val {K : Type u} [Field K] {u : Kˣ} {m : ℕ}
       if hk : k ∈ S then dotAlgFDiv (u := u) (S := S) i r * DotAlgRing.idemp u ⟨k, hk⟩
       else 0 := by
   rw [FreeDotUqGl.lift_map_fDiv]
-  change (if h : k ∈ S ∧ k - r • simpleRoot i ∈ S then
-      DotAlgRing.idemp u ⟨k - r • simpleRoot i, h.2⟩ * dotAlgFDiv i r *
-        DotAlgRing.idemp u ⟨k, h.1⟩
-    else 0) = _
+  dsimp only [blockLiftData, blockHomMk]
   by_cases hk : k ∈ S
   · rw [dite_eq_left_of_eq_true (eq_true hk)]
     by_cases hk' : k - r • simpleRoot i ∈ S
     · rw [dite_eq_left_of_eq_true (eq_true ⟨hk, hk'⟩), dotAlgFDiv_mul_idemp_both]
-    · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk' h.2), dotAlgFDiv_mul_idemp,
+    · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk' h.right), dotAlgFDiv_mul_idemp,
         dite_eq_right_of_eq_false (eq_false hk')]
-  · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk h.1),
+  · rw [dite_eq_right_of_eq_false (eq_false fun h ↦ hk h.left),
       dite_eq_right_of_eq_false (eq_false hk)]
 
 private theorem blockCat_rel_zero {K : Type u} [Field K] {u : Kˣ}
@@ -400,7 +396,7 @@ private theorem blockCat_rel_zero {K : Type u} [Field K] {u : Kˣ}
     rw [Functor.map_sub, blockHom_sub_val, Functor.map_comp, blockHom_comp_val,
       CategoryTheory.Functor.map_id, blockHom_id_val, eqToHom_map, blockLift_eqToHom_val,
       blockLift_mapE_val]
-    change _ - (if hk : k ∈ S then DotAlgRing.idemp u ⟨k, hk⟩ else 0) = 0
+    dsimp only [FreeDotUqGl.lift, FreeDotUqGl.ofWeight, blockLiftData]
     by_cases hk : k ∈ S
     · simp only [hk, zero_smul, add_zero, ↓reduceDIte, dotAlgEDiv_zero, one_mul,
         DotAlgRing.idemp_mul, ↓reduceIte, sub_self]
@@ -409,7 +405,7 @@ private theorem blockCat_rel_zero {K : Type u} [Field K] {u : Kˣ}
     rw [Functor.map_sub, blockHom_sub_val, Functor.map_comp, blockHom_comp_val,
       CategoryTheory.Functor.map_id, blockHom_id_val, eqToHom_map, blockLift_eqToHom_val,
       blockLift_mapF_val]
-    change _ - (if hk : k ∈ S then DotAlgRing.idemp u ⟨k, hk⟩ else 0) = 0
+    dsimp only [FreeDotUqGl.lift, FreeDotUqGl.ofWeight, blockLiftData]
     by_cases hk : k ∈ S
     · simp only [hk, zero_smul, sub_zero, ↓reduceDIte, dotAlgFDiv_zero, one_mul,
         DotAlgRing.idemp_mul, ↓reduceIte, sub_self]
@@ -582,7 +578,8 @@ def dotAlgRingEquivDotAlgOfFinset {K : Type u} [Field K] {u : Kˣ}
   let Fsub : DotUqGlSubQuot K q m P ⥤ BlockCat K u S :=
     DotUqGlSubQuot.lift P Fdot fun k hk ↦ blockHom_ext <| by
       rw [CategoryTheory.Functor.map_id, blockHom_id_val, blockHom_zero_val]
-      have hnotS : k ∉ S := fun h ↦ hk ((hS k).mp h).1
+      have hnotS : k ∉ S := fun h ↦ hk ((hS k).mp h).left
+      -- Unfold `Fdot.obj (DotUqGl.ofWeight k)` to `⟨k⟩ : BlockCat K u S`.
       change (if hm : k ∈ S then DotAlgRing.idemp u ⟨k, hm⟩ else 0) = 0
       simp only [hnotS, ↓reduceDIte]
   let fromCat : DotAlgOfFinset K q P S → DotAlgRing K u S :=
@@ -600,8 +597,9 @@ def dotAlgRingEquivDotAlgOfFinset {K : Type u} [Field K] {u : Kˣ}
       apply Finset.sum_congr rfl; intro l _
       rw [Finset.sum_eq_single l]
       · simp only [↓reduceDIte, eqToHom_map, blockHom_eqToHom_val]
-        change (if hm : l.1 ∈ S then DotAlgRing.idemp u ⟨l.1, hm⟩ else 0) = _
-        simp only [l.2, ↓reduceDIte]
+        -- Unfold `Fsub.obj (DotUqGlSubQuot.ofWeight l.val)` to `⟨l.val⟩ : BlockCat K u S`.
+        change (if hm : l.val ∈ S then DotAlgRing.idemp u ⟨l.val, hm⟩ else 0) = _
+        simp only [l.property, ↓reduceDIte]
       · intro k _ hne; simp only [hne.symm, ↓reduceDIte, Functor.map_zero, blockHom_zero_val]
       · simp
     have hfrom_mul : ∀ a b, fromCat (a * b) = fromCat a * fromCat b := fun a b ↦ by
@@ -614,8 +612,7 @@ def dotAlgRingEquivDotAlgOfFinset {K : Type u} [Field K] {u : Kˣ}
         apply Finset.sum_congr rfl; intro μ _
         rw [Functor.map_comp, blockHom_comp_val]
       rw [hlhs]
-      change _ = (∑ l : S, ∑ μ : S, (Fsub.map (a (l, μ))).val) *
-          (∑ l' : S, ∑ k : S, (Fsub.map (b (l', k))).val)
+      dsimp only [fromCat]
       rw [Finset.sum_mul]
       conv_rhs =>
         arg 2; ext l; rw [Finset.sum_mul]
@@ -633,10 +630,12 @@ def dotAlgRingEquivDotAlgOfFinset {K : Type u} [Field K] {u : Kˣ}
               · intro l' _ hl'
                 rw [Finset.mul_sum]
                 apply Finset.sum_eq_zero; intro k _
-                have ha := blockHom_eq_of_mem (Fsub.map (a (l, μ))) ⟨μ.2, l.2⟩
-                have hb := blockHom_eq_of_mem (Fsub.map (b (l', k))) ⟨k.2, l'.2⟩
+                have ha := blockHom_eq_of_mem (Fsub.map (a (l, μ))) ⟨μ.property, l.property⟩
+                have hb := blockHom_eq_of_mem (Fsub.map (b (l', k))) ⟨k.property, l'.property⟩
+                -- Unfold `Fsub.obj` on `ofWeight` to `BlockCat.weight` in `ha`.
                 change DotAlgRing.idemp u l * (Fsub.map (a (l, μ))).val * DotAlgRing.idemp u μ =
                   (Fsub.map (a (l, μ))).val at ha
+                -- Unfold `Fsub.obj` on `ofWeight` to `BlockCat.weight` in `hb`.
                 change DotAlgRing.idemp u l' * (Fsub.map (b (l', k))).val * DotAlgRing.idemp u k =
                   (Fsub.map (b (l', k))).val at hb
                 rw [← ha, ← hb]
@@ -657,21 +656,22 @@ def dotAlgRingEquivDotAlgOfFinset {K : Type u} [Field K] {u : Kˣ}
           rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
             hfrom_smul, hfrom_one] }
     intro x
-    change (fromCatHom.comp toCat) x = AlgHom.id K _ x
     suffices h : fromCatHom.comp toCat = AlgHom.id K (DotAlgRing K u S) by
       exact congrArg (fun φ ↦ φ x) h
     have hcomp_mk : (fromCatHom.comp toCat).comp DotAlgRing.mkAlgHom = DotAlgRing.mkAlgHom := by
       apply FreeAlgebra.hom_ext; funext g
       cases g with
       | idemp ν =>
+        -- Unfold `(fromCatHom.comp toCat).comp mkAlgHom` on `FreeAlgebra.ι _ (.idemp ν)`.
         change fromCat (toCat (DotAlgRing.idemp u ν)) = DotAlgRing.idemp u ν
         rw [dotAlgToOfFinset_idemp]
         simp only [fromCat, DotAlgOfFinset.idemp]
         rw [Finset.sum_eq_single ν]
         · rw [Finset.sum_eq_single ν]
           · simp only [and_self, ↓reduceDIte, eqToHom_map, blockHom_eqToHom_val]
-            change (if hm : ν.1 ∈ S then DotAlgRing.idemp u ⟨ν.1, hm⟩ else 0) = _
-            simp only [ν.2, ↓reduceDIte]
+            -- Unfold `Fsub.obj (DotUqGlSubQuot.ofWeight ν.val)` to `⟨ν.val⟩ : BlockCat K u S`.
+            change (if hm : ν.val ∈ S then DotAlgRing.idemp u ⟨ν.val, hm⟩ else 0) = _
+            simp only [ν.property, ↓reduceDIte]
           · intro k _ hk
             simp only [hk, and_false, ↓reduceDIte, Functor.map_zero, blockHom_zero_val]
           · simp
@@ -679,62 +679,66 @@ def dotAlgRingEquivDotAlgOfFinset {K : Type u} [Field K] {u : Kˣ}
           simp only [hl, false_and, ↓reduceDIte, Functor.map_zero, blockHom_zero_val]
         · simp
       | genE i =>
+        -- Unfold `(fromCatHom.comp toCat).comp mkAlgHom` on `FreeAlgebra.ι _ (.genE i)`.
         change fromCat (toCat (DotAlgRing.genE u i)) = DotAlgRing.genE u i
         rw [dotAlgToOfFinset_genE]
         simp only [fromCat, DotAlgOfFinset.eDivElem]
         rw [← mul_one (DotAlgRing.genE u i), ← DotAlgRing.sum_idemp (u := u) (S := S),
           Finset.mul_sum, Finset.sum_comm]
         apply Finset.sum_congr rfl; intro k _
-        by_cases hk' : k.1 + 1 • simpleRoot i ∈ S
-        · rw [Finset.sum_eq_single ⟨k.1 + 1 • simpleRoot i, hk'⟩]
+        by_cases hk' : k.val + 1 • simpleRoot i ∈ S
+        · rw [Finset.sum_eq_single ⟨k.val + 1 • simpleRoot i, hk'⟩]
           · simp only [↓reduceDIte, Functor.map_comp, blockHom_comp_val, eqToHom_map,
               blockHom_eqToHom_val]
-            change (if hm : k.1 + 1 • simpleRoot i ∈ S then
-                DotAlgRing.idemp u ⟨k.1 + 1 • simpleRoot i, hm⟩ else 0) *
+            -- Unfold `Fsub` on `ofWeight` and `eDiv` via `DotUqGlSubQuot.lift` / `DotUqGl.lift`.
+            change (if hm : k.val + 1 • simpleRoot i ∈ S then
+                DotAlgRing.idemp u ⟨k.val + 1 • simpleRoot i, hm⟩ else 0) *
               ((FreeDotUqGl.lift (blockLiftData (K := K) u S)).map
-                (FreeDotUqGl.eDiv i 1 k.1)).val = _
+                (FreeDotUqGl.eDiv i 1 k.val)).val = _
             rw [blockLift_mapE_val]
-            simp only [k.2, hk', ↓reduceDIte, ← mul_assoc]
-            rw [dotAlgEDiv_mul_idemp_both (k := k.1) (hk := k.2) (hk' := hk'),
+            simp only [k.property, hk', ↓reduceDIte, ← mul_assoc]
+            rw [dotAlgEDiv_mul_idemp_both (k := k.val) (hk := k.property) (hk' := hk'),
               dotAlgEDiv_one hq.sub_inv_ne_zero]
           · intro l _ hl
-            have hne : l.1 ≠ k.1 + 1 • simpleRoot i := fun h ↦ hl (Subtype.ext h)
+            have hne : l.val ≠ k.val + 1 • simpleRoot i := fun h ↦ hl (Subtype.ext h)
             simp only [hne, ↓reduceDIte, Functor.map_zero, blockHom_zero_val]
           · simp
         · rw [Finset.sum_eq_zero, DotAlgRing.e_mul_idemp]
-          · have hk'' : k.1 + simpleRoot i ∉ S := by simpa using hk'
+          · have hk'' : k.val + simpleRoot i ∉ S := by simpa using hk'
             simp only [hk'', ↓reduceDIte]
           · intro l _
-            have hne : l.1 ≠ k.1 + 1 • simpleRoot i := fun h ↦ hk' (h ▸ l.2)
+            have hne : l.val ≠ k.val + 1 • simpleRoot i := fun h ↦ hk' (h ▸ l.property)
             simp only [hne, ↓reduceDIte, Functor.map_zero, blockHom_zero_val]
       | genF i =>
+        -- Unfold `(fromCatHom.comp toCat).comp mkAlgHom` on `FreeAlgebra.ι _ (.genF i)`.
         change fromCat (toCat (DotAlgRing.genF u i)) = DotAlgRing.genF u i
         rw [dotAlgToOfFinset_genF]
         simp only [fromCat, DotAlgOfFinset.fDivElem]
         rw [← mul_one (DotAlgRing.genF u i), ← DotAlgRing.sum_idemp (u := u) (S := S),
           Finset.mul_sum, Finset.sum_comm]
         apply Finset.sum_congr rfl; intro k _
-        by_cases hk' : k.1 - 1 • simpleRoot i ∈ S
-        · rw [Finset.sum_eq_single ⟨k.1 - 1 • simpleRoot i, hk'⟩]
+        by_cases hk' : k.val - 1 • simpleRoot i ∈ S
+        · rw [Finset.sum_eq_single ⟨k.val - 1 • simpleRoot i, hk'⟩]
           · simp only [↓reduceDIte, Functor.map_comp, blockHom_comp_val, eqToHom_map,
               blockHom_eqToHom_val]
-            change (if hm : k.1 - 1 • simpleRoot i ∈ S then
-                DotAlgRing.idemp u ⟨k.1 - 1 • simpleRoot i, hm⟩ else 0) *
+            -- Unfold `Fsub` on `ofWeight` and `fDiv` via `DotUqGlSubQuot.lift` / `DotUqGl.lift`.
+            change (if hm : k.val - 1 • simpleRoot i ∈ S then
+                DotAlgRing.idemp u ⟨k.val - 1 • simpleRoot i, hm⟩ else 0) *
               ((FreeDotUqGl.lift (blockLiftData (K := K) u S)).map
-                (FreeDotUqGl.fDiv i 1 k.1)).val = _
+                (FreeDotUqGl.fDiv i 1 k.val)).val = _
             rw [blockLift_mapF_val]
-            simp only [k.2, hk', ↓reduceDIte, ← mul_assoc]
-            rw [dotAlgFDiv_mul_idemp_both (k := k.1) (hk := k.2) (hk' := hk'),
+            simp only [k.property, hk', ↓reduceDIte, ← mul_assoc]
+            rw [dotAlgFDiv_mul_idemp_both (k := k.val) (hk := k.property) (hk' := hk'),
               dotAlgFDiv_one hq.sub_inv_ne_zero]
           · intro l _ hl
-            have hne : l.1 ≠ k.1 - 1 • simpleRoot i := fun h ↦ hl (Subtype.ext h)
+            have hne : l.val ≠ k.val - 1 • simpleRoot i := fun h ↦ hl (Subtype.ext h)
             simp only [hne, ↓reduceDIte, Functor.map_zero, blockHom_zero_val]
           · simp
         · rw [Finset.sum_eq_zero, DotAlgRing.f_mul_idemp]
-          · have hk'' : k.1 - simpleRoot i ∉ S := by simpa using hk'
+          · have hk'' : k.val - simpleRoot i ∉ S := by simpa using hk'
             simp only [hk'', ↓reduceDIte]
           · intro l _
-            have hne : l.1 ≠ k.1 - 1 • simpleRoot i := fun h ↦ hk' (h ▸ l.2)
+            have hne : l.val ≠ k.val - 1 • simpleRoot i := fun h ↦ hk' (h ▸ l.property)
             simp only [hne, ↓reduceDIte, Functor.map_zero, blockHom_zero_val]
     apply AlgHom.ext; intro y
     obtain ⟨z, rfl⟩ := RingQuot.mkAlgHom_surjective K (DotAlgRel (R := K) u S) y
@@ -768,7 +772,7 @@ def dotAlgTruncEquivDotAlgQuot {K : Type u} [Field K] {u : Kˣ}
       (dominatedFinset (maxWeight m n K_deg)) (K_deg : ℤ) (fun ν ↦ by
         rw [mem_dominatedFinset]
         exact ⟨fun h ↦ ⟨h, (weightSum_eq_of_dominates h).trans (weightSum_maxWeight hK)⟩,
-          fun h ↦ h.1⟩)
+          fun h ↦ h.left⟩)
   e1.symm.trans (by rw [hS]; exact e2)
 
 /-- $\dot{\mathcal{A}}(\mathfrak{gl}_m)/I_\lambda$ is finite-dimensional over any field with
@@ -781,7 +785,7 @@ theorem finiteDimensional_dotAlgQuot {K : Type u} [Field K] {u : Kˣ}
   let e := dotAlgRingEquivDotAlgOfFinset hq (Dominates lam) (dominatedFinset lam) (weightSum lam)
     (fun ν ↦ by
       rw [mem_dominatedFinset]
-      exact ⟨fun h ↦ ⟨h, weightSum_eq_of_dominates h⟩, fun h ↦ h.1⟩)
+      exact ⟨fun h ↦ ⟨h, weightSum_eq_of_dominates h⟩, fun h ↦ h.left⟩)
   exact Module.Finite.equiv e.toLinearEquiv
 
 /-- $\dot{\mathcal{A}}^n(\mathfrak{gl}_m)_K$ is finite-dimensional over any field with

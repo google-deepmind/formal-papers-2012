@@ -879,7 +879,7 @@ theorem bigon2_left_rep (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl : 
       (pivCoevFHM hsub n (fundObj hsub n l)).hom.hom
         ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1) =
       ∑ T : SubsetCard n l,
-        q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.1 (univ \ T.1) : ℤ)) •
+        q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.val (univ \ T.val) : ℤ)) •
           BialgebraModule.tmul K (UqSl K q n) (fundDualVec (hq := hsub) T) (fundVec T) :=
     pivotalCoeval_fundObj_apply (hq := hsub) n l
   rw [hcoev, BialgebraModule.sum_tmul, map_sum, map_sum, map_sum, map_sum, map_sum]
@@ -891,12 +891,13 @@ theorem bigon2_left_rep (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl : 
             (((fundObj hsub n l)ᘁ ◁ (qExtMul hsub n l k ≫ qExtComul hsub n l k)).hom.hom
               ((α_ (fundObj hsub n l)ᘁ (fundObj hsub n l) (fundObj hsub n k)).hom.hom.hom
                 (BialgebraModule.tmul K (UqSl K q n)
-                  (q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.1 (univ \ T.1) : ℤ)) •
+                  (q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.val (univ \ T.val) : ℤ)) •
                     BialgebraModule.tmul K (UqSl K q n)
                       (fundDualVec (hq := hsub) T) (fundVec T))
                   (fundVec S)))))) =
-      if Disjoint T.1 S.1 then
-        q ^ ((l : ℤ) * (((n - k : ℕ) : ℤ) - l) - 2 * (invCount T.1 ((univ \ S.1) \ T.1) : ℤ)) •
+      if Disjoint T.val S.val then
+        q ^ ((l : ℤ) * (((n - k : ℕ) : ℤ) - l) -
+            2 * (invCount T.val ((univ \ S.val) \ T.val) : ℤ)) •
           fundVec (hq := hsub) S
       else 0 := by
     intro T
@@ -904,93 +905,99 @@ theorem bigon2_left_rep (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl : 
       hom_hom_tensor_smul, hom_hom_tensor_smul, hom_hom_tensor_smul,
       FiniteHopfModuleCat.associator_hom_tmul, FiniteHopfModuleCat.whiskerLeft_tmul]
     rw [hom_hom_comp_apply, qExtMul_fundVec]
-    by_cases hd : Disjoint T.1 S.1
+    by_cases hd : Disjoint T.val S.val
     · simp only [hd, ↓reduceDIte, ↓reduceIte]
       rw [hom_hom_smul, qExtComul_fundVec]
       erw [BialgebraModule.tmul_smul, BialgebraModule.tmul_smul, BialgebraModule.tmul_sum,
         hom_hom_tensor_smul, hom_hom_tensor_smul, hom_hom_tensor_smul, hom_hom_tensor_smul,
         hom_hom_tensor_smul, hom_hom_tensor_smul, map_sum, map_sum, map_sum]
-      have hTmem : (⟨T.1, mem_powersetCard.mpr ⟨subset_union_left, T.2⟩⟩ :
-          ↥(powersetCard l (T.1 ∪ S.1))) ∈ (powersetCard l (T.1 ∪ S.1)).attach :=
+      have hTmem : (⟨T.val, mem_powersetCard.mpr ⟨subset_union_left, T.property⟩⟩ :
+          ↥(powersetCard l (T.val ∪ S.val))) ∈ (powersetCard l (T.val ∪ S.val)).attach :=
         mem_attach _ _
-      rw [sum_eq_single_of_mem ⟨T.1, mem_powersetCard.mpr ⟨subset_union_left, T.2⟩⟩ hTmem]
+      rw [sum_eq_single_of_mem ⟨T.val, mem_powersetCard.mpr ⟨subset_union_left, T.property⟩⟩ hTmem]
       · erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul,
           hom_hom_tensor_smul, FiniteHopfModuleCat.associator_inv_tmul,
           FiniteHopfModuleCat.whiskerRight_tmul, FiniteHopfModuleCat.evaluation_tmul,
           dualEquiv_fundDualVec_apply, FiniteHopfModuleCat.leftUnitor_hom_tmul]
         simp only [↓reduceIte, LinearEquiv.apply_symm_apply, one_smul]
-        have hsdiff : (T.1 ∪ S.1) \ T.1 = S.1 := union_sdiff_cancel_left hd
-        have hvec : (⟨(T.1 ∪ S.1) \ T.1, by
-            rw [hsdiff]; exact S.2⟩ : SubsetCard n k) = S := Subtype.ext hsdiff
-        have hinv_eq : invCount ((T.1 ∪ S.1) \ T.1) T.1 = invCount S.1 T.1 := by rw [hsdiff]
+        have hsdiff : (T.val ∪ S.val) \ T.val = S.val := union_sdiff_cancel_left hd
+        have hvec : (⟨(T.val ∪ S.val) \ T.val, by
+            rw [hsdiff]; exact S.property⟩ : SubsetCard n k) = S := Subtype.ext hsdiff
+        have hinv_eq : invCount ((T.val ∪ S.val) \ T.val) T.val = invCount S.val T.val := by
+          rw [hsdiff]
         rw [hinv_eq, hvec, smul_smul, smul_smul, smul_smul]
         congr 1
-        have hswap : invCount T.1 S.1 + invCount S.1 T.1 = l * k := by
-          have h := invCount_add_swap hd; rw [T.2, S.2] at h; exact h
-        have hswapZ : (invCount T.1 S.1 : ℤ) + invCount S.1 T.1 = (l : ℤ) * k := by
+        have hswap : invCount T.val S.val + invCount S.val T.val = l * k := by
+          have h := invCount_add_swap hd; rw [T.property, S.property] at h; exact h
+        have hswapZ : (invCount T.val S.val : ℤ) + invCount S.val T.val = (l : ℤ) * k := by
           exact_mod_cast hswap
         have hcompl := invCount_compl_decomp hd.symm
-        have hcomplZ : (invCount T.1 (univ \ T.1) : ℤ) =
-            (invCount T.1 S.1 : ℤ) + invCount T.1 ((univ \ S.1) \ T.1) := by
+        have hcomplZ : (invCount T.val (univ \ T.val) : ℤ) =
+            (invCount T.val S.val : ℤ) + invCount T.val ((univ \ S.val) \ T.val) := by
           exact_mod_cast hcompl
         rw [show (-q : K) = (-1 : K) * q by ring, mul_pow, mul_zpow]
-        have hneg : (-1 : K) ^ invCount T.1 S.1 * ((-1 : K) ^ (l * k) *
-            (-1 : K) ^ (-(invCount S.1 T.1 : ℤ))) = 1 := by
+        have hneg : (-1 : K) ^ invCount T.val S.val * ((-1 : K) ^ (l * k) *
+            (-1 : K) ^ (-(invCount S.val T.val : ℤ))) = 1 := by
+          have hexp :
+              (invCount T.val S.val : ℤ) + (((l * k : ℕ) : ℤ) + -(invCount S.val T.val : ℤ)) =
+                2 * (invCount T.val S.val : ℤ) := by push_cast; linarith
           rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (by norm_num),
-            ← zpow_add₀ (by norm_num),
-            show (invCount T.1 S.1 : ℤ) + (((l * k : ℕ) : ℤ) + -(invCount S.1 T.1 : ℤ)) =
-              2 * (invCount T.1 S.1 : ℤ) by push_cast; linarith,
+            ← zpow_add₀ (by norm_num), hexp,
             zpow_mul, zpow_two, neg_one_mul, neg_neg, one_zpow]
-        have hqpow : q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.1 (univ \ T.1) : ℤ)) *
-            (q ^ invCount T.1 S.1 * q ^ (-(invCount S.1 T.1 : ℤ))) =
+        have hqpow : q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.val (univ \ T.val) : ℤ)) *
+            (q ^ invCount T.val S.val * q ^ (-(invCount S.val T.val : ℤ))) =
             q ^ ((l : ℤ) * (((n - k : ℕ) : ℤ) - l) -
-              2 * (invCount T.1 ((univ \ S.1) \ T.1) : ℤ)) := by
+              2 * (invCount T.val ((univ \ S.val) \ T.val) : ℤ)) := by
           rw [← zpow_natCast, ← zpow_add₀ hq0, ← zpow_add₀ hq0]
           congr 1
           have hkn : ((n - k : ℕ) : ℤ) = (n : ℤ) - k := by omega
           rw [hkn, hcomplZ]; linarith
-        calc _ = ((-1 : K) ^ invCount T.1 S.1 * ((-1 : K) ^ (l * k) *
-                (-1 : K) ^ (-(invCount S.1 T.1 : ℤ)))) *
-              (q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.1 (univ \ T.1) : ℤ)) *
-                (q ^ invCount T.1 S.1 * q ^ (-(invCount S.1 T.1 : ℤ)))) := by ring
+        calc _ = ((-1 : K) ^ invCount T.val S.val * ((-1 : K) ^ (l * k) *
+                (-1 : K) ^ (-(invCount S.val T.val : ℤ)))) *
+              (q ^ ((l : ℤ) * ((n : ℤ) - l) - 2 * (invCount T.val (univ \ T.val) : ℤ)) *
+                (q ^ invCount T.val S.val * q ^ (-(invCount S.val T.val : ℤ)))) := by ring
           _ = _ := by rw [hneg, one_mul, hqpow]
       · intro U _ hne
         erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul,
           hom_hom_tensor_smul, FiniteHopfModuleCat.associator_inv_tmul,
           FiniteHopfModuleCat.whiskerRight_tmul, FiniteHopfModuleCat.evaluation_tmul,
           dualEquiv_fundDualVec_apply]
-        have hne' : (⟨U.1, (mem_powersetCard.mp U.2).2⟩ : SubsetCard n l) ≠ T := fun h ↦
+        have hne' : (⟨U.val, (mem_powersetCard.mp U.property).right⟩ : SubsetCard n l) ≠ T :=
+          fun h ↦
           hne (Subtype.ext (congrArg (Subtype.val : SubsetCard n l → Finset (Fin n)) h))
         rw [ite_eq_right_iff.mpr (fun heq ↦ absurd heq hne'), map_zero,
           BialgebraModule.zero_tmul, map_zero, smul_zero]
     · simp only [hd, ↓reduceDIte, ↓reduceIte, map_zero, BialgebraModule.tmul_zero, smul_zero]
   rw [sum_congr rfl fun T _ ↦ hterm T]
+  -- Unfold `(qBinom ... • 𝟙 _).hom.hom (fundVec S)` on the RHS to scalar multiplication.
   change ∑ T : SubsetCard n l, _ = qBinom q ((n - k : ℕ) : ℤ) l • fundVec S
   rw [← sum_filter, ← sum_smul]
   congr 1
   -- Reindex `univ.filter (fun T : SubsetCard n l ↦ Disjoint T.1 S.1)` to
   -- `powersetCard l (univ \ S.1)`
   have hsum :
-      ∑ T ∈ univ.filter (fun T : SubsetCard n l ↦ Disjoint T.1 S.1),
-        q ^ ((l : ℤ) * (((n - k : ℕ) : ℤ) - l) - 2 * (invCount T.1 ((univ \ S.1) \ T.1) : ℤ)) =
+      ∑ T ∈ univ.filter (fun T : SubsetCard n l ↦ Disjoint T.val S.val),
+        q ^ ((l : ℤ) * (((n - k : ℕ) : ℤ) - l) -
+            2 * (invCount T.val ((univ \ S.val) \ T.val) : ℤ)) =
       q ^ ((l : ℤ) * (((n - k : ℕ) : ℤ) - l)) *
-        ∑ T ∈ powersetCard l (univ \ S.1), q ^ (-(2 * (invCount T ((univ \ S.1) \ T) : ℤ))) := by
+        ∑ T ∈ powersetCard l (univ \ S.val),
+          q ^ (-(2 * (invCount T ((univ \ S.val) \ T) : ℤ))) := by
     rw [mul_sum]
-    refine Finset.sum_nbij (fun T : SubsetCard n l ↦ T.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_nbij (fun T : SubsetCard n l ↦ T.val) ?_ ?_ ?_ ?_
     · intro T hT
-      have hd : Disjoint T.1 S.1 := (mem_filter.mp hT).2
-      exact mem_powersetCard.mpr ⟨subset_sdiff.mpr ⟨subset_univ _, hd⟩, T.2⟩
+      have hd : Disjoint T.val S.val := (mem_filter.mp hT).right
+      exact mem_powersetCard.mpr ⟨subset_sdiff.mpr ⟨subset_univ _, hd⟩, T.property⟩
     · intro T₁ _ T₂ _ h; exact Subtype.ext h
     · intro A hA
       have hAm := mem_powersetCard.mp hA
-      exact ⟨⟨A, hAm.2⟩, mem_filter.mpr ⟨mem_univ _, (subset_sdiff.mp hAm.1).2⟩, rfl⟩
+      exact ⟨⟨A, hAm.right⟩, mem_filter.mpr ⟨mem_univ _, (subset_sdiff.mp hAm.left).right⟩, rfl⟩
     · intro T _
       rw [← zpow_add₀ hq0]
       congr 1
   rw [hsum]
-  have hcard : (univ \ S.1).card = n - k := by
-    rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, S.2]
-  have hbin := qBinom_eq_sum_invCount_neg_subset hq0 (univ \ S.1) l
+  have hcard : (univ \ S.val).card = n - k := by
+    rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, S.property]
+  have hbin := qBinom_eq_sum_invCount_neg_subset hq0 (univ \ S.val) l
   rw [hcard] at hbin
   rw [← hbin, ← qBinom_natCast hq]
 
@@ -1032,6 +1039,7 @@ theorem gammaFree_bigon2_left (hq : IsGenericQuantumParameter q) {n k l : ℕ} (
         MonoidalCategory.id_tensorHom, MonoidalCategory.whiskerLeft_id, Category.id_comp]
     rw [reassoc_of% hm', hs]
   rw [hinner, bigon2_left_rep hq hkl]
+  -- Unfold full-subcategory `.hom` on `qBinom ... • 𝟙 _`.
   change _ = (strandIso hsub n k (by omega)).inv ≫
     (qBinom q ((n - k : ℕ) : ℤ) l • 𝟙 _) ≫ (strandIso hsub n k (by omega)).hom
   simp [Linear.comp_smul, Linear.smul_comp]
@@ -1059,37 +1067,39 @@ theorem bigon2_right_rep (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl :
                 (BialgebraModule.tmul K (UqSl K q n) (fundVec S)
                   (BialgebraModule.tmul K (UqSl K q n)
                     (fundVec T) (fundDualVec (hq := hsub) T))))))) =
-      if Disjoint S.1 T.1 then
-        q ^ (2 * (invCount T.1 ((univ \ S.1) \ T.1) : ℤ) - (l : ℤ) * (((n - k : ℕ) : ℤ) - l)) •
+      if Disjoint S.val T.val then
+        q ^ (2 * (invCount T.val ((univ \ S.val) \ T.val) : ℤ) -
+            (l : ℤ) * (((n - k : ℕ) : ℤ) - l)) •
           fundVec (hq := hsub) S
       else 0 := by
     intro T
     erw [FiniteHopfModuleCat.associator_inv_tmul, FiniteHopfModuleCat.whiskerRight_tmul]
     rw [hom_hom_comp_apply, qExtMul_fundVec]
-    by_cases hd : Disjoint S.1 T.1
+    by_cases hd : Disjoint S.val T.val
     · simp only [hd, ↓reduceDIte, ↓reduceIte]
       rw [hom_hom_smul, qExtComul_fundVec]
       erw [← BialgebraModule.smul_tmul', ← BialgebraModule.smul_tmul', BialgebraModule.sum_tmul,
         hom_hom_tensor_smul, hom_hom_tensor_smul, hom_hom_tensor_smul, hom_hom_tensor_smul,
         hom_hom_tensor_smul, hom_hom_tensor_smul, map_sum, map_sum, map_sum]
-      have hSmem : (⟨S.1, mem_powersetCard.mpr ⟨subset_union_left, S.2⟩⟩ :
-          ↥(powersetCard k (S.1 ∪ T.1))) ∈ (powersetCard k (S.1 ∪ T.1)).attach :=
+      have hSmem : (⟨S.val, mem_powersetCard.mpr ⟨subset_union_left, S.property⟩⟩ :
+          ↥(powersetCard k (S.val ∪ T.val))) ∈ (powersetCard k (S.val ∪ T.val)).attach :=
         mem_attach _ _
-      rw [sum_eq_single_of_mem ⟨S.1, mem_powersetCard.mpr ⟨subset_union_left, S.2⟩⟩ hSmem]
+      rw [sum_eq_single_of_mem ⟨S.val, mem_powersetCard.mpr ⟨subset_union_left, S.property⟩⟩ hSmem]
       · erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul,
           hom_hom_tensor_smul, FiniteHopfModuleCat.associator_hom_tmul,
           FiniteHopfModuleCat.whiskerLeft_tmul]
-        have hsdiff : (S.1 ∪ T.1) \ S.1 = T.1 := union_sdiff_cancel_left hd
-        have hTvec : (⟨(S.1 ∪ T.1) \ S.1, by
-            rw [hsdiff]; exact T.2⟩ : SubsetCard n l) = T := Subtype.ext hsdiff
-        have hSvec : (⟨S.1, S.2⟩ : SubsetCard n k) = S := Subtype.ext rfl
-        have hinv_eq : invCount ((S.1 ∪ T.1) \ S.1) S.1 = invCount T.1 S.1 := by rw [hsdiff]
+        have hsdiff : (S.val ∪ T.val) \ S.val = T.val := union_sdiff_cancel_left hd
+        have hTvec : (⟨(S.val ∪ T.val) \ S.val, by
+            rw [hsdiff]; exact T.property⟩ : SubsetCard n l) = T := Subtype.ext hsdiff
+        have hSvec : (⟨S.val, S.property⟩ : SubsetCard n k) = S := Subtype.ext rfl
+        have hinv_eq : invCount ((S.val ∪ T.val) \ S.val) S.val = invCount T.val S.val := by
+          rw [hsdiff]
         rw [hinv_eq, hTvec]
         have heval :
             (pivEvalFHM hsub n (fundObj hsub n l)).hom.hom
               (BialgebraModule.tmul K (UqSl K q n) (fundVec T) (fundDualVec (hq := hsub) T)) =
             (BialgebraModule.trivialEquiv K (UqSl K q n)).symm
-              (q ^ (2 * (invCount T.1 (univ \ T.1) : ℤ) - (l : ℤ) * ((n : ℤ) - l))) := by
+              (q ^ (2 * (invCount T.val (univ \ T.val) : ℤ) - (l : ℤ) * ((n : ℤ) - l))) := by
           unfold pivEvalFHM
           rw [pivotalEval_fundObj_tmul (hq := hsub) (fundVec T) (fundDualVec T),
             fundObj_pivotal_smul, map_smul, smul_eq_mul, dualEquiv_fundDualVec_apply]
@@ -1098,56 +1108,61 @@ theorem bigon2_right_rep (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl :
         erw [FiniteHopfModuleCat.rightUnitor_hom_tmul]
         rw [LinearEquiv.apply_symm_apply, hSvec, smul_smul, smul_smul, smul_smul]
         congr 1
-        have hswap : invCount S.1 T.1 + invCount T.1 S.1 = k * l := by
-          have h := invCount_add_swap hd; rw [S.2, T.2] at h; exact h
-        have hswapZ : (invCount S.1 T.1 : ℤ) + invCount T.1 S.1 = (k : ℤ) * l := by
+        have hswap : invCount S.val T.val + invCount T.val S.val = k * l := by
+          have h := invCount_add_swap hd; rw [S.property, T.property] at h; exact h
+        have hswapZ : (invCount S.val T.val : ℤ) + invCount T.val S.val = (k : ℤ) * l := by
           exact_mod_cast hswap
         have hcompl := invCount_compl_decomp hd
-        have hcomplZ : (invCount T.1 (univ \ T.1) : ℤ) =
-            (invCount T.1 S.1 : ℤ) + invCount T.1 ((univ \ S.1) \ T.1) := by
+        have hcomplZ : (invCount T.val (univ \ T.val) : ℤ) =
+            (invCount T.val S.val : ℤ) + invCount T.val ((univ \ S.val) \ T.val) := by
           exact_mod_cast hcompl
         rw [show (-q : K) = (-1 : K) * q by ring, mul_pow, mul_zpow]
-        have hneg : (-1 : K) ^ invCount S.1 T.1 * ((-1 : K) ^ (k * l) *
-            (-1 : K) ^ (-(invCount T.1 S.1 : ℤ))) = 1 := by
+        have hneg : (-1 : K) ^ invCount S.val T.val * ((-1 : K) ^ (k * l) *
+            (-1 : K) ^ (-(invCount T.val S.val : ℤ))) = 1 := by
+          have hexp :
+              (invCount S.val T.val : ℤ) + (((k * l : ℕ) : ℤ) + -(invCount T.val S.val : ℤ)) =
+                2 * (invCount S.val T.val : ℤ) := by push_cast; linarith
           rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (by norm_num),
-            ← zpow_add₀ (by norm_num),
-            show (invCount S.1 T.1 : ℤ) + (((k * l : ℕ) : ℤ) + -(invCount T.1 S.1 : ℤ)) =
-              2 * (invCount S.1 T.1 : ℤ) by push_cast; linarith,
+            ← zpow_add₀ (by norm_num), hexp,
             zpow_mul, zpow_two, neg_one_mul, neg_neg, one_zpow]
-        have hqpow : (q ^ invCount S.1 T.1 * q ^ (-(invCount T.1 S.1 : ℤ))) *
-            q ^ (2 * (invCount T.1 (univ \ T.1) : ℤ) - (l : ℤ) * ((n : ℤ) - l)) =
-            q ^ (2 * (invCount T.1 ((univ \ S.1) \ T.1) : ℤ) -
+        have hqpow : (q ^ invCount S.val T.val * q ^ (-(invCount T.val S.val : ℤ))) *
+            q ^ (2 * (invCount T.val (univ \ T.val) : ℤ) - (l : ℤ) * ((n : ℤ) - l)) =
+            q ^ (2 * (invCount T.val ((univ \ S.val) \ T.val) : ℤ) -
               (l : ℤ) * (((n - k : ℕ) : ℤ) - l)) := by
           rw [← zpow_natCast, ← zpow_add₀ hq0, ← zpow_add₀ hq0]
           congr 1
           have hkn : ((n - k : ℕ) : ℤ) = (n : ℤ) - k := by omega
           rw [hkn, hcomplZ]; linarith
-        calc _ = ((-1 : K) ^ invCount S.1 T.1 * ((-1 : K) ^ (k * l) *
-                (-1 : K) ^ (-(invCount T.1 S.1 : ℤ)))) *
-              ((q ^ invCount S.1 T.1 * q ^ (-(invCount T.1 S.1 : ℤ))) *
-                q ^ (2 * (invCount T.1 (univ \ T.1) : ℤ) - (l : ℤ) * ((n : ℤ) - l))) := by ring
+        calc _ = ((-1 : K) ^ invCount S.val T.val * ((-1 : K) ^ (k * l) *
+                (-1 : K) ^ (-(invCount T.val S.val : ℤ)))) *
+              ((q ^ invCount S.val T.val * q ^ (-(invCount T.val S.val : ℤ))) *
+                q ^ (2 * (invCount T.val (univ \ T.val) : ℤ) - (l : ℤ) * ((n : ℤ) - l))) := by ring
           _ = _ := by rw [hneg, one_mul, hqpow]
       · intro U _ hne
         erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul,
           hom_hom_tensor_smul, FiniteHopfModuleCat.associator_hom_tmul,
           FiniteHopfModuleCat.whiskerLeft_tmul]
-        have hne' : (⟨(S.1 ∪ T.1) \ U.1, by
-            have h := mem_powersetCard.mp U.2
-            rw [card_sdiff_of_subset h.1, card_union_of_disjoint hd, S.2, T.2, h.2]; omega⟩ :
+        have hne' : (⟨(S.val ∪ T.val) \ U.val, by
+            have h := mem_powersetCard.mp U.property
+            rw [card_sdiff_of_subset h.left, card_union_of_disjoint hd, S.property, T.property,
+              h.right]
+            omega⟩ :
             SubsetCard n l) ≠ T := by
           intro heq
-          have hU := mem_powersetCard.mp U.2
-          have hval : (S.1 ∪ T.1) \ U.1 = T.1 := congrArg Subtype.val heq
+          have hU := mem_powersetCard.mp U.property
+          have hval : (S.val ∪ T.val) \ U.val = T.val := congrArg Subtype.val heq
           apply hne; apply Subtype.ext
-          have h1 : U.1 = (S.1 ∪ T.1) \ ((S.1 ∪ T.1) \ U.1) :=
-            (Finset.sdiff_sdiff_eq_self hU.1).symm
+          have h1 : U.val = (S.val ∪ T.val) \ ((S.val ∪ T.val) \ U.val) :=
+            (Finset.sdiff_sdiff_eq_self hU.left).symm
           rw [h1, hval, union_sdiff_cancel_right hd]
         have hev0 :
             (pivEvalFHM hsub n (fundObj hsub n l)).hom.hom
               (BialgebraModule.tmul K (UqSl K q n)
-                (fundVec (hq := hsub) ⟨(S.1 ∪ T.1) \ U.1, by
-                  have h := mem_powersetCard.mp U.2
-                  rw [card_sdiff_of_subset h.1, card_union_of_disjoint hd, S.2, T.2, h.2]; omega⟩)
+                (fundVec (hq := hsub) ⟨(S.val ∪ T.val) \ U.val, by
+                  have h := mem_powersetCard.mp U.property
+                  rw [card_sdiff_of_subset h.left, card_union_of_disjoint hd, S.property,
+                    T.property, h.right]
+                  omega⟩)
                 (fundDualVec (hq := hsub) T)) = 0 := by
           unfold pivEvalFHM
           rw [pivotalEval_fundObj_tmul, fundObj_pivotal_smul, map_smul, smul_eq_mul,
@@ -1156,30 +1171,33 @@ theorem bigon2_right_rep (hq : IsGenericQuantumParameter q) {n k l : ℕ} (hkl :
         rw [hev0, BialgebraModule.tmul_zero, map_zero, smul_zero]
     · simp only [hd, ↓reduceDIte, ↓reduceIte, map_zero, BialgebraModule.zero_tmul]
   rw [sum_congr rfl fun T _ ↦ hterm T]
+  -- Unfold `(qBinom ... • 𝟙 _).hom.hom (fundVec S)` on the RHS to scalar multiplication.
   change ∑ T : SubsetCard n l, _ = qBinom q ((n - k : ℕ) : ℤ) l • fundVec S
   rw [← sum_filter, ← sum_smul]
   congr 1
   have hsum :
-      ∑ T ∈ univ.filter (fun T : SubsetCard n l ↦ Disjoint S.1 T.1),
-        q ^ (2 * (invCount T.1 ((univ \ S.1) \ T.1) : ℤ) - (l : ℤ) * (((n - k : ℕ) : ℤ) - l)) =
+      ∑ T ∈ univ.filter (fun T : SubsetCard n l ↦ Disjoint S.val T.val),
+        q ^ (2 * (invCount T.val ((univ \ S.val) \ T.val) : ℤ) -
+            (l : ℤ) * (((n - k : ℕ) : ℤ) - l)) =
       q ^ (-((l : ℤ) * (((n - k : ℕ) : ℤ) - l))) *
-        ∑ T ∈ powersetCard l (univ \ S.1), q ^ (2 * (invCount T ((univ \ S.1) \ T) : ℤ)) := by
+        ∑ T ∈ powersetCard l (univ \ S.val), q ^ (2 * (invCount T ((univ \ S.val) \ T) : ℤ)) := by
     rw [mul_sum]
-    refine Finset.sum_nbij (fun T : SubsetCard n l ↦ T.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_nbij (fun T : SubsetCard n l ↦ T.val) ?_ ?_ ?_ ?_
     · intro T hT
-      have hd : Disjoint T.1 S.1 := (mem_filter.mp hT).2.symm
-      exact mem_powersetCard.mpr ⟨subset_sdiff.mpr ⟨subset_univ _, hd⟩, T.2⟩
+      have hd : Disjoint T.val S.val := (mem_filter.mp hT).right.symm
+      exact mem_powersetCard.mpr ⟨subset_sdiff.mpr ⟨subset_univ _, hd⟩, T.property⟩
     · intro T₁ _ T₂ _ h; exact Subtype.ext h
     · intro A hA
       have hAm := mem_powersetCard.mp hA
-      exact ⟨⟨A, hAm.2⟩, mem_filter.mpr ⟨mem_univ _, (subset_sdiff.mp hAm.1).2.symm⟩, rfl⟩
+      exact ⟨⟨A, hAm.right⟩,
+        mem_filter.mpr ⟨mem_univ _, (subset_sdiff.mp hAm.left).right.symm⟩, rfl⟩
     · intro T _
       rw [← zpow_add₀ hq0]
       congr 1; ring
   rw [hsum]
-  have hcard : (univ \ S.1).card = n - k := by
-    rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, S.2]
-  have hbin := qBinom_eq_sum_invCount_subset hq0 (univ \ S.1) l
+  have hcard : (univ \ S.val).card = n - k := by
+    rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, S.property]
+  have hbin := qBinom_eq_sum_invCount_subset hq0 (univ \ S.val) l
   rw [hcard] at hbin
   rw [← hbin, ← qBinom_natCast hq]
 
@@ -1221,41 +1239,11 @@ theorem gammaFree_bigon2_right (hq : IsGenericQuantumParameter q) {n k l : ℕ} 
         MonoidalCategory.id_tensorHom, MonoidalCategory.whiskerLeft_id, Category.id_comp]
     rw [reassoc_of% hm', hs]
   rw [hinner, bigon2_right_rep hq hkl]
+  -- Unfold full-subcategory `.hom` on `qBinom ... • 𝟙 _`.
   change _ = (strandIso hsub n k (by omega)).inv ≫
     (qBinom q ((n - k : ℕ) : ℤ) l • 𝟙 _) ≫ (strandIso hsub n k (by omega)).hom
   simp [Linear.comp_smul, Linear.smul_comp]
 
 end AntiparallelBigons
-
-section Helpers
-
-variable {K : Type u} [Field K] {q : K}
-
-/-- Transport `eqToIso` under `gammaFree` to the underlying `FiniteHopfModuleCat` morphism. -/
-theorem eqToIso_hom_obj_hom {hq : q - q⁻¹ ≠ 0} {n : ℕ}
-    {X Y : FreeSpider K n} (h : X = Y) :
-    ((gammaFree hq n).map (eqToIso h).hom).hom =
-      (eqToIso (congrArg (fun Z ↦ ((gammaFree hq n).obj Z).obj) h)).hom := by
-  subst h; rfl
-
-/-- Extensionality on `M ⊗ N ⟶ P` in `FiniteHopfModuleCat` via `BialgebraModule.tmul`. -/
-theorem tensor_hom_ext_tmul {n : ℕ}
-    {M N P : FiniteHopfModuleCat K (UqSl K q n)} {f g : M ⊗ N ⟶ P}
-    (h : ∀ (v : M) (w : N), f.hom.hom (BialgebraModule.tmul K (UqSl K q n) v w) =
-      g.hom.hom (BialgebraModule.tmul K (UqSl K q n) v w)) : f = g := by
-  apply FiniteHopfModuleCat.hom_ext
-  ext x
-  let e := BialgebraModule.tensorEquiv K (UqSl K q n) M N
-  have hx : x = e.symm (e x) := (e.symm_apply_apply x).symm
-  rw [hx]
-  refine TensorProduct.inductionOn (motive := fun y ↦
-    f.hom.hom (e.symm y) = g.hom.hom (e.symm y)) (e x) ?_ ?_
-  · intro v w
-    have htm : e.symm (v ⊗ₜ[K] w) = BialgebraModule.tmul K (UqSl K q n) v w := by
-      apply e.injective; rw [e.apply_symm_apply, BialgebraModule.tensorEquiv_tmul]
-    rw [htm]; exact h v w
-  · intro y₁ y₂ h₁ h₂; simp [map_add, h₁, h₂]
-
-end Helpers
 
 end Papers.arxiv_1210_6437

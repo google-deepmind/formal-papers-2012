@@ -24,11 +24,13 @@ Howe duality* (`arXiv:1210.6437v4`):
    `QExtNM K n m := (Fin m → Finset (Fin n)) →₀ K`, the single-column crossing operator `crossCol`
    from the signed Jimbo $R$-matrix, verifies all five BZ relations on left multiplication, and
    establishes `bzExtAlgEquiv : BZExtAlg K q n m ≃ₗ[K] QExtNM K n m`, proving flatness
-   (`finrank_qExtNMDeg : finrank K (QExtNMDeg K n m K_deg) = (m * n).choose K_deg`, Theorem 4.2(1)).
+   (`finrank_qExtNMDeg : finrank K (QExtNMDeg K n m K_deg) = (m * n).choose K_deg`,
+   Theorem 4.2.2(1)).
 3. **Commuting $U_q(\mathfrak{sl}_n)$ and $\dot{U}^n(\mathfrak{gl}_m)$ module-algebra structures
-   and Lemma 4.3 (`lem:Eaction`)**: verifies that both quantum groups preserve the BZ ideal and
-   act on `QExtNM` by the exact formulas of Lemma 4.3, matching `repLadderF` / `repLadderE` and the
-   $U_q(\mathfrak{sl}_n)$-module isomorphism $T$ of Theorem 4.2(4).
+   and Lemma 4.2.3 (`lem:Eaction`)**: verifies that both quantum groups preserve the BZ ideal and
+   act on `QExtNM` by the exact formulas of Lemma 4.2.3, matching `repLadderF` / `repLadderE`
+   and the
+   $U_q(\mathfrak{sl}_n)$-module isomorphism $T$ of Theorem 4.2.2(4).
 -/
 
 public noncomputable section
@@ -103,7 +105,7 @@ theorem bzGen_lt_gt {i l : Fin n} {j p : Fin m} (hil : i < l) (hjp : p < j) :
 /-- Transpose $K$-algebra homomorphism `BZExtAlg K q n m →ₐ[K] BZExtAlg K q m n` sending
 $z_{i,j} \mapsto z_{j,i}$. -/
 def bzTransposeHom (q : K) (n m : ℕ) : BZExtAlg K q n m →ₐ[K] BZExtAlg K q m n :=
-  RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K fun p : Fin n × Fin m ↦ bzGen q p.2 p.1, by
+  RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K fun p : Fin n × Fin m ↦ bzGen q p.snd p.fst, by
     intro a b hr
     cases hr with
     | sq_zero i j =>
@@ -135,12 +137,10 @@ def bzTransposeEquiv (q : K) (n m : ℕ) : BZExtAlg K q n m ≃ₐ[K] BZExtAlg K
   AlgEquiv.ofAlgHom (bzTransposeHom q n m) (bzTransposeHom q m n)
     (by
       apply RingQuot.ringQuot_ext'; apply FreeAlgebra.hom_ext; funext ⟨j, i⟩
-      change bzTransposeHom q n m (bzTransposeHom q m n (bzGen q j i)) = bzGen q j i
-      simp)
+      simp [bzTransposeHom, bzGen])
     (by
       apply RingQuot.ringQuot_ext'; apply FreeAlgebra.hom_ext; funext ⟨i, j⟩
-      change bzTransposeHom q m n (bzTransposeHom q n m (bzGen q i j)) = bzGen q i j
-      simp)
+      simp [bzTransposeHom, bzGen])
 
 @[simp] theorem bzTransposeEquiv_bzGen (q : K) (i : Fin n) (j : Fin m) :
     bzTransposeEquiv q n m (bzGen (K := K) q i j) = bzGen q j i := by
@@ -247,7 +247,7 @@ theorem bzGen_mul_bzCol (q : K) (i : Fin n) (S : Finset (Fin n)) (j : Fin m) :
                 · exact ⟨Or.inl rfl, hlt⟩
                 · exact ⟨Or.inr hx, hix⟩
             have hanot : a ∉ S'.filter (i < ·) := fun h ↦
-              (Finset.notMem_erase a S) (Finset.mem_filter.mp h).1
+              (Finset.notMem_erase a S) (Finset.mem_filter.mp h).left
             rw [hfilt, Finset.card_insert_of_notMem hanot, pow_succ']
         · have hgt : a < i := lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm hia)
           have hi_not : i ∉ insert a S' := by
@@ -296,14 +296,14 @@ theorem finrank_qExtNMDeg (n m K_deg : ℕ) :
   let equivPow : {S : Fin m → Finset (Fin n) // (∑ j : Fin m, (S j).card) = K_deg} ≃
       (Finset.powersetCard K_deg (Finset.univ : Finset (Fin m × Fin n))) :=
     { toFun := fun S ↦
-        ⟨Finset.univ.filter fun p : Fin m × Fin n ↦ p.2 ∈ S.1 p.1, by
+        ⟨Finset.univ.filter fun p : Fin m × Fin n ↦ p.snd ∈ S.val p.fst, by
           rw [Finset.mem_powersetCard]
           refine ⟨Finset.subset_univ _, ?_⟩
-          have hcard : (Finset.univ.filter fun p : Fin m × Fin n ↦ p.2 ∈ S.1 p.1).card =
-              ∑ j : Fin m, (S.1 j).card := by
-            have hbi : (Finset.univ.filter fun p : Fin m × Fin n ↦ p.2 ∈ S.1 p.1) =
-                Finset.univ.biUnion fun j : Fin m ↦ (S.1 j).map ⟨fun i ↦ (j, i),
-                  fun _ _ h ↦ (Prod.mk.inj h).2⟩ := by
+          have hcard : (Finset.univ.filter fun p : Fin m × Fin n ↦ p.snd ∈ S.val p.fst).card =
+              ∑ j : Fin m, (S.val j).card := by
+            have hbi : (Finset.univ.filter fun p : Fin m × Fin n ↦ p.snd ∈ S.val p.fst) =
+                Finset.univ.biUnion fun j : Fin m ↦ (S.val j).map ⟨fun i ↦ (j, i),
+                  fun _ _ h ↦ (Prod.mk.inj h).right⟩ := by
               ext ⟨j, i⟩
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
                 Finset.mem_map]
@@ -318,14 +318,14 @@ theorem finrank_qExtNMDeg (n m K_deg : ℕ) :
               refine Finset.disjoint_left.mpr fun p hp1 hp2 ↦ ?_
               rcases Finset.mem_map.mp hp1 with ⟨i₁, _, rfl⟩
               rcases Finset.mem_map.mp hp2 with ⟨i₂, _, hEq⟩
-              exact hne (Prod.mk.inj hEq).1.symm
-          rw [hcard, S.2]⟩
+              exact hne (Prod.mk.inj hEq).left.symm
+          rw [hcard, S.property]⟩
       invFun := fun A ↦
-        ⟨fun j ↦ (Finset.univ : Finset (Fin n)).filter fun i ↦ (j, i) ∈ A.1, by
-          have hA := (Finset.mem_powersetCard.mp A.2).2
-          have hbi : A.1 = Finset.univ.biUnion fun j : Fin m ↦
-              ((Finset.univ : Finset (Fin n)).filter fun i ↦ (j, i) ∈ A.1).map
-                ⟨fun i ↦ (j, i), fun _ _ h ↦ (Prod.mk.inj h).2⟩ := by
+        ⟨fun j ↦ (Finset.univ : Finset (Fin n)).filter fun i ↦ (j, i) ∈ A.val, by
+          have hA := (Finset.mem_powersetCard.mp A.property).right
+          have hbi : A.val = Finset.univ.biUnion fun j : Fin m ↦
+              ((Finset.univ : Finset (Fin n)).filter fun i ↦ (j, i) ∈ A.val).map
+                ⟨fun i ↦ (j, i), fun _ _ h ↦ (Prod.mk.inj h).right⟩ := by
             ext ⟨j, i⟩
             simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_map,
               Finset.mem_filter]
@@ -334,8 +334,8 @@ theorem finrank_qExtNMDeg (n m K_deg : ℕ) :
             · rintro ⟨j', i', h', hEq⟩
               rcases Prod.mk.inj hEq with ⟨rfl, rfl⟩
               exact h'
-          have hcardA : A.1.card =
-              ∑ j : Fin m, ((Finset.univ : Finset (Fin n)).filter fun i ↦ (j, i) ∈ A.1).card := by
+          have hcardA : A.val.card =
+              ∑ j : Fin m, ((Finset.univ : Finset (Fin n)).filter fun i ↦ (j, i) ∈ A.val).card := by
             conv_lhs => rw [hbi]
             rw [Finset.card_biUnion]
             · refine Finset.sum_congr rfl fun j _ ↦ Finset.card_map _
@@ -343,7 +343,7 @@ theorem finrank_qExtNMDeg (n m K_deg : ℕ) :
               refine Finset.disjoint_left.mpr fun p hp1 hp2 ↦ ?_
               rcases Finset.mem_map.mp hp1 with ⟨i₁, _, rfl⟩
               rcases Finset.mem_map.mp hp2 with ⟨i₂, _, hEq⟩
-              exact hne (Prod.mk.inj hEq).1.symm
+              exact hne (Prod.mk.inj hEq).left.symm
           exact hcardA.symm.trans hA⟩
       left_inv := fun S ↦ Subtype.ext <| funext fun j ↦ by ext i; simp
       right_inv := fun A ↦ Subtype.ext <| by ext ⟨j, i⟩; simp }
@@ -382,7 +382,7 @@ exact closed-form `crossCol` formula. -/
 theorem bzGen_mul_bzCol_of_lt (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin n) (S : Finset (Fin n))
     {p j : Fin m} (hpj : p < j) :
     bzGen (K := K) q i j * bzCol q S p =
-      (crossCol q i S).sum fun sl c ↦ c • (bzCol q sl.1 p * bzGen q sl.2 j) := by
+      (crossCol q i S).sum fun sl c ↦ c • (bzCol q sl.fst p * bzGen q sl.snd j) := by
   induction hn : S.card using Nat.strongRecOn generalizing S i with
   | ind k ih =>
     by_cases hE : S = ∅
@@ -436,8 +436,8 @@ theorem bzGen_mul_bzCol_of_lt (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin n) (S
             congr 1; rw [pow_succ]; ring
           · have hhi : i ∉ insert a S' := fun h ↦ hiS' (hmem_iff.mp h)
             have hsum_finset : ∀ (T : Finset (Fin n)) (g : Fin n → (Finset (Fin n) × Fin n) →₀ K),
-                (∑ l ∈ T, g l).sum (fun sl c ↦ c • (bzCol q sl.1 p * bzGen q sl.2 j)) =
-                  ∑ l ∈ T, (g l).sum (fun sl c ↦ c • (bzCol q sl.1 p * bzGen q sl.2 j)) := by
+                (∑ l ∈ T, g l).sum (fun sl c ↦ c • (bzCol q sl.fst p * bzGen q sl.snd j)) =
+                  ∑ l ∈ T, (g l).sum (fun sl c ↦ c • (bzCol q sl.fst p * bzGen q sl.snd j)) := by
               intro T g
               induction T using Finset.cons_induction with
               | empty => simp
@@ -464,7 +464,7 @@ theorem bzGen_mul_bzCol_of_lt (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin n) (S
               · rintro (rfl | ⟨hx, hix⟩)
                 · exact ⟨Or.inl rfl, hlt⟩
                 · exact ⟨Or.inr hx, hix⟩
-            have hanot_f : a ∉ S'.filter (i < ·) := fun h ↦ hanot (Finset.mem_filter.mp h).1
+            have hanot_f : a ∉ S'.filter (i < ·) := fun h ↦ hanot (Finset.mem_filter.mp h).left
             rw [hfilt_eq, Finset.sum_insert hanot_f]
             have hterm0 : (-((-1 : K) ^ S'.card)) • (bzCol q (insert a S') p * bzGen q i j) =
                 (-1 : K) ^ (S'.card + 1) • (bzCol q (insert a S') p * bzGen q i j) := by
@@ -495,7 +495,7 @@ theorem bzGen_mul_bzCol_of_lt (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin n) (S
                       (-q) ^ ((insert a S').filter fun s ↦ i < s ∧ s < l).card) •
                     (bzCol q (insert i ((insert a S').erase l)) p * bzGen q l j) := by
               refine Finset.sum_congr rfl fun l hl ↦ ?_
-              have hlS' : l ∈ S' := (Finset.mem_filter.mp hl).1
+              have hlS' : l ∈ S' := (Finset.mem_filter.mp hl).left
               have hne_la : l ≠ a := ne_of_lt (hmax l hlS')
               have hmax_er : ∀ x ∈ insert i (S'.erase l), x < a := fun x hx ↦ by
                 rcases Finset.mem_insert.mp hx with rfl | hx'
@@ -550,26 +550,26 @@ theorem bzGen_mul_bzCol_of_lt (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin n) (S
 /-- Right-to-left crossing of a single generator `z_{i, j}` from column `p` up to column `j`
 on `QExtNM K n m`. -/
 def leftMulStep (q : K) {n m : ℕ} (j : Fin m) :
-    (p : ℕ) → p ≤ j.1 → Fin n → (Fin m → Finset (Fin n)) → QExtNM K n m
+    (p : ℕ) → p ≤ j.val → Fin n → (Fin m → Finset (Fin n)) → QExtNM K n m
   | 0, _, i, S =>
-      if h0 : j.1 = 0 then
+      if h0 : j.val = 0 then
         (leftInsertCol q i (S j)).sum fun T c ↦ c • zTuple (Function.update S j T)
       else
         (crossCol q i (S ⟨0, by omega⟩)).sum fun tl c ↦
-          c • leftMulStep q j 1 (by omega) tl.2 (Function.update S ⟨0, by omega⟩ tl.1)
+          c • leftMulStep q j 1 (by omega) tl.snd (Function.update S ⟨0, by omega⟩ tl.fst)
   | p + 1, hp, i, S =>
-      if hpj : p + 1 = j.1 then
+      if hpj : p + 1 = j.val then
         (leftInsertCol q i (S j)).sum fun T c ↦ c • zTuple (Function.update S j T)
       else
         (crossCol q i (S ⟨p + 1, by omega⟩)).sum fun tl c ↦
-          c • leftMulStep q j (p + 2) (by omega) tl.2 (Function.update S ⟨p + 1, by omega⟩ tl.1)
-termination_by p _ _ _ => j.1 - p
+          c • leftMulStep q j (p + 2) (by omega) tl.snd (Function.update S ⟨p + 1, by omega⟩ tl.fst)
+termination_by p _ _ _ => j.val - p
 
-theorem leftMulStep_eq_self (q : K) {n m : ℕ} (j : Fin m) (hp : j.1 ≤ j.1) (i : Fin n)
+theorem leftMulStep_eq_self (q : K) {n m : ℕ} (j : Fin m) (hp : j.val ≤ j.val) (i : Fin n)
     (S : Fin m → Finset (Fin n)) :
-    leftMulStep q j j.1 hp i S =
+    leftMulStep q j j.val hp i S =
       (leftInsertCol q i (S j)).sum fun T c ↦ c • zTuple (Function.update S j T) := by
-  have h : ∀ (p : ℕ) (hp : p ≤ j.1), p = j.1 →
+  have h : ∀ (p : ℕ) (hp : p ≤ j.val), p = j.val →
       leftMulStep q j p hp i S =
         (leftInsertCol q i (S j)).sum fun T c ↦ c • zTuple (Function.update S j T) := by
     intro p hp hpj
@@ -580,22 +580,22 @@ theorem leftMulStep_eq_self (q : K) {n m : ℕ} (j : Fin m) (hp : j.1 ≤ j.1) (
     | succ k =>
       conv_lhs => unfold leftMulStep
       simp [hpj]
-  exact h j.1 hp rfl
+  exact h j.val hp rfl
 
-theorem leftMulStep_of_lt (q : K) {n m : ℕ} (j : Fin m) (p : ℕ) (hp : p < j.1) (i : Fin n)
+theorem leftMulStep_of_lt (q : K) {n m : ℕ} (j : Fin m) (p : ℕ) (hp : p < j.val) (i : Fin n)
     (S : Fin m → Finset (Fin n)) :
     leftMulStep q j p (le_of_lt hp) i S =
-      (crossCol q i (S ⟨p, lt_trans hp j.2⟩)).sum fun tl c ↦
-        c • leftMulStep q j (p + 1) hp tl.2
-          (Function.update S ⟨p, lt_trans hp j.2⟩ tl.1) := by
+      (crossCol q i (S ⟨p, lt_trans hp j.isLt⟩)).sum fun tl c ↦
+        c • leftMulStep q j (p + 1) hp tl.snd
+          (Function.update S ⟨p, lt_trans hp j.isLt⟩ tl.fst) := by
   cases p with
   | zero =>
     conv_lhs => unfold leftMulStep
-    have hne : j.1 ≠ 0 := by omega
+    have hne : j.val ≠ 0 := by omega
     simp [hne]
   | succ k =>
     conv_lhs => unfold leftMulStep
-    have hne : k + 1 ≠ j.1 := by omega
+    have hne : k + 1 ≠ j.val := by omega
     simp [hne]
 
 /-- Every monomial in `BZExtAlg K q n m` is a `K`-linear combination of ordered tuple monomials
@@ -606,13 +606,13 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
       bzGen (K := K) q i j * bzTuple q S ∈
         Submodule.span K (Set.range (bzTuple (K := K) (n := n) (m := m) q)) := by
     intro i j S
-    have hsplit : ∀ (p : ℕ) (hp : p ≤ j.1) (i' : Fin n) (S' : Fin m → Finset (Fin n)),
+    have hsplit : ∀ (p : ℕ) (hp : p ≤ j.val) (i' : Fin n) (S' : Fin m → Finset (Fin n)),
         (((List.finRange m).take p).map fun c ↦ bzCol q (S' c) c).prod *
           (bzGen (K := K) q i' j *
             (((List.finRange m).drop p).map fun c ↦ bzCol q (S' c) c).prod) ∈
           Submodule.span K (Set.range (bzTuple (K := K) (n := n) (m := m) q)) := by
       intro p hp
-      have hrec : ∀ (d : ℕ) (p' : ℕ) (hp' : p' ≤ j.1), j.1 - p' = d →
+      have hrec : ∀ (d : ℕ) (p' : ℕ) (hp' : p' ≤ j.val), j.val - p' = d →
           ∀ (i' : Fin n) (S' : Fin m → Finset (Fin n)),
             (((List.finRange m).take p').map fun c ↦ bzCol q (S' c) c).prod *
               (bzGen (K := K) q i' j *
@@ -622,10 +622,10 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
         induction d with
         | zero =>
           intro p' hp' hd i' S'
-          have hpj : p' = j.1 := by omega
+          have hpj : p' = j.val := by omega
           subst hpj
-          have hdrop : (List.finRange m).drop j.1 = j :: (List.finRange m).drop (j.1 + 1) := by
-            have hjlt : j.1 < (List.finRange m).length := by simp
+          have hdrop : (List.finRange m).drop j.val = j :: (List.finRange m).drop (j.val + 1) := by
+            have hjlt : j.val < (List.finRange m).length := by simp
             rw [← List.cons_getElem_drop_succ (h := hjlt)]
             simp
           rw [hdrop, List.map_cons, List.prod_cons, ← mul_assoc (bzGen q i' j),
@@ -637,14 +637,14 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
             refine Submodule.subset_span ⟨Function.update S' j (insert i' (S' j)), ?_⟩
             unfold bzTuple
             conv_lhs =>
-              rw [← List.take_append_drop j.1 (List.finRange m), hdrop, List.map_append,
+              rw [← List.take_append_drop j.val (List.finRange m), hdrop, List.map_append,
                 List.prod_append, List.map_cons, List.prod_cons]
-            have htake : ((List.finRange m).take j.1).map
+            have htake : ((List.finRange m).take j.val).map
                 (fun c ↦ bzCol q (Function.update S' j (insert i' (S' j)) c) c) =
-                ((List.finRange m).take j.1).map (fun c ↦ bzCol q (S' c) c) := by
+                ((List.finRange m).take j.val).map (fun c ↦ bzCol q (S' c) c) := by
               refine List.map_congr_left fun c hc ↦ ?_
               obtain ⟨idx, hidx, hEq⟩ := List.getElem_of_mem hc
-              have hlt : idx < j.1 := by
+              have hlt : idx < j.val := by
                 have := hidx; rw [List.length_take, List.length_finRange] at this; omega
               have hne : c ≠ j := by
                 intro hcj; subst hcj
@@ -652,9 +652,9 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
                 rw [List.getElem_take, List.getElem_finRange] at hval
                 dsimp at hval; omega
               rw [Function.update_of_ne hne]
-            have hdrop2 : ((List.finRange m).drop (j.1 + 1)).map
+            have hdrop2 : ((List.finRange m).drop (j.val + 1)).map
                 (fun c ↦ bzCol q (Function.update S' j (insert i' (S' j)) c) c) =
-                ((List.finRange m).drop (j.1 + 1)).map (fun c ↦ bzCol q (S' c) c) := by
+                ((List.finRange m).drop (j.val + 1)).map (fun c ↦ bzCol q (S' c) c) := by
               refine List.map_congr_left fun c hc ↦ ?_
               obtain ⟨idx, hidx, hEq⟩ := List.getElem_of_mem hc
               have hne : c ≠ j := by
@@ -666,10 +666,10 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
             rw [htake, hdrop2, Function.update_self]
         | succ d ih =>
           intro p' hp' hd i' S'
-          have hp_lt : p' < j.1 := by omega
+          have hp_lt : p' < j.val := by omega
           let pFin : Fin m := ⟨p', by omega⟩
           have hdrop : (List.finRange m).drop p' = pFin :: (List.finRange m).drop (p' + 1) := by
-            have hplt : p' < (List.finRange m).length := by simp; omega
+            have hplt : p' < (List.finRange m).length := by rw [List.length_finRange]; omega
             rw [← List.cons_getElem_drop_succ (h := hplt)]
             simp [pFin]
           rw [hdrop, List.map_cons, List.prod_cons, ← mul_assoc (bzGen q i' j),
@@ -678,12 +678,12 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
           refine Submodule.sum_mem _ fun sl _ ↦ ?_
           rw [smul_mul_assoc, mul_smul_comm]
           refine Submodule.smul_mem _ _ ?_
-          rw [mul_assoc (bzCol q sl.1 pFin), ← mul_assoc (((List.finRange m).take p').map _).prod]
-          let S'' := Function.update S' pFin sl.1
+          rw [mul_assoc (bzCol q sl.fst pFin), ← mul_assoc (((List.finRange m).take p').map _).prod]
+          let S'' := Function.update S' pFin sl.fst
           have htake_succ : ((List.finRange m).take (p' + 1)).map (fun c ↦ bzCol q (S'' c) c) =
               ((List.finRange m).take p').map (fun c ↦ bzCol q (S' c) c) ++
-                [bzCol q sl.1 pFin] := by
-            have hplt : p' < (List.finRange m).length := by simp; omega
+                [bzCol q sl.fst pFin] := by
+            have hplt : p' < (List.finRange m).length := by rw [List.length_finRange]; omega
             rw [List.take_succ_eq_append_getElem hplt, List.map_append, List.map_singleton]
             congr 1
             · refine List.map_congr_left fun c hc ↦ ?_
@@ -710,12 +710,12 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
             dsimp only [S'']
             rw [Function.update_of_ne hne]
           have hrew : (((List.finRange m).take p').map fun c ↦ bzCol q (S' c) c).prod *
-              bzCol q sl.1 pFin =
+              bzCol q sl.fst pFin =
               (((List.finRange m).take (p' + 1)).map fun c ↦ bzCol q (S'' c) c).prod := by
             rw [htake_succ, List.prod_append, List.prod_singleton]
           rw [hrew, ← hdrop_eq]
-          exact ih (p' + 1) (by omega) (by omega) sl.2 S''
-      exact hrec (j.1 - p) p hp rfl
+          exact ih (p' + 1) (by omega) (by omega) sl.snd S''
+      exact hrec (j.val - p) p hp rfl
     have h0 := hsplit 0 (Nat.zero_le _) i S
     simpa [bzTuple] using h0
   rw [eq_top_iff]
@@ -740,7 +740,7 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
         rw [mul_add]; exact Submodule.add_mem _ ha hb) (fun c a _ ha ↦ by
         rw [mul_smul_comm]; exact Submodule.smul_mem _ c ha) hw
       rintro _ ⟨S, rfl⟩
-      exact hmul_closed p.1 p.2 S
+      exact hmul_closed p.fst p.snd S
     | add z₁ z₂ h₁ h₂ =>
       intro w hw
       rw [map_add, add_mul]
@@ -753,7 +753,8 @@ theorem span_bzTuple_eq_top (q : K) (hq0 : q ≠ 0) (n m : ℕ) :
 
 end ConcreteModel
 
-/-! ### 3. Commuting $U_q(\mathfrak{sl}_n)$ and $\dot{U}^n(\mathfrak{gl}_m)$ Actions & Lemma 4.3 -/
+/-! ### 3. Commuting $U_q(\mathfrak{sl}_n)$ and $\dot{U}^n(\mathfrak{gl}_m)$ Actions &
+Lemma 4.2.3 -/
 
 section QuantumActions
 
@@ -763,31 +764,31 @@ variable {K : Type u} [Field K]
 def qExtNMWeightProj {n m K_deg : ℕ} (ν : GlWeight m) :
     Module.End K (QExtNMDeg K n m K_deg) :=
   Finsupp.lsum K fun S ↦ LinearMap.toSpanSingleton K _ <|
-    if (fun j : Fin m ↦ ((S.1 j).card : ℤ)) = ν then Finsupp.single S 1 else 0
+    if (fun j : Fin m ↦ ((S.val j).card : ℤ)) = ν then Finsupp.single S 1 else 0
 
 /-- Raising operator $E_p$ (`lem:Eaction`, Eq. 1067 of `webs.tex`) directly on `QExtNMDeg`:
 moves one element $r \in S_{p+1}$ into $S_p$ with the exact CKM quantum sign. -/
 def qExtNMLadderE (q : K) {n m K_deg : ℕ} (p : Fin (m - 1)) :
     Module.End K (QExtNMDeg K n m K_deg) :=
-  let p0 : Fin m := ⟨p.1, by omega⟩
-  let p1 : Fin m := ⟨p.1 + 1, by omega⟩
+  let p0 : Fin m := ⟨p.val, by omega⟩
+  let p1 : Fin m := ⟨p.val + 1, by omega⟩
   Finsupp.lsum K fun S ↦ LinearMap.toSpanSingleton K _ <|
-    ((-1 : K) ^ ((S.1 p1).card + 1)) •
-      ∑ r ∈ (S.1 p1).attach,
-        if hr : r.1 ∈ S.1 p0 then 0
+    ((-1 : K) ^ ((S.val p1).card + 1)) •
+      ∑ r ∈ (S.val p1).attach,
+        if hr : r.val ∈ S.val p0 then 0
         else
-          ((-q) ^ (-(((S.1 p1).filter (· < r.1)).card : ℤ)) *
-            (-q) ^ (invCount (S.1 p0) {r.1})) •
+          ((-q) ^ (-(((S.val p1).filter (· < r.val)).card : ℤ)) *
+            (-q) ^ (invCount (S.val p0) {r.val})) •
             Finsupp.single
-              ⟨Function.update (Function.update S.1 p0 (insert r.1 (S.1 p0)))
-                  p1 ((S.1 p1).erase r.1), by
+              ⟨Function.update (Function.update S.val p0 (insert r.val (S.val p0)))
+                  p1 ((S.val p1).erase r.val), by
                 have hne : p0 ≠ p1 := fun h ↦ by
                   have := congrArg Fin.val h; dsimp [p0, p1] at this; omega
                 have hsum : (∑ j : Fin m,
-                    (Function.update (Function.update S.1 p0 (insert r.1 (S.1 p0)))
-                      p1 ((S.1 p1).erase r.1) j).card) = ∑ j : Fin m, (S.1 j).card := by
-                  have hr1 : r.1 ∈ S.1 p1 := r.2
-                  have hpos : 1 ≤ (S.1 p1).card := Finset.card_pos.mpr ⟨r.1, hr1⟩
+                    (Function.update (Function.update S.val p0 (insert r.val (S.val p0)))
+                      p1 ((S.val p1).erase r.val) j).card) = ∑ j : Fin m, (S.val j).card := by
+                  have hr1 : r.val ∈ S.val p1 := r.property
+                  have hpos : 1 ≤ (S.val p1).card := Finset.card_pos.mpr ⟨r.val, hr1⟩
                   have hsplit : ∀ f : Fin m → ℕ, (∑ j : Fin m, f j) =
                       f p0 + f p1 + ∑ j ∈ (Finset.univ.erase p0).erase p1, f j := fun f ↦ by
                     have hp0 : p0 ∈ Finset.univ := Finset.mem_univ _
@@ -797,41 +798,41 @@ def qExtNMLadderE (q : K) {n m K_deg : ℕ} (p : Fin (m - 1)) :
                   rw [hsplit, hsplit]
                   have hrest :
                       (∑ j ∈ (Finset.univ.erase p0).erase p1,
-                        (Function.update (Function.update S.1 p0 (insert r.1 (S.1 p0)))
-                          p1 ((S.1 p1).erase r.1) j).card) =
-                      ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.1 j).card := by
+                        (Function.update (Function.update S.val p0 (insert r.val (S.val p0)))
+                          p1 ((S.val p1).erase r.val) j).card) =
+                      ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.val j).card := by
                     refine Finset.sum_congr rfl fun j hj ↦ ?_
-                    have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).1
-                    have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
+                    have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).left
+                    have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).right).left
                     simp [Function.update_of_ne h1, Function.update_of_ne h0]
                   rw [hrest, Function.update_of_ne hne, Function.update_self, Function.update_self,
                     Finset.card_insert_of_notMem hr, Finset.card_erase_of_mem hr1]
                   omega
-                rw [hsum, S.2]⟩ 1
+                rw [hsum, S.property]⟩ 1
 
 /-- Lowering operator $F_p$ (`lem:Eaction`, Eq. 1069 of `webs.tex`) directly on `QExtNMDeg`:
 moves one element $r \in S_p$ into $S_{p+1}$ with the exact CKM quantum sign. -/
 def qExtNMLadderF (q : K) {n m K_deg : ℕ} (p : Fin (m - 1)) :
     Module.End K (QExtNMDeg K n m K_deg) :=
-  let p0 : Fin m := ⟨p.1, by omega⟩
-  let p1 : Fin m := ⟨p.1 + 1, by omega⟩
+  let p0 : Fin m := ⟨p.val, by omega⟩
+  let p1 : Fin m := ⟨p.val + 1, by omega⟩
   Finsupp.lsum K fun S ↦ LinearMap.toSpanSingleton K _ <|
-    ((-1 : K) ^ ((S.1 p0).card + 1)) •
-      ∑ r ∈ (S.1 p0).attach,
-        if hr : r.1 ∈ S.1 p1 then 0
+    ((-1 : K) ^ ((S.val p0).card + 1)) •
+      ∑ r ∈ (S.val p0).attach,
+        if hr : r.val ∈ S.val p1 then 0
         else
-          ((-q) ^ (-(((S.1 p0).filter (r.1 < ·)).card : ℤ)) *
-            (-q) ^ (invCount {r.1} (S.1 p1))) •
+          ((-q) ^ (-(((S.val p0).filter (r.val < ·)).card : ℤ)) *
+            (-q) ^ (invCount {r.val} (S.val p1))) •
             Finsupp.single
-              ⟨Function.update (Function.update S.1 p0 ((S.1 p0).erase r.1))
-                  p1 (insert r.1 (S.1 p1)), by
+              ⟨Function.update (Function.update S.val p0 ((S.val p0).erase r.val))
+                  p1 (insert r.val (S.val p1)), by
                 have hne : p0 ≠ p1 := fun h ↦ by
                   have := congrArg Fin.val h; dsimp [p0, p1] at this; omega
                 have hsum : (∑ j : Fin m,
-                    (Function.update (Function.update S.1 p0 ((S.1 p0).erase r.1))
-                      p1 (insert r.1 (S.1 p1)) j).card) = ∑ j : Fin m, (S.1 j).card := by
-                  have hr0 : r.1 ∈ S.1 p0 := r.2
-                  have hpos : 1 ≤ (S.1 p0).card := Finset.card_pos.mpr ⟨r.1, hr0⟩
+                    (Function.update (Function.update S.val p0 ((S.val p0).erase r.val))
+                      p1 (insert r.val (S.val p1)) j).card) = ∑ j : Fin m, (S.val j).card := by
+                  have hr0 : r.val ∈ S.val p0 := r.property
+                  have hpos : 1 ≤ (S.val p0).card := Finset.card_pos.mpr ⟨r.val, hr0⟩
                   have hsplit : ∀ f : Fin m → ℕ, (∑ j : Fin m, f j) =
                       f p0 + f p1 + ∑ j ∈ (Finset.univ.erase p0).erase p1, f j := fun f ↦ by
                     have hp0 : p0 ∈ Finset.univ := Finset.mem_univ _
@@ -841,42 +842,42 @@ def qExtNMLadderF (q : K) {n m K_deg : ℕ} (p : Fin (m - 1)) :
                   rw [hsplit, hsplit]
                   have hrest :
                       (∑ j ∈ (Finset.univ.erase p0).erase p1,
-                        (Function.update (Function.update S.1 p0 ((S.1 p0).erase r.1))
-                          p1 (insert r.1 (S.1 p1)) j).card) =
-                      ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.1 j).card := by
+                        (Function.update (Function.update S.val p0 ((S.val p0).erase r.val))
+                          p1 (insert r.val (S.val p1)) j).card) =
+                      ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.val j).card := by
                     refine Finset.sum_congr rfl fun j hj ↦ ?_
-                    have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).1
-                    have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
+                    have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).left
+                    have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).right).left
                     simp [Function.update_of_ne h1, Function.update_of_ne h0]
                   rw [hrest, Function.update_of_ne hne, Function.update_self, Function.update_self,
                     Finset.card_erase_of_mem hr0, Finset.card_insert_of_notMem hr]
                   omega
-                rw [hsum, S.2]⟩ 1
+                rw [hsum, S.property]⟩ 1
 
 theorem qExtNMWeightProj_single {n m K_deg : ℕ} (ν : GlWeight m)
     (S : {S : Fin m → Finset (Fin n) // (∑ j : Fin m, (S j).card) = K_deg}) :
     qExtNMWeightProj (K := K) ν (Finsupp.single S (1 : K)) =
-      if (fun j : Fin m ↦ ((S.1 j).card : ℤ)) = ν then Finsupp.single S 1 else 0 := by
+      if (fun j : Fin m ↦ ((S.val j).card : ℤ)) = ν then Finsupp.single S 1 else 0 := by
   simp [qExtNMWeightProj]
 
 theorem qExtNMLadderE_single (q : K) {n m K_deg : ℕ} (p : Fin (m - 1))
     (S : {S : Fin m → Finset (Fin n) // (∑ j : Fin m, (S j).card) = K_deg}) :
     qExtNMLadderE (K := K) q p (Finsupp.single S (1 : K)) =
-      let p0 : Fin m := ⟨p.1, by omega⟩
-      let p1 : Fin m := ⟨p.1 + 1, by omega⟩
-      ((-1 : K) ^ ((S.1 p1).card + 1)) •
-        ∑ r ∈ (S.1 p1).attach,
-          if hr : r.1 ∈ S.1 p0 then 0
+      let p0 : Fin m := ⟨p.val, by omega⟩
+      let p1 : Fin m := ⟨p.val + 1, by omega⟩
+      ((-1 : K) ^ ((S.val p1).card + 1)) •
+        ∑ r ∈ (S.val p1).attach,
+          if hr : r.val ∈ S.val p0 then 0
           else
-            ((-q) ^ (-(((S.1 p1).filter (· < r.1)).card : ℤ)) *
-              (-q) ^ (invCount (S.1 p0) {r.1})) •
+            ((-q) ^ (-(((S.val p1).filter (· < r.val)).card : ℤ)) *
+              (-q) ^ (invCount (S.val p0) {r.val})) •
               Finsupp.single
-                ⟨Function.update (Function.update S.1 p0 (insert r.1 (S.1 p0)))
-                    p1 ((S.1 p1).erase r.1), by
+                ⟨Function.update (Function.update S.val p0 (insert r.val (S.val p0)))
+                    p1 ((S.val p1).erase r.val), by
                   have hne : p0 ≠ p1 := fun h ↦ by
                     have := congrArg Fin.val h; dsimp [p0, p1] at this; omega
-                  have hr1 : r.1 ∈ S.1 p1 := r.2
-                  have hpos : 1 ≤ (S.1 p1).card := Finset.card_pos.mpr ⟨r.1, hr1⟩
+                  have hr1 : r.val ∈ S.val p1 := r.property
+                  have hpos : 1 ≤ (S.val p1).card := Finset.card_pos.mpr ⟨r.val, hr1⟩
                   have hsplit : ∀ f : Fin m → ℕ, (∑ j : Fin m, f j) =
                       f p0 + f p1 + ∑ j ∈ (Finset.univ.erase p0).erase p1, f j := fun f ↦ by
                     have hp0 : p0 ∈ Finset.univ := Finset.mem_univ _
@@ -884,43 +885,43 @@ theorem qExtNMLadderE_single (q : K) {n m K_deg : ℕ} (p : Fin (m - 1))
                       Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩
                     rw [← Finset.add_sum_erase _ _ hp0, ← Finset.add_sum_erase _ _ hp1, add_assoc]
                   have hsum : (∑ j : Fin m,
-                      (Function.update (Function.update S.1 p0 (insert r.1 (S.1 p0)))
-                        p1 ((S.1 p1).erase r.1) j).card) = ∑ j : Fin m, (S.1 j).card := by
+                      (Function.update (Function.update S.val p0 (insert r.val (S.val p0)))
+                        p1 ((S.val p1).erase r.val) j).card) = ∑ j : Fin m, (S.val j).card := by
                     rw [hsplit, hsplit]
                     have hrest :
                         (∑ j ∈ (Finset.univ.erase p0).erase p1,
-                          (Function.update (Function.update S.1 p0 (insert r.1 (S.1 p0)))
-                            p1 ((S.1 p1).erase r.1) j).card) =
-                        ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.1 j).card := by
+                          (Function.update (Function.update S.val p0 (insert r.val (S.val p0)))
+                            p1 ((S.val p1).erase r.val) j).card) =
+                        ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.val j).card := by
                       refine Finset.sum_congr rfl fun j hj ↦ ?_
-                      have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).1
-                      have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
+                      have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).left
+                      have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).right).left
                       simp [Function.update_of_ne h1, Function.update_of_ne h0]
                     rw [hrest, Function.update_of_ne hne, Function.update_self,
                       Function.update_self, Finset.card_insert_of_notMem hr,
                       Finset.card_erase_of_mem hr1]
                     omega
-                  rw [hsum, S.2]⟩ 1 := by
+                  rw [hsum, S.property]⟩ 1 := by
   simp [qExtNMLadderE]
 
 theorem qExtNMLadderF_single (q : K) {n m K_deg : ℕ} (p : Fin (m - 1))
     (S : {S : Fin m → Finset (Fin n) // (∑ j : Fin m, (S j).card) = K_deg}) :
     qExtNMLadderF (K := K) q p (Finsupp.single S (1 : K)) =
-      let p0 : Fin m := ⟨p.1, by omega⟩
-      let p1 : Fin m := ⟨p.1 + 1, by omega⟩
-      ((-1 : K) ^ ((S.1 p0).card + 1)) •
-        ∑ r ∈ (S.1 p0).attach,
-          if hr : r.1 ∈ S.1 p1 then 0
+      let p0 : Fin m := ⟨p.val, by omega⟩
+      let p1 : Fin m := ⟨p.val + 1, by omega⟩
+      ((-1 : K) ^ ((S.val p0).card + 1)) •
+        ∑ r ∈ (S.val p0).attach,
+          if hr : r.val ∈ S.val p1 then 0
           else
-            ((-q) ^ (-(((S.1 p0).filter (r.1 < ·)).card : ℤ)) *
-              (-q) ^ (invCount {r.1} (S.1 p1))) •
+            ((-q) ^ (-(((S.val p0).filter (r.val < ·)).card : ℤ)) *
+              (-q) ^ (invCount {r.val} (S.val p1))) •
               Finsupp.single
-                ⟨Function.update (Function.update S.1 p0 ((S.1 p0).erase r.1))
-                    p1 (insert r.1 (S.1 p1)), by
+                ⟨Function.update (Function.update S.val p0 ((S.val p0).erase r.val))
+                    p1 (insert r.val (S.val p1)), by
                   have hne : p0 ≠ p1 := fun h ↦ by
                     have := congrArg Fin.val h; dsimp [p0, p1] at this; omega
-                  have hr0 : r.1 ∈ S.1 p0 := r.2
-                  have hpos : 1 ≤ (S.1 p0).card := Finset.card_pos.mpr ⟨r.1, hr0⟩
+                  have hr0 : r.val ∈ S.val p0 := r.property
+                  have hpos : 1 ≤ (S.val p0).card := Finset.card_pos.mpr ⟨r.val, hr0⟩
                   have hsplit : ∀ f : Fin m → ℕ, (∑ j : Fin m, f j) =
                       f p0 + f p1 + ∑ j ∈ (Finset.univ.erase p0).erase p1, f j := fun f ↦ by
                     have hp0 : p0 ∈ Finset.univ := Finset.mem_univ _
@@ -928,23 +929,23 @@ theorem qExtNMLadderF_single (q : K) {n m K_deg : ℕ} (p : Fin (m - 1))
                       Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩
                     rw [← Finset.add_sum_erase _ _ hp0, ← Finset.add_sum_erase _ _ hp1, add_assoc]
                   have hsum : (∑ j : Fin m,
-                      (Function.update (Function.update S.1 p0 ((S.1 p0).erase r.1))
-                        p1 (insert r.1 (S.1 p1)) j).card) = ∑ j : Fin m, (S.1 j).card := by
+                      (Function.update (Function.update S.val p0 ((S.val p0).erase r.val))
+                        p1 (insert r.val (S.val p1)) j).card) = ∑ j : Fin m, (S.val j).card := by
                     rw [hsplit, hsplit]
                     have hrest :
                         (∑ j ∈ (Finset.univ.erase p0).erase p1,
-                          (Function.update (Function.update S.1 p0 ((S.1 p0).erase r.1))
-                            p1 (insert r.1 (S.1 p1)) j).card) =
-                        ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.1 j).card := by
+                          (Function.update (Function.update S.val p0 ((S.val p0).erase r.val))
+                            p1 (insert r.val (S.val p1)) j).card) =
+                        ∑ j ∈ (Finset.univ.erase p0).erase p1, (S.val j).card := by
                       refine Finset.sum_congr rfl fun j hj ↦ ?_
-                      have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).1
-                      have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
+                      have h1 : j ≠ p1 := (Finset.mem_erase.mp hj).left
+                      have h0 : j ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).right).left
                       simp [Function.update_of_ne h1, Function.update_of_ne h0]
                     rw [hrest, Function.update_of_ne hne, Function.update_self,
                       Function.update_self, Finset.card_erase_of_mem hr0,
                       Finset.card_insert_of_notMem hr]
                     omega
-                  rw [hsum, S.2]⟩ 1 := by
+                  rw [hsum, S.property]⟩ 1 := by
   simp [qExtNMLadderF]
 
 end QuantumActions

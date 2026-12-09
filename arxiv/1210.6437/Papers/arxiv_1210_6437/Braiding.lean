@@ -16,7 +16,7 @@ import Mathlib.Tactic.Ring
 
 Transfers the Jimbo $R$-matrix braiding on $\mathcal{R}ep(\mathrm{SL}_n)$ across the
 equivalence $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \xrightarrow{\sim} \mathcal{R}ep(\mathrm{SL}_n)$
-(Theorem 3.1 `thm:main`) to endow $\mathcal{S}p(\mathrm{SL}_n)$ with a braided monoidal
+(Theorem 3.3.1 `thm:main`) to endow $\mathcal{S}p(\mathrm{SL}_n)$ with a braided monoidal
 structure (`spiderBraidedCategory`) making $\Gamma_n$ a braided strong monoidal equivalence
 (`gammaFunctorBraided`), and proves **Corollary 6.2.3** (`spider_braiding_eq_ladder_sum`)
 expressing the crossing $\beta_{k^+, l^+}$ of upward strands as a single explicit sum of
@@ -73,10 +73,11 @@ theorem gammaFunctor_map_spiderBraiding [CharZero K] {u : Kˣ}
   let F := gammaFunctor hqg n
   have hmap : F.map (spiderBraiding hq hv X Y).hom =
       (μIso F X Y).inv ≫ (β_ (F.obj X) (F.obj Y)).hom ≫ (μIso F Y X).hom := by
-    change F.map ((Functor.FullyFaithful.ofFullyFaithful F).preimage _) = _
+    dsimp only [spiderBraiding, Functor.FullyFaithful.preimageIso]
     rw [Functor.FullyFaithful.map_preimage]
     simp only [Iso.trans_hom, Iso.symm_hom]; rfl
   rw [hmap]
+  -- Unfold `(μIso F _ _).hom` as `Functor.LaxMonoidal.μ F` for `Iso.hom_inv_id_assoc`.
   change (μIso F X Y).hom ≫ (μIso F X Y).inv ≫ (β_ (F.obj X) (F.obj Y)).hom ≫
       (μIso F Y X).hom =
     (β_ (F.obj X) (F.obj Y)).hom ≫ (μIso F Y X).hom
@@ -319,6 +320,7 @@ private theorem gammaFunctor_map_spiderLadderE_comp_F {q : K}
     simp only [Functor.map_comp, hcomp, Category.assoc]
     rw [reassoc_of% hδμ1, reassoc_of% hδμ2]
   · have hE0 : Spider.ladderE K q n k l b = 0 := by
+      -- Unfold `Spider.ladderE` and align `(Spider.strandObj _).as` with `FreeSpider.strandObj`.
       change (toSpider K q n).map (FreeSpider.ladderE K n k l b) = 0
       have : FreeSpider.ladderE K n k l b = 0 := by
         unfold FreeSpider.ladderE; simp [hlb]
@@ -381,6 +383,7 @@ theorem spider_braiding_eq_ladder_sum [CharZero K] {u : Kˣ}
       rw [spiderBraidedCategory_braiding]
       exact h2
     dsimp only [eL, eR, Iso.trans_hom, Iso.symm_hom, tensorIso_hom]
+    -- Unfold `ι.mapIso` on `μIso` and `(μIso F Sl Sk).symm` as `μ` / `δ`, and reassociate.
     change ((gammaStrandIso hqg n k hk).inv ⊗ₘ (gammaStrandIso hqg n l hl).inv) ≫
         (μ F Sk Sl).hom ≫ (F.map (β_ Sk Sl).hom).hom ≫ (δ F Sl Sk).hom ≫
         ((gammaStrandIso hqg n l hl).hom ⊗ₘ (gammaStrandIso hqg n k hk).hom) = _
@@ -431,14 +434,14 @@ theorem spider_braiding_eq_ladder_sum [CharZero K] {u : Kˣ}
     apply Finset.sum_congr rfl; intro b _
     by_cases hcond : (b : ℤ) - (a : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k
     · have hcond' : -(a : ℤ) + (b : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k :=
-        ⟨by linarith [hcond.1], hcond.2⟩
+        ⟨by linarith [hcond.left], hcond.right⟩
       simp only [hcond, hcond', and_self, ↓reduceDIte]
       rw [Functor.map_smul, hhom_smul]
       simp only [Linear.smul_comp, Linear.comp_smul]
       congr 1
       dsimp only [eL, eR, Iso.trans_hom, Iso.symm_hom, tensorIso_hom]
       simp only [Category.assoc]
-      exact gammaFunctor_map_spiderLadderE_comp_F hqg hk hl hcond.2
+      exact gammaFunctor_map_spiderLadderE_comp_F hqg hk hl hcond.right
         (show k - b + a = l by omega) (show l + b - a = k by omega)
     · have hcond' : ¬ (-(a : ℤ) + (b : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k) :=
         fun ⟨h1, h2⟩ ↦ hcond ⟨by linarith, h2⟩

@@ -548,6 +548,7 @@ private theorem fundTensorBraidRight_natural_tensor (hq : IsGenericQuantumParame
     ((f ⊗ₘ g) ▷ fundObj hq.sub_inv_ne_zero n c) ≫ (fundTensorBraidRight hq v n k₂ c).hom =
       (fundTensorBraidRight hq v n k₁ c).hom ≫ (fundObj hq.sub_inv_ne_zero n c ◁ (f ⊗ₘ g)) := by
   rw [fundTensorBraidRight_succ_hom, fundTensorBraidRight_succ_hom]
+  -- Unfold fundTensorObj on succ length so associators match f ⊗ₘ g
   change ((f ⊗ₘ g) ▷ _) ≫ (α_ _ _ _).hom ≫
       (_ ◁ (fundTensorBraidRight hq v n (fun j : Fin m ↦ k₂ j.succ) c).hom) ≫
       (α_ _ _ _).inv ≫ ((fundBraid hq v n (k₂ 0) c).hom ▷ _) ≫ (α_ _ _ _).hom =
@@ -575,6 +576,7 @@ private theorem fundTensorBraidOne_natural_tensor (hq : IsGenericQuantumParamete
     (fundObj hq.sub_inv_ne_zero n c ◁ (f ⊗ₘ g)) ≫ (fundTensorBraidOne hq v n c l₂).hom =
       (fundTensorBraidOne hq v n c l₁).hom ≫ ((f ⊗ₘ g) ▷ fundObj hq.sub_inv_ne_zero n c) := by
   rw [fundTensorBraidOne_succ_hom, fundTensorBraidOne_succ_hom]
+  -- Unfold fundTensorObj on succ length so associators match f ⊗ₘ g
   change (_ ◁ (f ⊗ₘ g)) ≫ (α_ _ _ _).inv ≫ ((fundBraid hq v n c (l₂ 0)).hom ▷ _) ≫ (α_ _ _ _).hom ≫
       (_ ◁ (fundTensorBraidOne hq v n c (fun j : Fin m ↦ l₂ j.succ)).hom) ≫ (α_ _ _ _).inv =
     (α_ _ _ _).inv ≫ ((fundBraid hq v n c (l₁ 0)).hom ▷ _) ≫ (α_ _ _ _).hom ≫
@@ -660,6 +662,7 @@ private theorem fundTensorBraidRight_natural_head2 (hq : IsGenericQuantumParamet
       (fundTensorBraidRight hq v n (fun j : Fin m ↦ w j.succ.succ) c).hom
   rw [hfactor (finCons a' (finCons b' (fun j : Fin m ↦ k j.succ.succ))), hfactor k]
   simp only [finCons_zero, finCons_one, finCons_succ]
+  -- Unfold fundTensorObj on m + 2 length so associators match whiskered f
   change ((((α_ _ _ _).inv ≫ (f ▷ _) ≫ (α_ _ _ _).hom) ▷ _) ≫ _) =
     _ ≫ (_ ◁ ((α_ _ _ _).inv ≫ (f ▷ _) ≫ (α_ _ _ _).hom))
   simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc]
@@ -746,6 +749,7 @@ private theorem fundTensorBraidOne_natural_head2 (hq : IsGenericQuantumParameter
       (fundTensorBraidOne hq v n c (fun j : Fin m ↦ w j.succ.succ)).hom
   rw [hfactor (finCons a' (finCons b' (fun j : Fin m ↦ k j.succ.succ))), hfactor k]
   simp only [finCons_zero, finCons_one, finCons_succ]
+  -- Unfold fundTensorObj on m + 2 length so associators match whiskered f
   change (_ ◁ ((α_ _ _ _).inv ≫ (f ▷ _) ≫ (α_ _ _ _).hom)) ≫ _ =
     _ ≫ (((α_ _ _ _).inv ≫ (f ▷ _) ≫ (α_ _ _ _).hom) ▷ _)
   simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc]
@@ -887,6 +891,7 @@ private theorem eqToIso_fundTensor_cons2 (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
         (eqToIso (congrArg (fundTensorObj hq n) hT)).hom)) =
     (eqToIso (congrArg (fundTensorObj hq n) hfun)).hom := by
   subst hfun
+  -- Replace eqToIso proof arguments with rfl after subst hfun
   change (eqToIso (rfl : fundObj hq n a = _)).hom ⊗ₘ
       ((eqToIso (rfl : fundObj hq n b = _)).hom ⊗ₘ
         (eqToIso (rfl : fundTensorObj hq n t = _)).hom) =
@@ -896,7 +901,7 @@ private theorem eqToIso_fundTensor_cons2 (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
 
 theorem fundTensorBraidRight_natural_repTensorLadderE
     (hq : IsGenericQuantumParameter q) (v : Kˣ) {n : ℕ} :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.1, by omega⟩) (c : ℕ),
+    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.val, by omega⟩) (c : ℕ),
       (repTensorLadderE hq.sub_inv_ne_zero n k p ▷ fundObj hq.sub_inv_ne_zero n c) ≫
         (fundTensorBraidRight hq v n (natWeightSub k p) c).hom =
       (fundTensorBraidRight hq v n k c).hom ≫
@@ -905,9 +910,9 @@ theorem fundTensorBraidRight_natural_repTensorLadderE
   | 1, _, p, _, _ => Fin.elim0 p
   | m + 2, k, p, hp_le, c => by
     let hq' := hq.sub_inv_ne_zero
-    by_cases hp : p.1 = 0
+    by_cases hp : p.val = 0
     · have hk0 : 1 ≤ k 0 := by
-        simpa [show (⟨p.1, by omega⟩ : Fin (m + 2)) = 0 from Fin.ext hp] using hp_le
+        simpa [show (⟨p.val, by omega⟩ : Fin (m + 2)) = 0 from Fin.ext hp] using hp_le
       let e0 := (eqToIso (congrArg (fundObj hq' n) (natWeightSub_zero_0 k p hp).symm)).hom
       let e1 := (eqToIso (congrArg (fundObj hq' n) (natWeightSub_zero_1 k p hp).symm)).hom
       let eT := (eqToIso (congrArg (fundTensorObj hq' n) (natWeightSub_zero_tail k p hp).symm)).hom
@@ -945,13 +950,13 @@ theorem fundTensorBraidRight_natural_repTensorLadderE
         fundTensorBraidRight_natural_eqToIso hq v hfun c, ← Category.assoc, hhead,
         Category.assoc, ← whiskerLeft_comp]
     · rw [repTensorLadderE_succ hq' k p hp]
-      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨p.1 - 1, by omega⟩ := by
-        have := p.2
-        simpa [show (⟨p.1 - 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.1, by omega⟩ from
+      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨p.val - 1, by omega⟩ := by
+        have := p.isLt
+        simpa [show (⟨p.val - 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.val, by omega⟩ from
           Fin.ext (by dsimp; omega)] using hp_le
       exact fundTensorBraidRight_natural_tensor hq v
         (f := (eqToIso (congrArg (fundObj hq' n) (natWeightSub_head_ne k p hp).symm)).hom)
-        (g := repTensorLadderE hq' n (fun j ↦ k j.succ) ⟨p.1 - 1, by omega⟩ ≫
+        (g := repTensorLadderE hq' n (fun j ↦ k j.succ) ⟨p.val - 1, by omega⟩ ≫
           (eqToIso (congrArg (fundTensorObj hq' n) (natWeightSub_tail k p hp).symm)).hom)
         (fundBraid_natural_eqToIso_left hq v (natWeightSub_head_ne k p hp).symm)
         (by
@@ -959,12 +964,12 @@ theorem fundTensorBraidRight_natural_repTensorLadderE
             fundTensorBraidRight_natural_eqToIso hq v (natWeightSub_tail k p hp).symm c,
             ← Category.assoc,
             fundTensorBraidRight_natural_repTensorLadderE hq v (fun j ↦ k j.succ)
-              ⟨p.1 - 1, by omega⟩ hp_le' c,
+              ⟨p.val - 1, by omega⟩ hp_le' c,
             Category.assoc, ← whiskerLeft_comp])
 
 theorem fundTensorBraidRight_natural_repTensorLadderF
     (hq : IsGenericQuantumParameter q) (v : Kˣ) {n : ℕ} :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.1 + 1, by omega⟩) (c : ℕ),
+    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.val + 1, by omega⟩) (c : ℕ),
       (repTensorLadderF hq.sub_inv_ne_zero n k p ▷ fundObj hq.sub_inv_ne_zero n c) ≫
         (fundTensorBraidRight hq v n (natWeightAdd k p) c).hom =
       (fundTensorBraidRight hq v n k c).hom ≫
@@ -973,9 +978,9 @@ theorem fundTensorBraidRight_natural_repTensorLadderF
   | 1, _, p, _, _ => Fin.elim0 p
   | m + 2, k, p, hp_le, c => by
     let hq' := hq.sub_inv_ne_zero
-    by_cases hp : p.1 = 0
+    by_cases hp : p.val = 0
     · have hk1 : 1 ≤ k 1 := by
-        simpa [show (⟨p.1 + 1, by omega⟩ : Fin (m + 2)) = 1 from
+        simpa [show (⟨p.val + 1, by omega⟩ : Fin (m + 2)) = 1 from
           Fin.ext (by simp [hp, Nat.mod_eq_of_lt (show 1 < m + 2 by omega)])] using hp_le
       let e0 := (eqToIso (congrArg (fundObj hq' n) (natWeightAdd_zero_0 k p hp).symm)).hom
       let e1 := (eqToIso (congrArg (fundObj hq' n) (natWeightAdd_zero_1 k p hp).symm)).hom
@@ -1014,13 +1019,13 @@ theorem fundTensorBraidRight_natural_repTensorLadderF
         fundTensorBraidRight_natural_eqToIso hq v hfun c, ← Category.assoc, hhead,
         Category.assoc, ← whiskerLeft_comp]
     · rw [repTensorLadderF_succ hq' k p hp]
-      have hp2 := p.2
-      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨(p.1 - 1) + 1, by omega⟩ := by
-        simpa [show (⟨(p.1 - 1) + 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.1 + 1, by omega⟩ from
+      have hp2 := p.isLt
+      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨(p.val - 1) + 1, by omega⟩ := by
+        simpa [show (⟨(p.val - 1) + 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.val + 1, by omega⟩ from
           Fin.ext (by dsimp; omega)] using hp_le
       exact fundTensorBraidRight_natural_tensor hq v
         (f := (eqToIso (congrArg (fundObj hq' n) (natWeightAdd_head_ne k p hp).symm)).hom)
-        (g := repTensorLadderF hq' n (fun j ↦ k j.succ) ⟨p.1 - 1, by omega⟩ ≫
+        (g := repTensorLadderF hq' n (fun j ↦ k j.succ) ⟨p.val - 1, by omega⟩ ≫
           (eqToIso (congrArg (fundTensorObj hq' n) (natWeightAdd_tail k p hp).symm)).hom)
         (fundBraid_natural_eqToIso_left hq v (natWeightAdd_head_ne k p hp).symm)
         (by
@@ -1028,12 +1033,12 @@ theorem fundTensorBraidRight_natural_repTensorLadderF
             fundTensorBraidRight_natural_eqToIso hq v (natWeightAdd_tail k p hp).symm c,
             ← Category.assoc,
             fundTensorBraidRight_natural_repTensorLadderF hq v (fun j ↦ k j.succ)
-              ⟨p.1 - 1, by omega⟩ hp_le' c,
+              ⟨p.val - 1, by omega⟩ hp_le' c,
             Category.assoc, ← whiskerLeft_comp])
 
 theorem fundTensorBraidOne_natural_repTensorLadderE
     (hq : IsGenericQuantumParameter q) (v : Kˣ) {n : ℕ} (c : ℕ) :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.1, by omega⟩),
+    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.val, by omega⟩),
       (fundObj hq.sub_inv_ne_zero n c ◁ repTensorLadderE hq.sub_inv_ne_zero n k p) ≫
         (fundTensorBraidOne hq v n c (natWeightSub k p)).hom =
       (fundTensorBraidOne hq v n c k).hom ≫
@@ -1042,9 +1047,9 @@ theorem fundTensorBraidOne_natural_repTensorLadderE
   | 1, _, p, _ => Fin.elim0 p
   | m + 2, k, p, hp_le => by
     let hq' := hq.sub_inv_ne_zero
-    by_cases hp : p.1 = 0
+    by_cases hp : p.val = 0
     · have hk0 : 1 ≤ k 0 := by
-        simpa [show (⟨p.1, by omega⟩ : Fin (m + 2)) = 0 from Fin.ext hp] using hp_le
+        simpa [show (⟨p.val, by omega⟩ : Fin (m + 2)) = 0 from Fin.ext hp] using hp_le
       let e0 := (eqToIso (congrArg (fundObj hq' n) (natWeightSub_zero_0 k p hp).symm)).hom
       let e1 := (eqToIso (congrArg (fundObj hq' n) (natWeightSub_zero_1 k p hp).symm)).hom
       let eT := (eqToIso (congrArg (fundTensorObj hq' n) (natWeightSub_zero_tail k p hp).symm)).hom
@@ -1082,13 +1087,13 @@ theorem fundTensorBraidOne_natural_repTensorLadderE
         fundTensorBraidOne_natural_eqToIso hq v c hfun, ← Category.assoc, hhead,
         Category.assoc, ← comp_whiskerRight]
     · rw [repTensorLadderE_succ hq' k p hp]
-      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨p.1 - 1, by omega⟩ := by
-        have := p.2
-        simpa [show (⟨p.1 - 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.1, by omega⟩ from
+      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨p.val - 1, by omega⟩ := by
+        have := p.isLt
+        simpa [show (⟨p.val - 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.val, by omega⟩ from
           Fin.ext (by dsimp; omega)] using hp_le
       exact fundTensorBraidOne_natural_tensor hq v (c := c)
         (f := (eqToIso (congrArg (fundObj hq' n) (natWeightSub_head_ne k p hp).symm)).hom)
-        (g := repTensorLadderE hq' n (fun j ↦ k j.succ) ⟨p.1 - 1, by omega⟩ ≫
+        (g := repTensorLadderE hq' n (fun j ↦ k j.succ) ⟨p.val - 1, by omega⟩ ≫
           (eqToIso (congrArg (fundTensorObj hq' n) (natWeightSub_tail k p hp).symm)).hom)
         (fundBraid_natural_eqToIso_right hq v (natWeightSub_head_ne k p hp).symm)
         (by
@@ -1096,12 +1101,12 @@ theorem fundTensorBraidOne_natural_repTensorLadderE
             fundTensorBraidOne_natural_eqToIso hq v c (natWeightSub_tail k p hp).symm,
             ← Category.assoc,
             fundTensorBraidOne_natural_repTensorLadderE hq v c (fun j ↦ k j.succ)
-              ⟨p.1 - 1, by omega⟩ hp_le',
+              ⟨p.val - 1, by omega⟩ hp_le',
             Category.assoc, ← comp_whiskerRight])
 
 theorem fundTensorBraidOne_natural_repTensorLadderF
     (hq : IsGenericQuantumParameter q) (v : Kˣ) {n : ℕ} (c : ℕ) :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.1 + 1, by omega⟩),
+    ∀ {m : ℕ} (k : Fin m → ℕ) (p : Fin (m - 1)) (_hp : 1 ≤ k ⟨p.val + 1, by omega⟩),
       (fundObj hq.sub_inv_ne_zero n c ◁ repTensorLadderF hq.sub_inv_ne_zero n k p) ≫
         (fundTensorBraidOne hq v n c (natWeightAdd k p)).hom =
       (fundTensorBraidOne hq v n c k).hom ≫
@@ -1110,9 +1115,9 @@ theorem fundTensorBraidOne_natural_repTensorLadderF
   | 1, _, p, _ => Fin.elim0 p
   | m + 2, k, p, hp_le => by
     let hq' := hq.sub_inv_ne_zero
-    by_cases hp : p.1 = 0
+    by_cases hp : p.val = 0
     · have hk1 : 1 ≤ k 1 := by
-        simpa [show (⟨p.1 + 1, by omega⟩ : Fin (m + 2)) = 1 from
+        simpa [show (⟨p.val + 1, by omega⟩ : Fin (m + 2)) = 1 from
           Fin.ext (by simp [hp, Nat.mod_eq_of_lt (show 1 < m + 2 by omega)])] using hp_le
       let e0 := (eqToIso (congrArg (fundObj hq' n) (natWeightAdd_zero_0 k p hp).symm)).hom
       let e1 := (eqToIso (congrArg (fundObj hq' n) (natWeightAdd_zero_1 k p hp).symm)).hom
@@ -1151,13 +1156,13 @@ theorem fundTensorBraidOne_natural_repTensorLadderF
         fundTensorBraidOne_natural_eqToIso hq v c hfun, ← Category.assoc, hhead,
         Category.assoc, ← comp_whiskerRight]
     · rw [repTensorLadderF_succ hq' k p hp]
-      have hp2 := p.2
-      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨(p.1 - 1) + 1, by omega⟩ := by
-        simpa [show (⟨(p.1 - 1) + 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.1 + 1, by omega⟩ from
+      have hp2 := p.isLt
+      have hp_le' : 1 ≤ (fun j : Fin (m + 1) ↦ k j.succ) ⟨(p.val - 1) + 1, by omega⟩ := by
+        simpa [show (⟨(p.val - 1) + 1, by omega⟩ : Fin (m + 1)).succ = ⟨p.val + 1, by omega⟩ from
           Fin.ext (by dsimp; omega)] using hp_le
       exact fundTensorBraidOne_natural_tensor hq v (c := c)
         (f := (eqToIso (congrArg (fundObj hq' n) (natWeightAdd_head_ne k p hp).symm)).hom)
-        (g := repTensorLadderF hq' n (fun j ↦ k j.succ) ⟨p.1 - 1, by omega⟩ ≫
+        (g := repTensorLadderF hq' n (fun j ↦ k j.succ) ⟨p.val - 1, by omega⟩ ≫
           (eqToIso (congrArg (fundTensorObj hq' n) (natWeightAdd_tail k p hp).symm)).hom)
         (fundBraid_natural_eqToIso_right hq v (natWeightAdd_head_ne k p hp).symm)
         (by
@@ -1165,7 +1170,7 @@ theorem fundTensorBraidOne_natural_repTensorLadderF
             fundTensorBraidOne_natural_eqToIso hq v c (natWeightAdd_tail k p hp).symm,
             ← Category.assoc,
             fundTensorBraidOne_natural_repTensorLadderF hq v c (fun j ↦ k j.succ)
-              ⟨p.1 - 1, by omega⟩ hp_le',
+              ⟨p.val - 1, by omega⟩ hp_le',
             Category.assoc, ← comp_whiskerRight])
 
 /-! ### 2. Padding isomorphisms on `fundTensorObj` and their braiding compatibility -/
@@ -1183,12 +1188,14 @@ def repElimTopIso (hq : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ} (k : Fin m → ℕ
 private theorem repElimZeroIso_hom (hq : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ} (k : Fin m → ℕ) :
     (repElimZeroIso hq n k).hom =
       ((fundObjZeroIso hq n).hom ▷ fundTensorObj hq n k) ≫ (λ_ (fundTensorObj hq n k)).hom := by
+  -- Unfold repElimZeroIso, Iso.trans_hom, tensorIso_hom, and finCons 0 k 0 = 0
   change ((fundObjZeroIso hq n).hom ⊗ₘ 𝟙 (fundTensorObj hq n k)) ≫ _ = _
   rw [tensorHom_id]
 
 private theorem repElimTopIso_hom (hq : q - q⁻¹ ≠ 0) (n : ℕ) {m : ℕ} (k : Fin m → ℕ) :
     (repElimTopIso hq n k).hom =
       ((fundObjTopIso hq n).hom ▷ fundTensorObj hq n k) ≫ (λ_ (fundTensorObj hq n k)).hom := by
+  -- Unfold repElimTopIso, Iso.trans_hom, tensorIso_hom, and finCons n k 0 = n
   change ((fundObjTopIso hq n).hom ⊗ₘ 𝟙 (fundTensorObj hq n k)) ≫ _ = _
   rw [tensorHom_id]
 
@@ -1232,6 +1239,7 @@ private theorem fundTensorBraidRight_natural_elimUnit (hq : IsGenericQuantumPara
   let C₀ := fundObj hq' n c
   let bK := (fundTensorBraidRight hq v n k c).hom
   rw [fundTensorBraidRight_succ_hom]
+  -- Unfold fundTensorObj on finCons d k and fold into local abbreviations D, K', C₀, bK
   change ((e.hom ▷ K' ≫ (λ_ K').hom) ▷ C₀) ≫ bK =
     (α_ D K' C₀).hom ≫ (D ◁ bK) ≫ (α_ D C₀ K').inv ≫ ((fundBraid hq v n d c).hom ▷ K') ≫
       (α_ C₀ D K').hom ≫ (C₀ ◁ (e.hom ▷ K' ≫ (λ_ K').hom))
@@ -1286,6 +1294,7 @@ private theorem fundTensorBraidOne_natural_elimUnit (hq : IsGenericQuantumParame
   let C₀ := fundObj hq' n c
   let bL := (fundTensorBraidOne hq v n c l).hom
   rw [fundTensorBraidOne_succ_hom]
+  -- Unfold fundTensorObj on finCons d l and fold into local abbreviations D, L, C₀, bL
   change (C₀ ◁ (e.hom ▷ L ≫ (λ_ L).hom)) ≫ bL =
     (α_ C₀ D L).inv ≫ ((fundBraid hq v n c d).hom ▷ L) ≫ (α_ D C₀ L).hom ≫ (D ◁ bL) ≫
       (α_ D L C₀).inv ≫ ((e.hom ▷ L ≫ (λ_ L).hom) ▷ C₀)
@@ -1338,12 +1347,7 @@ theorem fundTensorBraidRight_natural_repPad0nIso (hq : IsGenericQuantumParameter
     | zero => intro _ _; simp [repPadZeroIso, padZero]
     | succ a ih =>
       intro m k
-      change (((repElimZeroIso hq.sub_inv_ne_zero n (padZero a k)).hom ≫
-          (repPadZeroIso hq.sub_inv_ne_zero n a k).hom) ▷ _) ≫ _ =
-        (fundTensorBraidRight hq v n (finCons 0 (padZero a k)) c).hom ≫
-          (fundObj hq.sub_inv_ne_zero n c ◁
-            ((repElimZeroIso hq.sub_inv_ne_zero n (padZero a k)).hom ≫
-              (repPadZeroIso hq.sub_inv_ne_zero n a k).hom))
+      dsimp only [repPadZeroIso, padZero, Iso.trans_hom]
       rw [comp_whiskerRight, Category.assoc, ih k, ← Category.assoc,
         fundTensorBraidRight_natural_elimUnit hq v 0 (padZero a k) c
           (fundObjZeroIso hq.sub_inv_ne_zero n)
@@ -1360,12 +1364,7 @@ theorem fundTensorBraidRight_natural_repPad0nIso (hq : IsGenericQuantumParameter
     | zero => intro _ _; simp [repPadTopIso, padTop]
     | succ b ih =>
       intro m k
-      change (((repElimTopIso hq.sub_inv_ne_zero n (padTop n b k)).hom ≫
-          (repPadTopIso hq.sub_inv_ne_zero n b k).hom) ▷ _) ≫ _ =
-        (fundTensorBraidRight hq v n (finCons n (padTop n b k)) c).hom ≫
-          (fundObj hq.sub_inv_ne_zero n c ◁
-            ((repElimTopIso hq.sub_inv_ne_zero n (padTop n b k)).hom ≫
-              (repPadTopIso hq.sub_inv_ne_zero n b k).hom))
+      dsimp only [repPadTopIso, padTop, Iso.trans_hom]
       rw [comp_whiskerRight, Category.assoc, ih k, ← Category.assoc,
         fundTensorBraidRight_natural_elimUnit hq v n (padTop n b k) c
           (fundObjTopIso hq.sub_inv_ne_zero n)
@@ -1373,11 +1372,9 @@ theorem fundTensorBraidRight_natural_repPad0nIso (hq : IsGenericQuantumParameter
           (repElimTopIso_hom hq.sub_inv_ne_zero n (padTop n b k))
           (fundBraid_top_left hq hv c),
         Category.assoc, ← whiskerLeft_comp]
-  change (((repPadZeroIso hq.sub_inv_ne_zero n a (padTop n b k)).hom ≫
-      (repPadTopIso hq.sub_inv_ne_zero n b k).hom) ▷ _) ≫ _ = _
+  dsimp only [repPad0nIso, pad0n, Iso.trans_hom]
   rw [comp_whiskerRight, Category.assoc, htop b k, ← Category.assoc, hzero a (padTop n b k),
     Category.assoc, ← whiskerLeft_comp]
-  rfl
 
 theorem fundTensorBraidOne_natural_repPad0nIso (hq : IsGenericQuantumParameter q)
     {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q) (c a b : ℕ) {m : ℕ} (l : Fin m → ℕ) :
@@ -1394,11 +1391,7 @@ theorem fundTensorBraidOne_natural_repPad0nIso (hq : IsGenericQuantumParameter q
     | zero => intro _ _; simp [repPadZeroIso, padZero]
     | succ a ih =>
       intro m l
-      change (_ ◁ ((repElimZeroIso hq.sub_inv_ne_zero n (padZero a l)).hom ≫
-          (repPadZeroIso hq.sub_inv_ne_zero n a l).hom)) ≫ _ =
-        (fundTensorBraidOne hq v n c (finCons 0 (padZero a l))).hom ≫
-          (((repElimZeroIso hq.sub_inv_ne_zero n (padZero a l)).hom ≫
-            (repPadZeroIso hq.sub_inv_ne_zero n a l).hom) ▷ fundObj hq.sub_inv_ne_zero n c)
+      dsimp only [repPadZeroIso, padZero, Iso.trans_hom]
       rw [whiskerLeft_comp, Category.assoc, ih l, ← Category.assoc,
         fundTensorBraidOne_natural_elimUnit hq v c 0 (padZero a l)
           (fundObjZeroIso hq.sub_inv_ne_zero n)
@@ -1415,11 +1408,7 @@ theorem fundTensorBraidOne_natural_repPad0nIso (hq : IsGenericQuantumParameter q
     | zero => intro _ _; simp [repPadTopIso, padTop]
     | succ b ih =>
       intro m l
-      change (_ ◁ ((repElimTopIso hq.sub_inv_ne_zero n (padTop n b l)).hom ≫
-          (repPadTopIso hq.sub_inv_ne_zero n b l).hom)) ≫ _ =
-        (fundTensorBraidOne hq v n c (finCons n (padTop n b l))).hom ≫
-          (((repElimTopIso hq.sub_inv_ne_zero n (padTop n b l)).hom ≫
-            (repPadTopIso hq.sub_inv_ne_zero n b l).hom) ▷ fundObj hq.sub_inv_ne_zero n c)
+      dsimp only [repPadTopIso, padTop, Iso.trans_hom]
       rw [whiskerLeft_comp, Category.assoc, ih l, ← Category.assoc,
         fundTensorBraidOne_natural_elimUnit hq v c n (padTop n b l)
           (fundObjTopIso hq.sub_inv_ne_zero n)
@@ -1427,11 +1416,9 @@ theorem fundTensorBraidOne_natural_repPad0nIso (hq : IsGenericQuantumParameter q
           (repElimTopIso_hom hq.sub_inv_ne_zero n (padTop n b l))
           (fundBraid_top_right hq hv c),
         Category.assoc, ← comp_whiskerRight]
-  change (_ ◁ ((repPadZeroIso hq.sub_inv_ne_zero n a (padTop n b l)).hom ≫
-      (repPadTopIso hq.sub_inv_ne_zero n b l).hom)) ≫ _ = _
+  dsimp only [repPad0nIso, pad0n, Iso.trans_hom]
   rw [whiskerLeft_comp, Category.assoc, htop b l, ← Category.assoc, hzero a (padTop n b l),
     Category.assoc, ← comp_whiskerRight]
-  rfl
 
 end LadderAndPaddingNaturality
 

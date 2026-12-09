@@ -35,42 +35,42 @@ variable {K : Type u} [Field K]
 /-! ### 4. Lemma 6.1.2 (`le:braid`): Invertibility, Braid Relation, and Distant Commutation -/
 
 private theorem swapNatWeight_eq_left {m : ℕ} (k : Fin m → ℕ) (i : Fin (m - 1)) {x : Fin m}
-    (hx : x.1 = i.1) : swapNatWeight k i x = k ⟨i.1 + 1, by omega⟩ := by
+    (hx : x.val = i.val) : swapNatWeight k i x = k ⟨i.val + 1, by omega⟩ := by
   simp [swapNatWeight_apply, hx]
 
 private theorem swapNatWeight_eq_right {m : ℕ} (k : Fin m → ℕ) (i : Fin (m - 1)) {x : Fin m}
-    (hx : x.1 = i.1 + 1) : swapNatWeight k i x = k ⟨i.1, by omega⟩ := by
+    (hx : x.val = i.val + 1) : swapNatWeight k i x = k ⟨i.val, by omega⟩ := by
   simp [swapNatWeight_apply, hx]
 
 private theorem swapNatWeight_eq_other {m : ℕ} (k : Fin m → ℕ) (i : Fin (m - 1)) {x : Fin m}
-    (h0 : x.1 ≠ i.1) (h1 : x.1 ≠ i.1 + 1) : swapNatWeight k i x = k x := by
+    (h0 : x.val ≠ i.val) (h1 : x.val ≠ i.val + 1) : swapNatWeight k i x = k x := by
   simp [swapNatWeight_apply, h0, h1]
 
 private theorem swapWeight_eq_left {m : ℕ} (i : Fin (m - 1)) (k : GlWeight m) {x : Fin m}
-    (hx : x.1 = i.1) : swapWeight i k x = k ⟨i.1 + 1, by omega⟩ := by
+    (hx : x.val = i.val) : swapWeight i k x = k ⟨i.val + 1, by omega⟩ := by
   simp [swapWeight, hx]
 
 private theorem swapWeight_eq_right {m : ℕ} (i : Fin (m - 1)) (k : GlWeight m) {x : Fin m}
-    (hx : x.1 = i.1 + 1) : swapWeight i k x = k ⟨i.1, by omega⟩ := by
+    (hx : x.val = i.val + 1) : swapWeight i k x = k ⟨i.val, by omega⟩ := by
   simp [swapWeight, hx]
 
 private theorem swapWeight_eq_other {m : ℕ} (i : Fin (m - 1)) (k : GlWeight m) {x : Fin m}
-    (h0 : x.1 ≠ i.1) (h1 : x.1 ≠ i.1 + 1) : swapWeight i k x = k x := by
+    (h0 : x.val ≠ i.val) (h1 : x.val ≠ i.val + 1) : swapWeight i k x = k x := by
   simp [swapWeight, h0, h1]
 
 theorem swapNatWeight_braid {m : ℕ} (k : Fin m → ℕ) {i j : Fin (m - 1)}
-    (hij : i.1 + 1 = j.1) :
+    (hij : i.val + 1 = j.val) :
     swapNatWeight (swapNatWeight (swapNatWeight k j) i) j =
       swapNatWeight (swapNatWeight (swapNatWeight k i) j) i := by
   ext x
-  by_cases h0 : x.1 = i.1
+  by_cases h0 : x.val = i.val
   · rw [swapNatWeight_eq_other _ j (by omega) (by omega),
       swapNatWeight_eq_left _ i h0,
       swapNatWeight_eq_left _ j (by dsimp only; omega),
       swapNatWeight_eq_left _ i h0,
       swapNatWeight_eq_left _ j (by dsimp only; omega),
       swapNatWeight_eq_other _ i (by dsimp only; omega) (by dsimp only; omega)]
-  · by_cases h1 : x.1 = i.1 + 1
+  · by_cases h1 : x.val = i.val + 1
     · rw [swapNatWeight_eq_left _ j (by omega),
         swapNatWeight_eq_other _ i (by dsimp only; omega) (by dsimp only; omega),
         swapNatWeight_eq_right _ j rfl,
@@ -78,7 +78,7 @@ theorem swapNatWeight_braid {m : ℕ} (k : Fin m → ℕ) {i j : Fin (m - 1)}
         swapNatWeight_eq_other _ j (by dsimp only; omega) (by dsimp only; omega),
         swapNatWeight_eq_left _ i rfl]
       exact congrArg k (Fin.ext (by dsimp only; omega))
-    · by_cases h2 : x.1 = i.1 + 2
+    · by_cases h2 : x.val = i.val + 2
       · rw [swapNatWeight_eq_right _ j (by omega),
           swapNatWeight_eq_right _ i (by dsimp only; omega),
           swapNatWeight_eq_other _ j (by dsimp only; omega) (by dsimp only; omega),
@@ -93,25 +93,25 @@ theorem swapNatWeight_braid {m : ℕ} (k : Fin m → ℕ) {i j : Fin (m - 1)}
           swapNatWeight_eq_other _ i h0 h1]
 
 theorem swapNatWeight_comm {m : ℕ} (k : Fin m → ℕ) {i j : Fin (m - 1)}
-    (hij : i.1 + 2 ≤ j.1) :
+    (hij : i.val + 2 ≤ j.val) :
     swapNatWeight (swapNatWeight k j) i = swapNatWeight (swapNatWeight k i) j := by
   ext x
-  by_cases h0 : x.1 = i.1
+  by_cases h0 : x.val = i.val
   · rw [swapNatWeight_eq_left _ i h0,
       swapNatWeight_eq_other _ j (by dsimp only; omega) (by dsimp only; omega),
       swapNatWeight_eq_other _ j (by omega) (by omega),
       swapNatWeight_eq_left _ i h0]
-  · by_cases h1 : x.1 = i.1 + 1
+  · by_cases h1 : x.val = i.val + 1
     · rw [swapNatWeight_eq_right _ i h1,
         swapNatWeight_eq_other _ j (by dsimp only; omega) (by dsimp only; omega),
         swapNatWeight_eq_other _ j (by omega) (by omega),
         swapNatWeight_eq_right _ i h1]
-    · by_cases h2 : x.1 = j.1
+    · by_cases h2 : x.val = j.val
       · rw [swapNatWeight_eq_other _ i h0 h1,
           swapNatWeight_eq_left _ j h2,
           swapNatWeight_eq_left _ j h2,
           swapNatWeight_eq_other _ i (by dsimp only; omega) (by dsimp only; omega)]
-      · by_cases h3 : x.1 = j.1 + 1
+      · by_cases h3 : x.val = j.val + 1
         · rw [swapNatWeight_eq_other _ i h0 h1,
             swapNatWeight_eq_right _ j h3,
             swapNatWeight_eq_right _ j h3,
@@ -120,18 +120,18 @@ theorem swapNatWeight_comm {m : ℕ} (k : Fin m → ℕ) {i j : Fin (m - 1)}
             swapNatWeight_eq_other _ j h2 h3, swapNatWeight_eq_other _ i h0 h1]
 
 theorem swapWeight_braid {m : ℕ} (k : GlWeight m) {i j : Fin (m - 1)}
-    (hij : i.1 + 1 = j.1) :
+    (hij : i.val + 1 = j.val) :
     swapWeight j (swapWeight i (swapWeight j k)) =
       swapWeight i (swapWeight j (swapWeight i k)) := by
   ext x
-  by_cases h0 : x.1 = i.1
+  by_cases h0 : x.val = i.val
   · rw [swapWeight_eq_other j _ (by omega) (by omega),
       swapWeight_eq_left i _ h0,
       swapWeight_eq_left j _ (by dsimp only; omega),
       swapWeight_eq_left i _ h0,
       swapWeight_eq_left j _ (by dsimp only; omega),
       swapWeight_eq_other i _ (by dsimp only; omega) (by dsimp only; omega)]
-  · by_cases h1 : x.1 = i.1 + 1
+  · by_cases h1 : x.val = i.val + 1
     · rw [swapWeight_eq_left j _ (by omega),
         swapWeight_eq_other i _ (by dsimp only; omega) (by dsimp only; omega),
         swapWeight_eq_right j _ rfl,
@@ -139,7 +139,7 @@ theorem swapWeight_braid {m : ℕ} (k : GlWeight m) {i j : Fin (m - 1)}
         swapWeight_eq_other j _ (by dsimp only; omega) (by dsimp only; omega),
         swapWeight_eq_left i _ rfl]
       exact congrArg k (Fin.ext (by dsimp only; omega))
-    · by_cases h2 : x.1 = i.1 + 2
+    · by_cases h2 : x.val = i.val + 2
       · rw [swapWeight_eq_right j _ (by omega),
           swapWeight_eq_right i _ (by dsimp only; omega),
           swapWeight_eq_other j _ (by dsimp only; omega) (by dsimp only; omega),
@@ -154,25 +154,25 @@ theorem swapWeight_braid {m : ℕ} (k : GlWeight m) {i j : Fin (m - 1)}
           swapWeight_eq_other i _ h0 h1]
 
 theorem swapWeight_comm {m : ℕ} (k : GlWeight m) {i j : Fin (m - 1)}
-    (hij : i.1 + 2 ≤ j.1) :
+    (hij : i.val + 2 ≤ j.val) :
     swapWeight i (swapWeight j k) = swapWeight j (swapWeight i k) := by
   ext x
-  by_cases h0 : x.1 = i.1
+  by_cases h0 : x.val = i.val
   · rw [swapWeight_eq_left i _ h0,
       swapWeight_eq_other j _ (by dsimp only; omega) (by dsimp only; omega),
       swapWeight_eq_other j _ (by omega) (by omega),
       swapWeight_eq_left i _ h0]
-  · by_cases h1 : x.1 = i.1 + 1
+  · by_cases h1 : x.val = i.val + 1
     · rw [swapWeight_eq_right i _ h1,
         swapWeight_eq_other j _ (by dsimp only; omega) (by dsimp only; omega),
         swapWeight_eq_other j _ (by omega) (by omega),
         swapWeight_eq_right i _ h1]
-    · by_cases h2 : x.1 = j.1
+    · by_cases h2 : x.val = j.val
       · rw [swapWeight_eq_other i _ h0 h1,
           swapWeight_eq_left j _ h2,
           swapWeight_eq_left j _ h2,
           swapWeight_eq_other i _ (by dsimp only; omega) (by dsimp only; omega)]
-      · by_cases h3 : x.1 = j.1 + 1
+      · by_cases h3 : x.val = j.val + 1
         · rw [swapWeight_eq_other i _ h0 h1,
             swapWeight_eq_right j _ h3,
             swapWeight_eq_right j _ h3,
@@ -370,7 +370,7 @@ private theorem eqToIso_fundTensorObj_succ_id {q : K} (hq : q - q⁻¹ ≠ 0) {n
     {a : ℕ} {w₁ w₂ : Fin m → ℕ} (h : w₁ = w₂) :
     (eqToIso (congrArg (fundTensorObj hq n) (congrArg (finCons a) h))).hom =
       fundObj hq n a ◁ (eqToIso (congrArg (fundTensorObj hq n) h)).hom := by
-  subst h; simp; rfl
+  subst h; simp only [eqToIso.hom, eqToHom_refl, MonoidalCategory.whiskerLeft_id]; rfl
 
 private theorem monoidal_yb_whiskerRight {C : Type*} [Category* C] [MonoidalCategory C]
     (A B C' T : C)
@@ -584,9 +584,7 @@ private theorem fundTensorSplit3Iso_eq_eqToIso {q : K} (hq : q - q⁻¹ ≠ 0) (
       eqToIso (show fundTensorObj hq n w =
         fundObj hq n a ⊗ (fundObj hq n b ⊗ (fundObj hq n c ⊗ fundTensorObj hq n t)) by
           subst ha; subst hb; subst hc; subst ht
-          change fundObj hq n (w 0) ⊗ (fundObj hq n (w (Fin.succ 0)) ⊗
-            (fundObj hq n (w (Fin.succ (Fin.succ 0))) ⊗
-              fundTensorObj hq n (fun j ↦ w j.succ.succ.succ))) = _
+          dsimp only [fundTensorObj]
           have h1 : (Fin.succ (0 : Fin (m + 2)) : Fin (m + 3)) = 1 := by ext; simp
           have h2 : (Fin.succ (Fin.succ (0 : Fin (m + 1))) : Fin (m + 3)) = 2 := by ext; simp
           rw [h1, h2]) := by
@@ -695,8 +693,7 @@ private theorem fundTensorSplit3Iso_braid0 {q : K} (hq : IsGenericQuantumParamet
   dsimp only
   rw [fundTensorSplit3Iso_eq_eqToIso, fundTensorSplit3Iso_eq_eqToIso, repTensorBraidAdj_zero_idx]
   refine conj_eqToIso_braid0 (fundBraid hq v n (w 0) (w 1)) ?_ _ _
-  change fundObj hq.sub_inv_ne_zero n (w (Fin.succ (Fin.succ 0))) ⊗
-      fundTensorObj hq.sub_inv_ne_zero n (fun j ↦ w j.succ.succ.succ) = _
+  dsimp only [fundTensorObj]
   congr 2
 
 private theorem fundTensorSplit3Iso_braid1 {q : K} (hq : IsGenericQuantumParameter q) (v : Kˣ)
@@ -732,7 +729,7 @@ private theorem conj_eq_iff {C : Type*} [Category* C] {X Y X' Y' : C}
 /-- Braid relation for `repTensorBraidAdj` on `fundTensorObj`. -/
 theorem repTensorBraidAdj_braid_rel [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K))
     {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K)) :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (_hk : ∀ j, k j ≤ n) (i j : Fin (m - 1)) (_hij : i.1 + 1 = j.1),
+    ∀ {m : ℕ} (k : Fin m → ℕ) (_hk : ∀ j, k j ≤ n) (i j : Fin (m - 1)) (_hij : i.val + 1 = j.val),
       let hqg := isGenericQuantumParameter_of_transcendental hq
       let hq' := hqg.sub_inv_ne_zero
       (repTensorBraidAdj hqg v n k i).hom ≫
@@ -911,7 +908,7 @@ theorem repTensorBraidAdj_braid_rel [CharZero K] {u : Kˣ} (hq : Transcendental 
 
 /-- Distant commutation for `repTensorBraidAdj` on `fundTensorObj` when `i.1 + 2 ≤ j.1`. -/
 theorem repTensorBraidAdj_comm {q : K} (hq : IsGenericQuantumParameter q) (v : Kˣ) (n : ℕ) :
-    ∀ {m : ℕ} (k : Fin m → ℕ) (i j : Fin (m - 1)) (_hij : i.1 + 2 ≤ j.1),
+    ∀ {m : ℕ} (k : Fin m → ℕ) (i j : Fin (m - 1)) (_hij : i.val + 2 ≤ j.val),
       (repTensorBraidAdj hq v n k i).hom ≫
         (repTensorBraidAdj hq v n (swapNatWeight k i) j).hom =
       (repTensorBraidAdj hq v n k j).hom ≫
@@ -1041,11 +1038,6 @@ theorem repTensorBraidAdj_comm {q : K} (hq : IsGenericQuantumParameter q) (v : K
     simp only [← MonoidalCategory.whiskerLeft_comp]
     exact congrArg (fundObj hq' n a ◁ ·) ih
 
-private theorem map_eqToHom' {C D : Type*} [Category C] [Category D]
-    (F : C ⥤ D) {X Y : C} (h : X = Y) :
-    F.map (eqToHom h) = eqToHom (congrArg F.obj h) := by
-  subst h; simp
-
 /-- **Lemma 6.1.2 (`le:braid`, part 1)**: for transcendental $u$ and any $n$-bounded weight
 $\underline{k}$, $T_i \mathbf{1}_{\underline{k}}$ is an isomorphism in
 $\dot{U}^n(\mathfrak{gl}_m)$. -/
@@ -1065,7 +1057,7 @@ theorem isIso_braidGenT [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K))
       (eqToIso (congrArg (fundTensorObj hq' n) (toNat_swapWeight i k))).hom ≫
       (repTensorBraidAdj hqg v n (fun j ↦ (k j).toNat) i).inv ≫
       (eqToIso (phiTruncFunctor_obj_eq hqg hk)).inv
-  obtain ⟨g, hg⟩ := hbij.2 invPhi
+  obtain ⟨g, hg⟩ := hbij.right invPhi
   have hphi := phiTruncFunctor_map_braidGenT hqg v i k hk
   have hmap_hom : (phiTruncFunctor hqg m n).map (braidGenT v i k) =
       (eqToIso (phiTruncFunctor_obj_eq hqg hk)).hom ≫
@@ -1090,7 +1082,7 @@ $T_i T_j T_i \mathbf{1}_{\underline{k}} = T_j T_i T_j \mathbf{1}_{\underline{k}}
 $i + 1 = j$. -/
 theorem braidGenT_braid_rel [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K))
     {v : Kˣ} {m n : ℕ} (hv : (v : K) ^ n = (u : K))
-    {i j : Fin (m - 1)} (hij : i.1 + 1 = j.1) (k : GlWeight m) :
+    {i j : Fin (m - 1)} (hij : i.val + 1 = j.val) (k : GlWeight m) :
     braidGenT (u := u) v (n := n) i k ≫
         braidGenT v j (swapWeight i k) ≫
         braidGenT v i (swapWeight j (swapWeight i k)) =
@@ -1112,7 +1104,7 @@ theorem braidGenT_braid_rel [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u :
         swapWeight i (swapWeight j (swapWeight i k)) := swapWeight_braid k hij
     have hfm : (phiTruncFunctor hqg m n).map (eqToHom (congrArg (dotTruncObj m n) hwt)) =
         eqToHom (congrArg (phiTruncFunctor hqg m n).obj (congrArg (dotTruncObj m n) hwt)) :=
-      map_eqToHom' (phiTruncFunctor hqg m n) _
+      eqToHom_map (phiTruncFunctor hqg m n) _
     have hrel := repTensorBraidAdj_braid_rel hq hv (fun x ↦ (k x).toNat)
       (fun x ↦ by have := hk x; omega) i j hij
     have hmap_of : ∀ (w : GlWeight m) (hw : IsNBounded n w) (p : Fin (m - 1)),
@@ -1196,7 +1188,7 @@ theorem braidGenT_braid_rel [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u :
 $T_j T_i \mathbf{1}_{\underline{k}} = T_i T_j \mathbf{1}_{\underline{k}}$ whenever
 $i + 2 \le j$. -/
 theorem braidGenT_comm [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K)) (v : Kˣ)
-    {m n : ℕ} {i j : Fin (m - 1)} (hij : i.1 + 2 ≤ j.1) (k : GlWeight m) :
+    {m n : ℕ} {i j : Fin (m - 1)} (hij : i.val + 2 ≤ j.val) (k : GlWeight m) :
     braidGenT (u := u) v (n := n) i k ≫ braidGenT v j (swapWeight i k) =
       braidGenT v j k ≫ braidGenT v i (swapWeight j k) ≫
         eqToHom (congrArg (dotTruncObj m n) (swapWeight_comm k hij)) := by
@@ -1213,7 +1205,7 @@ theorem braidGenT_comm [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K)) 
       swapWeight_comm k hij
     have hfm : (phiTruncFunctor hqg m n).map (eqToHom (congrArg (dotTruncObj m n) hwt)) =
         eqToHom (congrArg (phiTruncFunctor hqg m n).obj (congrArg (dotTruncObj m n) hwt)) :=
-      map_eqToHom' (phiTruncFunctor hqg m n) _
+      eqToHom_map (phiTruncFunctor hqg m n) _
     have hrel := repTensorBraidAdj_comm hqg v n (fun x ↦ (k x).toNat) i j hij
     have hmap_of : ∀ (w : GlWeight m) (hw : IsNBounded n w) (p : Fin (m - 1)),
         (phiTruncFunctor hqg m n).map (braidGenT v p w) =

@@ -35,10 +35,6 @@ section Laddering
 
 variable {K : Type u} [Field K] {q : K}
 
-private theorem eqToIso_inv_eq {C : Type*} [Category* C] {A B : C} (h : A = B) :
-    (eqToIso h).inv = (eqToIso h.symm).hom := by
-  subst h; simp
-
 private theorem conj_eq {n : ℕ} (hq : IsGenericQuantumParameter q)
     {xs ys : List (Strand n)}
     {f g : (toSpider K q n).obj (FreeSpider.ofList K n xs) ⟶
@@ -46,6 +42,309 @@ private theorem conj_eq {n : ℕ} (hq : IsGenericQuantumParameter q)
     (spiderUpIso hq xs).inv ≫ f ≫ (spiderUpIso hq ys).hom =
       (spiderUpIso hq xs).inv ≫ g ≫ (spiderUpIso hq ys).hom :=
   congrArg (fun u ↦ (spiderUpIso hq xs).inv ≫ u ≫ (spiderUpIso hq ys).hom) h
+
+private theorem finPrepend_upWeight_apply {n : ℕ} :
+    ∀ (as bs : List (Strand n)) (j : Fin (bs.length + as.length)),
+      finPrepend (upWeight as) (upWeight bs) j =
+        upWeight (as ++ bs) ⟨j.val, by rw [List.length_append]; omega⟩
+  | [], _, _ => rfl
+  | _ :: as, bs, ⟨j, hj⟩ => by
+    cases j with
+    | zero => rfl
+    | succ j' =>
+      exact finPrepend_upWeight_apply as bs ⟨j', by dsimp only [List.length_cons] at hj; omega⟩
+
+private theorem isLadderable_webExpr_id {n : ℕ} (hq : IsGenericQuantumParameter q)
+    (xs : List (Strand n)) :
+    IsLadderable K q n (upWeight xs) (upWeight xs)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.id xs))) ≫
+        (spiderUpIso hq xs).hom) := by
+  have h : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.id xs))) =
+      𝟙 ((toSpider K q n).obj (FreeSpider.ofList K n xs)) := by
+    -- Identify `StrictSpider.mkHom (.id xs)` definitionally with `𝟙 ⟨xs⟩`.
+    change (toSpider K q n).map ((toFreeSpider K n).map (𝟙 (⟨xs⟩ : StrictSpider K n))) = _
+    rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]; rfl
+  have heq : (spiderUpIso hq xs).inv ≫
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.id xs))) ≫
+      (spiderUpIso hq xs).hom = 𝟙 (spiderUpTensor K q n (upWeight xs)) :=
+    (conj_eq hq h).trans ((congrArg (_ ≫ ·) (Category.id_comp _)).trans (Iso.inv_hom_id _))
+  exact heq.symm ▸ IsLadderable.id (upWeight_le xs)
+
+private theorem isLadderable_webExpr_comp {n : ℕ} (hq : IsGenericQuantumParameter q)
+    {xs ys zs : List (Strand n)} (e₁ : WebExpr K n xs ys) (e₂ : WebExpr K n ys zs)
+    (ih₁ : IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
+        (spiderUpIso hq ys).hom))
+    (ih₂ : IsLadderable K q n (upWeight ys) (upWeight zs)
+      ((spiderUpIso hq ys).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
+        (spiderUpIso hq zs).hom)) :
+    IsLadderable K q n (upWeight xs) (upWeight zs)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.comp e₁ e₂))) ≫
+        (spiderUpIso hq zs).hom) := by
+  have hm : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.comp e₁ e₂))) =
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) := by
+    -- Identify `StrictSpider.mkHom (.comp e₁ e₂)` definitionally with `≫`.
+    change (toSpider K q n).map ((toFreeSpider K n).map
+      (StrictSpider.mkHom e₁ ≫ StrictSpider.mkHom e₂)) = _
+    rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp]
+  have hcomp : (spiderUpIso hq xs).inv ≫
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.comp e₁ e₂))) ≫
+      (spiderUpIso hq zs).hom =
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
+        (spiderUpIso hq ys).hom) ≫
+      ((spiderUpIso hq ys).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
+        (spiderUpIso hq zs).hom) := by
+    refine (conj_eq hq hm).trans ?_
+    have hgen : ∀ {A B C : Spider K q n} (f : A ⟶ B) (g : B ⟶ C)
+        {A' B' C' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (iC : C ≅ C'),
+        iA.inv ≫ (f ≫ g) ≫ iC.hom = (iA.inv ≫ f ≫ iB.hom) ≫ (iB.inv ≫ g ≫ iC.hom) := by
+      intros; simp only [Category.assoc, Iso.hom_inv_id_assoc]
+    exact hgen _ _ (spiderUpIso hq xs) (spiderUpIso hq ys) (spiderUpIso hq zs)
+  exact hcomp.symm ▸ ih₁.comp (upWeight_le xs) (upWeight_le ys) (upWeight_le zs) ih₂
+
+private theorem spiderUpIso_append_inv_eq {n : ℕ} (hq : IsGenericQuantumParameter q)
+    (xs₁ xs₂ : List (Strand n)) :
+    (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂)).hom ≫
+      (spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom ≫
+      ((spiderUpIso hq xs₁).inv ⊗ₘ (spiderUpIso hq xs₂).inv) =
+      (spiderUpIso hq (xs₁ ++ xs₂)).inv := by
+  have hgen : ∀ {A B C D : Spider K q n} (i1 : A ≅ B) (i2 : B ≅ C) (i3 : C ≅ D)
+      (i4 : A ≅ D), i1.hom ≫ i2.hom ≫ i3.hom = i4.hom →
+      i2.hom ≫ i3.hom ≫ i4.inv = i1.inv := by
+    intro _ _ _ _ i1 i2 i3 i4 h
+    apply (cancel_epi i1.hom).mp
+    rw [← Category.assoc, ← Category.assoc, Category.assoc i1.hom, h,
+      Iso.hom_inv_id, Iso.hom_inv_id]
+  exact hgen (spiderUpIso hq (xs₁ ++ xs₂))
+    (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂))
+    (spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂))
+    (spiderUpIso hq xs₁ ⊗ᵢ spiderUpIso hq xs₂)
+    (spiderUpIso_append (K := K) (q := q) hq xs₁ xs₂)
+
+private theorem spiderUpIso_append_hom_eq {n : ℕ} (hq : IsGenericQuantumParameter q)
+    (ys₁ ys₂ : List (Strand n)) :
+    ((spiderUpIso hq ys₁).hom ⊗ₘ (spiderUpIso hq ys₂).hom) ≫
+      (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv ≫
+      (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂)).inv =
+      (spiderUpIso hq (ys₁ ++ ys₂)).hom := by
+  have hgen : ∀ {A B C D : Spider K q n} (i1 : A ≅ B) (i2 : B ≅ C) (i3 : C ≅ D)
+      (f : A ⟶ D), i1.hom ≫ i2.hom ≫ i3.hom = f →
+      f ≫ i3.inv ≫ i2.inv = i1.hom := by
+    intro _ _ _ _ i1 i2 i3 f h; rw [← h]; simp
+  exact hgen (spiderUpIso hq (ys₁ ++ ys₂))
+    (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂))
+    (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂))
+    ((spiderUpIso hq ys₁).hom ⊗ₘ (spiderUpIso hq ys₂).hom)
+    (spiderUpIso_append (K := K) (q := q) hq ys₁ ys₂)
+
+private theorem isLadderable_webExpr_tensor {n : ℕ} (hq : IsGenericQuantumParameter q)
+    {xs₁ ys₁ xs₂ ys₂ : List (Strand n)}
+    (e₁ : WebExpr K n xs₁ ys₁) (e₂ : WebExpr K n xs₂ ys₂)
+    (ih₁ : IsLadderable K q n (upWeight xs₁) (upWeight ys₁)
+      ((spiderUpIso hq xs₁).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
+        (spiderUpIso hq ys₁).hom))
+    (ih₂ : IsLadderable K q n (upWeight xs₂) (upWeight ys₂)
+      ((spiderUpIso hq xs₂).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
+        (spiderUpIso hq ys₂).hom)) :
+    IsLadderable K q n (upWeight (xs₁ ++ xs₂)) (upWeight (ys₁ ++ ys₂))
+      ((spiderUpIso hq (xs₁ ++ xs₂)).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.tensor e₁ e₂))) ≫
+        (spiderUpIso hq (ys₁ ++ ys₂)).hom) := by
+  have ht := ih₁.tensor hq (upWeight_le xs₁) (upWeight_le ys₁)
+    (upWeight_le xs₂) (upWeight_le ys₂) ih₂
+  have hmx : xs₂.length + xs₁.length = (xs₁ ++ xs₂).length := by
+    simp [List.length_append, Nat.add_comm]
+  have hmy : ys₂.length + ys₁.length = (ys₁ ++ ys₂).length := by
+    simp [List.length_append, Nat.add_comm]
+  have hfx := finPrepend_upWeight_apply xs₁ xs₂
+  have hfy := finPrepend_upWeight_apply ys₁ ys₂
+  have hcast := isLadderable_of_cast (K := K) (q := q) (n := n) hmx hmy hfx hfy ht
+  have hm : (toSpider K q n).map ((toFreeSpider K n).map
+        (StrictSpider.mkHom (.tensor e₁ e₂))) =
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ⊗ₘ
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) := by
+    let a : (⟨xs₁⟩ : StrictSpider K n) ⟶ ⟨ys₁⟩ := StrictSpider.mkHom e₁
+    let b : (⟨xs₂⟩ : StrictSpider K n) ⟶ ⟨ys₂⟩ := StrictSpider.mkHom e₂
+    -- Identify `StrictSpider.mkHom (.tensor e₁ e₂)` definitionally with `a ⊗ₘ b`.
+    change (toSpider K q n).map ((toFreeSpider K n).map (a ⊗ₘ b)) = _
+    rw [MonoidalCategory.tensorHom_def, CategoryTheory.Functor.map_comp,
+      CategoryTheory.Functor.map_comp, MonoidalCategory.tensorHom_def]
+    rfl
+  have hc1 : (eqToIso (spiderUpTensorCast hmx (finPrepend (upWeight xs₁) (upWeight xs₂))
+      (upWeight (xs₁ ++ xs₂)) hfx)).inv =
+      (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂)).hom :=
+    (eqToIso.inv _).trans (eqToIso.hom _).symm
+  have hc2 : (eqToIso (spiderUpTensorCast hmy (finPrepend (upWeight ys₁) (upWeight ys₂))
+      (upWeight (ys₁ ++ ys₂)) hfy)).hom =
+      (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂)).inv :=
+    (eqToIso.hom _).trans (eqToIso.inv _).symm
+  have hgen_ten : ∀ {A₁ A₂ B₁ B₂ A₁' A₂' B₁' B₂' P₁ P₂ Q₁ Q₂ : Spider K q n}
+      (iA₁ : A₁ ≅ A₁') (iA₂ : A₂ ≅ A₂') (iB₁ : B₁ ≅ B₁') (iB₂ : B₂ ≅ B₂')
+      (f₁ : A₁ ⟶ B₁) (f₂ : A₂ ⟶ B₂)
+      (c₁ : Q₁ ⟶ P₁) (p₁ : P₁ ⟶ A₁' ⊗ A₂') (iX : A₁ ⊗ A₂ ≅ Q₁)
+      (p₂ : B₁' ⊗ B₂' ⟶ P₂) (c₂ : P₂ ⟶ Q₂) (iY : B₁ ⊗ B₂ ≅ Q₂),
+      c₁ ≫ p₁ ≫ (iA₁.inv ⊗ₘ iA₂.inv) = iX.inv →
+      (iB₁.hom ⊗ₘ iB₂.hom) ≫ p₂ ≫ c₂ = iY.hom →
+      c₁ ≫ (p₁ ≫ ((iA₁.inv ≫ f₁ ≫ iB₁.hom) ⊗ₘ (iA₂.inv ≫ f₂ ≫ iB₂.hom)) ≫ p₂) ≫ c₂ =
+        iX.inv ≫ (f₁ ⊗ₘ f₂) ≫ iY.hom := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ iA₁ iA₂ iB₁ iB₂ f₁ f₂ c₁ p₁ iX p₂ c₂ iY hL hR
+    rw [← hL, ← hR]
+    simp only [Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom_assoc]
+  have hcore := hgen_ten (spiderUpIso hq xs₁) (spiderUpIso hq xs₂)
+    (spiderUpIso hq ys₁) (spiderUpIso hq ys₂)
+    ((toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)))
+    ((toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)))
+    (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂)).hom
+    (spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom
+    (spiderUpIso hq (xs₁ ++ xs₂))
+    (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv
+    (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂)).inv
+    (spiderUpIso hq (ys₁ ++ ys₂))
+    (spiderUpIso_append_inv_eq hq xs₁ xs₂) (spiderUpIso_append_hom_eq hq ys₁ ys₂)
+  have hEq :
+      (eqToIso (spiderUpTensorCast hmx (finPrepend (upWeight xs₁) (upWeight xs₂))
+        (upWeight (xs₁ ++ xs₂)) hfx)).inv ≫
+      ((spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom ≫
+        (((spiderUpIso hq xs₁).inv ≫
+          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
+          (spiderUpIso hq ys₁).hom) ⊗ₘ
+        ((spiderUpIso hq xs₂).inv ≫
+          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
+          (spiderUpIso hq ys₂).hom)) ≫
+        (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv) ≫
+      (eqToIso (spiderUpTensorCast hmy (finPrepend (upWeight ys₁) (upWeight ys₂))
+        (upWeight (ys₁ ++ ys₂)) hfy)).hom =
+      (spiderUpIso hq (xs₁ ++ xs₂)).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.tensor e₁ e₂))) ≫
+        (spiderUpIso hq (ys₁ ++ ys₂)).hom := by
+    rw [hc1, hc2]
+    exact hcore.trans (conj_eq hq hm.symm)
+  exact hEq ▸ hcast
+
+private theorem isLadderable_webExpr_zero {n : ℕ} (hq : IsGenericQuantumParameter q)
+    (xs ys : List (Strand n)) :
+    IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.zero xs ys))) ≫
+        (spiderUpIso hq ys).hom) := by
+  have h : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.zero xs ys))) =
+      (0 : (toSpider K q n).obj (FreeSpider.ofList K n xs) ⟶
+        (toSpider K q n).obj (FreeSpider.ofList K n ys)) := by
+    -- Identify `StrictSpider.mkHom (.zero xs ys)` definitionally with `0`.
+    change (toSpider K q n).map ((toFreeSpider K n).map
+      (0 : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩)) = 0
+    rw [Functor.map_zero, Functor.map_zero]
+  have heq : (spiderUpIso hq xs).inv ≫
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.zero xs ys))) ≫
+      (spiderUpIso hq ys).hom = 0 :=
+    (conj_eq hq h).trans (by simp)
+  exact heq.symm ▸
+    IsLadderable.zero (K := K) (q := q) (n := n) (k := upWeight xs) (l := upWeight ys)
+
+private theorem isLadderable_webExpr_add {n : ℕ} (hq : IsGenericQuantumParameter q)
+    {xs ys : List (Strand n)} (e₁ e₂ : WebExpr K n xs ys)
+    (ih₁ : IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
+        (spiderUpIso hq ys).hom))
+    (ih₂ : IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
+        (spiderUpIso hq ys).hom)) :
+    IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.add e₁ e₂))) ≫
+        (spiderUpIso hq ys).hom) := by
+  have hadd : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.add e₁ e₂))) =
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) +
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) := by
+    let a : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e₁
+    let b : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e₂
+    -- Identify `StrictSpider.mkHom (.add e₁ e₂)` definitionally with `a + b`.
+    change (toSpider K q n).map ((toFreeSpider K n).map (a + b)) = _
+    rw [Functor.map_add, Functor.map_add]
+  have heq : (spiderUpIso hq xs).inv ≫
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.add e₁ e₂))) ≫
+      (spiderUpIso hq ys).hom =
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
+        (spiderUpIso hq ys).hom) +
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
+        (spiderUpIso hq ys).hom) :=
+    (conj_eq hq hadd).trans (by
+      have hgen : ∀ {A B A' B' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (f g : A ⟶ B),
+          iA.inv ≫ (f + g) ≫ iB.hom = (iA.inv ≫ f ≫ iB.hom) + (iA.inv ≫ g ≫ iB.hom) := by
+        intros; rw [Preadditive.add_comp, Preadditive.comp_add]
+      exact hgen (spiderUpIso hq xs) (spiderUpIso hq ys) _ _)
+  exact heq.symm ▸ ih₁.add (upWeight_le xs) (upWeight_le ys) ih₂
+
+private theorem isLadderable_webExpr_neg {n : ℕ} (hq : IsGenericQuantumParameter q)
+    {xs ys : List (Strand n)} (e : WebExpr K n xs ys)
+    (ih : IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) ≫
+        (spiderUpIso hq ys).hom)) :
+    IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.neg e))) ≫
+        (spiderUpIso hq ys).hom) := by
+  have hneg : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.neg e))) =
+      -(toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) := by
+    let a : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e
+    -- Identify `StrictSpider.mkHom (.neg e)` definitionally with `-a`.
+    change (toSpider K q n).map ((toFreeSpider K n).map (-a)) = _
+    rw [Functor.map_neg, Functor.map_neg]
+  have heq : (spiderUpIso hq xs).inv ≫
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.neg e))) ≫
+      (spiderUpIso hq ys).hom =
+      -((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) ≫
+        (spiderUpIso hq ys).hom) :=
+    (conj_eq hq hneg).trans (by
+      have hgen : ∀ {A B A' B' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (f : A ⟶ B),
+          iA.inv ≫ (-f) ≫ iB.hom = -(iA.inv ≫ f ≫ iB.hom) := by
+        intros; rw [Preadditive.neg_comp, Preadditive.comp_neg]
+      exact hgen (spiderUpIso hq xs) (spiderUpIso hq ys) _)
+  exact heq.symm ▸ ih.neg
+
+private theorem isLadderable_webExpr_smul {n : ℕ} (hq : IsGenericQuantumParameter q)
+    {xs ys : List (Strand n)} (c : K) (e : WebExpr K n xs ys)
+    (ih : IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) ≫
+        (spiderUpIso hq ys).hom)) :
+    IsLadderable K q n (upWeight xs) (upWeight ys)
+      ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.smul c e))) ≫
+        (spiderUpIso hq ys).hom) := by
+  have hsmul : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.smul c e))) =
+      c • (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) := by
+    let a : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e
+    -- Identify `StrictSpider.mkHom (.smul c e)` definitionally with `c • a`.
+    change (toSpider K q n).map ((toFreeSpider K n).map (c • a)) = _
+    rw [Functor.map_smul, Functor.map_smul]
+  have heq : (spiderUpIso hq xs).inv ≫
+      (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.smul c e))) ≫
+      (spiderUpIso hq ys).hom =
+      c • ((spiderUpIso hq xs).inv ≫
+        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) ≫
+        (spiderUpIso hq ys).hom) :=
+    (conj_eq hq hsmul).trans (by
+      have hgen : ∀ {A B A' B' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (f : A ⟶ B),
+          iA.inv ≫ (c • f) ≫ iB.hom = c • (iA.inv ≫ f ≫ iB.hom) := by
+        intros; rw [Linear.smul_comp, Linear.comp_smul]
+      exact hgen (spiderUpIso hq xs) (spiderUpIso hq ys) _)
+  exact heq.symm ▸ ih.smul c
 
 /-! ### 4. Structural induction on `WebExpr` and Theorem 5.3.1 (`thm:laddering`) -/
 
@@ -58,267 +357,16 @@ theorem isLadderable_webExpr {n : ℕ} (hq : IsGenericQuantumParameter q) :
           (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) ≫
           (spiderUpIso hq ys).hom)
   | _, _, .gen g => isLadderable_webGen hq g
-  | xs, _, .id _ => by
-    have h : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.id xs))) =
-        𝟙 ((toSpider K q n).obj (FreeSpider.ofList K n xs)) := by
-      change (toSpider K q n).map ((toFreeSpider K n).map (𝟙 (⟨xs⟩ : StrictSpider K n))) = _
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]; rfl
-    have heq : (spiderUpIso hq xs).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.id xs))) ≫
-        (spiderUpIso hq xs).hom = 𝟙 (spiderUpTensor K q n (upWeight xs)) :=
-      (conj_eq hq h).trans ((congrArg (_ ≫ ·) (Category.id_comp _)).trans (Iso.inv_hom_id _))
-    exact heq.symm ▸ IsLadderable.id (upWeight_le xs)
-  | xs, zs, .comp (ys := ys) e₁ e₂ => by
-    have ih₁ := isLadderable_webExpr hq e₁
-    have ih₂ := isLadderable_webExpr hq e₂
-    have hm : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.comp e₁ e₂))) =
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) := by
-      change (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom e₁ ≫ StrictSpider.mkHom e₂)) = _
-      rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp]
-    have hcomp : (spiderUpIso hq xs).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.comp e₁ e₂))) ≫
-        (spiderUpIso hq zs).hom =
-        ((spiderUpIso hq xs).inv ≫
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
-          (spiderUpIso hq ys).hom) ≫
-        ((spiderUpIso hq ys).inv ≫
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
-          (spiderUpIso hq zs).hom) := by
-      refine (conj_eq hq hm).trans ?_
-      have hgen : ∀ {A B C : Spider K q n} (f : A ⟶ B) (g : B ⟶ C)
-          {A' B' C' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (iC : C ≅ C'),
-          iA.inv ≫ (f ≫ g) ≫ iC.hom = (iA.inv ≫ f ≫ iB.hom) ≫ (iB.inv ≫ g ≫ iC.hom) := by
-        intros; simp only [Category.assoc, Iso.hom_inv_id_assoc]
-      exact hgen _ _ (spiderUpIso hq xs) (spiderUpIso hq ys) (spiderUpIso hq zs)
-    exact hcomp.symm ▸ ih₁.comp (upWeight_le xs) (upWeight_le ys) (upWeight_le zs) ih₂
-  | _, _, .tensor (xs₁ := xs₁) (ys₁ := ys₁) (xs₂ := xs₂) (ys₂ := ys₂) e₁ e₂ => by
-    have ih₁ := isLadderable_webExpr hq e₁
-    have ih₂ := isLadderable_webExpr hq e₂
-    have ht := ih₁.tensor hq (upWeight_le xs₁) (upWeight_le ys₁)
-      (upWeight_le xs₂) (upWeight_le ys₂) ih₂
-    have hmx : xs₂.length + xs₁.length = (xs₁ ++ xs₂).length := by
-      simp [List.length_append, Nat.add_comm]
-    have hmy : ys₂.length + ys₁.length = (ys₁ ++ ys₂).length := by
-      simp [List.length_append, Nat.add_comm]
-    have hfx : ∀ i : Fin (xs₂.length + xs₁.length),
-        finPrepend (upWeight xs₁) (upWeight xs₂) i =
-          upWeight (xs₁ ++ xs₂) ⟨i.1, hmx ▸ i.2⟩ := fun i ↦ by
-      have h : ∀ (as bs : List (Strand n)) (j : Fin (bs.length + as.length)),
-          finPrepend (upWeight as) (upWeight bs) j =
-            upWeight (as ++ bs) ⟨j.1, by simp [List.length_append]; omega⟩ := by
-        intro as
-        induction as with
-        | nil => intro bs j; rfl
-        | cons a as iha =>
-          intro bs ⟨j, hj⟩
-          cases j with
-          | zero => rfl
-          | succ j' => exact iha bs ⟨j', by dsimp only [List.length_cons] at hj; omega⟩
-      exact h xs₁ xs₂ i
-    have hfy : ∀ i : Fin (ys₂.length + ys₁.length),
-        finPrepend (upWeight ys₁) (upWeight ys₂) i =
-          upWeight (ys₁ ++ ys₂) ⟨i.1, hmy ▸ i.2⟩ := fun i ↦ by
-      have h : ∀ (as bs : List (Strand n)) (j : Fin (bs.length + as.length)),
-          finPrepend (upWeight as) (upWeight bs) j =
-            upWeight (as ++ bs) ⟨j.1, by simp [List.length_append]; omega⟩ := by
-        intro as
-        induction as with
-        | nil => intro bs j; rfl
-        | cons a as iha =>
-          intro bs ⟨j, hj⟩
-          cases j with
-          | zero => rfl
-          | succ j' => exact iha bs ⟨j', by dsimp only [List.length_cons] at hj; omega⟩
-      exact h ys₁ ys₂ i
-    have hcast := isLadderable_of_cast (K := K) (q := q) (n := n) hmx hmy hfx hfy ht
-    have hEq :
-        (eqToIso (spiderUpTensorCast hmx (finPrepend (upWeight xs₁) (upWeight xs₂))
-          (upWeight (xs₁ ++ xs₂)) hfx)).inv ≫
-        ((spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom ≫
-          (((spiderUpIso hq xs₁).inv ≫
-            (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
-            (spiderUpIso hq ys₁).hom) ⊗ₘ
-          ((spiderUpIso hq xs₂).inv ≫
-            (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
-            (spiderUpIso hq ys₂).hom)) ≫
-          (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv) ≫
-        (eqToIso (spiderUpTensorCast hmy (finPrepend (upWeight ys₁) (upWeight ys₂))
-          (upWeight (ys₁ ++ ys₂)) hfy)).hom =
-        (spiderUpIso hq (xs₁ ++ xs₂)).inv ≫
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.tensor e₁ e₂))) ≫
-          (spiderUpIso hq (ys₁ ++ ys₂)).hom := by
-      have hap1 := spiderUpIso_append (K := K) (q := q) hq xs₁ xs₂
-      have hap2 := spiderUpIso_append (K := K) (q := q) hq ys₁ ys₂
-      have h1 : (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂)).hom ≫
-          (spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom ≫
-          ((spiderUpIso hq xs₁).inv ⊗ₘ (spiderUpIso hq xs₂).inv) =
-          (spiderUpIso hq (xs₁ ++ xs₂)).inv := by
-        have hgen1 : ∀ {A B C D : Spider K q n} (i1 : A ≅ B) (i2 : B ≅ C) (i3 : C ≅ D)
-            (i4 : A ≅ D), i1.hom ≫ i2.hom ≫ i3.hom = i4.hom →
-            i2.hom ≫ i3.hom ≫ i4.inv = i1.inv := by
-          intro _ _ _ _ i1 i2 i3 i4 h
-          apply (cancel_epi i1.hom).mp
-          rw [← Category.assoc, ← Category.assoc, Category.assoc i1.hom, h,
-            Iso.hom_inv_id, Iso.hom_inv_id]
-        exact hgen1 (spiderUpIso hq (xs₁ ++ xs₂))
-          (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂))
-          (spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂))
-          (spiderUpIso hq xs₁ ⊗ᵢ spiderUpIso hq xs₂) hap1
-      have h2 : ((spiderUpIso hq ys₁).hom ⊗ₘ (spiderUpIso hq ys₂).hom) ≫
-          (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv ≫
-          (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂)).inv =
-          (spiderUpIso hq (ys₁ ++ ys₂)).hom := by
-        have hgen2 : ∀ {A B C D : Spider K q n} (i1 : A ≅ B) (i2 : B ≅ C) (i3 : C ≅ D)
-            (f : A ⟶ D), i1.hom ≫ i2.hom ≫ i3.hom = f →
-            f ≫ i3.inv ≫ i2.inv = i1.hom := by
-          intro _ _ _ _ i1 i2 i3 f h; rw [← h]; simp
-        exact hgen2 (spiderUpIso hq (ys₁ ++ ys₂))
-          (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂))
-          (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂))
-          ((spiderUpIso hq ys₁).hom ⊗ₘ (spiderUpIso hq ys₂).hom) hap2
-      have hm : (toSpider K q n).map ((toFreeSpider K n).map
-            (StrictSpider.mkHom (.tensor e₁ e₂))) =
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ⊗ₘ
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) := by
-        let a : (⟨xs₁⟩ : StrictSpider K n) ⟶ ⟨ys₁⟩ := StrictSpider.mkHom e₁
-        let b : (⟨xs₂⟩ : StrictSpider K n) ⟶ ⟨ys₂⟩ := StrictSpider.mkHom e₂
-        change (toSpider K q n).map ((toFreeSpider K n).map (a ⊗ₘ b)) = _
-        rw [MonoidalCategory.tensorHom_def, CategoryTheory.Functor.map_comp,
-          CategoryTheory.Functor.map_comp, MonoidalCategory.tensorHom_def]
-        rfl
-      have hc1 : (eqToIso (spiderUpTensorCast hmx (finPrepend (upWeight xs₁) (upWeight xs₂))
-          (upWeight (xs₁ ++ xs₂)) hfx)).inv =
-          (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂)).hom :=
-        eqToIso_inv_eq _
-      have hc2 : (eqToIso (spiderUpTensorCast hmy (finPrepend (upWeight ys₁) (upWeight ys₂))
-          (upWeight (ys₁ ++ ys₂)) hfy)).hom =
-          (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂)).inv :=
-        (eqToIso_inv_eq _).symm
-      have hgen_ten : ∀ {A₁ A₂ B₁ B₂ A₁' A₂' B₁' B₂' P₁ P₂ Q₁ Q₂ : Spider K q n}
-          (iA₁ : A₁ ≅ A₁') (iA₂ : A₂ ≅ A₂') (iB₁ : B₁ ≅ B₁') (iB₂ : B₂ ≅ B₂')
-          (f₁ : A₁ ⟶ B₁) (f₂ : A₂ ⟶ B₂)
-          (c₁ : Q₁ ⟶ P₁) (p₁ : P₁ ⟶ A₁' ⊗ A₂') (iX : A₁ ⊗ A₂ ≅ Q₁)
-          (p₂ : B₁' ⊗ B₂' ⟶ P₂) (c₂ : P₂ ⟶ Q₂) (iY : B₁ ⊗ B₂ ≅ Q₂),
-          c₁ ≫ p₁ ≫ (iA₁.inv ⊗ₘ iA₂.inv) = iX.inv →
-          (iB₁.hom ⊗ₘ iB₂.hom) ≫ p₂ ≫ c₂ = iY.hom →
-          c₁ ≫ (p₁ ≫ ((iA₁.inv ≫ f₁ ≫ iB₁.hom) ⊗ₘ (iA₂.inv ≫ f₂ ≫ iB₂.hom)) ≫ p₂) ≫ c₂ =
-            iX.inv ≫ (f₁ ⊗ₘ f₂) ≫ iY.hom := by
-        intro _ _ _ _ _ _ _ _ _ _ _ _ iA₁ iA₂ iB₁ iB₂ f₁ f₂ c₁ p₁ iX p₂ c₂ iY hL hR
-        rw [← hL, ← hR]
-        simp only [Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom_assoc]
-      have hcore := hgen_ten (spiderUpIso hq xs₁) (spiderUpIso hq xs₂)
-        (spiderUpIso hq ys₁) (spiderUpIso hq ys₂)
-        ((toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)))
-        ((toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)))
-        (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂)).hom
-        (spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom
-        (spiderUpIso hq (xs₁ ++ xs₂))
-        (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv
-        (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂)).inv
-        (spiderUpIso hq (ys₁ ++ ys₂)) h1 h2
-      have hpre : (eqToIso (spiderUpTensorCast hmx (finPrepend (upWeight xs₁) (upWeight xs₂))
-            (upWeight (xs₁ ++ xs₂)) hfx)).inv ≫
-          ((spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom ≫
-            (((spiderUpIso hq xs₁).inv ≫
-              (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
-              (spiderUpIso hq ys₁).hom) ⊗ₘ
-            ((spiderUpIso hq xs₂).inv ≫
-              (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
-              (spiderUpIso hq ys₂).hom)) ≫
-            (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv) ≫
-          (eqToIso (spiderUpTensorCast hmy (finPrepend (upWeight ys₁) (upWeight ys₂))
-            (upWeight (ys₁ ++ ys₂)) hfy)).hom =
-          (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) xs₁ xs₂)).hom ≫
-          ((spiderUpTensorPrependIso K q n (upWeight xs₁) (upWeight xs₂)).hom ≫
-            (((spiderUpIso hq xs₁).inv ≫
-              (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
-              (spiderUpIso hq ys₁).hom) ⊗ₘ
-            ((spiderUpIso hq xs₂).inv ≫
-              (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
-              (spiderUpIso hq ys₂).hom)) ≫
-            (spiderUpTensorPrependIso K q n (upWeight ys₁) (upWeight ys₂)).inv) ≫
-          (eqToIso (spiderUpTensor_upWeight_append (K := K) (q := q) ys₁ ys₂)).inv :=
-        (congrArg (· ≫ _) hc1).trans (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) hc2))
-      exact hpre.trans (hcore.trans (conj_eq hq hm.symm))
-    exact hEq ▸ hcast
-  | xs, ys, .zero _ _ => by
-    have h : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.zero xs ys))) =
-        (0 : (toSpider K q n).obj (FreeSpider.ofList K n xs) ⟶
-          (toSpider K q n).obj (FreeSpider.ofList K n ys)) := by
-      change (toSpider K q n).map ((toFreeSpider K n).map
-        (0 : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩)) = 0
-      rw [Functor.map_zero, Functor.map_zero]
-    have heq : (spiderUpIso hq xs).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.zero xs ys))) ≫
-        (spiderUpIso hq ys).hom = 0 :=
-      (conj_eq hq h).trans (by simp)
-    exact heq.symm ▸
-      IsLadderable.zero (K := K) (q := q) (n := n) (k := upWeight xs) (l := upWeight ys)
-  | xs, ys, .add e₁ e₂ => by
-    have ih₁ := isLadderable_webExpr hq e₁
-    have ih₂ := isLadderable_webExpr hq e₂
-    have hadd : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.add e₁ e₂))) =
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) +
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) := by
-      let a : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e₁
-      let b : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e₂
-      change (toSpider K q n).map ((toFreeSpider K n).map (a + b)) = _
-      rw [Functor.map_add, Functor.map_add]
-    have heq : (spiderUpIso hq xs).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.add e₁ e₂))) ≫
-        (spiderUpIso hq ys).hom =
-        ((spiderUpIso hq xs).inv ≫
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₁)) ≫
-          (spiderUpIso hq ys).hom) +
-        ((spiderUpIso hq xs).inv ≫
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e₂)) ≫
-          (spiderUpIso hq ys).hom) :=
-      (conj_eq hq hadd).trans (by
-        have hgen : ∀ {A B A' B' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (f g : A ⟶ B),
-            iA.inv ≫ (f + g) ≫ iB.hom = (iA.inv ≫ f ≫ iB.hom) + (iA.inv ≫ g ≫ iB.hom) := by
-          intros; rw [Preadditive.add_comp, Preadditive.comp_add]
-        exact hgen (spiderUpIso hq xs) (spiderUpIso hq ys) _ _)
-    exact heq.symm ▸ ih₁.add (upWeight_le xs) (upWeight_le ys) ih₂
-  | xs, ys, .neg e => by
-    have ih := isLadderable_webExpr hq e
-    have hneg : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.neg e))) =
-        -(toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) := by
-      let a : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e
-      change (toSpider K q n).map ((toFreeSpider K n).map (-a)) = _
-      rw [Functor.map_neg, Functor.map_neg]
-    have heq : (spiderUpIso hq xs).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.neg e))) ≫
-        (spiderUpIso hq ys).hom =
-        -((spiderUpIso hq xs).inv ≫
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) ≫
-          (spiderUpIso hq ys).hom) :=
-      (conj_eq hq hneg).trans (by
-        have hgen : ∀ {A B A' B' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (f : A ⟶ B),
-            iA.inv ≫ (-f) ≫ iB.hom = -(iA.inv ≫ f ≫ iB.hom) := by
-          intros; rw [Preadditive.neg_comp, Preadditive.comp_neg]
-        exact hgen (spiderUpIso hq xs) (spiderUpIso hq ys) _)
-    exact heq.symm ▸ ih.neg
-  | xs, ys, .smul c e => by
-    have ih := isLadderable_webExpr hq e
-    have hsmul : (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.smul c e))) =
-        c • (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) := by
-      let a : (⟨xs⟩ : StrictSpider K n) ⟶ ⟨ys⟩ := StrictSpider.mkHom e
-      change (toSpider K q n).map ((toFreeSpider K n).map (c • a)) = _
-      rw [Functor.map_smul, Functor.map_smul]
-    have heq : (spiderUpIso hq xs).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.smul c e))) ≫
-        (spiderUpIso hq ys).hom =
-        c • ((spiderUpIso hq xs).inv ≫
-          (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom e)) ≫
-          (spiderUpIso hq ys).hom) :=
-      (conj_eq hq hsmul).trans (by
-        have hgen : ∀ {A B A' B' : Spider K q n} (iA : A ≅ A') (iB : B ≅ B') (f : A ⟶ B),
-            iA.inv ≫ (c • f) ≫ iB.hom = c • (iA.inv ≫ f ≫ iB.hom) := by
-          intros; rw [Linear.smul_comp, Linear.comp_smul]
-        exact hgen (spiderUpIso hq xs) (spiderUpIso hq ys) _)
-    exact heq.symm ▸ ih.smul c
+  | xs, _, .id _ => isLadderable_webExpr_id hq xs
+  | _, _, .comp e₁ e₂ =>
+    isLadderable_webExpr_comp hq e₁ e₂ (isLadderable_webExpr hq e₁) (isLadderable_webExpr hq e₂)
+  | _, _, .tensor e₁ e₂ =>
+    isLadderable_webExpr_tensor hq e₁ e₂ (isLadderable_webExpr hq e₁) (isLadderable_webExpr hq e₂)
+  | xs, ys, .zero _ _ => isLadderable_webExpr_zero hq xs ys
+  | _, _, .add e₁ e₂ =>
+    isLadderable_webExpr_add hq e₁ e₂ (isLadderable_webExpr hq e₁) (isLadderable_webExpr hq e₂)
+  | _, _, .neg e => isLadderable_webExpr_neg hq e (isLadderable_webExpr hq e)
+  | _, _, .smul c e => isLadderable_webExpr_smul hq c e (isLadderable_webExpr hq e)
 
 /-- **Theorem 5.3.1 (`thm:laddering`)** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`):
 every morphism in `Spider K q n`, after converting all boundary strands to upward strands via
@@ -369,14 +417,14 @@ theorem laddering_theorem_psi {n : ℕ} (hq : IsGenericQuantumParameter q)
     let A := (ladderToDotNBounded K q M n).obj
       (LadderCat.ofWeight (natToGlWeight (pad0n n a₁ b₁ (upWeight xs))) hk')
     let B := (ladderToDotNBounded K q M n).obj (LadderCat.ofWeight (natToGlWeight
-      (fun i : Fin M ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.1, hM ▸ i.2⟩)) hl')
+      (fun i : Fin M ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.val, hM ▸ i.isLt⟩)) hl')
     let eX : X ≅ (psiFunctor hq M n).obj A :=
       spiderUpIso hq xs ≪≫ (padIso K q n a₁ b₁ (upWeight xs)).symm ≪≫
         (psiFunctorObjIso hq A).symm
     let eY : Y ≅ (psiFunctor hq M n).obj B :=
       spiderUpIso hq ys ≪≫ (padIso K q n a₂ b₂ (upWeight ys)).symm ≪≫
         (eqToIso (spiderUpTensorCast hM
-          (fun i : Fin M ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.1, hM ▸ i.2⟩)
+          (fun i : Fin M ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.val, hM ▸ i.isLt⟩)
           (pad0n n a₂ b₂ (upWeight ys)) (fun _ ↦ rfl))).symm ≪≫
         (psiFunctorObjIso hq B).symm
     refine ⟨M, A, B, eX, eY, (ladderToDotNBounded K q M n).map E, ?_⟩
@@ -402,7 +450,7 @@ theorem laddering_theorem_psi {n : ℕ} (hq : IsGenericQuantumParameter q)
     exact hf'.trans (hgen (spiderUpIso hq xs) (padIso K q n a₁ b₁ (upWeight xs))
       (psiFunctorObjIso hq A) (spiderUpIso hq ys) (padIso K q n a₂ b₂ (upWeight ys))
       (eqToIso (spiderUpTensorCast hM
-        (fun i : Fin M ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.1, hM ▸ i.2⟩)
+        (fun i : Fin M ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.val, hM ▸ i.isLt⟩)
         (pad0n n a₂ b₂ (upWeight ys)) (fun _ ↦ rfl)))
       (psiFunctorObjIso hq B) ((psiFunctor hq M n).map ((ladderToDotNBounded K q M n).map E))
       _ hpsi.symm)

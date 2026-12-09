@@ -178,10 +178,11 @@ objects all land in `ZeroAdjoin.of`. -/
   obj := obj
   map {X Y} f := unofHom (eqToHom (hobj X).symm ≫ F.map f.hom ≫ eqToHom (hobj Y))
   map_id X := by
-    change unofHom (eqToHom (hobj X).symm ≫ F.map (𝟙 X.obj) ≫ eqToHom (hobj X)) = 𝟙 (obj X)
+    dsimp only [CategoryTheory.ObjectProperty.FullSubcategory.id_hom]
     simp only [CategoryTheory.Functor.map_id, Category.id_comp, eqToHom_trans, eqToHom_refl]
     rfl
   map_comp {X Y Z} f g := by
+    -- Unfold FullSubcategory composition and ZeroAdjoin.of composition on unofHom
     change unofHom (eqToHom (hobj X).symm ≫ F.map (f.hom ≫ g.hom) ≫ eqToHom (hobj Z)) =
       unofHom ((eqToHom (hobj X).symm ≫ F.map f.hom ≫ eqToHom (hobj Y)) ≫
         (eqToHom (hobj Y).symm ≫ F.map g.hom ≫ eqToHom (hobj Z)))
@@ -195,6 +196,7 @@ instance restrictFull_additive {A : Type*} [Category* A] [Preadditive A]
     (obj : P.FullSubcategory → C) (hobj : ∀ X, F.obj X.obj = of (obj X)) :
     (restrictFull F P obj hobj).Additive where
   map_add {X Y} {f g} := by
+    -- Unfold restrictFull.map and FullSubcategory addition on unofHom
     change unofHom (eqToHom (hobj X).symm ≫ F.map (f.hom + g.hom) ≫ eqToHom (hobj Y)) = _
     rw [F.map_add, Preadditive.add_comp, Preadditive.comp_add]
     rfl
@@ -205,6 +207,7 @@ instance restrictFull_linear {K : Type*} [Semiring K] {A : Type*} [Category* A] 
     (obj : P.FullSubcategory → C) (hobj : ∀ X, F.obj X.obj = of (obj X)) :
     (restrictFull F P obj hobj).Linear K where
   map_smul {X Y} f c := by
+    -- Unfold restrictFull.map and FullSubcategory scalar multiplication on unofHom
     change unofHom (eqToHom (hobj X).symm ≫ F.map (c • f.hom) ≫ eqToHom (hobj Y)) = _
     rw [F.map_smul, Linear.smul_comp, Linear.comp_smul]
     rfl

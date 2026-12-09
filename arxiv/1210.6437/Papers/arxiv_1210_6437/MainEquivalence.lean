@@ -12,7 +12,7 @@ public import Papers.arxiv_1210_6437.QuantumSkewHowe
 /-!
 # Main Equivalence Theorem: $\mathcal{S}p(\mathrm{SL}_n) \simeq \mathcal{R}ep(\mathrm{SL}_n)$
 
-Proves **Main Theorem 3.1 (`thm:main`)** of Cautis–Kamnitzer–Morrison,
+Proves **Main Theorem 3.3.1 (`thm:main`)** of Cautis–Kamnitzer–Morrison,
 *Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`, §§3.1, 5.3):
 
 For a field $K$ of characteristic $0$ and a transcendental quantum parameter $u \in K^\times$,
@@ -69,7 +69,7 @@ attribute [local instance] repSLnRigidCategory repSLnPivotalCategory
 /-- The group-like Cartan element $Z_n = \prod_{j=1}^{n-1} K_j^j \in U_q(\mathfrak{sl}_n)$, whose
 action on $\bigwedge_q^k \mathbb{C}_q^n$ has eigenvalues $q^e$ with $e \equiv k \pmod n$. -/
 private def weightSumElem (q : K) (n : ℕ) : UqSl K q n :=
-  (List.finRange (n - 1)).foldr (fun j acc ↦ ckmK q j ^ (j.1 + 1) * acc) 1
+  (List.finRange (n - 1)).foldr (fun j acc ↦ ckmK q j ^ (j.val + 1) * acc) 1
 
 private theorem weightSumElem_isGroupLike (q : K) (n : ℕ) :
     IsGroupLikeElem K (weightSumElem q n) := by
@@ -78,8 +78,9 @@ private theorem weightSumElem_isGroupLike (q : K) (n : ℕ) :
     ⟨Bialgebra.counit_one, Bialgebra.comul_one⟩
   have hgl_mul : ∀ {x y : UqSl K q n}, IsGroupLikeElem K x → IsGroupLikeElem K y →
       IsGroupLikeElem K (x * y) := fun hx hy ↦
-    ⟨by rw [Bialgebra.counit_mul, hx.1, hy.1, mul_one],
-     by rw [Bialgebra.comul_mul, hx.2, hy.2, Algebra.TensorProduct.tmul_mul_tmul]⟩
+    ⟨by rw [Bialgebra.counit_mul, hx.counit_eq_one, hy.counit_eq_one, mul_one],
+     by rw [Bialgebra.comul_mul, hx.comul_eq_tmul_self, hy.comul_eq_tmul_self,
+          Algebra.TensorProduct.tmul_mul_tmul]⟩
   have hgl_pow : ∀ {x : UqSl K q n} (m : ℕ), IsGroupLikeElem K x →
       IsGroupLikeElem K (x ^ m) := by
     intro x m hx
@@ -87,29 +88,29 @@ private theorem weightSumElem_isGroupLike (q : K) (n : ℕ) :
     | zero => simpa only [pow_zero] using hgl_one
     | succ m ih => rw [pow_succ]; exact hgl_mul ih hx
   have hfold : ∀ (L : List (Fin (n - 1))),
-      IsGroupLikeElem K (L.foldr (fun j acc ↦ ckmK q j ^ (j.1 + 1) * acc) 1) := by
+      IsGroupLikeElem K (L.foldr (fun j acc ↦ ckmK q j ^ (j.val + 1) * acc) 1) := by
     intro L
     induction L with
     | nil => exact hgl_one
     | cons j L ih =>
       simp only [List.foldr_cons]
-      exact hgl_mul (hgl_pow (j.1 + 1) ⟨counit_ckmK q j, comul_ckmK q j⟩) ih
+      exact hgl_mul (hgl_pow (j.val + 1) ⟨counit_ckmK q j, comul_ckmK q j⟩) ih
   exact hfold (List.finRange (n - 1))
 
 private theorem qExtKWeight_eq_zpow {q : K} {n : ℕ} (i : Fin (n - 1))
     (S : Finset (Fin n)) :
     qExtKWeight q i S =
-      q ^ ((if (⟨i.1, by omega⟩ : Fin n) ∈ S then (1 : ℤ) else 0) -
-        (if (⟨i.1 + 1, by omega⟩ : Fin n) ∈ S then (1 : ℤ) else 0)) := by
+      q ^ ((if (⟨i.val, by omega⟩ : Fin n) ∈ S then (1 : ℤ) else 0) -
+        (if (⟨i.val + 1, by omega⟩ : Fin n) ∈ S then (1 : ℤ) else 0)) := by
   unfold qExtKWeight
-  by_cases ha : (⟨i.1, by omega⟩ : Fin n) ∈ S <;>
-    by_cases hb : (⟨i.1 + 1, by omega⟩ : Fin n) ∈ S <;>
+  by_cases ha : (⟨i.val, by omega⟩ : Fin n) ∈ S <;>
+    by_cases hb : (⟨i.val + 1, by omega⟩ : Fin n) ∈ S <;>
     simp [ha, hb]
 
 private theorem sum_weighted_diff {n : ℕ} (a : Fin n → ℤ) :
     ∀ (r : ℕ) (hr : r < n),
-      ∑ j : Fin r, ((j.1 + 1 : ℕ) : ℤ) * (a ⟨j.1, by omega⟩ - a ⟨j.1 + 1, by omega⟩) =
-        (∑ j : Fin r, a ⟨j.1, by omega⟩) - (r : ℤ) * a ⟨r, hr⟩
+      ∑ j : Fin r, ((j.val + 1 : ℕ) : ℤ) * (a ⟨j.val, by omega⟩ - a ⟨j.val + 1, by omega⟩) =
+        (∑ j : Fin r, a ⟨j.val, by omega⟩) - (r : ℤ) * a ⟨r, hr⟩
   | 0, _ => by simp
   | r + 1, hr => by
     rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
@@ -125,7 +126,7 @@ private theorem weightSumElem_smul_basisVec {q : K} {hq : q - q⁻¹ ≠ 0} {n k
   have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
   have hpow : ∀ (j : Fin (n - 1)) (m : ℕ),
       (ckmK q j ^ m) • QExtMod.basisVec (hq := hq) S =
-        (qExtKWeight q j S.1 ^ m) • QExtMod.basisVec S := by
+        (qExtKWeight q j S.val ^ m) • QExtMod.basisVec S := by
     intro j m
     induction m with
     | zero => simp
@@ -133,32 +134,32 @@ private theorem weightSumElem_smul_basisVec {q : K} {hq : q - q⁻¹ ≠ 0} {n k
       rw [pow_succ', mul_smul, ih, smul_comm, QExtMod.ckmK_smul_basisVec, smul_smul, pow_succ',
         mul_comm]
   have hfold : ∀ (L : List (Fin (n - 1))),
-      L.foldr (fun j acc ↦ ckmK q j ^ (j.1 + 1) * acc) 1 • QExtMod.basisVec (hq := hq) S =
-        (L.map fun j ↦ qExtKWeight q j S.1 ^ (j.1 + 1)).prod • QExtMod.basisVec S := by
+      L.foldr (fun j acc ↦ ckmK q j ^ (j.val + 1) * acc) 1 • QExtMod.basisVec (hq := hq) S =
+        (L.map fun j ↦ qExtKWeight q j S.val ^ (j.val + 1)).prod • QExtMod.basisVec S := by
     intro L
     induction L with
     | nil => simp
     | cons j L ih =>
       simp only [List.foldr_cons, List.map_cons, List.prod_cons]
-      rw [mul_smul, ih, smul_comm, hpow j (j.1 + 1), smul_smul, mul_comm]
+      rw [mul_smul, ih, smul_comm, hpow j (j.val + 1), smul_smul, mul_comm]
   have hprod_zpow : ∀ (L : List (Fin (n - 1))),
-      (L.map fun j ↦ qExtKWeight q j S.1 ^ (j.1 + 1)).prod =
-        q ^ (L.map fun j ↦ ((j.1 + 1 : ℕ) : ℤ) *
-          ((if (⟨j.1, by omega⟩ : Fin n) ∈ S.1 then (1 : ℤ) else 0) -
-            (if (⟨j.1 + 1, by omega⟩ : Fin n) ∈ S.1 then (1 : ℤ) else 0))).sum := by
+      (L.map fun j ↦ qExtKWeight q j S.val ^ (j.val + 1)).prod =
+        q ^ (L.map fun j ↦ ((j.val + 1 : ℕ) : ℤ) *
+          ((if (⟨j.val, by omega⟩ : Fin n) ∈ S.val then (1 : ℤ) else 0) -
+            (if (⟨j.val + 1, by omega⟩ : Fin n) ∈ S.val then (1 : ℤ) else 0))).sum := by
     intro L
     induction L with
     | nil => simp
     | cons j L ih =>
       simp only [List.map_cons, List.prod_cons, List.sum_cons]
-      rw [ih, qExtKWeight_eq_zpow j S.1, ← zpow_natCast, ← zpow_mul, mul_comm,
+      rw [ih, qExtKWeight_eq_zpow j S.val, ← zpow_natCast, ← zpow_mul, mul_comm,
         ← zpow_add₀ hq0]
       congr 1
       ring
   have hact : weightSumElem q n • QExtMod.basisVec (hq := hq) S =
-      q ^ ((List.finRange (n - 1)).map fun j ↦ ((j.1 + 1 : ℕ) : ℤ) *
-        ((if (⟨j.1, by omega⟩ : Fin n) ∈ S.1 then (1 : ℤ) else 0) -
-          (if (⟨j.1 + 1, by omega⟩ : Fin n) ∈ S.1 then (1 : ℤ) else 0))).sum •
+      q ^ ((List.finRange (n - 1)).map fun j ↦ ((j.val + 1 : ℕ) : ℤ) *
+        ((if (⟨j.val, by omega⟩ : Fin n) ∈ S.val then (1 : ℤ) else 0) -
+          (if (⟨j.val + 1, by omega⟩ : Fin n) ∈ S.val then (1 : ℤ) else 0))).sum •
         QExtMod.basisVec S := by
     unfold weightSumElem
     rw [hfold, hprod_zpow]
@@ -166,33 +167,33 @@ private theorem weightSumElem_smul_basisVec {q : K} {hq : q - q⁻¹ ≠ 0} {n k
   by_cases hn : n = 0
   · subst hn
     have hk0 : k = 0 := by
-      have hcard := S.2
-      have hsub : S.1 = ∅ := Finset.eq_empty_of_isEmpty S.1
+      have hcard := S.property
+      have hsub : S.val = ∅ := Finset.eq_empty_of_isEmpty S.val
       rw [hsub, Finset.card_empty] at hcard
       exact hcard.symm
     subst hk0
     simp
   · have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
-    let a : Fin n → ℤ := fun x ↦ if x ∈ S.1 then 1 else 0
+    let a : Fin n → ℤ := fun x ↦ if x ∈ S.val then 1 else 0
     have hsum_eq :
-        ((List.finRange (n - 1)).map fun j ↦ ((j.1 + 1 : ℕ) : ℤ) *
-          ((if (⟨j.1, by omega⟩ : Fin n) ∈ S.1 then (1 : ℤ) else 0) -
-            (if (⟨j.1 + 1, by omega⟩ : Fin n) ∈ S.1 then (1 : ℤ) else 0))).sum =
-        ∑ j : Fin (n - 1), ((j.1 + 1 : ℕ) : ℤ) *
-          (a ⟨j.1, by omega⟩ - a ⟨j.1 + 1, by omega⟩) := by
+        ((List.finRange (n - 1)).map fun j ↦ ((j.val + 1 : ℕ) : ℤ) *
+          ((if (⟨j.val, by omega⟩ : Fin n) ∈ S.val then (1 : ℤ) else 0) -
+            (if (⟨j.val + 1, by omega⟩ : Fin n) ∈ S.val then (1 : ℤ) else 0))).sum =
+        ∑ j : Fin (n - 1), ((j.val + 1 : ℕ) : ℤ) *
+          (a ⟨j.val, by omega⟩ - a ⟨j.val + 1, by omega⟩) := by
       rw [← Fin.sum_univ_def]
     rw [hsum_eq, sum_weighted_diff a (n - 1) (by omega)]
-    have hcard_sum : ∑ j : Fin (n - 1), a ⟨j.1, by omega⟩ + a ⟨n - 1, by omega⟩ =
+    have hcard_sum : ∑ j : Fin (n - 1), a ⟨j.val, by omega⟩ + a ⟨n - 1, by omega⟩ =
         (k : ℤ) := by
       have h1 : ∑ x : Fin n, a x = (k : ℤ) := by
-        simp only [a, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter, S.2]
+        simp only [a, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter, S.property]
       have hsplit : n = (n - 1) + 1 := by omega
-      have h2 : ∑ x : Fin n, a x = ∑ x : Fin ((n - 1) + 1), a ⟨x.1, by omega⟩ :=
+      have h2 : ∑ x : Fin n, a x = ∑ x : Fin ((n - 1) + 1), a ⟨x.val, by omega⟩ :=
         Finset.sum_equiv (finCongr hsplit) (by simp) (fun _ _ ↦ rfl)
       rw [← h1, h2, Fin.sum_univ_castSucc]
       rfl
     have hmod_eq :
-        (∑ j : Fin (n - 1), a ⟨j.1, by omega⟩) - ((n - 1 : ℕ) : ℤ) * a ⟨n - 1, by omega⟩ =
+        (∑ j : Fin (n - 1), a ⟨j.val, by omega⟩) - ((n - 1 : ℕ) : ℤ) * a ⟨n - 1, by omega⟩ =
         (k : ℤ) - (n : ℤ) * a ⟨n - 1, by omega⟩ := by
       have hn1 : ((n - 1 : ℕ) : ℤ) = (n : ℤ) - 1 := by omega
       rw [hn1]
@@ -220,7 +221,7 @@ private theorem mem_weightSumModSpan_of_eig {q : K} {n : ℕ} {r e : ℤ}
     v ∈ weightSumModSpan q n r M := by
   refine Submodule.mem_iSup_of_mem e (Submodule.mem_iSup_of_mem he ?_)
   rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply]
-  change weightSumElem q n • v - (q ^ e) • v = 0
+  dsimp only [weightSumLinMap, LinearMap.coe_mk, AddHom.coe_mk]
   rw [hv, sub_self]
 
 private theorem weightSumModSpan_unit {q : K} (n : ℕ) :
@@ -229,7 +230,7 @@ private theorem weightSumModSpan_unit {q : K} (n : ℕ) :
   intro v _
   refine mem_weightSumModSpan_of_eig (e := 0) (Int.ModEq.refl 0) ?_
   have hc : Coalgebra.counit (R := K) (weightSumElem q n) = 1 :=
-    (weightSumElem_isGroupLike q n).1
+    (weightSumElem_isGroupLike q n).counit_eq_one
   apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
   rw [BialgebraModule.trivialEquiv_smul, hc, zpow_zero, one_smul, one_mul]
 
@@ -261,7 +262,7 @@ private theorem weightSumModSpan_tensor {q : K} (hq : q ≠ 0) {n : ℕ} {r₁ r
     weightSumModSpan q n (r₁ + r₂) (X ⊗ Y) = ⊤ := by
   have hcomul : Coalgebra.comul (R := K) (weightSumElem q n) =
       weightSumElem q n ⊗ₜ[K] weightSumElem q n :=
-    (weightSumElem_isGroupLike q n).2
+    (weightSumElem_isGroupLike q n).comul_eq_tmul_self
   let e := BialgebraModule.tensorEquiv K (UqSl K q n) X Y
   have htmul_eq : ∀ (x : X) (y : Y),
       e.symm (x ⊗ₜ[K] y) = BialgebraModule.tmul K (UqSl K q n) x y := fun x y ↦ by
@@ -319,11 +320,11 @@ private theorem weightSumModSpan_tensor {q : K} (hq : q ≠ 0) {n : ℕ} {r₁ r
           | mem he₂ y hy₁ =>
             rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
               sub_eq_zero] at hx₁ hy₁
-            change weightSumElem q n • x = (q ^ e₁) • x at hx₁
-            change weightSumElem q n • y = (q ^ e₂) • y at hy₁
+            dsimp only [weightSumLinMap, LinearMap.coe_mk, AddHom.coe_mk] at hx₁ hy₁
             refine mem_weightSumModSpan_of_eig (e := e₁ + e₂) (he₁.add he₂) ?_
             rw [htmul_smul, hx₁, hy₁]
             apply e.injective
+            -- Align `e` and the `K`-action on `BialgebraModule.Tensor` for `e.map_smul`.
             change e (BialgebraModule.tmul K (UqSl K q n) (q ^ e₁ • x) (q ^ e₂ • y)) =
               e ((q ^ (e₁ + e₂) : K) •
                 (BialgebraModule.tmul K (UqSl K q n) x y :
@@ -389,15 +390,15 @@ private theorem eq_zero_of_eigenvector_mem_weightSumModSpan {q : K}
         fun b hb ↦ ?_, ?_⟩
       · rcases Finset.mem_union.mp hb with h1 | h2
         · by_cases h2' : b ∈ S₂
-          · refine ⟨(hw₁ b h1).1, ?_⟩
-            simp only [h1, h2', ↓reduceIte, smul_add, (hw₁ b h1).2, (hw₂ b h2').2]
-          · refine ⟨(hw₁ b h1).1, ?_⟩
-            simp only [h1, h2', ↓reduceIte, add_zero, (hw₁ b h1).2]
+          · refine ⟨(hw₁ b h1).left, ?_⟩
+            simp only [h1, h2', ↓reduceIte, smul_add, (hw₁ b h1).right, (hw₂ b h2').right]
+          · refine ⟨(hw₁ b h1).left, ?_⟩
+            simp only [h1, h2', ↓reduceIte, add_zero, (hw₁ b h1).right]
         · by_cases h1' : b ∈ S₁
-          · refine ⟨(hw₁ b h1').1, ?_⟩
-            simp only [h1', h2, ↓reduceIte, smul_add, (hw₁ b h1').2, (hw₂ b h2).2]
-          · refine ⟨(hw₂ b h2).1, ?_⟩
-            simp only [h1', h2, ↓reduceIte, zero_add, (hw₂ b h2).2]
+          · refine ⟨(hw₁ b h1').left, ?_⟩
+            simp only [h1', h2, ↓reduceIte, smul_add, (hw₁ b h1').right, (hw₂ b h2).right]
+          · refine ⟨(hw₂ b h2).left, ?_⟩
+            simp only [h1', h2, ↓reduceIte, zero_add, (hw₂ b h2).right]
       · rw [Finset.sum_add_distrib, ← Finset.sum_filter, ← Finset.sum_filter,
           Finset.filter_mem_eq_inter, Finset.filter_mem_eq_inter,
           Finset.union_inter_cancel_left, Finset.union_inter_cancel_right, hx₁, hx₂]
@@ -411,15 +412,15 @@ private theorem eq_zero_of_eigenvector_mem_weightSumModSpan {q : K}
           fun b hb ↦ ?_, ?_⟩
         · rcases Finset.mem_union.mp hb with h1 | h2
           · by_cases h2' : b ∈ S₂
-            · refine ⟨(hw₁ b h1).1, ?_⟩
-              simp only [h1, h2', ↓reduceIte, smul_add, (hw₁ b h1).2, (hw₂ b h2').2]
-            · refine ⟨(hw₁ b h1).1, ?_⟩
-              simp only [h1, h2', ↓reduceIte, add_zero, (hw₁ b h1).2]
+            · refine ⟨(hw₁ b h1).left, ?_⟩
+              simp only [h1, h2', ↓reduceIte, smul_add, (hw₁ b h1).right, (hw₂ b h2').right]
+            · refine ⟨(hw₁ b h1).left, ?_⟩
+              simp only [h1, h2', ↓reduceIte, add_zero, (hw₁ b h1).right]
           · by_cases h1' : b ∈ S₁
-            · refine ⟨(hw₁ b h1').1, ?_⟩
-              simp only [h1', h2, ↓reduceIte, smul_add, (hw₁ b h1').2, (hw₂ b h2).2]
-            · refine ⟨(hw₂ b h2).1, ?_⟩
-              simp only [h1', h2, ↓reduceIte, zero_add, (hw₂ b h2).2]
+            · refine ⟨(hw₁ b h1').left, ?_⟩
+              simp only [h1', h2, ↓reduceIte, smul_add, (hw₁ b h1').right, (hw₂ b h2).right]
+            · refine ⟨(hw₂ b h2).left, ?_⟩
+              simp only [h1', h2, ↓reduceIte, zero_add, (hw₂ b h2).right]
         · rw [Finset.sum_add_distrib, ← Finset.sum_filter, ← Finset.sum_filter,
             Finset.filter_mem_eq_inter, Finset.filter_mem_eq_inter,
             Finset.union_inter_cancel_left, Finset.union_inter_cancel_right, hx₁, hx₂]
@@ -448,7 +449,7 @@ private theorem eq_zero_of_eigenvector_mem_weightSumModSpan {q : K}
     intro h
     rcases Finset.mem_image.mp h with ⟨a, haS, hae⟩
     have hea : e = a := hzpow_inj hae.symm
-    exact hne (hea ▸ (hw a haS).1)
+    exact hne (hea ▸ (hw a haS).left)
   let w' : K → M := fun c ↦ if h : ∃ a ∈ S, q ^ a = c then w (Classical.choose h) else 0
   have hw' : ∀ c ∈ S.image (fun a : ℤ ↦ q ^ a),
       weightSumLinMap q n M (w' c) = c • w' c := by
@@ -456,10 +457,10 @@ private theorem eq_zero_of_eigenvector_mem_weightSumModSpan {q : K}
     have hex : ∃ a ∈ S, q ^ a = c := Finset.mem_image.mp hc
     simp only [w', hex, ↓reduceDIte]
     have hspec := Classical.choose_spec hex
-    change weightSumElem q n • w (Classical.choose hex) = c • w (Classical.choose hex)
+    dsimp only [weightSumLinMap, LinearMap.coe_mk, AddHom.coe_mk]
     calc weightSumElem q n • w (Classical.choose hex)
-        = (q ^ Classical.choose hex) • w (Classical.choose hex) := (hw _ hspec.1).2
-      _ = c • w (Classical.choose hex) := by rw [hspec.2]
+        = (q ^ Classical.choose hex) • w (Classical.choose hex) := (hw _ hspec.left).right
+      _ = c • w (Classical.choose hex) := by rw [hspec.right]
   have hv_eq' : v = ∑ c ∈ S.image (fun a : ℤ ↦ q ^ a), w' c := by
     rw [Finset.sum_image (fun a _ b _ h ↦ hzpow_inj h)]
     rw [hv_eq]
@@ -467,7 +468,7 @@ private theorem eq_zero_of_eigenvector_mem_weightSumModSpan {q : K}
     have hex : ∃ a' ∈ S, q ^ a' = q ^ a := ⟨a, ha, rfl⟩
     simp only [w', hex, ↓reduceDIte]
     have hspec := Classical.choose_spec hex
-    rw [hzpow_inj hspec.2]
+    rw [hzpow_inj hspec.right]
   exact eq_zero_of_eigenvector_mem_span (weightSumLinMap q n M) (q ^ e) hμ_notin hv hw' hv_eq'
 
 /-- **Mod-$n$ vanishing**: for a generic quantum parameter $q$, there are no nonzero
@@ -482,6 +483,7 @@ theorem hom_fundTensorObj_eq_zero_of_sum_mod_ne {q : K} (hq : IsGenericQuantumPa
   apply FiniteHopfModuleCat.hom_ext
   apply LinearMap.ext
   intro x
+  -- Unfold `(0 : _ ⟶ _).hom.hom x` to `0`.
   change f.hom.hom x = 0
   have hx : x ∈ weightSumModSpan q n (∑ i : Fin m₁, (k i : ℤ))
       (fundTensorObj hq.sub_inv_ne_zero n k) := by
@@ -496,7 +498,7 @@ theorem hom_fundTensorObj_eq_zero_of_sum_mod_ne {q : K} (hq : IsGenericQuantumPa
     | mem he x hx₁ =>
       rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
         sub_eq_zero] at hx₁
-      change weightSumElem q n • x = (q ^ e) • x at hx₁
+      dsimp only [weightSumLinMap, LinearMap.coe_mk, AddHom.coe_mk] at hx₁
       have hfx_eig : weightSumElem q n • f.hom.hom x = (q ^ e) • f.hom.hom x := by
         rw [← f.hom.hom.map_smul (weightSumElem q n) x, hx₁]
         exact (f.hom.hom.restrictScalars K).map_smul (q ^ e) x
@@ -508,7 +510,7 @@ theorem hom_fundTensorObj_eq_zero_of_sum_mod_ne {q : K} (hq : IsGenericQuantumPa
 
 /-! ### 2. Faithfulness of $\Gamma_n$ -/
 
-/-- **Main Theorem 3.1 (`thm:main`, faithfulness)**: for transcendental $u \in K^\times$
+/-- **Main Theorem 3.3.1 (`thm:main`, faithfulness)**: for transcendental $u \in K^\times$
 in characteristic $0$, the functor $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to
 \mathcal{R}ep(\mathrm{SL}_n)$ is faithful. -/
 theorem gammaFunctor_faithful [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K)) (n : ℕ) :
@@ -524,7 +526,7 @@ theorem gammaFunctor_faithful [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u
           0 := by
       let F := gammaFunctor hq' n ⋙ (repSLnProp hq'.sub_inv_ne_zero n).ι
       have h1 : F.map (f₁ - f₂) = 0 := by
-        change (repSLnProp hq'.sub_inv_ne_zero n).ι.map ((gammaFunctor hq' n).map (f₁ - f₂)) = 0
+        dsimp only [F, Functor.comp_map]
         rw [hsub]; exact (repSLnProp hq'.sub_inv_ne_zero n).ι.map_zero _ _
       rw [hfg, Functor.map_comp, Functor.map_comp] at h1
       have h2 := congrArg (fun u ↦ (F.mapIso eX).inv ≫ u ≫ (F.mapIso eY).hom) h1
@@ -566,7 +568,7 @@ private theorem sum_pad0n_int (n a b : ℕ) {m : ℕ} (k : Fin m → ℕ) :
   have h := sum_pad0n n a b k
   exact_mod_cast h
 
-/-- **Main Theorem 3.1 (`thm:main`, fullness)**: for transcendental $u \in K^\times$
+/-- **Main Theorem 3.3.1 (`thm:main`, fullness)**: for transcendental $u \in K^\times$
 in characteristic $0$, the functor $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to
 \mathcal{R}ep(\mathrm{SL}_n)$ is full. -/
 theorem gammaFunctor_full [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K)) (n : ℕ) :
@@ -612,11 +614,11 @@ theorem gammaFunctor_full [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K
     have hM : (xs.length + b₁) + a₁ = (ys.length + b₂) + a₂ := by omega
     let M := (xs.length + b₁) + a₁
     let k' : Fin M → ℕ := pad0n n a₁ b₁ (upWeight xs)
-    let l' : Fin M → ℕ := fun i ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.1, hM ▸ i.2⟩
+    let l' : Fin M → ℕ := fun i ↦ pad0n n a₂ b₂ (upWeight ys) ⟨i.val, hM ▸ i.isLt⟩
     have hk' : IsNBounded n (natToGlWeight k') :=
       isNBounded_natToGlWeight (pad0n_le a₁ b₁ (upWeight_le xs))
     have hl' : IsNBounded n (natToGlWeight l') :=
-      isNBounded_natToGlWeight fun i ↦ pad0n_le a₂ b₂ (upWeight_le ys) ⟨i.1, hM ▸ i.2⟩
+      isNBounded_natToGlWeight fun i ↦ pad0n_le a₂ b₂ (upWeight_le ys) ⟨i.val, hM ▸ i.isLt⟩
     let A : DotUqGlNBounded K (u : K) M n :=
       (ladderToDotNBounded K (u : K) M n).obj (LadderCat.ofWeight (natToGlWeight k') hk')
     let B : DotUqGlNBounded K (u : K) M n :=
@@ -635,6 +637,7 @@ theorem gammaFunctor_full [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K
     let ψ : (phiTruncFunctor hq' M n).obj A.obj ⟶ (phiTruncFunctor hq' M n).obj B.obj :=
       iA.inv ≫ (F.mapIso eX).inv ≫ φ.hom ≫ (F.mapIso eY).hom ≫ iB.hom
     have hsum : weightSum (dotTruncWeight A.obj) = weightSum (dotTruncWeight B.obj) := by
+      -- Unfold `dotTruncWeight A.obj` / `dotTruncWeight B.obj` to `natToGlWeight k'` / `l'`.
       change weightSum (natToGlWeight k') = weightSum (natToGlWeight l')
       rw [weightSum_natToGlWeight, weightSum_natToGlWeight]
       have hl_sum : ∑ i : Fin M, (l' i : ℤ) =
@@ -647,10 +650,11 @@ theorem gammaFunctor_full [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K
       push_cast at hcast
       exact hcast
     obtain ⟨g₀, hg₀⟩ :=
-      (phiTruncFunctor_map_bijective_of_weightSum_eq hq M n (Or.inl hsum)).2 ψ
+      (phiTruncFunctor_map_bijective_of_weightSum_eq hq M n (Or.inl hsum)).right ψ
     let g : A ⟶ B := ObjectProperty.homMk g₀
     refine ⟨eX.hom ≫ (psiFunctor hq' M n).map g ≫ eY.inv, ?_⟩
     apply ObjectProperty.hom_ext
+    -- Fold `((gammaFunctor hq' n).map _).hom` as `F.map _`.
     change F.map (eX.hom ≫ (psiFunctor hq' M n).map g ≫ eY.inv) = φ.hom
     have hnat : (psiFunctor hq' M n ⋙ F).map g ≫ iB.hom =
         iA.hom ≫ (phiTruncFunctor hq' M n).map g₀ :=
@@ -675,6 +679,7 @@ theorem gammaFunctor_full [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K
     refine ⟨0, ?_⟩
     rw [Functor.map_zero]
     apply ObjectProperty.hom_ext
+    -- Unfold `(0 : _ ⟶ _).hom` as `(0 : F.obj X ⟶ F.obj Y)`.
     change (0 : F.obj X ⟶ F.obj Y) = φ.hom
     let eX : F.obj X ≅ fundTensorObj hq'.sub_inv_ne_zero n (upWeight xs) :=
       F.mapIso (spiderUpIso hq' xs) ≪≫ gammaSpiderUpTensorIso hq' n (upWeight xs) (upWeight_le xs)
@@ -687,7 +692,7 @@ theorem gammaFunctor_full [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K
       Limits.comp_zero, Limits.zero_comp] at h1
     exact h1.symm
 
-/-! ### 4. Essential surjectivity of $\Gamma_n$ and Main Theorem 3.1 (`thm:main`) -/
+/-! ### 4. Essential surjectivity of $\Gamma_n$ and Main Theorem 3.3.1 (`thm:main`) -/
 
 private def rightDualIsoOfIso {C : Type*} [Category* C] [MonoidalCategory C]
     [RightRigidCategory C] {X Y : C} (e : X ≅ Y) : Xᘁ ≅ Yᘁ where
@@ -696,7 +701,7 @@ private def rightDualIsoOfIso {C : Type*} [Category* C] [MonoidalCategory C]
   hom_inv_id := by rw [← comp_rightAdjointMate, Iso.hom_inv_id, rightAdjointMate_id]
   inv_hom_id := by rw [← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id]
 
-/-- **Main Theorem 3.1 (`thm:main`, essential surjectivity)**: for any generic quantum parameter
+/-- **Main Theorem 3.3.1 (`thm:main`, essential surjectivity)**: for any generic quantum parameter
 $q$, the functor $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to \mathcal{R}ep(\mathrm{SL}_n)$ is
 essentially surjective. -/
 theorem gammaFunctor_essSurj {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
@@ -721,7 +726,7 @@ theorem gammaFunctor_essSurj {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ
       Functor.mapRightDualIso (gammaFunctor hq n) A
     exact ⟨Aᘁ, ⟨eDual ≪≫ rightDualIsoOfIso eA⟩⟩
 
-/-- **Main Theorem 3.1 (`thm:main`)** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`):
+/-- **Main Theorem 3.3.1 (`thm:main`)** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`):
 for a field $K$ of characteristic $0$ and a transcendental quantum parameter $u \in K^\times$,
 the $K$-linear strong monoidal pivotal functor $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to
 \mathcal{R}ep(\mathrm{SL}_n)$ is an equivalence of categories. -/
@@ -732,7 +737,7 @@ theorem gammaFunctor_isEquivalence [CharZero K] {u : Kˣ}
     faithful := gammaFunctor_faithful hq n
     essSurj := gammaFunctor_essSurj (isGenericQuantumParameter_of_transcendental hq) n }
 
-/-- **Main Theorem 3.1 (`thm:main`)**: equivalence of $K$-linear pivotal monoidal categories
+/-- **Main Theorem 3.3.1 (`thm:main`)**: equivalence of $K$-linear pivotal monoidal categories
 $$\mathcal{S}p(\mathrm{SL}_n) \simeq \mathcal{R}ep(\mathrm{SL}_n)$$
 induced by the $K$-linear strong monoidal pivotal functor `gammaFunctor`. -/
 def spiderEquivRepSLn [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K)) (n : ℕ) :

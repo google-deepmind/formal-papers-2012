@@ -251,7 +251,8 @@ private theorem gamma_monoidal_whiskerLeft_conj (hq : IsGenericQuantumParameter 
   rw [← Category.assoc, ← Functor.LaxMonoidal.μ_natural_right F A f, Category.assoc,
     Functor.Monoidal.μ_δ, Category.comp_id]
 
-private theorem eqToIso_fundTensorObj_cons {hq : q - q⁻¹ ≠ 0} {n m : ℕ} {a₁ a₂ : ℕ}
+/-- Decompose `eqToIso` on a one-step tensor product `fundObj ⊗ fundTensorObj`. -/
+theorem eqToIso_fundTensorObj_cons {hq : q - q⁻¹ ≠ 0} {n m : ℕ} {a₁ a₂ : ℕ}
     {t₁ t₂ : Fin m → ℕ} (ha : a₁ = a₂) (ht : t₁ = t₂) :
     (eqToIso (show fundObj hq n a₁ ⊗ fundTensorObj hq n t₁ =
       fundObj hq n a₂ ⊗ fundTensorObj hq n t₂ by rw [ha, ht])).hom =
@@ -259,7 +260,8 @@ private theorem eqToIso_fundTensorObj_cons {hq : q - q⁻¹ ≠ 0} {n m : ℕ} {
         (eqToIso (congrArg (fundTensorObj hq n) ht)).hom := by
   subst ha ht; simp
 
-private theorem eqToIso_fundTensorObj_cons2 {hq : q - q⁻¹ ≠ 0} {n m : ℕ} {a₁ a₂ b₁ b₂ : ℕ}
+/-- Decompose `eqToIso` on a two-step tensor product `fundObj ⊗ (fundObj ⊗ fundTensorObj)`. -/
+theorem eqToIso_fundTensorObj_cons2 {hq : q - q⁻¹ ≠ 0} {n m : ℕ} {a₁ a₂ b₁ b₂ : ℕ}
     {t₁ t₂ : Fin m → ℕ} (ha : a₁ = a₂) (hb : b₁ = b₂) (ht : t₁ = t₂) :
     (eqToIso (show fundObj hq n a₁ ⊗ (fundObj hq n b₁ ⊗ fundTensorObj hq n t₁) =
       fundObj hq n a₂ ⊗ (fundObj hq n b₂ ⊗ fundTensorObj hq n t₂) by rw [ha, hb, ht])).hom =
@@ -282,12 +284,12 @@ private theorem eqToIso_hom_inv_eq {C : Type*} [Category* C] {A B D : C}
 `repTensorLadderF`. -/
 theorem gamma_map_spiderTensorLadderF_one (hq : IsGenericQuantumParameter q) (n : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (hk : ∀ j, k j ≤ n) (p : Fin (m - 1))
-      (h1 : 1 ≤ k ⟨p.1 + 1, by omega⟩) (h2 : k ⟨p.1, by omega⟩ + 1 ≤ n),
+      (h1 : 1 ≤ k ⟨p.val + 1, by omega⟩) (h2 : k ⟨p.val, by omega⟩ + 1 ≤ n),
       (gammaSpiderUpTensorIso hq n k hk).inv ≫
         ((gammaFunctor hq n).map (spiderTensorLadderF K q n k p 1)).hom ≫
         (gammaSpiderUpTensorIso hq n (natWeightAddR k p 1) (by
           intro j; rw [natWeightAddR_apply]
-          have := hk j; have := hk ⟨p.1 + 1, by omega⟩
+          have := hk j; have := hk ⟨p.val + 1, by omega⟩
           split_ifs with c1 c2 <;> omega)).hom ≫
         (eqToIso (congrArg (fundTensorObj hq.sub_inv_ne_zero n)
           (natWeightAddR_one k p))).hom =
@@ -367,6 +369,7 @@ theorem gamma_map_spiderTensorLadderF_one (hq : IsGenericQuantumParameter q) (n 
         ((gammaStrandIso hq n (k 0 + 1) h2).hom ⊗ₘ
           (gammaStrandIso hq n (k 1 - 1) (by have := hk 1; omega)).hom)) hgm).trans hgf'
     rw [repTensorLadderF_zero hq' k ⟨0, Nat.succ_pos _⟩ rfl]
+    -- Fold `F`/`hq'`, unfold `natWeightAddR`, and expand `eqToIso` for `cons2` lemma
     change (gammaSpiderUpTensorIso hq n k hk).inv ≫
       (F.map (spiderTensorLadderF K q n k ⟨0, Nat.succ_pos _⟩ 1)).hom ≫
       (gammaSpiderUpTensorIso hq n (finCons (k 0 + 1) (finCons (k 1 - 1) tail)) _).hom ≫
@@ -410,8 +413,9 @@ theorem gamma_map_spiderTensorLadderF_one (hq : IsGenericQuantumParameter q) (n 
     have hwl := congrArg (fun g ↦ g.hom) (gamma_monoidal_whiskerLeft_conj hq n
       (A := Spider.strandObj K q n (k 0) .up) (spiderTensorLadderF K q n tail pi 1))
     simp only [repSLn_hom_comp, repSLn_hom_whiskerLeft] at hwl
-    have hhp : p.1 ≠ 0 := Nat.succ_ne_zero i
+    have hhp : p.val ≠ 0 := Nat.succ_ne_zero i
     rw [repTensorLadderF_succ hq' k p hhp]
+    -- Fold `F`/`hq'`, unfold `spiderTensorLadderF`/`natWeightAddR`, and expand `eqToIso`
     change (gammaSpiderUpTensorIso hq n k hk).inv ≫
       (F.map (Spider.strandObj K q n (k 0) .up ◁ spiderTensorLadderF K q n tail pi 1)).hom ≫
       (gammaSpiderUpTensorIso hq n (finCons (k 0) (natWeightAddR tail pi 1)) _).hom ≫
@@ -594,6 +598,7 @@ private theorem gamma_map_spiderTensorLadderE_one_zero (hq : IsGenericQuantumPar
       ((gammaStrandIso hq n (k 0 - 1) (by have := hk 0; omega)).hom ⊗ₘ
         (gammaStrandIso hq n (k 1 + 1) h2).hom)) hgm).trans hge'
   rw [repTensorLadderE_zero hq' k ⟨0, Nat.succ_pos _⟩ rfl]
+  -- Fold `F`/`hq'`, unfold `natWeightSubR`, and expand `eqToIso` for `eqToIso_fundTensorObj_cons2`
   change (gammaSpiderUpTensorIso hq n k hk).inv ≫
     (F.map (spiderTensorLadderE K q n k ⟨0, Nat.succ_pos _⟩ 1)).hom ≫
     (gammaSpiderUpTensorIso hq n (finCons (k 0 - 1) (finCons (k 1 + 1) tail)) _).hom ≫
@@ -630,12 +635,12 @@ private theorem gamma_map_spiderTensorLadderE_one_zero (hq : IsGenericQuantumPar
 `repTensorLadderE`. -/
 theorem gamma_map_spiderTensorLadderE_one (hq : IsGenericQuantumParameter q) (n : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (hk : ∀ j, k j ≤ n) (p : Fin (m - 1))
-      (h1 : 1 ≤ k ⟨p.1, by omega⟩) (h2 : k ⟨p.1 + 1, by omega⟩ + 1 ≤ n),
+      (h1 : 1 ≤ k ⟨p.val, by omega⟩) (h2 : k ⟨p.val + 1, by omega⟩ + 1 ≤ n),
       (gammaSpiderUpTensorIso hq n k hk).inv ≫
         ((gammaFunctor hq n).map (spiderTensorLadderE K q n k p 1)).hom ≫
         (gammaSpiderUpTensorIso hq n (natWeightSubR k p 1) (by
           intro j; rw [natWeightSubR_apply]
-          have := hk j; have := hk ⟨p.1, by omega⟩
+          have := hk j; have := hk ⟨p.val, by omega⟩
           split_ifs with c1 c2 <;> omega)).hom ≫
         (eqToIso (congrArg (fundTensorObj hq.sub_inv_ne_zero n)
           (natWeightSubR_one k p))).hom =
@@ -655,8 +660,9 @@ theorem gamma_map_spiderTensorLadderE_one (hq : IsGenericQuantumParameter q) (n 
     have hwl := congrArg (fun g ↦ g.hom) (gamma_monoidal_whiskerLeft_conj hq n
       (A := Spider.strandObj K q n (k 0) .up) (spiderTensorLadderE K q n tail pi 1))
     simp only [repSLn_hom_comp, repSLn_hom_whiskerLeft] at hwl
-    have hhp : p.1 ≠ 0 := Nat.succ_ne_zero i
+    have hhp : p.val ≠ 0 := Nat.succ_ne_zero i
     rw [repTensorLadderE_succ hq' k p hhp]
+    -- Fold `F`/`hq'`, unfold `spiderTensorLadderE`/`natWeightSubR`, and expand `eqToIso`
     change (gammaSpiderUpTensorIso hq n k hk).inv ≫
       (F.map (Spider.strandObj K q n (k 0) .up ◁ spiderTensorLadderE K q n tail pi 1)).hom ≫
       (gammaSpiderUpTensorIso hq n (finCons (k 0) (natWeightSubR tail pi 1)) _).hom ≫
@@ -923,7 +929,7 @@ private theorem psiGammaIsoPhiComp_eDiv_natural {u : Kˣ} (hq : IsGenericQuantum
     have hc : c ≠ 0 := by
       dsimp only [c]
       rw [← qBinom_symm hq (show r + 1 ≤ (r + 1) + 1 by omega),
-        show (r + 1) + 1 - (r + 1) = 1 by omega, qBinom_one_right hq.sub_inv_ne_zero]
+        Nat.add_sub_cancel_left (r + 1) 1, qBinom_one_right hq.sub_inv_ne_zero]
       exact quantumInteger_ne_zero hq (by omega)
     let L := psiFunctor hq m n ⋙ gammaFunctor hq n ⋙ (repSLnProp hq.sub_inv_ne_zero n).ι
     let R := dotNBoundedIncl K (u : K) m n ⋙ phiTruncFunctor hq m n
@@ -1085,7 +1091,7 @@ private theorem psiGammaIsoPhiComp_fDiv_natural {u : Kˣ} (hq : IsGenericQuantum
     have hc : c ≠ 0 := by
       dsimp only [c]
       rw [← qBinom_symm hq (show r + 1 ≤ (r + 1) + 1 by omega),
-        show (r + 1) + 1 - (r + 1) = 1 by omega, qBinom_one_right hq.sub_inv_ne_zero]
+        Nat.add_sub_cancel_left (r + 1) 1, qBinom_one_right hq.sub_inv_ne_zero]
       exact quantumInteger_ne_zero hq (by omega)
     let L := psiFunctor hq m n ⋙ gammaFunctor hq n ⋙ (repSLnProp hq.sub_inv_ne_zero n).ι
     let R := dotNBoundedIncl K (u : K) m n ⋙ phiTruncFunctor hq m n
@@ -1148,6 +1154,7 @@ private theorem psiCompGamma_nat_of_ladder {u : Kˣ} (hq : IsGenericQuantumParam
       Preadditive.add_comp, Preadditive.comp_add, h1, h2]
   | single p c =>
     have hsc : toH (Finsupp.single p c) = c • LadderCat.ofPath p := by
+      -- Unfold `toH`, `LadderCat.ofPath`, and scalar multiplication on `LadderCat` morphisms
       change Finsupp.single p c = c • Finsupp.single p (1 : K)
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
     rw [hsc, Functor.map_smul, Functor.map_smul, Functor.map_smul,
@@ -1171,6 +1178,7 @@ private theorem psiCompGamma_nat_of_ladder {u : Kˣ} (hq : IsGenericQuantumParam
       | cons q' a ih =>
         have hcomp : LadderCat.ofPath (K := K) (q'.cons a) =
             LadderCat.ofPath (K := K) q' ≫ LadderCat.ofPath (K := K) (Quiver.Hom.toPath a) := by
+          -- Unfold `LadderCat.ofPath` and morphism composition in `LadderCat`
           change Finsupp.single (q'.cons a) 1 = ladderPathComp (Finsupp.single q' 1)
             (Finsupp.single (Quiver.Hom.toPath a) 1)
           rw [ladderPathComp_single, one_mul]; rfl

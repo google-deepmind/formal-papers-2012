@@ -12,13 +12,13 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Square Switch Relation (2.10) and Theorem 3.2 (`thm:gamma`)
+# Square Switch Relation (2.10) and Theorem 3.2.1 (`thm:gamma`)
 
 Completes the mirror square-switch identity (`repLadder_switch_EF`), lifts both directions of
 Eq. (2.10) to `gammaFree` (`gammaFree_square_switch_FE`, `gammaFree_square_switch_EF`), verifies
 that `gammaFree` vanishes on all spider relations (`gammaFree_vanishes_on_spiderRelPred`), and
 constructs the $K$-linear strong monoidal pivotal functor
-`gammaFunctor : Spider K q n ⥤ RepSLn hq.sub_inv_ne_zero n` (**Theorem 3.2 `thm:gamma`**).
+`gammaFunctor : Spider K q n ⥤ RepSLn hq.sub_inv_ne_zero n` (**Theorem 3.2.1 `thm:gamma`**).
 -/
 
 public noncomputable section
@@ -62,35 +62,35 @@ private theorem repLadder_switch_one_one_EF (hq : q - q⁻¹ ≠ 0) (n k l : ℕ
     have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
     have hnq : (-q : K) ≠ 0 := neg_ne_zero.mpr hq0
     apply fundObj_tensor_ext; intro S T
-    have hSe : S.1 = ∅ := card_eq_zero.mp S.2
+    have hSe : S.val = ∅ := card_eq_zero.mp S.property
     simp only [hom_hom_comp_apply]
     rw [repLadderF_one_fundVec hq hl, hom_hom_tensor_smul, hom_hom_tensor_smul',
       map_sum, map_sum]
-    have hterm : ∀ r ∈ (T.1 \ S.1).attach,
+    have hterm : ∀ r ∈ (T.val \ S.val).attach,
         ((eqToIso (congrArg (fundObj hq n) (show 0 + 1 - 1 = 0 by omega))).hom ⊗ₘ
           (eqToIso (congrArg (fundObj hq n) (show l - 1 + 1 = l by omega))).hom).hom.hom
           ((repLadderE hq n (0 + 1) (l - 1) 1).hom.hom
-            ((-q) ^ (-(invCount (T.1.erase r.1) {r.1} : ℤ) + (invCount S.1 {r.1} : ℤ)) •
+            ((-q) ^ (-(invCount (T.val.erase r.val) {r.val} : ℤ) + (invCount S.val {r.val} : ℤ)) •
               BialgebraModule.tmul K (UqSl K q n)
-                (fundVec (hq := hq) ⟨insert r.1 S.1, by
-                  rw [card_insert_of_notMem (mem_sdiff.mp r.2).2, S.2]⟩)
-                (fundVec (hq := hq) ⟨T.1.erase r.1, by
-                  rw [card_erase_of_mem (mem_sdiff.mp r.2).1, T.2]⟩))) =
+                (fundVec (hq := hq) ⟨insert r.val S.val, by
+                  rw [card_insert_of_notMem (mem_sdiff.mp r.property).right, S.property]⟩)
+                (fundVec (hq := hq) ⟨T.val.erase r.val, by
+                  rw [card_erase_of_mem (mem_sdiff.mp r.property).left, T.property]⟩))) =
         ((-1 : K) ^ (l - 1) * q ^ (-(1 : ℤ) - l) *
-          q ^ (2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2)) •
+          q ^ (2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2)) •
             BialgebraModule.tmul K (UqSl K q n) (fundVec S) (fundVec T) := by
       intro r _
-      have hr := mem_sdiff.mp r.2
+      have hr := mem_sdiff.mp r.property
       rw [hom_hom_tensor_smul, hom_hom_tensor_smul', repLadderE_one_fundVec hq (by omega)]
       simp only [Nat.sub_self, pow_zero, one_smul]
-      have hsdiff_eq : insert r.1 S.1 \ T.1.erase r.1 = {r.1} := by
+      have hsdiff_eq : insert r.val S.val \ T.val.erase r.val = {r.val} := by
         ext x
         simp only [mem_sdiff, mem_insert, mem_singleton, mem_erase, hSe, notMem_empty, or_false]
-        exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun h' ↦ h'.1 h⟩⟩
-      have hmem : (⟨r.1, by rw [hsdiff_eq]; exact mem_singleton_self r.1⟩ :
-          {x // x ∈ insert r.1 S.1 \ T.1.erase r.1}) ∈
-          (insert r.1 S.1 \ T.1.erase r.1).attach := mem_attach _ _
-      rw [sum_eq_single_of_mem ⟨r.1, by rw [hsdiff_eq]; exact mem_singleton_self r.1⟩ hmem]
+        exact ⟨fun h ↦ h.left, fun h ↦ ⟨h, fun h' ↦ h'.left h⟩⟩
+      have hmem : (⟨r.val, by rw [hsdiff_eq]; exact mem_singleton_self r.val⟩ :
+          {x // x ∈ insert r.val S.val \ T.val.erase r.val}) ∈
+          (insert r.val S.val \ T.val.erase r.val).attach := mem_attach _ _
+      rw [sum_eq_single_of_mem ⟨r.val, by rw [hsdiff_eq]; exact mem_singleton_self r.val⟩ hmem]
       · rw [hom_hom_tensor_smul]
         have hcast : ∀ (a b : ℕ) (ha : a = 0) (hb : b = l)
             (X : SubsetCard n a) (Y : SubsetCard n b),
@@ -98,41 +98,42 @@ private theorem repLadder_switch_one_one_EF (hq : q - q⁻¹ ≠ 0) (n k l : ℕ
               (eqToIso (congrArg (fundObj hq n) hb)).hom).hom.hom
               (BialgebraModule.tmul K (UqSl K q n) (fundVec X) (fundVec Y)) =
             BialgebraModule.tmul K (UqSl K q n)
-              (fundVec (hq := hq) ⟨X.1, X.2.trans ha⟩)
-              (fundVec (hq := hq) ⟨Y.1, Y.2.trans hb⟩) := by
+              (fundVec (hq := hq) ⟨X.val, X.property.trans ha⟩)
+              (fundVec (hq := hq) ⟨Y.val, Y.property.trans hb⟩) := by
           intro a b ha hb X Y; subst ha hb
-          change (𝟙 (fundObj hq n 0) ⊗ₘ 𝟙 (fundObj hq n b)).hom.hom _ = _
-          rw [MonoidalCategory.id_tensorHom_id, hom_hom_id_apply]
+          simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_tensorHom_id, hom_hom_id_apply]
         rw [hcast _ _ (by omega) (by omega), smul_smul, ← zpow_add₀ hnq]
-        have hS1 : (⟨(insert r.1 S.1).erase r.1, by
-            rw [erase_insert hr.2]; exact S.2⟩ : SubsetCard n 0) = S :=
-          Subtype.ext (erase_insert hr.2)
-        have hT1 : (⟨insert r.1 (T.1.erase r.1), by
-            rw [insert_erase hr.1]; exact T.2⟩ : SubsetCard n l) = T :=
-          Subtype.ext (insert_erase hr.1)
-        have hinv1 : ∀ x : Fin n, invCount S.1 {x} = 0 := fun x ↦ by
+        have hS1 : (⟨(insert r.val S.val).erase r.val, by
+            rw [erase_insert hr.right]; exact S.property⟩ : SubsetCard n 0) = S :=
+          Subtype.ext (erase_insert hr.right)
+        have hT1 : (⟨insert r.val (T.val.erase r.val), by
+            rw [insert_erase hr.left]; exact T.property⟩ : SubsetCard n l) = T :=
+          Subtype.ext (insert_erase hr.left)
+        have hinv1 : ∀ x : Fin n, invCount S.val {x} = 0 := fun x ↦ by
           rw [hSe]; exact invCount_empty_left _
-        have hinv2 : ∀ x : Fin n, invCount {x} S.1 = 0 := fun x ↦ by
+        have hinv2 : ∀ x : Fin n, invCount {x} S.val = 0 := fun x ↦ by
           rw [hSe]; exact invCount_empty_right _
-        rw [hS1, hT1, erase_insert hr.2, hinv1, hinv2]
+        rw [hS1, hT1, erase_insert hr.right, hinv1, hinv2]
         congr 1
-        have hsw : invCount {r.1} (T.1.erase r.1) + invCount (T.1.erase r.1) {r.1} = l - 1 := by
-          have h := invCount_add_swap (disjoint_singleton_left.mpr (notMem_erase r.1 T.1))
-          rw [card_singleton, one_mul, card_erase_of_mem hr.1, T.2] at h; exact h
-        have hswZ : (invCount {r.1} (T.1.erase r.1) : ℤ) + invCount (T.1.erase r.1) {r.1} =
+        have hsw : invCount {r.val} (T.val.erase r.val) +
+            invCount (T.val.erase r.val) {r.val} = l - 1 := by
+          have h := invCount_add_swap (disjoint_singleton_left.mpr (notMem_erase r.val T.val))
+          rw [card_singleton, one_mul, card_erase_of_mem hr.left, T.property] at h; exact h
+        have hswZ : (invCount {r.val} (T.val.erase r.val) : ℤ) +
+            invCount (T.val.erase r.val) {r.val} =
             (l : ℤ) - 1 := by
           have : ((l - 1 : ℕ) : ℤ) = (l : ℤ) - 1 := by omega
           rw [← this]; exact_mod_cast hsw
         rw [show (-q : K) = (-1 : K) * q by ring, mul_zpow]
         have hexp :
-            -(invCount (T.1.erase r.1) {r.1} : ℤ) + (0 : ℕ) +
-              (-(0 : ℕ) + (invCount {r.1} (T.1.erase r.1) : ℤ)) =
-            (-(1 : ℤ) - l) + (2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2) := by
+            -(invCount (T.val.erase r.val) {r.val} : ℤ) + (0 : ℕ) +
+              (-(0 : ℕ) + (invCount {r.val} (T.val.erase r.val) : ℤ)) =
+            (-(1 : ℤ) - l) + (2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2) := by
           push_cast; linarith
         rw [hexp, zpow_add₀ (by norm_num), zpow_add₀ hq0]
-        have heven : (-1 : K) ^ (2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2) = 1 := by
-          rw [show 2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2 =
-            2 * ((invCount {r.1} (T.1.erase r.1) : ℤ) + 1) by ring,
+        have heven : (-1 : K) ^ (2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2) = 1 := by
+          rw [show 2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2 =
+            2 * ((invCount {r.val} (T.val.erase r.val) : ℤ) + 1) by ring,
             zpow_mul, zpow_two, neg_one_mul, neg_neg, one_zpow]
         have hneg : (-1 : K) ^ (-(1 : ℤ) - l) = (-1 : K) ^ (l - 1) := by
           rw [← zpow_natCast (-1 : K)]
@@ -142,7 +143,7 @@ private theorem repLadder_switch_one_one_EF (hq : q - q⁻¹ ≠ 0) (n k l : ℕ
         rw [heven, mul_one, hneg]; ring
       · intro x _ hne
         exfalso; apply hne; apply Subtype.ext
-        have hx : x.1 ∈ ({r.1} : Finset (Fin n)) := hsdiff_eq ▸ x.2
+        have hx : x.val ∈ ({r.val} : Finset (Fin n)) := hsdiff_eq ▸ x.property
         exact mem_singleton.mp hx
     rw [sum_congr rfl hterm]
     erw [← sum_smul, smul_smul]
@@ -152,29 +153,30 @@ private theorem repLadder_switch_one_one_EF (hq : q - q⁻¹ ≠ 0) (n k l : ℕ
       simp only [Nat.cast_zero, sub_zero]; rfl
     rw [hid]
     congr 1
-    have hcomm := commutator_subset_sum hq S.1 T.1
-    rw [hSe, T.2, card_empty, empty_sdiff, sdiff_empty, sum_empty, zero_sub] at hcomm
+    have hcomm := commutator_subset_sum hq S.val T.val
+    rw [hSe, T.property, card_empty, empty_sdiff, sdiff_empty, sum_empty, zero_sub] at hcomm
     simp only [invCount_empty_right, Nat.cast_zero, neg_zero, zero_add] at hcomm
     have hsum :
         (-1 : K) ^ (l - 1) *
-          ∑ r ∈ (T.1 \ S.1).attach,
+          ∑ r ∈ (T.val \ S.val).attach,
             (-1 : K) ^ (l - 1) * q ^ (-(1 : ℤ) - l) *
-              q ^ (2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2) =
+              q ^ (2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2) =
         q ^ (-(1 : ℤ) - l) *
-          ∑ r ∈ T.1, q ^ (2 * ((invCount {r} (T.1.erase r) : ℤ) + 1)) := by
-      rw [hSe, sdiff_empty, ← sum_attach T.1
-        (fun r ↦ q ^ (2 * ((invCount {r} (T.1.erase r) : ℤ) + 1))), mul_sum, mul_sum]
+          ∑ r ∈ T.val, q ^ (2 * ((invCount {r} (T.val.erase r) : ℤ) + 1)) := by
+      rw [hSe, sdiff_empty, ← sum_attach T.val
+        (fun r ↦ q ^ (2 * ((invCount {r} (T.val.erase r) : ℤ) + 1))), mul_sum, mul_sum]
       refine sum_congr rfl fun r _ ↦ ?_
       have hsq : (-1 : K) ^ (l - 1) * (-1 : K) ^ (l - 1) = 1 := by
         rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-      have h2 : 2 * ((invCount {r.1} (T.1.erase r.1) : ℤ) + 1) =
-          2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2 := by ring
+      have h2 : 2 * ((invCount {r.val} (T.val.erase r.val) : ℤ) + 1) =
+          2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2 := by ring
       rw [h2]
       calc (-1 : K) ^ (l - 1) *
             ((-1 : K) ^ (l - 1) * q ^ (-(1 : ℤ) - l) *
-              q ^ (2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2))
+              q ^ (2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2))
           = ((-1 : K) ^ (l - 1) * (-1 : K) ^ (l - 1)) *
-            (q ^ (-(1 : ℤ) - l) * q ^ (2 * (invCount {r.1} (T.1.erase r.1) : ℤ) + 2)) := by ring
+            (q ^ (-(1 : ℤ) - l) *
+              q ^ (2 * (invCount {r.val} (T.val.erase r.val) : ℤ) + 2)) := by ring
         _ = _ := by rw [hsq, one_mul]
     rw [hsum]
     have h1 := congrArg (fun x ↦ -(q ^ (-(1 : ℤ) - l) * x)) hcomm
@@ -326,6 +328,7 @@ private theorem repLadder_switch_r_one (hq : IsGenericQuantumParameter q) (n k l
                 (eqToIso (congrArg (fundObj hq' n)
                   (show l - r = l - (r + 1) + 1 by omega))).hom)) := by
         obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+        -- Simplify `(r' + 1) - 1` definitionally to `r'` in `repLadderF` and casts.
         change repLadderF hq' n k l r' ≫
             ((eqToIso (congrArg (fundObj hq' n)
                 (show k + r' = k + (r' + 1) - 1 by omega))).hom ⊗ₘ
@@ -351,6 +354,7 @@ private theorem repLadder_switch_r_one (hq : IsGenericQuantumParameter q) (n k l
       rw [hterm1, hterm2, smul_smul, add_assoc]
       congr 1
       simp only [Nat.succ_le_succ_iff, Nat.zero_le, ↓reduceDIte]
+      -- Simplify `(r + 1) - 1` definitionally to `r` in the RHS `repLadderF` and casts.
       change _ = quantumInteger q ((r + 1 : ℕ) : ℤ) •
         (quantumInteger q ((l : ℤ) - k + 1 - ((r + 1 : ℕ) : ℤ)) •
           (repLadderF hq' n k l r ≫
@@ -430,7 +434,7 @@ theorem repLadder_switch_EF (hq : IsGenericQuantumParameter q) (n k l : ℕ) :
       have ht_le : t ≤ min r s := Nat.lt_succ_iff.mp (mem_range.mp ht_mem)
       by_cases hsk : s - t ≤ k
       · have ht : t ≤ min r s ∧ s - t ≤ k := ⟨ht_le, hsk⟩
-        simp only [ht.1, ht.2, and_self, ↓reduceDIte, Linear.smul_comp, Category.assoc]
+        simp only [ht.left, ht.right, and_self, ↓reduceDIte, Linear.smul_comp, Category.assoc]
         rw [reassoc_of% (repLadderE_eqToIso hq' (a := k - (s - t) + (r - t)) (b := k + r - s)
           (c := l + (s - t) - (r - t)) (d := l - r + s) (by omega) (by omega)),
           eqToIso_tensor_comp]
@@ -440,7 +444,7 @@ theorem repLadder_switch_EF (hq : IsGenericQuantumParameter q) (n k l : ℕ) :
         congr 1
         · by_cases hk1 : 1 ≤ k - (s - t)
           · have ht' : t ≤ min r (s + 1) ∧ s + 1 - t ≤ k := by omega
-            simp only [hk1, ↓reduceDIte, term, ht'.1, ht'.2, and_self, Category.assoc,
+            simp only [hk1, ↓reduceDIte, term, ht'.left, ht'.right, and_self, Category.assoc,
               eqToIso_tensor_comp]
             have hEcomp' :
                 repLadderE hq' n k l (s - t) ≫ repLadderE hq' n (k - (s - t)) (l + (s - t)) 1 ≫
@@ -478,7 +482,7 @@ theorem repLadder_switch_EF (hq : IsGenericQuantumParameter q) (n k l : ℕ) :
             simp only [hk1, ↓reduceDIte, term, hnot, Limits.zero_comp, Limits.comp_zero, smul_zero]
         · by_cases hr1 : 1 ≤ r - t
           · have ht' : t + 1 ≤ min r (s + 1) ∧ s + 1 - (t + 1) ≤ k := by omega
-            simp only [hr1, ↓reduceDIte, term, ht'.1, ht'.2, and_self, Linear.smul_comp,
+            simp only [hr1, ↓reduceDIte, term, ht'.left, ht'.right, and_self, Linear.smul_comp,
               Linear.comp_smul, Category.assoc, eqToIso_tensor_comp, smul_smul]
             have he1 : s + 1 - (t + 1) = s - t := by omega
             have he2 : r - (t + 1) = r - t - 1 := by omega
@@ -497,7 +501,7 @@ theorem repLadder_switch_EF (hq : IsGenericQuantumParameter q) (n k l : ℕ) :
                 (by omega) (by omega)
           · have hnot : ¬ (t + 1 ≤ min r (s + 1) ∧ s + 1 - (t + 1) ≤ k) := by omega
             simp only [hr1, ↓reduceDIte, term, hnot, Limits.zero_comp, Limits.comp_zero, smul_zero]
-      · have hnot1 : ¬ (t ≤ min r s ∧ s - t ≤ k) := fun h ↦ hsk h.2
+      · have hnot1 : ¬ (t ≤ min r s ∧ s - t ≤ k) := fun h ↦ hsk h.right
         have hnot2 : ¬ (t ≤ min r (s + 1) ∧ s + 1 - t ≤ k) := by omega
         have hnot3 : ¬ (t + 1 ≤ min r (s + 1) ∧ s + 1 - (t + 1) ≤ k) := by omega
         simp only [hnot1, ↓reduceDIte, term, hnot2, hnot3, Limits.zero_comp, smul_zero, add_zero]
@@ -644,7 +648,9 @@ theorem gammaFree_square_switch_FE (hq : IsGenericQuantumParameter q) {n k l r s
   refine sum_congr rfl fun t _ ↦ ?_
   by_cases ht1 : t ≤ min r s ∧ r - t ≤ l
   · by_cases hkn : k + (r - t) ≤ n
-    · simp only [ht1.1, ht1.2, hkn, and_self, ↓reduceDIte, Functor.map_smul, Functor.map_comp]
+    · simp only [ht1.left, ht1.right, hkn, and_self, ↓reduceDIte, Functor.map_smul,
+        Functor.map_comp]
+      -- Unfold `.hom` on full-subcategory scalar multiplication and composition.
       change qBinom q ((k : ℤ) - l + r - s) t • _ =
         ((strandIso hq' n k hk).inv ⊗ₘ (strandIso hq' n l hl).inv) ≫ (μ F _ _).hom ≫
         (qBinom q ((k : ℤ) - l + r - s) t •
@@ -723,13 +729,13 @@ theorem gammaFree_square_switch_FE (hq : IsGenericQuantumParameter q) {n k l r s
                   (strandIso hq' n (l + s - r) (by omega)).hom)) := by
                 simp only [Category.assoc, reassoc_of% hmid1, reassoc_of% hmid2, reassoc_of% hδμ]
         _ = _ := by
-              rw [heq_t, gammaFree_map_ladderF hq' hk hl ht1.2 hkn,
+              rw [heq_t, gammaFree_map_ladderF hq' hk hl ht1.right hkn,
                 gammaFree_map_ladderE hq' hkn (by omega) (by omega) (by omega)]
     · have h0 : ∀ {X Y : RepSLn hq.sub_inv_ne_zero n}, (0 : X ⟶ Y).hom = 0 := rfl
-      simp only [ht1.1, ht1.2, hkn, and_self, and_false, ↓reduceDIte,
+      simp only [ht1.left, ht1.right, hkn, and_self, and_false, ↓reduceDIte,
         repLadderF_eq_zero_of_gt hq' (n := n) (k := k) (l := l) (r := r - t) (by omega),
         Limits.zero_comp, smul_zero, Functor.map_zero, h0, Limits.comp_zero]
-  · have hnot2 : ¬ (t ≤ min r s ∧ r - t ≤ l ∧ k + (r - t) ≤ n) := fun h ↦ ht1 ⟨h.1, h.2.1⟩
+  · have hnot2 : ¬ (t ≤ min r s ∧ r - t ≤ l ∧ k + (r - t) ≤ n) := fun h ↦ ht1 ⟨h.left, h.right.left⟩
     have h0 : ∀ {X Y : RepSLn hq.sub_inv_ne_zero n}, (0 : X ⟶ Y).hom = 0 := rfl
     simp only [ht1, hnot2, ↓reduceDIte, Functor.map_zero, h0, Limits.zero_comp, Limits.comp_zero]
 
@@ -800,7 +806,9 @@ theorem gammaFree_square_switch_EF (hq : IsGenericQuantumParameter q) {n k l r s
   refine sum_congr rfl fun t _ ↦ ?_
   by_cases ht1 : t ≤ min r s ∧ s - t ≤ k
   · by_cases hln : l + (s - t) ≤ n
-    · simp only [ht1.1, ht1.2, hln, and_self, ↓reduceDIte, Functor.map_smul, Functor.map_comp]
+    · simp only [ht1.left, ht1.right, hln, and_self, ↓reduceDIte, Functor.map_smul,
+        Functor.map_comp]
+      -- Unfold `.hom` on full-subcategory scalar multiplication and composition.
       change qBinom q ((l : ℤ) - k + s - r) t • _ =
         ((strandIso hq' n k hk).inv ⊗ₘ (strandIso hq' n l hl).inv) ≫ (μ F _ _).hom ≫
         (qBinom q ((l : ℤ) - k + s - r) t •
@@ -879,13 +887,13 @@ theorem gammaFree_square_switch_EF (hq : IsGenericQuantumParameter q) {n k l r s
                   (strandIso hq' n (l - r + s) hls).hom)) := by
                 simp only [Category.assoc, reassoc_of% hmid1, reassoc_of% hmid2, reassoc_of% hδμ]
         _ = _ := by
-              rw [heq_t, gammaFree_map_ladderE hq' hk hl ht1.2 hln,
+              rw [heq_t, gammaFree_map_ladderE hq' hk hl ht1.right hln,
                 gammaFree_map_ladderF hq' (by omega) hln (by omega) (by omega)]
     · have h0 : ∀ {X Y : RepSLn hq.sub_inv_ne_zero n}, (0 : X ⟶ Y).hom = 0 := rfl
-      simp only [ht1.1, ht1.2, hln, and_self, and_false, ↓reduceDIte,
+      simp only [ht1.left, ht1.right, hln, and_self, and_false, ↓reduceDIte,
         repLadderE_eq_zero_of_gt hq' (n := n) (k := k) (l := l) (s := s - t) (by omega),
         Limits.zero_comp, smul_zero, Functor.map_zero, h0, Limits.comp_zero]
-  · have hnot2 : ¬ (t ≤ min r s ∧ s - t ≤ k ∧ l + (s - t) ≤ n) := fun h ↦ ht1 ⟨h.1, h.2.1⟩
+  · have hnot2 : ¬ (t ≤ min r s ∧ s - t ≤ k ∧ l + (s - t) ≤ n) := fun h ↦ ht1 ⟨h.left, h.right.left⟩
     have h0 : ∀ {X Y : RepSLn hq.sub_inv_ne_zero n}, (0 : X ⟶ Y).hom = 0 := rfl
     simp only [ht1, hnot2, ↓reduceDIte, Functor.map_zero, h0, Limits.zero_comp, Limits.comp_zero]
 
@@ -923,7 +931,7 @@ theorem gammaFree_vanishes_on_spiderRelPred (hq : IsGenericQuantumParameter q) (
   | square_switch_EF k l r s hk hl hr hkr hs hls =>
       exact gammaFree_square_switch_EF hq hk hl hr hkr hs hls
 
-/-- **Theorem 3.2 (`thm:gamma`)** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`):
+/-- **Theorem 3.2.1 (`thm:gamma`)** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`):
 there is a well-defined $K$-linear strong monoidal pivotal functor
 $$\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to \mathcal{R}ep(\mathrm{SL}_n)$$
 sending $k^+$ to $\bigwedge_q^k \mathbb{C}_q^n$ and the merge, split, and tag generators to the

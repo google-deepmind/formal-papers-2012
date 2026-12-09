@@ -183,6 +183,7 @@ theorem ofPath_nil (X : FreeDotUqGl K m) : ofPath (X := X) Quiver.Path.nil = �
 theorem ofPath_comp {X Y Z : FreeDotUqGl K m}
     (p : Quiver.Path X.vertex Y.vertex) (q : Quiver.Path Y.vertex Z.vertex) :
     ofPath (p.comp q) = ofPath (K := K) p ≫ ofPath q := by
+  -- Unfold `ofPath` and categorical composition `≫` on `FreeDotUqGl` as `pathCompFinsupp`.
   change Finsupp.single (p.comp q) (1 : K) =
     pathCompFinsupp (Finsupp.single p (1 : K)) (Finsupp.single q (1 : K))
   rw [pathCompFinsupp_single, mul_one]
@@ -239,10 +240,12 @@ theorem liftPath_comp {D : Type*} [Category* D] [Preadditive D] [Linear K D]
   obj X := data.obj X.vertex.weight
   map {X Y} (f : Quiver.Path X.vertex Y.vertex →₀ K) := f.sum fun p c ↦ c • liftPath data p
   map_id X := by
+    -- Unfold `𝟙 X` on `FreeDotUqGl` as `Finsupp.single Quiver.Path.nil 1`.
     change (Finsupp.single Quiver.Path.nil (1 : K)).sum (fun p c ↦ c • liftPath data p) = _
     simp [liftPath]
   map_comp {X Y Z} (f : Quiver.Path X.vertex Y.vertex →₀ K)
       (g : Quiver.Path Y.vertex Z.vertex →₀ K) := by
+    -- Unfold categorical composition `f ≫ g` on `FreeDotUqGl` as `pathCompFinsupp f g`.
     change (pathCompFinsupp f g).sum (fun p c ↦ c • liftPath data p) =
       f.sum (fun p c ↦ c • liftPath data p) ≫ g.sum (fun p c ↦ c • liftPath data p)
     induction f using Finsupp.induction_linear with
@@ -274,14 +277,13 @@ theorem lift_obj {D : Type*} [Category* D] [Preadditive D] [Linear K D]
 instance lift_additive {D : Type*} [Category* D] [Preadditive D] [Linear K D]
     (data : LiftData K m D) : (lift data).Additive where
   map_add {X Y} {f g} := by
-    change (f + g : Quiver.Path X.vertex Y.vertex →₀ K).sum (fun p c ↦ c • liftPath data p) =
-      (f : Quiver.Path X.vertex Y.vertex →₀ K).sum (fun p c ↦ c • liftPath data p) +
-      (g : Quiver.Path X.vertex Y.vertex →₀ K).sum (fun p c ↦ c • liftPath data p)
+    dsimp only [lift]
     exact Finsupp.sum_add_index' (fun _ ↦ zero_smul K _) (fun _ _ _ ↦ add_smul _ _ _)
 
 instance lift_linear {D : Type*} [Category* D] [Preadditive D] [Linear K D]
     (data : LiftData K m D) : (lift data).Linear K where
   map_smul {X Y} {f} c := by
+    -- Unfold `(lift data).map` as `Finsupp.sum` on `Quiver.Path →₀ K`.
     change (c • f : Quiver.Path X.vertex Y.vertex →₀ K).sum (fun p a ↦ a • liftPath data p) =
       c • (f : Quiver.Path X.vertex Y.vertex →₀ K).sum (fun p a ↦ a • liftPath data p)
     induction f using Finsupp.induction_linear with
@@ -303,18 +305,14 @@ instance lift_linear {D : Type*} [Category* D] [Preadditive D] [Linear K D]
 theorem lift_map_eDiv {D : Type*} [Category* D] [Preadditive D] [Linear K D]
     (data : LiftData K m D) (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) :
     (lift data).map (eDiv i r k) = data.mapE i r k := by
-  change (Finsupp.single (Quiver.Hom.toPath (a := (⟨k⟩ : DotVertex m))
-      (b := ⟨k + r • simpleRoot i⟩) (DotArrow.genE i r k)) (1 : K)).sum
-    (fun p c ↦ c • liftPath data p) = data.mapE i r k
+  dsimp only [lift, eDiv, ofPath]
   simp [Quiver.Hom.toPath, liftPath, liftArrow]
 
 @[simp]
 theorem lift_map_fDiv {D : Type*} [Category* D] [Preadditive D] [Linear K D]
     (data : LiftData K m D) (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) :
     (lift data).map (fDiv i r k) = data.mapF i r k := by
-  change (Finsupp.single (Quiver.Hom.toPath (a := (⟨k⟩ : DotVertex m))
-      (b := ⟨k - r • simpleRoot i⟩) (DotArrow.genF i r k)) (1 : K)).sum
-    (fun p c ↦ c • liftPath data p) = data.mapF i r k
+  dsimp only [lift, fDiv, ofPath]
   simp [Quiver.Hom.toPath, liftPath, liftArrow]
 
 end FreeDotUqGl
@@ -345,8 +343,8 @@ inductive DotRelPred (K : Type u) [Field K] (q : K) (m : ℕ) :
                   ext j
                   simp only [Pi.add_apply, Pi.sub_apply, nsmul_eq_mul,
                     Pi.mul_apply, Pi.natCast_apply]
-                  have hr : ((r - t : ℕ) : ℤ) = (r : ℤ) - (t : ℤ) := Nat.cast_sub ht.1
-                  have hs : ((s - t : ℕ) : ℤ) = (s : ℤ) - (t : ℤ) := Nat.cast_sub ht.2
+                  have hr : ((r - t : ℕ) : ℤ) = (r : ℤ) - (t : ℤ) := Nat.cast_sub ht.left
+                  have hs : ((s - t : ℕ) : ℤ) = (s : ℤ) - (t : ℤ) := Nat.cast_sub ht.right
                   rw [hr, hs]; ring))
               else 0))
   /-- Eq. (4.2): $E_i^{(r)} F_j^{(s)} \mathbf{1}_{\underline{k}} =
@@ -355,43 +353,45 @@ inductive DotRelPred (K : Type u) [Field K] (q : K) (m : ℕ) :
       DotRelPred K q m
         (FreeDotUqGl.fDiv j s k ≫ FreeDotUqGl.eDiv i r (k - s • simpleRoot j) -
           FreeDotUqGl.eDiv i r k ≫ FreeDotUqGl.fDiv j s (k + r • simpleRoot i) ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)))
+            eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)))
   /-- Eq. (4.3) for $E$: $E_i E_j E_i \mathbf{1}_{\underline{k}} =
   (E_i^{(2)} E_j + E_j E_i^{(2)}) \mathbf{1}_{\underline{k}}$ for $|i - j| = 1$. -/
-  | rel_serre_E {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) (k : GlWeight m) :
+  | rel_serre_E {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val)
+      (k : GlWeight m) :
       DotRelPred K q m
         (FreeDotUqGl.eDiv i 1 k ≫ FreeDotUqGl.eDiv j 1 (k + 1 • simpleRoot i) ≫
             FreeDotUqGl.eDiv i 1 (k + 1 • simpleRoot i + 1 • simpleRoot j) -
           (FreeDotUqGl.eDiv j 1 k ≫ FreeDotUqGl.eDiv i 2 (k + 1 • simpleRoot j) ≫
-              eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)) +
+              eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)) +
             FreeDotUqGl.eDiv i 2 k ≫ FreeDotUqGl.eDiv j 1 (k + 2 • simpleRoot i) ≫
-              eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring))))
+              eqToHom (congrArg FreeDotUqGl.ofWeight (by abel))))
   /-- Eq. (4.3) for $F$: $F_i F_j F_i \mathbf{1}_{\underline{k}} =
   (F_i^{(2)} F_j + F_j F_i^{(2)}) \mathbf{1}_{\underline{k}}$ for $|i - j| = 1$. -/
-  | rel_serre_F {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) (k : GlWeight m) :
+  | rel_serre_F {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val)
+      (k : GlWeight m) :
       DotRelPred K q m
         (FreeDotUqGl.fDiv i 1 k ≫ FreeDotUqGl.fDiv j 1 (k - 1 • simpleRoot i) ≫
             FreeDotUqGl.fDiv i 1 (k - 1 • simpleRoot i - 1 • simpleRoot j) -
           (FreeDotUqGl.fDiv j 1 k ≫ FreeDotUqGl.fDiv i 2 (k - 1 • simpleRoot j) ≫
-              eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)) +
+              eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)) +
             FreeDotUqGl.fDiv i 2 k ≫ FreeDotUqGl.fDiv j 1 (k - 2 • simpleRoot i) ≫
-              eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring))))
+              eqToHom (congrArg FreeDotUqGl.ofWeight (by abel))))
   /-- Eq. (4.4) for $E$: $E_i^{(r)} E_j^{(s)} \mathbf{1}_{\underline{k}} =
   E_j^{(s)} E_i^{(r)} \mathbf{1}_{\underline{k}}$ for $|i - j| > 1$. -/
-  | rel_comm_E {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1)
+  | rel_comm_E {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val)
       (r s : ℕ) (k : GlWeight m) :
       DotRelPred K q m
         (FreeDotUqGl.eDiv j s k ≫ FreeDotUqGl.eDiv i r (k + s • simpleRoot j) -
           FreeDotUqGl.eDiv i r k ≫ FreeDotUqGl.eDiv j s (k + r • simpleRoot i) ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)))
+            eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)))
   /-- Eq. (4.4) for $F$: $F_i^{(r)} F_j^{(s)} \mathbf{1}_{\underline{k}} =
   F_j^{(s)} F_i^{(r)} \mathbf{1}_{\underline{k}}$ for $|i - j| > 1$. -/
-  | rel_comm_F {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1)
+  | rel_comm_F {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val)
       (r s : ℕ) (k : GlWeight m) :
       DotRelPred K q m
         (FreeDotUqGl.fDiv j s k ≫ FreeDotUqGl.fDiv i r (k - s • simpleRoot j) -
           FreeDotUqGl.fDiv i r k ≫ FreeDotUqGl.fDiv j s (k - r • simpleRoot i) ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring)))
+            eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)))
   /-- Eq. (4.5) for $E$: $E_i^{(s)} E_i^{(r)} = \begin{bmatrix} r + s \\ r \end{bmatrix}_q
   E_i^{(r + s)}$. -/
   | rel_div_E (i : Fin (m - 1)) (r s : ℕ) (k : GlWeight m) :
@@ -399,7 +399,7 @@ inductive DotRelPred (K : Type u) [Field K] (q : K) (m : ℕ) :
         (FreeDotUqGl.eDiv i r k ≫ FreeDotUqGl.eDiv i s (k + r • simpleRoot i) -
           qBinom q ((r + s : ℕ) : ℤ) r •
             (FreeDotUqGl.eDiv i (r + s) k ≫
-              eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring))))
+              eqToHom (congrArg FreeDotUqGl.ofWeight (by rw [add_nsmul]; abel))))
   /-- Eq. (4.5) for $F$: $F_i^{(s)} F_i^{(r)} = \begin{bmatrix} r + s \\ r \end{bmatrix}_q
   F_i^{(r + s)}$. -/
   | rel_div_F (i : Fin (m - 1)) (r s : ℕ) (k : GlWeight m) :
@@ -407,7 +407,7 @@ inductive DotRelPred (K : Type u) [Field K] (q : K) (m : ℕ) :
         (FreeDotUqGl.fDiv i r k ≫ FreeDotUqGl.fDiv i s (k - r • simpleRoot i) -
           qBinom q ((r + s : ℕ) : ℤ) r •
             (FreeDotUqGl.fDiv i (r + s) k ≫
-              eqToHom (congrArg FreeDotUqGl.ofWeight (by ext x; simp; ring))))
+              eqToHom (congrArg FreeDotUqGl.ofWeight (by rw [add_nsmul]; abel))))
 
 /-- Lusztig's idempotent quantum group category $\dot{U}(\mathfrak{gl}_m)$. -/
 abbrev DotUqGl (K : Type u) [Field K] (q : K) (m : ℕ) : Type :=
@@ -541,9 +541,11 @@ theorem dotArrow_weightSum_eq {m : ℕ} {X Y : DotVertex m} (a : X ⟶ Y) :
   rcases X with ⟨k⟩; rcases Y with ⟨l⟩
   cases a with
   | genE i r _ =>
+    -- Fold pointwise addition back as `k + r • simpleRoot i` for `weightSum_add`.
     change weightSum (_ + r • simpleRoot i) = _
     rw [weightSum_add, weightSum_nsmul, weightSum_simpleRoot]; ring
   | genF i r _ =>
+    -- Fold pointwise subtraction back as `k - r • simpleRoot i` for `weightSum_sub`.
     change weightSum (_ - r • simpleRoot i) = _
     rw [weightSum_sub, weightSum_nsmul, weightSum_simpleRoot]; ring
 
@@ -607,12 +609,10 @@ theorem map_ringQInt {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (u
   split_ifs
   · rw [map_sum]
     apply Finset.sum_congr rfl; intro j _
-    change φ ((u ^ _ : Rˣ) : R) = ((Units.map (φ : R →* S) u ^ _ : Sˣ) : S)
-    rw [← map_zpow (Units.map (φ : R →* S)) u _]; rfl
+    exact congrArg Units.val (map_zpow (Units.map (φ : R →* S)) u _)
   · rw [map_neg, map_sum]; congr 1
     apply Finset.sum_congr rfl; intro j _
-    change φ ((u ^ _ : Rˣ) : R) = ((Units.map (φ : R →* S) u ^ _ : Sˣ) : S)
-    rw [← map_zpow (Units.map (φ : R →* S)) u _]; rfl
+    exact congrArg Units.val (map_zpow (Units.map (φ : R →* S)) u _)
 
 private theorem geom_qInt_mul {K : Type*} [Field K] (u : Kˣ) (k : ℕ) :
     (∑ j ∈ Finset.range k, ((u ^ ((k : ℤ) - 1 - 2 * (j : ℤ)) : Kˣ) : K)) *
@@ -684,53 +684,53 @@ inductive DotAlgRel {R : Type u} [CommRing R] (u : Rˣ) {m : ℕ} (S : Finset (G
   | e_mul_idemp (i : Fin (m - 1)) (ν : S) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.idemp ν))
-        (if h : ν.1 + simpleRoot i ∈ S then
-          FreeAlgebra.ι R (.idemp ⟨ν.1 + simpleRoot i, h⟩) * FreeAlgebra.ι R (.genE i)
+        (if h : ν.val + simpleRoot i ∈ S then
+          FreeAlgebra.ι R (.idemp ⟨ν.val + simpleRoot i, h⟩) * FreeAlgebra.ι R (.genE i)
         else 0)
   | idemp_mul_e (i : Fin (m - 1)) (ν : S) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.idemp ν) * FreeAlgebra.ι R (.genE i))
-        (if h : ν.1 - simpleRoot i ∈ S then
-          FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.idemp ⟨ν.1 - simpleRoot i, h⟩)
+        (if h : ν.val - simpleRoot i ∈ S then
+          FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.idemp ⟨ν.val - simpleRoot i, h⟩)
         else 0)
   | f_mul_idemp (i : Fin (m - 1)) (ν : S) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.idemp ν))
-        (if h : ν.1 - simpleRoot i ∈ S then
-          FreeAlgebra.ι R (.idemp ⟨ν.1 - simpleRoot i, h⟩) * FreeAlgebra.ι R (.genF i)
+        (if h : ν.val - simpleRoot i ∈ S then
+          FreeAlgebra.ι R (.idemp ⟨ν.val - simpleRoot i, h⟩) * FreeAlgebra.ι R (.genF i)
         else 0)
   | idemp_mul_f (i : Fin (m - 1)) (ν : S) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.idemp ν) * FreeAlgebra.ι R (.genF i))
-        (if h : ν.1 + simpleRoot i ∈ S then
-          FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.idemp ⟨ν.1 + simpleRoot i, h⟩)
+        (if h : ν.val + simpleRoot i ∈ S then
+          FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.idemp ⟨ν.val + simpleRoot i, h⟩)
         else 0)
   | ef_comm_same (i : Fin (m - 1)) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.genF i) -
           FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.genE i))
-        (∑ ν : S, ringQInt u (weightPairing ν.1 i) • FreeAlgebra.ι R (.idemp ν))
+        (∑ ν : S, ringQInt u (weightPairing ν.val i) • FreeAlgebra.ι R (.idemp ν))
   | ef_comm_ne {i j : Fin (m - 1)} (hij : i ≠ j) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.genF j))
         (FreeAlgebra.ι R (.genF j) * FreeAlgebra.ι R (.genE i))
-  | serre_e {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+  | serre_e {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.genE j) +
           FreeAlgebra.ι R (.genE j) * FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.genE i))
         (((u : R) + ((u⁻¹ : Rˣ) : R)) •
           (FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.genE j) * FreeAlgebra.ι R (.genE i)))
-  | serre_f {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+  | serre_f {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.genF j) +
           FreeAlgebra.ι R (.genF j) * FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.genF i))
         (((u : R) + ((u⁻¹ : Rˣ) : R)) •
           (FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.genF j) * FreeAlgebra.ι R (.genF i)))
-  | ee_comm {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+  | ee_comm {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genE i) * FreeAlgebra.ι R (.genE j))
         (FreeAlgebra.ι R (.genE j) * FreeAlgebra.ι R (.genE i))
-  | ff_comm {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+  | ff_comm {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
       DotAlgRel u S
         (FreeAlgebra.ι R (.genF i) * FreeAlgebra.ι R (.genF j))
         (FreeAlgebra.ι R (.genF j) * FreeAlgebra.ι R (.genF i))
@@ -772,39 +772,39 @@ theorem sum_idemp : ∑ ν : S, idemp (R := R) u ν = 1 := by
 
 theorem e_mul_idemp (i : Fin (m - 1)) (ν : S) :
     genE (R := R) u i * idemp u ν =
-      if h : ν.1 + simpleRoot i ∈ S then
-        idemp u ⟨ν.1 + simpleRoot i, h⟩ * genE u i
+      if h : ν.val + simpleRoot i ∈ S then
+        idemp u ⟨ν.val + simpleRoot i, h⟩ * genE u i
       else 0 := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.e_mul_idemp (R := R) (u := u) (S := S) i ν)
   simpa only [genE, idemp, mkAlgHom, map_mul, apply_dite, map_zero] using h
 
 theorem idemp_mul_e (i : Fin (m - 1)) (ν : S) :
     idemp (R := R) u ν * genE u i =
-      if h : ν.1 - simpleRoot i ∈ S then
-        genE u i * idemp u ⟨ν.1 - simpleRoot i, h⟩
+      if h : ν.val - simpleRoot i ∈ S then
+        genE u i * idemp u ⟨ν.val - simpleRoot i, h⟩
       else 0 := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.idemp_mul_e (R := R) (u := u) (S := S) i ν)
   simpa only [genE, idemp, mkAlgHom, map_mul, apply_dite, map_zero] using h
 
 theorem f_mul_idemp (i : Fin (m - 1)) (ν : S) :
     genF (R := R) u i * idemp u ν =
-      if h : ν.1 - simpleRoot i ∈ S then
-        idemp u ⟨ν.1 - simpleRoot i, h⟩ * genF u i
+      if h : ν.val - simpleRoot i ∈ S then
+        idemp u ⟨ν.val - simpleRoot i, h⟩ * genF u i
       else 0 := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.f_mul_idemp (R := R) (u := u) (S := S) i ν)
   simpa only [genF, idemp, mkAlgHom, map_mul, apply_dite, map_zero] using h
 
 theorem idemp_mul_f (i : Fin (m - 1)) (ν : S) :
     idemp (R := R) u ν * genF u i =
-      if h : ν.1 + simpleRoot i ∈ S then
-        genF u i * idemp u ⟨ν.1 + simpleRoot i, h⟩
+      if h : ν.val + simpleRoot i ∈ S then
+        genF u i * idemp u ⟨ν.val + simpleRoot i, h⟩
       else 0 := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.idemp_mul_f (R := R) (u := u) (S := S) i ν)
   simpa only [genF, idemp, mkAlgHom, map_mul, apply_dite, map_zero] using h
 
 theorem ef_comm_same (i : Fin (m - 1)) :
     genE (R := R) u i * genF u i - genF u i * genE u i =
-      ∑ ν : S, ringQInt u (weightPairing ν.1 i) • idemp u ν := by
+      ∑ ν : S, ringQInt u (weightPairing ν.val i) • idemp u ν := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.ef_comm_same (R := R) (u := u) (S := S) i)
   simpa only [genE, genF, idemp, mkAlgHom, map_sub, map_mul, map_sum, map_smul] using h
 
@@ -813,31 +813,31 @@ theorem ef_comm_ne {i j : Fin (m - 1)} (hij : i ≠ j) :
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.ef_comm_ne (R := R) (u := u) (S := S) hij)
   simpa only [genE, genF, mkAlgHom, map_mul] using h
 
-theorem serre_e {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+theorem serre_e {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) :
     genE (R := R) (S := S) u i * genE u i * genE u j + genE u j * genE u i * genE u i =
       ((u : R) + ((u⁻¹ : Rˣ) : R)) • (genE u i * genE u j * genE u i) := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.serre_e (R := R) (u := u) (S := S) hadj)
   simpa only [genE, mkAlgHom, map_add, map_mul, map_smul] using h
 
-theorem serre_f {i j : Fin (m - 1)} (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+theorem serre_f {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) :
     genF (R := R) (S := S) u i * genF u i * genF u j + genF u j * genF u i * genF u i =
       ((u : R) + ((u⁻¹ : Rˣ) : R)) • (genF u i * genF u j * genF u i) := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.serre_f (R := R) (u := u) (S := S) hadj)
   simpa only [genF, mkAlgHom, map_add, map_mul, map_smul] using h
 
-theorem ee_comm {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+theorem ee_comm {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
     genE (R := R) (S := S) u i * genE u j = genE u j * genE u i := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.ee_comm (R := R) (u := u) (S := S) hfar)
   simpa only [genE, mkAlgHom, map_mul] using h
 
-theorem ff_comm {i j : Fin (m - 1)} (hfar : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+theorem ff_comm {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
     genF (R := R) (S := S) u i * genF u j = genF u j * genF u i := by
   have h := RingQuot.mkAlgHom_rel R (DotAlgRel.ff_comm (R := R) (u := u) (S := S) hfar)
   simpa only [genF, mkAlgHom, map_mul] using h
 
 theorem ef_comm_same_idemp (i : Fin (m - 1)) (ν : S) :
     (genE (R := R) u i * genF u i - genF u i * genE u i) * idemp u ν =
-      ringQInt u (weightPairing ν.1 i) • idemp u ν := by
+      ringQInt u (weightPairing ν.val i) • idemp u ν := by
   rw [ef_comm_same, Finset.sum_mul, Finset.sum_eq_single ν]
   · simp [idemp_mul]
   · intro ν' _ hne; simp [idemp_mul, hne]
@@ -849,24 +849,24 @@ theorem ef_comm_same_idemp (i : Fin (m - 1)) (ν : S) :
     (hidemp_mul : ∀ ν ν', fIdemp ν * fIdemp ν' = if ν = ν' then fIdemp ν else 0)
     (hsum_idemp : ∑ ν : S, fIdemp ν = 1)
     (he_idemp : ∀ i ν, fE i * fIdemp ν =
-      if h : ν.1 + simpleRoot i ∈ S then fIdemp ⟨ν.1 + simpleRoot i, h⟩ * fE i else 0)
+      if h : ν.val + simpleRoot i ∈ S then fIdemp ⟨ν.val + simpleRoot i, h⟩ * fE i else 0)
     (hidemp_e : ∀ i ν, fIdemp ν * fE i =
-      if h : ν.1 - simpleRoot i ∈ S then fE i * fIdemp ⟨ν.1 - simpleRoot i, h⟩ else 0)
+      if h : ν.val - simpleRoot i ∈ S then fE i * fIdemp ⟨ν.val - simpleRoot i, h⟩ else 0)
     (hf_idemp : ∀ i ν, fF i * fIdemp ν =
-      if h : ν.1 - simpleRoot i ∈ S then fIdemp ⟨ν.1 - simpleRoot i, h⟩ * fF i else 0)
+      if h : ν.val - simpleRoot i ∈ S then fIdemp ⟨ν.val - simpleRoot i, h⟩ * fF i else 0)
     (hidemp_f : ∀ i ν, fIdemp ν * fF i =
-      if h : ν.1 + simpleRoot i ∈ S then fF i * fIdemp ⟨ν.1 + simpleRoot i, h⟩ else 0)
+      if h : ν.val + simpleRoot i ∈ S then fF i * fIdemp ⟨ν.val + simpleRoot i, h⟩ else 0)
     (hef_same : ∀ i, fE i * fF i - fF i * fE i =
-      ∑ ν : S, ringQInt u (weightPairing ν.1 i) • fIdemp ν)
+      ∑ ν : S, ringQInt u (weightPairing ν.val i) • fIdemp ν)
     (hef_ne : ∀ {i j}, i ≠ j → fE i * fF j = fF j * fE i)
-    (hserre_e : ∀ {i j}, i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 →
+    (hserre_e : ∀ {i j}, i.val + 1 = j.val ∨ j.val + 1 = i.val →
       fE i * fE i * fE j + fE j * fE i * fE i =
         ((u : R) + ((u⁻¹ : Rˣ) : R)) • (fE i * fE j * fE i))
-    (hserre_f : ∀ {i j}, i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 →
+    (hserre_f : ∀ {i j}, i.val + 1 = j.val ∨ j.val + 1 = i.val →
       fF i * fF i * fF j + fF j * fF i * fF i =
         ((u : R) + ((u⁻¹ : Rˣ) : R)) • (fF i * fF j * fF i))
-    (hee : ∀ {i j}, i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → fE i * fE j = fE j * fE i)
-    (hff : ∀ {i j}, i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → fF i * fF j = fF j * fF i) :
+    (hee : ∀ {i j}, i.val + 1 < j.val ∨ j.val + 1 < i.val → fE i * fE j = fE j * fE i)
+    (hff : ∀ {i j}, i.val + 1 < j.val ∨ j.val + 1 < i.val → fF i * fF j = fF j * fF i) :
     DotAlgRing R u S →ₐ[R] A :=
   RingQuot.liftAlgHom R
     ⟨FreeAlgebra.lift R (fun g : DotAlgGen m S ↦ match g with
@@ -997,69 +997,61 @@ theorem wordE_cons (u : Rˣ) (i : Fin (m - 1)) (l : List (Fin (m - 1))) :
     wordE (R := R) (S := S) u (i :: l) = genE u i * wordE u l := by simp [wordE]
 
 theorem wordE_mul_idemp_eq_zero_of_length_gt (u : Rˣ) (B : ℕ)
-    (hB : ∀ ν ν' : S, weightHeight ν'.1 - weightHeight ν.1 ≤ B)
+    (hB : ∀ ν ν' : S, weightHeight ν'.val - weightHeight ν.val ≤ B)
     (w : List (Fin (m - 1))) (hw : B < w.length) (ν : S) :
     wordE (R := R) u w * idemp u ν = 0 := by
   have hshift : ∀ (l : List (Fin (m - 1))) (μ : S),
       wordE (R := R) u l * idemp u μ = 0 ∨
-      ∃ μ' : S, weightHeight μ'.1 = weightHeight μ.1 + l.length ∧
+      ∃ μ' : S, weightHeight μ'.val = weightHeight μ.val + l.length ∧
         wordE (R := R) u l * idemp u μ = idemp u μ' * wordE u l := by
     intro l
+    have hEcons : ∀ (a : Fin (m - 1)) (t : List (Fin (m - 1))),
+        wordE (R := R) (S := S) u (a :: t) = genE u a * wordE u t := fun _ _ ↦ rfl
     induction l with
     | nil => intro μ; right; exact ⟨μ, by simp, by simp [wordE]⟩
     | cons i l ih =>
       intro μ
       rcases ih μ with h0 | ⟨μ', hht, heq⟩
-      · left; simp only [wordE, List.map_cons, List.prod_cons, mul_assoc]
-        change genE u i * (wordE u l * idemp u μ) = 0
-        rw [h0, mul_zero]
-      · by_cases hmem : μ'.1 + simpleRoot i ∈ S
+      · left; rw [hEcons, mul_assoc, h0, mul_zero]
+      · by_cases hmem : μ'.val + simpleRoot i ∈ S
         · right
-          refine ⟨⟨μ'.1 + simpleRoot i, hmem⟩, by simp [hht]; omega, ?_⟩
-          simp only [wordE, List.map_cons, List.prod_cons, mul_assoc]
-          change genE u i * (wordE u l * idemp u μ) =
-            idemp u ⟨μ'.1 + simpleRoot i, hmem⟩ * (genE u i * wordE u l)
-          rw [heq, ← mul_assoc, e_mul_idemp]
+          refine ⟨⟨μ'.val + simpleRoot i, hmem⟩,
+            by simp only [weightHeight_add, weightHeight_simpleRoot, hht, List.length_cons,
+              Nat.cast_add, Nat.cast_one]; omega, ?_⟩
+          rw [hEcons, mul_assoc, heq, ← mul_assoc, e_mul_idemp]
           simp only [hmem, ↓reduceDIte, mul_assoc]
         · left
-          simp only [wordE, List.map_cons, List.prod_cons, mul_assoc]
-          change genE u i * (wordE u l * idemp u μ) = 0
-          rw [heq, ← mul_assoc, e_mul_idemp]
+          rw [hEcons, mul_assoc, heq, ← mul_assoc, e_mul_idemp]
           simp only [hmem, ↓reduceDIte, zero_mul]
   rcases hshift w ν with h0 | ⟨ν', hht, _⟩
   · exact h0
   · exfalso; have := hB ν ν'; omega
 
 theorem wordF_mul_idemp_eq_zero_of_length_gt (u : Rˣ) (B : ℕ)
-    (hB : ∀ ν ν' : S, weightHeight ν'.1 - weightHeight ν.1 ≤ B)
+    (hB : ∀ ν ν' : S, weightHeight ν'.val - weightHeight ν.val ≤ B)
     (w : List (Fin (m - 1))) (hw : B < w.length) (ν : S) :
     wordF (R := R) u w * idemp u ν = 0 := by
   have hshift : ∀ (l : List (Fin (m - 1))) (μ : S),
       wordF (R := R) u l * idemp u μ = 0 ∨
-      ∃ μ' : S, weightHeight μ.1 = weightHeight μ'.1 + l.length ∧
+      ∃ μ' : S, weightHeight μ.val = weightHeight μ'.val + l.length ∧
         wordF (R := R) u l * idemp u μ = idemp u μ' * wordF u l := by
     intro l
+    have hFcons : ∀ (a : Fin (m - 1)) (t : List (Fin (m - 1))),
+        wordF (R := R) (S := S) u (a :: t) = genF u a * wordF u t := fun _ _ ↦ rfl
     induction l with
     | nil => intro μ; right; exact ⟨μ, by simp, by simp [wordF]⟩
     | cons i l ih =>
       intro μ
       rcases ih μ with h0 | ⟨μ', hht, heq⟩
-      · left; simp only [wordF, List.map_cons, List.prod_cons, mul_assoc]
-        change genF u i * (wordF u l * idemp u μ) = 0
-        rw [h0, mul_zero]
-      · by_cases hmem : μ'.1 - simpleRoot i ∈ S
+      · left; rw [hFcons, mul_assoc, h0, mul_zero]
+      · by_cases hmem : μ'.val - simpleRoot i ∈ S
         · right
-          refine ⟨⟨μ'.1 - simpleRoot i, hmem⟩, by
+          refine ⟨⟨μ'.val - simpleRoot i, hmem⟩, by
             simp only [weightHeight_sub, weightHeight_simpleRoot, List.length_cons]; omega, ?_⟩
-          simp only [wordF, List.map_cons, List.prod_cons, mul_assoc]
-          change genF u i * (wordF u l * idemp u μ) =
-            idemp u ⟨μ'.1 - simpleRoot i, hmem⟩ * (genF u i * wordF u l)
-          rw [heq, ← mul_assoc, f_mul_idemp]
+          rw [hFcons, mul_assoc, heq, ← mul_assoc, f_mul_idemp]
           simp only [hmem, ↓reduceDIte, mul_assoc]
         · left
-          simp only [wordF, List.map_cons, List.prod_cons, mul_assoc]
-          change genF u i * (wordF u l * idemp u μ) = 0
-          rw [heq, ← mul_assoc, f_mul_idemp]
+          rw [hFcons, mul_assoc, heq, ← mul_assoc, f_mul_idemp]
           simp only [hmem, ↓reduceDIte, zero_mul]
   rcases hshift w ν with h0 | ⟨ν', hht, _⟩
   · exact h0
@@ -1077,12 +1069,12 @@ private theorem triangular_aux (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ}
   classical
   let B : ℕ :=
     (S.biUnion fun ν ↦ S.image fun ν' ↦ (weightHeight ν' - weightHeight ν).toNat).sup id
-  have hB : ∀ ν ν' : S, weightHeight ν'.1 - weightHeight ν.1 ≤ B := by
+  have hB : ∀ ν ν' : S, weightHeight ν'.val - weightHeight ν.val ≤ B := by
     intro ν ν'
-    have hmem : (weightHeight ν'.1 - weightHeight ν.1).toNat ∈
+    have hmem : (weightHeight ν'.val - weightHeight ν.val).toNat ∈
         S.biUnion (fun a ↦ S.image fun b ↦ (weightHeight b - weightHeight a).toNat) :=
-      Finset.mem_biUnion.mpr ⟨ν.1, ν.2, Finset.mem_image.mpr ⟨ν'.1, ν'.2, rfl⟩⟩
-    have hle : (weightHeight ν'.1 - weightHeight ν.1).toNat ≤ B := Finset.le_sup (f := id) hmem
+      Finset.mem_biUnion.mpr ⟨ν.val, ν.property, Finset.mem_image.mpr ⟨ν'.val, ν'.property, rfl⟩⟩
+    have hle : (weightHeight ν'.val - weightHeight ν.val).toNat ≤ B := Finset.le_sup (f := id) hmem
     omega
   let T : Submodule R (DotAlgRing R u S) :=
     Submodule.span R {x | ∃ (wf we : List (Fin (m - 1))) (ν : S),
@@ -1097,23 +1089,21 @@ private theorem triangular_aux (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ}
       · have hshift : ∀ (l : List (Fin (m - 1))) (μ : S),
             wordE (R := R) u l * idemp u μ = 0 ∨
             ∃ μ' : S, wordE (R := R) u l * idemp u μ = idemp u μ' * wordE u l := by
+          have hEcons : ∀ (a : Fin (m - 1)) (t : List (Fin (m - 1))),
+              wordE (R := R) (S := S) u (a :: t) = genE u a * wordE u t := fun _ _ ↦ rfl
           intro l; induction l with
           | nil => intro μ; right; exact ⟨μ, by simp [wordE]⟩
           | cons i l ih =>
             intro μ; rcases ih μ with h0 | ⟨μ', heq⟩
-            · left; simp only [wordE, List.map_cons, List.prod_cons, mul_assoc]
-              change genE u i * (wordE u l * idemp u μ) = 0; rw [h0, mul_zero]
-            · by_cases hm : μ'.1 + simpleRoot i ∈ S
+            · left; rw [hEcons, mul_assoc, h0, mul_zero]
+            · by_cases hm : μ'.val + simpleRoot i ∈ S
               · right
-                refine ⟨⟨μ'.1 + simpleRoot i, hm⟩, ?_⟩
-                simp only [wordE, List.map_cons, List.prod_cons, mul_assoc]
-                change genE u i * (wordE u l * idemp u μ) =
-                  idemp u ⟨μ'.1 + simpleRoot i, hm⟩ * (genE u i * wordE u l)
-                rw [heq, ← mul_assoc, e_mul_idemp]; simp only [hm, ↓reduceDIte, mul_assoc]
+                refine ⟨⟨μ'.val + simpleRoot i, hm⟩, ?_⟩
+                rw [hEcons, mul_assoc, heq, ← mul_assoc, e_mul_idemp]
+                simp only [hm, ↓reduceDIte, mul_assoc]
               · left
-                simp only [wordE, List.map_cons, List.prod_cons, mul_assoc]
-                change genE u i * (wordE u l * idemp u μ) = 0
-                rw [heq, ← mul_assoc, e_mul_idemp]; simp only [hm, ↓reduceDIte, zero_mul]
+                rw [hEcons, mul_assoc, heq, ← mul_assoc, e_mul_idemp]
+                simp only [hm, ↓reduceDIte, zero_mul]
         rcases hshift we ν with h0 | ⟨μ', heq⟩
         · rw [mul_assoc, h0, mul_zero]; exact T.zero_mem
         · rw [mul_assoc, heq, ← mul_assoc,
@@ -1139,8 +1129,8 @@ private theorem triangular_aux (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ}
         have hstep : idemp (R := R) u μ * wordF u (i :: l) =
             (idemp u μ * genF u i) * wordF u l := by
           simp only [wordF, List.map_cons, List.prod_cons, mul_assoc]
-        by_cases hm : μ.1 + simpleRoot i ∈ S
-        · rcases ih ⟨μ.1 + simpleRoot i, hm⟩ with h0 | ⟨μ', heq⟩
+        by_cases hm : μ.val + simpleRoot i ∈ S
+        · rcases ih ⟨μ.val + simpleRoot i, hm⟩ with h0 | ⟨μ', heq⟩
           · left; rw [hstep, idemp_mul_f]; simp only [hm, ↓reduceDIte, mul_assoc, h0, mul_zero]
           · right; refine ⟨μ', ?_⟩
             rw [hstep, idemp_mul_f]; simp only [hm, ↓reduceDIte, mul_assoc, heq]
@@ -1156,8 +1146,8 @@ private theorem triangular_aux (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ}
         have hstep : idemp (R := R) u μ * wordE u (i :: l) =
             (idemp u μ * genE u i) * wordE u l := by
           simp only [wordE, List.map_cons, List.prod_cons, mul_assoc]
-        by_cases hm : μ.1 - simpleRoot i ∈ S
-        · rcases ih ⟨μ.1 - simpleRoot i, hm⟩ with h0 | ⟨μ', heq⟩
+        by_cases hm : μ.val - simpleRoot i ∈ S
+        · rcases ih ⟨μ.val - simpleRoot i, hm⟩ with h0 | ⟨μ', heq⟩
           · left; rw [hstep, idemp_mul_e]; simp only [hm, ↓reduceDIte, mul_assoc, h0, mul_zero]
           · right; refine ⟨μ', ?_⟩
             rw [hstep, idemp_mul_e]; simp only [hm, ↓reduceDIte, mul_assoc, heq]
@@ -1200,7 +1190,7 @@ private theorem triangular_aux (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ}
         by_cases hij : i = j
         · subst hij
           have heq : genE (R := R) u i * genF u i =
-              genF u i * genE u i + ∑ μ : S, ringQInt u (weightPairing μ.1 i) • idemp u μ := by
+              genF u i * genE u i + ∑ μ : S, ringQInt u (weightPairing μ.val i) • idemp u μ := by
             rw [← ef_comm_same]; abel
           rw [heq, add_mul, Finset.sum_mul]
           refine T.add_mem ?_ (T.sum_mem fun μ _ ↦ ?_)
@@ -1267,7 +1257,7 @@ theorem moduleFinite (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ} (S : Finset (
       (Finset.univ : Finset (Fin k → Fin (m - 1))).image List.ofFn
   let gens : Finset (DotAlgRing R u S) :=
     (finWords ×ˢ finWords ×ˢ (Finset.univ : Finset S)).image fun p ↦
-      wordF u p.1 * wordE u p.2.1 * idemp u p.2.2
+      wordF u p.fst * wordE u p.snd.fst * idemp u p.snd.snd
   have hmem_finWords : ∀ w : List (Fin (m - 1)), w.length ≤ B → w ∈ finWords := by
     intro w hw
     refine Finset.mem_biUnion.mpr ⟨w.length, Finset.mem_range.mpr (by omega), ?_⟩
@@ -1286,6 +1276,7 @@ theorem moduleFinite (R : Type u) [CommRing R] (u : Rˣ) {m : ℕ} (S : Finset (
       dsimp only [gens] at hx
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨⟨wf, we, ν⟩, _, rfl⟩
       exact hmem_T wf we ν
+  -- Fold the `Submodule.span` goal back as `T.FG` to rewrite with `hT_eq`.
   change T.FG
   rw [hT_eq]
   exact Submodule.fg_span (Finset.finite_toSet gens)
@@ -1306,8 +1297,8 @@ set `S`. Multiplication is operator composition `(a * b) (l, k) = ∑ ν, b (ν,
 @[expose] def DotAlgOfFinset (K : Type u) [Field K] (q : K) {m : ℕ}
     (P : GlWeight m → Prop) (S : Finset (GlWeight m)) : Type u :=
   ∀ p : S × S,
-    ((toDotSubQuot K q m P).obj (DotUqGl.obj p.2.1) ⟶
-      (toDotSubQuot K q m P).obj (DotUqGl.obj p.1.1))
+    ((toDotSubQuot K q m P).obj (DotUqGl.obj p.snd.val) ⟶
+      (toDotSubQuot K q m P).obj (DotUqGl.obj p.fst.val))
 
 namespace DotAlgOfFinset
 
@@ -1320,10 +1311,10 @@ instance : Module K (DotAlgOfFinset K q P S) :=
   Pi.module _ _ _
 
 instance : Mul (DotAlgOfFinset K q P S) where
-  mul a b p := ∑ ν : S, b (ν, p.2) ≫ a (p.1, ν)
+  mul a b p := ∑ ν : S, b (ν, p.snd) ≫ a (p.fst, ν)
 
 instance : One (DotAlgOfFinset K q P S) where
-  one p := if h : p.1 = p.2 then eqToHom (by rw [h]) else 0
+  one p := if h : p.fst = p.snd then eqToHom (by rw [h]) else 0
 
 @[simp]
 theorem add_apply (a b : DotAlgOfFinset K q P S) (p : S × S) : (a + b) p = a p + b p := rfl
@@ -1383,18 +1374,18 @@ instance : Algebra K (DotAlgOfFinset K q P S) :=
 
 /-- Orthogonal idempotent $\mathbf{1}_\nu \in \mathrm{DotAlgOfFinset}$. -/
 @[expose] def idemp (ν : S) : DotAlgOfFinset K q P S :=
-  fun p ↦ if h : p.1 = ν ∧ p.2 = ν then eqToHom (by rw [h.1, h.2]) else 0
+  fun p ↦ if h : p.fst = ν ∧ p.snd = ν then eqToHom (by rw [h.left, h.right]) else 0
 
 /-- Raising operator $E_i^{(r)} \in \mathrm{DotAlgOfFinset}$. -/
 @[expose] def eDivElem (i : Fin (m - 1)) (r : ℕ) : DotAlgOfFinset K q P S :=
-  fun p ↦ if h : p.1.1 = p.2.1 + r • simpleRoot i then
-    (toDotSubQuot K q m P).map (DotUqGl.eDiv i r p.2.1) ≫ eqToHom (by rw [h])
+  fun p ↦ if h : p.fst.val = p.snd.val + r • simpleRoot i then
+    (toDotSubQuot K q m P).map (DotUqGl.eDiv i r p.snd.val) ≫ eqToHom (by rw [h])
   else 0
 
 /-- Lowering operator $F_i^{(r)} \in \mathrm{DotAlgOfFinset}$. -/
 @[expose] def fDivElem (i : Fin (m - 1)) (r : ℕ) : DotAlgOfFinset K q P S :=
-  fun p ↦ if h : p.1.1 = p.2.1 - r • simpleRoot i then
-    (toDotSubQuot K q m P).map (DotUqGl.fDiv i r p.2.1) ≫ eqToHom (by rw [h])
+  fun p ↦ if h : p.fst.val = p.snd.val - r • simpleRoot i then
+    (toDotSubQuot K q m P).map (DotUqGl.fDiv i r p.snd.val) ≫ eqToHom (by rw [h])
   else 0
 
 theorem idemp_mul_idemp (ν ν' : S) :
@@ -1407,7 +1398,7 @@ theorem idemp_mul_idemp (ν ν' : S) :
     rw [Finset.sum_eq_single ν]
     · simp only [idemp]
       by_cases hlk : l = ν ∧ k = ν
-      · simp only [hlk.1, hlk.2, and_self, ↓reduceDIte, eqToHom_trans]
+      · simp only [hlk.left, hlk.right, and_self, ↓reduceDIte, eqToHom_trans]
       · simp only [hlk, ↓reduceDIte]
         by_cases hk : k = ν
         · have hl : l ≠ ν := fun h ↦ hlk ⟨h, hk⟩

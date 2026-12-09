@@ -45,9 +45,10 @@ def fundOneVec {hq : q - q⁻¹ ≠ 0} {n : ℕ} (a : Fin n) : fundObj hq n 1 :=
 theorem fundOneVec_def {hq : q - q⁻¹ ≠ 0} {n : ℕ} (a : Fin n) :
     fundOneVec (hq := hq) a = fundVec ⟨{a}, Finset.card_singleton a⟩ := by rfl
 
-private theorem subsetCard_one_eq_singleton {n : ℕ} (S : SubsetCard n 1) :
+/-- Every 1-element subset `S : SubsetCard n 1` is a singleton `{a}`. -/
+theorem subsetCard_one_eq_singleton {n : ℕ} (S : SubsetCard n 1) :
     ∃ a : Fin n, S = ⟨{a}, Finset.card_singleton a⟩ := by
-  rcases Finset.card_eq_one.mp S.2 with ⟨a, ha⟩
+  rcases Finset.card_eq_one.mp S.property with ⟨a, ha⟩
   exact ⟨a, Subtype.ext ha⟩
 
 private theorem fundObj_hom_ext_fundVec {hq : q - q⁻¹ ≠ 0} {n k : ℕ}
@@ -263,6 +264,7 @@ theorem repLadderEF_one_one_basis (hq : q - q⁻¹ ≠ 0) {n : ℕ} (a b : Fin n
         BialgebraModule.tmul K (UqSl K q n) (fundOneVec b) (fundOneVec a) := by
   have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
   have hmq0 : (-q : K) ≠ 0 := neg_ne_zero.mpr hq0
+  -- Unfold categorical composition `(f ≫ g).hom.hom` as function composition.
   change (repLadderF hq n 0 2 1).hom.hom
     ((repLadderE hq n 1 1 1).hom.hom
       (BialgebraModule.tmul K (UqSl K q n) (fundOneVec a) (fundOneVec b))) = _
@@ -270,6 +272,7 @@ theorem repLadderEF_one_one_basis (hq : q - q⁻¹ ≠ 0) {n : ℕ} (a b : Fin n
   by_cases hab : a = b
   · subst hab
     have hemp : (({a} : Finset (Fin n)) \ {a}).attach = ∅ := by simp
+    -- Unify the `Finset` type annotation on `{a} \ {a}` so `rw [hemp]` matches.
     change (repLadderF hq n 0 2 1).hom.hom
       ((-1 : K) ^ (1 - 1) • ∑ r ∈ (({a} : Finset (Fin n)) \ {a}).attach, _) = _
     rw [hemp]
@@ -280,13 +283,13 @@ theorem repLadderEF_one_one_basis (hq : q - q⁻¹ ≠ 0) {n : ℕ} (a b : Fin n
       · rintro ⟨rfl, _⟩; rfl
       · rintro rfl; exact ⟨rfl, hab⟩
     have hsum1 : ∑ r ∈ (({a} : Finset (Fin n)) \ {b}).attach,
-        (-q) ^ (-(invCount {r.1} (({a} : Finset (Fin n)).erase r.1) : ℤ) +
-          (invCount {r.1} {b} : ℤ)) •
+        (-q) ^ (-(invCount {r.val} (({a} : Finset (Fin n)).erase r.val) : ℤ) +
+          (invCount {r.val} {b} : ℤ)) •
         BialgebraModule.tmul K (UqSl K q n)
-          (fundVec (hq := hq) ⟨({a} : Finset (Fin n)).erase r.1, by
-            rw [card_erase_of_mem (mem_sdiff.mp r.2).1, card_singleton]⟩)
-          (fundVec (hq := hq) ⟨insert r.1 {b}, by
-            rw [card_insert_of_notMem (mem_sdiff.mp r.2).2, card_singleton]⟩) =
+          (fundVec (hq := hq) ⟨({a} : Finset (Fin n)).erase r.val, by
+            rw [card_erase_of_mem (mem_sdiff.mp r.property).left, card_singleton]⟩)
+          (fundVec (hq := hq) ⟨insert r.val {b}, by
+            rw [card_insert_of_notMem (mem_sdiff.mp r.property).right, card_singleton]⟩) =
         (-q) ^ (invCount ({a} : Finset (Fin n)) {b} : ℤ) •
           BialgebraModule.tmul K (UqSl K q n)
             (fundVec (hq := hq) ⟨∅, card_empty⟩)
@@ -306,13 +309,13 @@ theorem repLadderEF_one_one_basis (hq : q - q⁻¹ ≠ 0) {n : ℕ} (a b : Fin n
     rw [hsum1, pow_zero, one_smul, hom_hom_tensor_smul, repLadderF_one_fundVec hq (by omega)]
     have hsdiff2 : ({a, b} : Finset (Fin n)) \ ∅ = {a, b} := sdiff_empty
     have hsum2 : ∑ r ∈ (({a, b} : Finset (Fin n)) \ ∅).attach,
-        (-q) ^ (-(invCount (({a, b} : Finset (Fin n)).erase r.1) {r.1} : ℤ) +
-          (invCount ∅ {r.1} : ℤ)) •
+        (-q) ^ (-(invCount (({a, b} : Finset (Fin n)).erase r.val) {r.val} : ℤ) +
+          (invCount ∅ {r.val} : ℤ)) •
         BialgebraModule.tmul K (UqSl K q n)
-          (fundVec (hq := hq) ⟨insert r.1 ∅, by
-            rw [card_insert_of_notMem (mem_sdiff.mp r.2).2, card_empty]⟩)
-          (fundVec (hq := hq) ⟨({a, b} : Finset (Fin n)).erase r.1, by
-            rw [card_erase_of_mem (mem_sdiff.mp r.2).1,
+          (fundVec (hq := hq) ⟨insert r.val ∅, by
+            rw [card_insert_of_notMem (mem_sdiff.mp r.property).right, card_empty]⟩)
+          (fundVec (hq := hq) ⟨({a, b} : Finset (Fin n)).erase r.val, by
+            rw [card_erase_of_mem (mem_sdiff.mp r.property).left,
               card_insert_of_notMem ha_not, card_singleton]⟩) =
         (-q) ^ (-(invCount ({b} : Finset (Fin n)) {a} : ℤ)) •
           BialgebraModule.tmul K (UqSl K q n) (fundOneVec a) (fundOneVec b) +
@@ -360,7 +363,7 @@ theorem repLadderEF_one_one_basis (hq : q - q⁻¹ ≠ 0) {n : ℕ} (a b : Fin n
         zpow_zero, zpow_neg_one, pow_one, one_smul, smul_add]
       erw [smul_smul, smul_smul, smul_smul]
       rw [show (-q) * (-1 : K) = q by ring, show q * (-q)⁻¹ = -1 by field_simp [hq0]]
-      simp [sub_eq_add_neg, fundOneVec]
+      simp only [sub_eq_add_neg, neg_smul, one_smul, fundOneVec]
       rfl
     · have hgt : b < a := lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hab)
       simp only [hlt, hgt, ↓reduceIte, h21, Nat.cast_one, Nat.cast_zero, neg_zero,
@@ -421,6 +424,7 @@ theorem heckeR_comp_inv (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     heckeR hq n ≫ heckeRInv hq n = 𝟙 _ := by
   have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
   refine fundOne_tensor_hom_ext fun a b ↦ ?_
+  -- Unfold categorical composition `(f ≫ g).hom.hom` and `(𝟙 _).hom.hom` on basis tensors.
   change (heckeRInv hq n).hom.hom ((heckeR hq n).hom.hom
     (BialgebraModule.tmul K (UqSl K q n) (fundOneVec a) (fundOneVec b))) =
     BialgebraModule.tmul K (UqSl K q n) (fundOneVec a) (fundOneVec b)
@@ -443,6 +447,7 @@ theorem heckeRInv_comp (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     heckeRInv hq n ≫ heckeR hq n = 𝟙 _ := by
   have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
   refine fundOne_tensor_hom_ext fun a b ↦ ?_
+  -- Unfold categorical composition `(f ≫ g).hom.hom` and `(𝟙 _).hom.hom` on basis tensors.
   change (heckeR hq n).hom.hom ((heckeRInv hq n).hom.hom
     (BialgebraModule.tmul K (UqSl K q n) (fundOneVec a) (fundOneVec b))) =
     BialgebraModule.tmul K (UqSl K q n) (fundOneVec a) (fundOneVec b)
@@ -557,6 +562,7 @@ theorem heckeR_braid (hq : q - q⁻¹ ≠ 0) (n : ℕ) : SatisfiesYB (heckeR hq 
     hom_hom_tensor_smul R₁ r v
   have hsmul₂ : ∀ (r : K) v, R₂.hom.hom (r • v) = r • R₂.hom.hom v := fun r v ↦
     hom_hom_tensor_smul R₂ r v
+  -- Unfold categorical composition `(f ≫ g).hom.hom` in terms of `R₁`, `R₂`, and `e`.
   change R₁.hom.hom (R₂.hom.hom (R₁.hom.hom (e a b c))) =
     R₂.hom.hom (R₁.hom.hom (R₂.hom.hom (e a b c)))
   have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
@@ -621,6 +627,7 @@ theorem qExtMul_comp_qExtComul_one_one (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
       repLadderE hq n 1 1 1 ≫ repLadderF hq n 0 2 1 := by
   refine fundOne_tensor_hom_ext fun a b ↦ ?_
   rw [repLadderEF_one_one_basis hq a b]
+  -- Unfold categorical composition `(f ≫ g).hom.hom` as function composition.
   change (qExtComul hq n 1 1).hom.hom ((qExtMul hq n 1 1).hom.hom
     (BialgebraModule.tmul K (UqSl K q n) (fundOneVec a) (fundOneVec b))) = _
   apply (fundObjTensorEquiv hq n 1 1).injective
@@ -664,6 +671,7 @@ theorem qExtMul_comp_qExtComul_one_one (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
       ((fundObjEquiv hq n 2).restrictScalars K).symm.map_smul _ _
     rw [hsm, hom_hom_smul]
     erw [((fundObjTensorEquiv hq n 1 1).restrictScalars K).map_smul]
+    -- Unfold `(fundObjTensorEquiv hq n 1 1).restrictScalars K` back to `fundObjTensorEquiv`.
     change (-q) ^ invCount ({a} : Finset (Fin n)) {b} •
       fundObjTensorEquiv hq n 1 1 _ = _
     rw [qExtComul_basis hq]
@@ -709,17 +717,17 @@ theorem qExtMul_comp_qExtComul_one_one (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     have hsum_simp :
         ((-q) ^ (-(invCount ((({a} : Finset (Fin n)) ∪ {b}) \ {a}) {a} : ℤ)) •
             BialgebraModule.tmul K (UqSl K q n)
-              (QExtMod.basisVec (hq := hq) ⟨{a}, (mem_powersetCard.mp hmem_a).2⟩)
+              (QExtMod.basisVec (hq := hq) ⟨{a}, (mem_powersetCard.mp hmem_a).right⟩)
               (QExtMod.basisVec (hq := hq) ⟨(({a} : Finset (Fin n)) ∪ {b}) \ {a}, by
                 have h := mem_powersetCard.mp hmem_a
-                rw [card_sdiff_of_subset h.1, card_union_of_disjoint hdisj, card_singleton,
+                rw [card_sdiff_of_subset h.left, card_union_of_disjoint hdisj, card_singleton,
                   card_singleton]⟩) +
           (-q) ^ (-(invCount ((({a} : Finset (Fin n)) ∪ {b}) \ {b}) {b} : ℤ)) •
             BialgebraModule.tmul K (UqSl K q n)
-              (QExtMod.basisVec (hq := hq) ⟨{b}, (mem_powersetCard.mp hmem_b).2⟩)
+              (QExtMod.basisVec (hq := hq) ⟨{b}, (mem_powersetCard.mp hmem_b).right⟩)
               (QExtMod.basisVec (hq := hq) ⟨(({a} : Finset (Fin n)) ∪ {b}) \ {b}, by
                 have h := mem_powersetCard.mp hmem_b
-                rw [card_sdiff_of_subset h.1, card_union_of_disjoint hdisj, card_singleton,
+                rw [card_sdiff_of_subset h.left, card_union_of_disjoint hdisj, card_singleton,
                   card_singleton]⟩)) =
         (-q) ^ (-(invCount ({b} : Finset (Fin n)) {a} : ℤ)) •
           BialgebraModule.tmul K (UqSl K q n)
@@ -757,8 +765,9 @@ theorem qExtMul_comp_qExtComul_one_one (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
       simp only [hlt, hnot, ↓reduceIte, map_sub, heq_tmul,
         mul_one, pow_one, Nat.cast_zero, Nat.cast_one, neg_zero, zpow_zero, zpow_neg_one,
         one_smul, smul_add, smul_smul]
-      rw [show (-q) * (-1 : K) = q by ring,
-        show (-q) * ((-1 : K) * (-q)⁻¹) = -1 by field_simp [hq0]]
+      have hq1 : (-q) * (-1 : K) = q := by ring
+      have hq2 : (-q) * ((-1 : K) * (-q)⁻¹) = -1 := by field_simp [hq0]
+      rw [hq1, hq2]
       simp only [neg_smul, one_smul, ← sub_eq_add_neg]
       erw [hsm_ten, heq_tmul]
     · have hgt : b < a := lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hab)

@@ -46,124 +46,24 @@ variable {K : Type u} [Field K] {q : K}
 
 /-! ### 1. Zero-Strand Multiplication and Comultiplication -/
 
-private theorem fundVec_eq_symm_basisVec {hq : q - q⁻¹ ≠ 0} {n k : ℕ} (S : SubsetCard n k) :
+/-- Rewrites `fundVec S` as the preimage of `QExtMod.basisVec S` under `fundObjEquiv`. -/
+theorem fundVec_eq_symm_basisVec {hq : q - q⁻¹ ≠ 0} {n k : ℕ} (S : SubsetCard n k) :
     fundVec (hq := hq) S = (fundObjEquiv hq n k).symm (QExtMod.basisVec S) := by
   apply (fundObjEquiv hq n k).injective
   rw [fundObjEquiv_fundVec, LinearEquiv.apply_symm_apply]
-
-private theorem eqToIso_fundObj_apply {hq : q - q⁻¹ ≠ 0} {n a b : ℕ} (h : a = b)
-    (S : SubsetCard n a) :
-    (eqToIso (congrArg (fundObj hq n) h)).hom.hom.hom (fundVec S) =
-      fundVec (hq := hq) ⟨S.1, S.2.trans h⟩ := by
-  subst h; rfl
-
-private theorem qExtMul_zero_left' {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
-    ((fundObjZeroIso hq n).inv ⊗ₘ 𝟙 (fundObj hq n l)) ≫ qExtMul hq n 0 l =
-      (λ_ (fundObj hq n l)).hom ≫
-        (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l).symm)).hom := by
-  apply tensor_hom_ext_tmul
-  intro a v
-  have ha : a = (BialgebraModule.trivialEquiv K (UqSl K q n) a) •
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-    apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-    simp
-  rw [ha]
-  erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [fundObj_basis_decomp (hq := hq) v, BialgebraModule.tmul_sum, map_sum, map_sum]
-  refine sum_congr rfl fun S _ ↦ ?_
-  erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [hom_hom_comp_apply, hom_hom_comp_apply]
-  erw [FiniteHopfModuleCat.tensorHom_tmul]
-  rw [fundObjZeroIso_inv_apply, hom_hom_id_apply, ← fundVec_eq_symm_basisVec, qExtMul_fundVec]
-  simp only [disjoint_empty_left, ↓reduceDIte, invCount_empty_left, pow_zero, one_smul]
-  erw [FiniteHopfModuleCat.leftUnitor_hom_tmul]
-  rw [LinearEquiv.apply_symm_apply, one_smul,
-    eqToIso_fundObj_apply (hq := hq) (Nat.zero_add l).symm S]
-  congr 1; apply Subtype.ext; simp
-
-private theorem qExtMul_zero_right' {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
-    (𝟙 (fundObj hq n k) ⊗ₘ (fundObjZeroIso hq n).inv) ≫ qExtMul hq n k 0 =
-      (ρ_ (fundObj hq n k)).hom := by
-  apply tensor_hom_ext_tmul
-  intro v a
-  have ha : a = (BialgebraModule.trivialEquiv K (UqSl K q n) a) •
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-    apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-    simp
-  rw [ha]
-  erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [fundObj_basis_decomp (hq := hq) v, BialgebraModule.sum_tmul, map_sum, map_sum]
-  refine sum_congr rfl fun S _ ↦ ?_
-  erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [hom_hom_comp_apply]
-  erw [FiniteHopfModuleCat.tensorHom_tmul]
-  rw [fundObjZeroIso_inv_apply, hom_hom_id_apply, ← fundVec_eq_symm_basisVec, qExtMul_fundVec]
-  simp only [disjoint_empty_right, ↓reduceDIte, invCount_empty_right, pow_zero, one_smul]
-  erw [FiniteHopfModuleCat.rightUnitor_hom_tmul]
-  rw [LinearEquiv.apply_symm_apply, one_smul]
-  congr 1; apply Subtype.ext; simp
-
-private theorem qExtComul_zero_left' {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
-    qExtComul hq n 0 l =
-      (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l))).hom ≫
-        (λ_ (fundObj hq n l)).inv ≫
-        ((fundObjZeroIso hq n).inv ⊗ₘ 𝟙 (fundObj hq n l)) := by
-  apply fundObj_ext; intro S
-  rw [qExtComul_fundVec]
-  simp only [zero_mul, pow_zero, one_smul]
-  rw [sum_eq_single_of_mem ⟨∅, mem_powersetCard.mpr ⟨empty_subset _, card_empty⟩⟩ (mem_attach _ _)]
-  · simp only [sdiff_empty, invCount_empty_right, Nat.cast_zero, neg_zero, zpow_zero, one_smul]
-    rw [hom_hom_comp_apply, hom_hom_comp_apply, eqToIso_fundObj_apply (hq := hq) (Nat.zero_add l) S]
-    erw [FiniteHopfModuleCat.leftUnitor_inv_apply, FiniteHopfModuleCat.tensorHom_tmul,
-      hom_hom_id_apply]
-    change BialgebraModule.tmul K (UqSl K q n) (fundVec (hq := hq) ⟨∅, card_empty⟩) _ =
-      BialgebraModule.tmul K (UqSl K q n)
-        ((fundObjZeroIso hq n).inv.hom.hom ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1))
-        (fundVec (hq := hq) ⟨S.1, S.2.trans (Nat.zero_add l)⟩)
-    rw [fundObjZeroIso_inv_apply, ← fundVec_eq_symm_basisVec]
-  · intro T _ hne
-    exfalso; exact hne (Subtype.ext (card_eq_zero.mp (mem_powersetCard.mp T.2).2))
-
-private theorem qExtComul_zero_right' {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
-    qExtComul hq n k 0 =
-      (ρ_ (fundObj hq n k)).inv ≫ (𝟙 (fundObj hq n k) ⊗ₘ (fundObjZeroIso hq n).inv) := by
-  apply fundObj_ext; intro S
-  rw [qExtComul_fundVec]
-  simp only [mul_zero, pow_zero, one_smul]
-  have hmem : (⟨S.1, mem_powersetCard.mpr ⟨Subset.rfl, S.2⟩⟩ :
-      { T // T ∈ powersetCard k S.1 }) ∈ (powersetCard k S.1).attach := mem_attach _ _
-  rw [sum_eq_single_of_mem _ hmem]
-  · simp only [sdiff_self, Finset.bot_eq_empty]
-    rw [invCount_empty_left, Nat.cast_zero, neg_zero, zpow_zero, one_smul]
-    rw [hom_hom_comp_apply]
-    erw [FiniteHopfModuleCat.rightUnitor_inv_apply, FiniteHopfModuleCat.tensorHom_tmul,
-      hom_hom_id_apply]
-    change BialgebraModule.tmul K (UqSl K q n) (fundVec S)
-        (fundVec (hq := hq) ⟨∅, card_empty⟩) =
-      BialgebraModule.tmul K (UqSl K q n) (fundVec S)
-        ((fundObjZeroIso hq n).inv.hom.hom ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1))
-    rw [fundObjZeroIso_inv_apply, ← fundVec_eq_symm_basisVec]
-  · intro T _ hne
-    exfalso
-    have h := mem_powersetCard.mp T.2
-    exact hne (Subtype.ext (eq_of_subset_of_card_le h.1 (by rw [h.2, S.2]; omega)))
 
 private theorem qExtMul_zero_left_eq {hq : q - q⁻¹ ≠ 0} (n l : ℕ) :
     qExtMul hq n 0 l =
       ((fundObjZeroIso hq n).hom ▷ fundObj hq n l) ≫ (λ_ (fundObj hq n l)).hom ≫
         (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l).symm)).hom := by
-  have h := congrArg (((fundObjZeroIso hq n).hom ▷ fundObj hq n l) ≫ ·) (qExtMul_zero_left' n l)
+  have h := congrArg (((fundObjZeroIso hq n).hom ▷ fundObj hq n l) ≫ ·) (qExtMul_zero_left n l)
   simpa only [tensorHom_id, ← MonoidalCategory.comp_whiskerRight_assoc, Iso.hom_inv_id,
     MonoidalCategory.id_whiskerRight, Category.id_comp] using h
 
 private theorem qExtMul_zero_right_eq {hq : q - q⁻¹ ≠ 0} (n k : ℕ) :
     qExtMul hq n k 0 =
       (fundObj hq n k ◁ (fundObjZeroIso hq n).hom) ≫ (ρ_ (fundObj hq n k)).hom := by
-  have h := congrArg ((fundObj hq n k ◁ (fundObjZeroIso hq n).hom) ≫ ·) (qExtMul_zero_right' n k)
+  have h := congrArg ((fundObj hq n k ◁ (fundObjZeroIso hq n).hom) ≫ ·) (qExtMul_zero_right n k)
   simpa only [id_tensorHom, ← MonoidalCategory.whiskerLeft_comp_assoc, Iso.hom_inv_id,
     MonoidalCategory.whiskerLeft_id, Category.id_comp] using h
 
@@ -205,7 +105,7 @@ theorem tensorToQExt_zero (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
 
 theorem qExtToTensor_one (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     qExtToTensor hq n 1 = (ρ_ (fundObj hq n 1)).inv := by
-  simp only [qExtToTensor, qExtComul_zero_right', eqToIso_refl, Iso.refl_hom, Category.id_comp,
+  simp only [qExtToTensor, qExtComul_zero_right, eqToIso_refl, Iso.refl_hom, Category.id_comp,
     Category.assoc, id_tensorHom, ← MonoidalCategory.whiskerLeft_comp, Iso.inv_hom_id,
     MonoidalCategory.whiskerLeft_id, Category.comp_id]
 
@@ -287,7 +187,7 @@ theorem qExtToTensor_add (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
           (monTensPowAppend (fundObj hq n 1) k l).hom =
         qExtToTensor hq n (k + l)
   | 0, l => by
-    rw [qExtComul_zero_left' n l]
+    rw [qExtComul_zero_left n l]
     have hmid :
         ((fundObjZeroIso hq n).inv ⊗ₘ 𝟙 (fundObj hq n l)) ≫
           (qExtToTensor hq n 0 ⊗ₘ qExtToTensor hq n l) =
@@ -424,7 +324,7 @@ theorem tensorToQExt_add (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
           (eqToIso (congrArg (fundObj hq n) (Nat.zero_add l).symm)).hom := by
       rw [monTensPowAppend_zero]
       simp only [Iso.trans_inv]
-      rw [hfac, qExtMul_zero_left' n l]
+      rw [hfac, qExtMul_zero_left n l]
       simp only [Category.assoc]
       rw [leftUnitor_naturality_assoc, Iso.inv_hom_id_assoc]
       rfl
@@ -552,6 +452,7 @@ private theorem repLadderE_one_comp_repLadderF_zero (hq : q - q⁻¹ ≠ 0) (n m
   rw [repLadderE_of_le hq (le_refl 1), repLadderF_of_le hq (by omega : 1 ≤ m + 1)]
   have h1 : (eqToIso (congrArg (fundObj hq n) (Nat.add_comm 1 m))).hom ≫
       (eqToIso (congrArg (fundObj hq n) (Nat.add_comm m 1))).hom = 𝟙 _ := by simp
+  -- Identify index arithmetic (1 - 1 = 0, (m + 1) - 1 = m, 0 + 1 = 1) definitionally
   change (((eqToIso (congrArg (fundObj hq n) (Nat.zero_add 1).symm)).hom ≫
       qExtComul hq n 0 1) ▷ fundObj hq n m) ≫
     (α_ (fundObj hq n 0) (fundObj hq n 1) (fundObj hq n m)).hom ≫
@@ -562,7 +463,7 @@ private theorem repLadderE_one_comp_repLadderF_zero (hq : q - q⁻¹ ≠ 0) (n m
     (α_ (fundObj hq n 0) (fundObj hq n 1) (fundObj hq n m)).inv ≫
     (qExtMul hq n 0 1 ▷ fundObj hq n m) =
     qExtMul hq n 1 m ≫ qExtComul hq n 1 m
-  rw [qExtComul_zero_left' n 1, qExtMul_zero_left_eq n 1]
+  rw [qExtComul_zero_left n 1, qExtMul_zero_left_eq n 1]
   simp only [eqToIso_refl, Iso.refl_hom, Category.id_comp, Category.comp_id, tensorHom_id]
   have hmid :
       (fundObj hq n 0 ◁ (qExtMul hq n 1 m ≫
@@ -634,7 +535,7 @@ private theorem qExtToTensor_comp_heckeStep (hq : IsGenericQuantumParameter q) (
   | 0 => by
     let hq' := hq.sub_inv_ne_zero
     rw [heckeStep, Category.comp_id, qExtToTensor_zero, qExtMul_zero_right_eq,
-      qExtComul_zero_right']
+      qExtComul_zero_right]
     simp only [Category.assoc, id_tensorHom, ← MonoidalCategory.whiskerLeft_comp,
       Iso.inv_hom_id, MonoidalCategory.whiskerLeft_id, Category.comp_id, Iso.hom_inv_id]
   | m + 1 => by
@@ -682,6 +583,7 @@ private theorem qExtToTensor_comp_heckeStep (hq : IsGenericQuantumParameter q) (
           repLadderE hq' n 1 (m + 1) (1 - 1) ≫
             repLadderF hq' n (1 - (1 - 1)) (m + 1 + (1 - 1)) (1 - 1) =
             𝟙 (V ⊗ fundObj hq' n (m + 1)) := by
+        -- Reduce 1 - 1 = 0, 1 - 0 = 1, and m + 1 + 0 = m + 1 definitionally
         change repLadderE hq' n 1 (m + 1) 0 ≫ repLadderF hq' n 1 (m + 1) 0 = _
         rw [repLadderE_zero, repLadderF_zero, Category.id_comp]
       rw [hzero] at h

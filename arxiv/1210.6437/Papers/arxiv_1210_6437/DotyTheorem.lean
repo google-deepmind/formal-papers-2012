@@ -15,7 +15,7 @@ import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 /-!
 # Doty's Semisimplicity Theorem for Finite-Weight Quotients of $\dot{U}(\mathfrak{gl}_m)$
 
-Formalizes Lemma 4.4 of Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality*
+Formalizes Lemma 4.4.2 of Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality*
 (`arXiv:1210.6437v4`), proved unconditionally under standard Lean axioms for every
 characteristic-zero field `K` and transcendental parameter `u : Kˣ`:
 
@@ -23,7 +23,7 @@ characteristic-zero field `K` and transcendental parameter `u : Kˣ`:
    bijectively with `domNonnegSumFinset m r` via maximal-height active weights, identifies each
    multiplicity space `M lam` with `dotAlgIrred K u μ hdom`, and proves
    `finrank K (dotAlgIrred K u μ hdom) = finrank ℂ (TauCeti.glIrreducible m μ)`.
-2. **Shift invariance and Squeeze 3 (Lemma 4.4)**: establishes the split-semisimple Wedderburn
+2. **Shift invariance and Squeeze 3 (Lemma 4.4.2)**: establishes the split-semisimple Wedderburn
    decompositions `dotAlgRingDominatedEquivPiEnd`, `dotyTheoremDotAlgQuot`, and
    `dotyTheoremDotAlgTrunc` for every dominant `lam : GlWeight m` and every `K_deg ≤ m * n`,
    together with `IsSemisimpleRing` instances.
@@ -131,29 +131,29 @@ def dotAlgIrredShiftEquiv (K : Type u) [Field K] (u : Kˣ) {m : ℕ}
     simp only [eAlg, AlgEquiv.trans_apply, DotAlgRing.shiftEquiv_idemp, DotAlgRing.equivOfEq_idemp]
     rfl
   refine LinearEquiv.ofBijective
-    ({ toFun := fun x ↦ ⟨eAlg x.1, by
+    ({ toFun := fun x ↦ ⟨eAlg x.val, by
         rw [mem_cyclicIdeal_iff]
-        have hx := (mem_cyclicIdeal_iff μ₁ x.1).mp x.2
+        have hx := (mem_cyclicIdeal_iff μ₁ x.val).mp x.property
         rw [← he_idemp, ← map_mul, hx]⟩
-       map_add' := fun x y ↦ Subtype.ext (map_add eAlg x.1 y.1)
-       map_smul' := fun r x ↦ Subtype.ext (map_smul eAlg r x.1) } :
+       map_add' := fun x y ↦ Subtype.ext (map_add eAlg x.val y.val)
+       map_smul' := fun r x ↦ Subtype.ext (map_smul eAlg r x.val) } :
       dotAlgIrred K u μ hdom →ₗ[K] dotAlgIrred K u (shiftWeight c μ) _)
-    ⟨fun x y h ↦ Subtype.ext (eAlg.injective (congrArg (fun z : dotAlgIrred K u _ _ ↦ z.1) h)),
+    ⟨fun x y h ↦ Subtype.ext (eAlg.injective (congrArg (fun z : dotAlgIrred K u _ _ ↦ z.val) h)),
       fun y ↦ ?_⟩
-  refine ⟨⟨eAlg.symm y.1, ?_⟩, Subtype.ext (eAlg.apply_symm_apply y.1)⟩
+  refine ⟨⟨eAlg.symm y.val, ?_⟩, Subtype.ext (eAlg.apply_symm_apply y.val)⟩
   rw [mem_cyclicIdeal_iff]
   apply eAlg.injective
   rw [map_mul, eAlg.apply_symm_apply, he_idemp]
-  exact (mem_cyclicIdeal_iff μ₂ y.1).mp y.2
+  exact (mem_cyclicIdeal_iff μ₂ y.val).mp y.property
 
 /-- Helper: factoring a `DotAlgRing K u S`-representation through `restrictFinset hSub` when every
 idempotent outside `S'` acts as zero. -/
 private def factorDotAlgRep {K : Type u} [Field K] (u : Kˣ) {m : ℕ}
     {S' S : Finset (GlWeight m)} (hSub : S' ⊆ S) {M : Type*} [AddCommGroup M] [Module K M]
     (ρ : DotAlgRing K u S →ₐ[K] Module.End K M)
-    (hvanish : ∀ ν : S, ν.1 ∉ S' → ρ (idemp u ν) = 0) :
+    (hvanish : ∀ ν : S, ν.val ∉ S' → ρ (idemp u ν) = 0) :
     DotAlgRing K u S' →ₐ[K] Module.End K M :=
-  let emb : S' → S := fun η ↦ ⟨η.1, hSub η.2⟩
+  let emb : S' → S := fun η ↦ ⟨η.val, hSub η.property⟩
   let Φ : FreeAlgebra K (DotAlgGen m S') →ₐ[K] Module.End K M :=
     FreeAlgebra.lift K fun g ↦ match g with
       | .idemp η => ρ (idemp u (emb η))
@@ -167,60 +167,60 @@ private def factorDotAlgRep {K : Type u} [Field K] (u : Kˣ) {m : ℕ}
       rw [← map_mul, idemp_mul]
       by_cases h : ν = ν'
       · subst h; simp
-      · have hne : emb ν ≠ emb ν' := fun hEq ↦ h (Subtype.ext (congrArg (fun x : S ↦ x.1) hEq))
+      · have hne : emb ν ≠ emb ν' := fun hEq ↦ h (Subtype.ext (congrArg (fun x : S ↦ x.val) hEq))
         simp [h, hne]
     | sum_idemp =>
       simp only [map_sum, map_one, Φ, FreeAlgebra.lift_ι_apply]
       have hsum : (∑ η : S', ρ (idemp u (emb η))) = ∑ ν : S, ρ (idemp u ν) := by
         refine Finset.sum_bij_ne_zero (fun η _ _ ↦ emb η) (fun _ _ _ ↦ Finset.mem_univ _)
-          (fun η₁ _ _ η₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.1) h))
+          (fun η₁ _ _ η₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.val) h))
           (fun ν _ hne ↦ by
-            have hm : ν.1 ∈ S' := by by_contra hnot; exact hne (hvanish ν hnot)
-            exact ⟨⟨ν.1, hm⟩, Finset.mem_univ _, hne, Subtype.ext rfl⟩)
+            have hm : ν.val ∈ S' := by by_contra hnot; exact hne (hvanish ν hnot)
+            exact ⟨⟨ν.val, hm⟩, Finset.mem_univ _, hne, Subtype.ext rfl⟩)
           (fun _ _ _ ↦ rfl)
       rw [hsum, ← map_sum, sum_idemp, map_one]
     | e_mul_idemp i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
       rw [← map_mul, e_mul_idemp]
       simp only [emb]
-      by_cases h1 : ν.1 + simpleRoot i ∈ S'
-      · have h2 : ν.1 + simpleRoot i ∈ S := hSub h1
+      by_cases h1 : ν.val + simpleRoot i ∈ S'
+      · have h2 : ν.val + simpleRoot i ∈ S := hSub h1
         simp only [h1, h2, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-      · by_cases h2 : ν.1 + simpleRoot i ∈ S
-        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.1 + simpleRoot i, h2⟩ h1, zero_mul,
+      · by_cases h2 : ν.val + simpleRoot i ∈ S
+        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.val + simpleRoot i, h2⟩ h1, zero_mul,
             map_zero]
         · simp only [h1, h2, ↓reduceDIte, map_zero]
     | idemp_mul_e i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
       rw [← map_mul, idemp_mul_e]
       simp only [emb]
-      by_cases h1 : ν.1 - simpleRoot i ∈ S'
-      · have h2 : ν.1 - simpleRoot i ∈ S := hSub h1
+      by_cases h1 : ν.val - simpleRoot i ∈ S'
+      · have h2 : ν.val - simpleRoot i ∈ S := hSub h1
         simp only [h1, h2, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-      · by_cases h2 : ν.1 - simpleRoot i ∈ S
-        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.1 - simpleRoot i, h2⟩ h1, mul_zero,
+      · by_cases h2 : ν.val - simpleRoot i ∈ S
+        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.val - simpleRoot i, h2⟩ h1, mul_zero,
             map_zero]
         · simp only [h1, h2, ↓reduceDIte, map_zero]
     | f_mul_idemp i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
       rw [← map_mul, f_mul_idemp]
       simp only [emb]
-      by_cases h1 : ν.1 - simpleRoot i ∈ S'
-      · have h2 : ν.1 - simpleRoot i ∈ S := hSub h1
+      by_cases h1 : ν.val - simpleRoot i ∈ S'
+      · have h2 : ν.val - simpleRoot i ∈ S := hSub h1
         simp only [h1, h2, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-      · by_cases h2 : ν.1 - simpleRoot i ∈ S
-        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.1 - simpleRoot i, h2⟩ h1, zero_mul,
+      · by_cases h2 : ν.val - simpleRoot i ∈ S
+        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.val - simpleRoot i, h2⟩ h1, zero_mul,
             map_zero]
         · simp only [h1, h2, ↓reduceDIte, map_zero]
     | idemp_mul_f i ν =>
       simp only [map_mul, Φ, FreeAlgebra.lift_ι_apply]
       rw [← map_mul, idemp_mul_f]
       simp only [emb]
-      by_cases h1 : ν.1 + simpleRoot i ∈ S'
-      · have h2 : ν.1 + simpleRoot i ∈ S := hSub h1
+      by_cases h1 : ν.val + simpleRoot i ∈ S'
+      · have h2 : ν.val + simpleRoot i ∈ S := hSub h1
         simp only [h1, h2, ↓reduceDIte, map_mul, FreeAlgebra.lift_ι_apply]
-      · by_cases h2 : ν.1 + simpleRoot i ∈ S
-        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.1 + simpleRoot i, h2⟩ h1, mul_zero,
+      · by_cases h2 : ν.val + simpleRoot i ∈ S
+        · simp only [h1, h2, ↓reduceDIte, map_mul, hvanish ⟨ν.val + simpleRoot i, h2⟩ h1, mul_zero,
             map_zero]
         · simp only [h1, h2, ↓reduceDIte, map_zero]
     | ef_comm_same i =>
@@ -228,11 +228,11 @@ private def factorDotAlgRep {K : Type u} [Field K] (u : Kˣ) {m : ℕ}
       rw [← map_mul, ← map_mul, ← map_sub, ef_comm_same, map_sum]
       symm
       refine Finset.sum_bij_ne_zero (fun η _ _ ↦ emb η) (fun _ _ _ ↦ Finset.mem_univ _)
-        (fun η₁ _ _ η₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.1) h))
+        (fun η₁ _ _ η₂ _ _ h ↦ Subtype.ext (congrArg (fun x : S ↦ x.val) h))
         (fun ν _ hne ↦ by
-          have hm : ν.1 ∈ S' := by
+          have hm : ν.val ∈ S' := by
             by_contra hnot; apply hne; rw [map_smul, hvanish ν hnot, smul_zero]
-          refine ⟨⟨ν.1, hm⟩, Finset.mem_univ _, ?_, Subtype.ext rfl⟩
+          refine ⟨⟨ν.val, hm⟩, Finset.mem_univ _, ?_, Subtype.ext rfl⟩
           intro h0; apply hne; simpa [map_smul] using h0)
         (fun _ _ _ ↦ by simp [emb, map_smul])
     | ef_comm_ne hij =>
@@ -256,25 +256,28 @@ private def factorDotAlgRep {K : Type u} [Field K] (u : Kˣ) {m : ℕ}
 private theorem factorDotAlgRep_comp_restrictFinset {K : Type u} [Field K] (u : Kˣ) {m : ℕ}
     {S' S : Finset (GlWeight m)} (hSub : S' ⊆ S) {M : Type*} [AddCommGroup M] [Module K M]
     (ρ : DotAlgRing K u S →ₐ[K] Module.End K M)
-    (hvanish : ∀ ν : S, ν.1 ∉ S' → ρ (idemp u ν) = 0) :
+    (hvanish : ∀ ν : S, ν.val ∉ S' → ρ (idemp u ν) = 0) :
     (factorDotAlgRep u hSub ρ hvanish).comp (DotAlgRing.restrictFinset u hSub) = ρ := by
   apply RingQuot.ringQuot_ext'
   apply FreeAlgebra.hom_ext; funext g
   cases g with
   | idemp ν =>
+    -- Unfold `AlgHom.comp` and `RingQuot.mkAlgHom` on the generator `idemp u ν`.
     change factorDotAlgRep u hSub ρ hvanish (DotAlgRing.restrictFinset u hSub (idemp u ν)) =
       ρ (idemp u ν)
     rw [DotAlgRing.restrictFinset_idemp]
-    by_cases hm : ν.1 ∈ S'
+    by_cases hm : ν.val ∈ S'
     · simp only [hm, ↓reduceDIte, factorDotAlgRep, idemp, RingQuot.liftAlgHom_mkAlgHom_apply,
         FreeAlgebra.lift_ι_apply]
     · simp only [hm, ↓reduceDIte, map_zero, hvanish ν hm]
   | genE i =>
+    -- Unfold `AlgHom.comp` and `RingQuot.mkAlgHom` on the generator `genE u i`.
     change factorDotAlgRep u hSub ρ hvanish (DotAlgRing.restrictFinset u hSub (genE u i)) =
       ρ (genE u i)
     rw [DotAlgRing.restrictFinset_genE]
     simp [factorDotAlgRep, genE]
   | genF i =>
+    -- Unfold `AlgHom.comp` and `RingQuot.mkAlgHom` on the generator `genF u i`.
     change factorDotAlgRep u hSub ρ hvanish (DotAlgRing.restrictFinset u hSub (genF u i)) =
       ρ (genF u i)
     rw [DotAlgRing.restrictFinset_genF]
@@ -322,6 +325,7 @@ private theorem isSimpleModule_of_surj_end {K : Type u} [Field K] {A M : Type*} 
           let f : Module.End K M := LinearMap.smulRight φ y
           obtain ⟨a, ha⟩ := hsurj f
           have hax : a • x = y := by
+            -- Unfold the `Module.compHom` scalar action `a • x` to `ρ a x`.
             change ρ a x = y
             rw [ha]
             simp [f, φ, inv_mul_cancel₀ hj₀]
@@ -340,12 +344,14 @@ private theorem exists_hw_of_dotAlgSimple {K : Type u} [Field K] [CharZero K] {u
     ∃ (μ : S) (v : M),
       v ≠ 0 ∧ ρ (idemp u μ) v = v ∧
       (∀ i : Fin (m - 1), ρ (genE u i) v = 0) ∧
-      IsDominant μ.1 ∧
-      (∀ ν : S, ν.1 ∉ dominatedFinset μ.1 → ρ (idemp u ν) = 0) := by
+      IsDominant μ.val ∧
+      (∀ ν : S, ν.val ∉ dominatedFinset μ.val → ρ (idemp u ν) = 0) := by
   classical
   let _ : Module (DotAlgRing K u S) M := Module.compHom M ρ.toRingHom
   have _ : IsScalarTower K (DotAlgRing K u S) M :=
-    ⟨fun c a x ↦ by change ρ (c • a) x = c • ρ a x; rw [map_smul, LinearMap.smul_apply]⟩
+    ⟨fun c a x ↦ by
+      -- Unfold the `Module.compHom` scalar action `(c • a) • x` to `ρ (c • a) x`.
+      change ρ (c • a) x = c • ρ a x; rw [map_smul, LinearMap.smul_apply]⟩
   have _ : IsSimpleModule (DotAlgRing K u S) M := hsimp
   let active : Finset S := Finset.univ.filter fun ν : S ↦ ρ (idemp u ν) ≠ 0
   have hact_ne : active.Nonempty := by
@@ -360,35 +366,37 @@ private theorem exists_hw_of_dotAlgSimple {K : Type u} [Field K] [CharZero K] {u
     rw [map_one] at h1
     obtain ⟨x, hx⟩ := exists_ne (0 : M)
     exact hx (by simpa using congrArg (fun f : Module.End K M ↦ f x) h1)
-  obtain ⟨μ, hμ_act, hμ_max⟩ := Finset.exists_max_image active (fun ν ↦ weightHeight ν.1) hact_ne
-  have hμ_ne : ρ (idemp u μ) ≠ 0 := (Finset.mem_filter.mp hμ_act).2
+  obtain ⟨μ, hμ_act, hμ_max⟩ := Finset.exists_max_image active (fun ν ↦ weightHeight ν.val) hact_ne
+  have hμ_ne : ρ (idemp u μ) ≠ 0 := (Finset.mem_filter.mp hμ_act).right
   have hex_v : ∃ v₀ : M, ρ (idemp u μ) v₀ ≠ 0 := by
     by_contra hall; push Not at hall; apply hμ_ne; apply LinearMap.ext; intro x; exact hall x
   rcases hex_v with ⟨v₀, hv₀⟩
   let v : M := ρ (idemp u μ) v₀
   have hv_ne : v ≠ 0 := hv₀
   have hv_wt : ρ (idemp u μ) v = v := by
+    -- Unfold `v` and rewrite `f (g v₀)` as `(f * g) v₀` in `Module.End K M`.
     change (ρ (idemp u μ) * ρ (idemp u μ)) v₀ = _
     rw [← map_mul, idemp_mul]; simp [v]
   have hv_E : ∀ i : Fin (m - 1), ρ (genE u i) v = 0 := by
     intro i
     rw [← hv_wt]
+    -- Rewrite `f (g v)` as `(f * g) v` in `Module.End K M`.
     change (ρ (genE u i) * ρ (idemp u μ)) v = _
     rw [← map_mul, e_mul_idemp]
-    by_cases hm : μ.1 + simpleRoot i ∈ S
+    by_cases hm : μ.val + simpleRoot i ∈ S
     · simp only [hm, ↓reduceDIte, map_mul, mul_apply_eq_comp]
-      have hzero : ρ (idemp u ⟨μ.1 + simpleRoot i, hm⟩) = 0 := by
+      have hzero : ρ (idemp u ⟨μ.val + simpleRoot i, hm⟩) = 0 := by
         by_contra hne
-        have hmem_act : ⟨μ.1 + simpleRoot i, hm⟩ ∈ active :=
+        have hmem_act : ⟨μ.val + simpleRoot i, hm⟩ ∈ active :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩
-        have hle := hμ_max ⟨μ.1 + simpleRoot i, hm⟩ hmem_act
+        have hle := hμ_max ⟨μ.val + simpleRoot i, hm⟩ hmem_act
         rw [weightHeight_add, weightHeight_simpleRoot] at hle
         omega
       rw [hzero]; rfl
     · simp only [hm, ↓reduceDIte, map_zero, LinearMap.zero_apply]
-  have hdom : IsDominant μ.1 :=
+  have hdom : IsDominant μ.val :=
     isDominant_of_max_weightHeight hq (M := M) hv_ne (by exact hv_wt) (by exact hv_E)
-  have hvan : ∀ ν : S, ν.1 ∉ dominatedFinset μ.1 → ρ (idemp u ν) = 0 := by
+  have hvan : ∀ ν : S, ν.val ∉ dominatedFinset μ.val → ρ (idemp u ν) = 0 := by
     intro ν hnot
     by_contra hne
     have hex_w : ∃ w₀ : M, ρ (idemp u ν) w₀ ≠ 0 := by
@@ -396,6 +404,7 @@ private theorem exists_hw_of_dotAlgSimple {K : Type u} [Field K] [CharZero K] {u
     rcases hex_w with ⟨w₀, hw₀⟩
     let w : M := ρ (idemp u ν) w₀
     have hw_wt : ρ (idemp u ν) w = w := by
+      -- Unfold `w` and rewrite `f (g w₀)` as `(f * g) w₀` in `Module.End K M`.
       change (ρ (idemp u ν) * ρ (idemp u ν)) w₀ = _
       rw [← map_mul, idemp_mul]; simp [w]
     exact hnot (active_weight_mem_dominatedFinset hq (M := M) hv_ne (by exact hv_wt)
@@ -447,7 +456,7 @@ private theorem false_of_same_hw_separated {K : Type u} [Field K] {u : Kˣ} {m :
               simp only [↓reduceIte]
               have hshift : ∀ (l : List (Fin (m - 1))) (η ζ : S),
                   idemp (R := K) u η * wordF u l * idemp u ζ ≠ 0 →
-                  weightHeight ζ.1 = weightHeight η.1 + l.length := by
+                  weightHeight ζ.val = weightHeight η.val + l.length := by
                 intro l
                 induction l with
                 | nil =>
@@ -459,14 +468,14 @@ private theorem false_of_same_hw_separated {K : Type u} [Field K] {u : Kˣ} {m :
                 | cons j t ih =>
                   intro η ζ hne'
                   rw [wordF_cons, ← mul_assoc, idemp_mul_f] at hne'
-                  by_cases hm : η.1 + simpleRoot j ∈ S
+                  by_cases hm : η.val + simpleRoot j ∈ S
                   · simp only [hm, ↓reduceDIte] at hne'
                     rw [mul_assoc, mul_assoc] at hne'
-                    have hne'' : idemp (R := K) u ⟨η.1 + simpleRoot j, hm⟩ * wordF u t *
+                    have hne'' : idemp (R := K) u ⟨η.val + simpleRoot j, hm⟩ * wordF u t *
                         idemp u ζ ≠ 0 := by
                       intro h0'; apply hne'
                       rw [← mul_assoc (idemp u _), h0', mul_zero]
-                    have hrec := ih ⟨η.1 + simpleRoot j, hm⟩ ζ hne''
+                    have hrec := ih ⟨η.val + simpleRoot j, hm⟩ ζ hne''
                     rw [weightHeight_add, weightHeight_simpleRoot] at hrec
                     simp only [List.length_cons]; omega
                   · simp only [hm, ↓reduceDIte, zero_mul, ne_eq, not_true_eq_false] at hne'
@@ -525,11 +534,11 @@ theorem squeeze2_nonnegSumFinset {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) (m r : ℕ) :
     Function.Bijective
         (AlgHom.pi fun μ : domNonnegSumFinset m r ↦
-          dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.2).1
-            (dominatedFinset_subset_nonnegSumFinset μ.2)) ∧
+          dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.property).left
+            (dominatedFinset_subset_nonnegSumFinset μ.property)) ∧
       ∀ μ : domNonnegSumFinset m r,
-        Module.finrank K (dotAlgIrred K u μ.1 (mem_domNonnegSumFinset.mp μ.2).1) =
-          Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.1 j : ℂ))) := by
+        Module.finrank K (dotAlgIrred K u μ.val (mem_domNonnegSumFinset.mp μ.property).left) =
+          Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ.val j : ℂ))) := by
   classical
   have hsub := sub_inv_ne_zero_of_transcendental hq
   obtain ⟨S, hS_simp, hS_split, hS_ne, hM_simp, _hM_ne, e, _he_uqgl, he_hecke⟩ :=
@@ -589,21 +598,21 @@ theorem squeeze2_nonnegSumFinset {K : Type u} [Field K] [CharZero K] {u : Kˣ}
       ∃ (μ : nonnegSumFinset m r) (v : M lam),
         v ≠ 0 ∧ ρ lam (idemp u μ) v = v ∧
         (∀ i : Fin (m - 1), ρ lam (genE u i) v = 0) ∧
-        IsDominant μ.1 ∧
-        (∀ ν : nonnegSumFinset m r, ν.1 ∉ dominatedFinset μ.1 → ρ lam (idemp u ν) = 0) :=
+        IsDominant μ.val ∧
+        (∀ ν : nonnegSumFinset m r, ν.val ∉ dominatedFinset μ.val → ρ lam (idemp u ν) = 0) :=
     fun lam ↦ by
       have _ : Nontrivial (M lam) := (hM_simp lam).nontrivial
       exact exists_hw_of_dotAlgSimple hq (ρ lam) (hM_dotSimple lam)
   choose hw_sub hw_v hw_v_ne hw_v_wt hw_v_E hw_dom hw_van using hM_hw
   let hw : PartitionBounded m r → domNonnegSumFinset m r := fun lam ↦
-    ⟨(hw_sub lam).1, mem_domNonnegSumFinset.mpr
-      ⟨hw_dom lam, (mem_nonnegSumFinset.mp (hw_sub lam).2).1,
-       (mem_nonnegSumFinset.mp (hw_sub lam).2).2⟩⟩
+    ⟨(hw_sub lam).val, mem_domNonnegSumFinset.mpr
+      ⟨hw_dom lam, (mem_nonnegSumFinset.mp (hw_sub lam).property).left,
+       (mem_nonnegSumFinset.mp (hw_sub lam).property).right⟩⟩
   have hhw_inj : Function.Injective hw := by
     intro lam₁ lam₂ heq
     by_contra hne
     have hμ_eq : hw_sub lam₁ = hw_sub lam₂ :=
-      Subtype.ext (congrArg (fun x : domNonnegSumFinset m r ↦ x.1) heq)
+      Subtype.ext (congrArg (fun x : domNonnegSumFinset m r ↦ x.val) heq)
     let a : DotAlgRing K u (nonnegSumFinset m r) := Ψ.symm (Pi.single lam₂ 1)
     exact false_of_same_hw_separated (ρ lam₁) (ρ lam₂)
       (hw_v_ne lam₁) (hw_v_wt lam₁) (hw_v_E lam₁)
@@ -613,17 +622,17 @@ theorem squeeze2_nonnegSumFinset {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (Fintype.bijective_iff_injective_and_card hw).mpr
       ⟨hhw_inj, by simpa using card_partitionBounded_eq_card_domNonneg m r⟩
   let ρ_dom : ∀ lam : PartitionBounded m r,
-      DotAlgRing K u (dominatedFinset (hw lam).1) →ₐ[K] Module.End K (M lam) :=
-    fun lam ↦ factorDotAlgRep u (dominatedFinset_subset_nonnegSumFinset (hw lam).2)
+      DotAlgRing K u (dominatedFinset (hw lam).val) →ₐ[K] Module.End K (M lam) :=
+    fun lam ↦ factorDotAlgRep u (dominatedFinset_subset_nonnegSumFinset (hw lam).property)
       (ρ lam) (hw_van lam)
   have hρ_dom_comp : ∀ lam,
       (ρ_dom lam).comp (DotAlgRing.restrictFinset u
-        (dominatedFinset_subset_nonnegSumFinset (hw lam).2)) = ρ lam :=
+        (dominatedFinset_subset_nonnegSumFinset (hw lam).property)) = ρ lam :=
     fun lam ↦ factorDotAlgRep_comp_restrictFinset u _ (ρ lam) (hw_van lam)
   let evalIrred : ∀ lam : PartitionBounded m r,
-      dotAlgIrred K u (hw lam).1 (hw_dom lam) →ₗ[K] M lam :=
+      dotAlgIrred K u (hw lam).val (hw_dom lam) →ₗ[K] M lam :=
     fun lam ↦
-      { toFun := fun x ↦ ρ_dom lam x.1 (hw_v lam)
+      { toFun := fun x ↦ ρ_dom lam x.val (hw_v lam)
         map_add' := fun x y ↦ by simp [map_add]
         map_smul' := fun r' x ↦ by simp [map_smul] }
   have heval_surj : ∀ lam : PartitionBounded m r, Function.Surjective (evalIrred lam) := by
@@ -641,40 +650,41 @@ theorem squeeze2_nonnegSumFinset {K : Type u} [Field K] [CharZero K] {u : Kˣ}
       (IsSimpleOrder.eq_bot_or_eq_top (LinearMap.range f)).resolve_left hne
     have hy : y ∈ LinearMap.range f := by rw [htop]; trivial
     rcases hy with ⟨a, ha⟩
-    let μS : dominatedFinset (hw lam).1 :=
-      ⟨(hw lam).1, (mem_dominatedFinset _).mpr (dominates_refl (hw_dom lam))⟩
-    let x : dotAlgIrred K u (hw lam).1 (hw_dom lam) :=
-      ⟨DotAlgRing.restrictFinset u (dominatedFinset_subset_nonnegSumFinset (hw lam).2) a *
+    let μS : dominatedFinset (hw lam).val :=
+      ⟨(hw lam).val, (mem_dominatedFinset _).mpr (dominates_refl (hw_dom lam))⟩
+    let x : dotAlgIrred K u (hw lam).val (hw_dom lam) :=
+      ⟨DotAlgRing.restrictFinset u (dominatedFinset_subset_nonnegSumFinset (hw lam).property) a *
         idemp u μS, mul_idemp_mem_cyclicIdeal μS _⟩
     refine ⟨x, ?_⟩
     have hres_idemp : ρ_dom lam (idemp u μS) (hw_v lam) = hw_v lam := by
       have h1 := congrArg (fun φ : DotAlgRing K u (nonnegSumFinset m r) →ₐ[K] Module.End K (M lam)
         ↦ φ (idemp u (hw_sub lam)) (hw_v lam)) (hρ_dom_comp lam)
-      have hmemμ : (hw_sub lam).1 ∈ dominatedFinset (hw lam).1 := μS.2
+      have hmemμ : (hw_sub lam).val ∈ dominatedFinset (hw lam).val := μS.property
       simp only [AlgHom.comp_apply, DotAlgRing.restrictFinset_idemp, hmemμ, ↓reduceDIte] at h1
       exact h1.trans (hw_v_wt lam)
     have hres_a : ρ_dom lam
-        (DotAlgRing.restrictFinset u (dominatedFinset_subset_nonnegSumFinset (hw lam).2) a) =
+        (DotAlgRing.restrictFinset u (dominatedFinset_subset_nonnegSumFinset (hw lam).property) a) =
         ρ lam a :=
       congrArg (fun φ : DotAlgRing K u (nonnegSumFinset m r) →ₐ[K] Module.End K (M lam) ↦ φ a)
         (hρ_dom_comp lam)
+    -- Unfold `evalIrred` on the cyclic-ideal element `restrictFinset a * idemp u μS`.
     change ρ_dom lam (DotAlgRing.restrictFinset u _ a * idemp u μS) (hw_v lam) = y
     rw [map_mul, mul_apply_eq_comp, hres_idemp, hres_a]
     exact ha
   have hle_M_irred : ∀ lam,
-      Module.finrank K (M lam) ≤ Module.finrank K (dotAlgIrred K u (hw lam).1 (hw_dom lam)) :=
+      Module.finrank K (M lam) ≤ Module.finrank K (dotAlgIrred K u (hw lam).val (hw_dom lam)) :=
     fun lam ↦ LinearMap.finrank_le_finrank_of_surjective (heval_surj lam)
   have hle_irred_gl : ∀ lam,
-      Module.finrank K (dotAlgIrred K u (hw lam).1 (hw_dom lam)) ≤
-        Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).1 j : ℂ))) :=
+      Module.finrank K (dotAlgIrred K u (hw lam).val (hw_dom lam)) ≤
+        Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).val j : ℂ))) :=
     fun lam ↦
-      (DotAlgRing.finrank_cyclicIdeal_le_classical hq (dominatedFinset (hw lam).1) _).trans
-        (finrank_cyclicIdeal_complex_le (hw lam).1 (hw_dom lam))
+      (DotAlgRing.finrank_cyclicIdeal_le_classical hq (dominatedFinset (hw lam).val) _).trans
+        (finrank_cyclicIdeal_complex_le (hw lam).val (hw_dom lam))
   have hsum_sq_eq :
       (∑ lam : PartitionBounded m r, (Module.finrank K (M lam)) ^ 2) =
         ∑ lam : PartitionBounded m r,
           (Module.finrank ℂ
-            (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).1 j : ℂ)))) ^ 2 := by
+            (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).val j : ℂ)))) ^ 2 := by
     have h1 : Module.finrank K (DotAlgRing K u (nonnegSumFinset m r)) =
         ∑ lam : PartitionBounded m r, (Module.finrank K (M lam)) ^ 2 := by
       rw [Ψ.toLinearEquiv.finrank_eq, Module.finrank_pi_fintype]
@@ -682,75 +692,79 @@ theorem squeeze2_nonnegSumFinset {K : Type u} [Field K] [CharZero K] {u : Kˣ}
       rw [Module.finrank_linearMap, sq]
     rw [← h1, finrank_dotAlgRing_nonnegSumFinset hq m r]
     symm
-    refine Finset.sum_bij (fun lam _ ↦ (hw lam).1) (fun lam _ ↦ (hw lam).2)
+    refine Finset.sum_bij (fun lam _ ↦ (hw lam).val) (fun lam _ ↦ (hw lam).property)
       (fun l₁ _ l₂ _ h ↦ hhw_inj (Subtype.ext h))
       (fun μ hμ ↦ by
-        obtain ⟨lam, hlam⟩ := hhw_bij.2 ⟨μ, hμ⟩
-        exact ⟨lam, Finset.mem_univ _, congrArg (fun x : domNonnegSumFinset m r ↦ x.1) hlam⟩)
+        obtain ⟨lam, hlam⟩ := hhw_bij.right ⟨μ, hμ⟩
+        exact ⟨lam, Finset.mem_univ _, congrArg (fun x : domNonnegSumFinset m r ↦ x.val) hlam⟩)
       (fun _ _ ↦ rfl)
   have hsq_eq : ∀ lam : PartitionBounded m r,
       (Module.finrank K (M lam)) ^ 2 =
-        (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).1 j : ℂ)))) ^ 2 := by
+        (Module.finrank ℂ
+          (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).val j : ℂ)))) ^ 2 := by
     intro lam
     have hle_all : ∀ l ∈ (Finset.univ : Finset (PartitionBounded m r)),
         (Module.finrank K (M l)) ^ 2 ≤
-          (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw l).1 j : ℂ)))) ^ 2 :=
+          (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw l).val j : ℂ)))) ^ 2 :=
       fun l _ ↦ Nat.pow_le_pow_left ((hle_M_irred l).trans (hle_irred_gl l)) 2
     exact (Finset.sum_eq_sum_iff_of_le hle_all).mp hsum_sq_eq lam (Finset.mem_univ lam)
   have hfin_eq_all : ∀ lam : PartitionBounded m r,
-      Module.finrank K (M lam) = Module.finrank K (dotAlgIrred K u (hw lam).1 (hw_dom lam)) ∧
-      Module.finrank K (dotAlgIrred K u (hw lam).1 (hw_dom lam)) =
-        Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).1 j : ℂ))) := by
+      Module.finrank K (M lam) = Module.finrank K (dotAlgIrred K u (hw lam).val (hw_dom lam)) ∧
+      Module.finrank K (dotAlgIrred K u (hw lam).val (hw_dom lam)) =
+        Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).val j : ℂ))) := by
     intro lam
     have h1 : Module.finrank K (M lam) =
-        Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).1 j : ℂ))) := by
+        Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ ((hw lam).val j : ℂ))) := by
       have hs := hsq_eq lam
       nlinarith
     exact ⟨le_antisymm (hle_M_irred lam) (h1.symm ▸ hle_irred_gl lam),
       le_antisymm (hle_irred_gl lam) (h1 ▸ hle_M_irred lam)⟩
   let heval_equiv : ∀ lam : PartitionBounded m r,
-      dotAlgIrred K u (hw lam).1 (hw_dom lam) ≃ₗ[K] M lam := fun lam ↦
+      dotAlgIrred K u (hw lam).val (hw_dom lam) ≃ₗ[K] M lam := fun lam ↦
     LinearEquiv.ofBijective (evalIrred lam)
-      ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hfin_eq_all lam).1.symm).mpr
+      ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hfin_eq_all lam).left.symm).mpr
         (heval_surj lam), heval_surj lam⟩
   have heval_intertwine : ∀ (lam : PartitionBounded m r)
-      (a : DotAlgRing K u (nonnegSumFinset m r)) (x : dotAlgIrred K u (hw lam).1 (hw_dom lam)),
+      (a : DotAlgRing K u (nonnegSumFinset m r)) (x : dotAlgIrred K u (hw lam).val (hw_dom lam)),
       heval_equiv lam (dotAlgIrredRep u (hw_dom lam)
-        (dominatedFinset_subset_nonnegSumFinset (hw lam).2) a x) =
+        (dominatedFinset_subset_nonnegSumFinset (hw lam).property) a x) =
       ρ lam a (heval_equiv lam x) := by
     intro lam a x
     simp only [heval_equiv, evalIrred, dotAlgIrredRep, AlgHom.comp_apply, Algebra.lsmul_coe]
-    change ρ_dom lam (DotAlgRing.restrictFinset u _ a * x.1) (hw_v lam) =
-      ρ lam a (ρ_dom lam x.1 (hw_v lam))
+    -- Unfold `LinearEquiv.ofBijective` and left-ideal multiplication on `x`.
+    change ρ_dom lam (DotAlgRing.restrictFinset u _ a * x.val) (hw_v lam) =
+      ρ lam a (ρ_dom lam x.val (hw_v lam))
     rw [map_mul, mul_apply_eq_comp]
     have hres := congrArg (fun φ : DotAlgRing K u (nonnegSumFinset m r) →ₐ[K] Module.End K (M lam)
       ↦ φ a) (hρ_dom_comp lam)
-    exact congrArg (fun f : Module.End K (M lam) ↦ f (ρ_dom lam x.1 (hw_v lam))) hres
+    exact congrArg (fun f : Module.End K (M lam) ↦ f (ρ_dom lam x.val (hw_v lam))) hres
   let hwEquiv : PartitionBounded m r ≃ domNonnegSumFinset m r := Equiv.ofBijective hw hhw_bij
   refine ⟨?_, ?_⟩
   · let Φ := AlgHom.pi fun μ : domNonnegSumFinset m r ↦
-      dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.2).1
-        (dominatedFinset_subset_nonnegSumFinset μ.2)
+      dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.property).left
+        (dominatedFinset_subset_nonnegSumFinset μ.property)
     let conjEquiv : (∀ μ : domNonnegSumFinset m r,
-          Module.End K (dotAlgIrred K u μ.1 (mem_domNonnegSumFinset.mp μ.2).1)) ≃ₐ[K]
+          Module.End K (dotAlgIrred K u μ.val (mem_domNonnegSumFinset.mp μ.property).left)) ≃ₐ[K]
         ∀ lam : PartitionBounded m r, Module.End K (M lam) :=
       piEndCongr
-        (fun μ : domNonnegSumFinset m r ↦ dotAlgIrred K u μ.1 (mem_domNonnegSumFinset.mp μ.2).1)
+        (fun μ : domNonnegSumFinset m r ↦
+          dotAlgIrred K u μ.val (mem_domNonnegSumFinset.mp μ.property).left)
         M hwEquiv (fun lam ↦ (heval_equiv lam).symm)
     have hcomp : conjEquiv.toAlgHom.comp Φ = Ψ.toAlgHom := by
       apply AlgHom.ext; intro a
       funext lam
       apply LinearMap.ext; intro y
+      -- Unfold `conjEquiv` (`piEndCongr`), `AlgHom.comp`, `Φ`, and `Ψ`.
       change heval_equiv lam (dotAlgIrredRep u (hw_dom lam)
-        (dominatedFinset_subset_nonnegSumFinset (hw lam).2) a ((heval_equiv lam).symm y)) =
+        (dominatedFinset_subset_nonnegSumFinset (hw lam).property) a ((heval_equiv lam).symm y)) =
         ρ lam a y
       rw [heval_intertwine lam a ((heval_equiv lam).symm y), LinearEquiv.apply_symm_apply]
     have hbij_comp : Function.Bijective (conjEquiv.toAlgHom.comp Φ) := hcomp ▸ Ψ.bijective
     exact (Function.Bijective.of_comp_iff' conjEquiv.bijective Φ).mp hbij_comp
   · intro μ
-    obtain ⟨lam, hlam⟩ := hhw_bij.2 μ
+    obtain ⟨lam, hlam⟩ := hhw_bij.right μ
     rw [← hlam]
-    exact (hfin_eq_all lam).2
+    exact (hfin_eq_all lam).right
 
 /-- Exact dimension of `dotAlgIrred K u μ hdom` for any dominant nonnegative `μ` over a
 characteristic-zero field `K` with transcendental `u : Kˣ`. -/
@@ -763,30 +777,30 @@ theorem finrank_dotAlgIrred_eq_glIrreducible {K : Type u} [Field K] [CharZero K]
   have hsum_nonneg : 0 ≤ weightSum μ := Finset.sum_nonneg fun j _ ↦ hnonneg j
   have hμ_mem : μ ∈ domNonnegSumFinset m r :=
     mem_domNonnegSumFinset.mpr ⟨hdom, hnonneg, (Int.toNat_of_nonneg hsum_nonneg).symm⟩
-  exact (squeeze2_nonnegSumFinset hq m r).2 ⟨μ, hμ_mem⟩
+  exact (squeeze2_nonnegSumFinset hq m r).right ⟨μ, hμ_mem⟩
 
 /-- Canonical Wedderburn isomorphism for `DotAlgRing K u (nonnegSumFinset m r)`. -/
 def dotAlgRingNonnegEquivPiEnd {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) (m r : ℕ) :
     DotAlgRing K u (nonnegSumFinset m r) ≃ₐ[K]
       ∀ μ : domNonnegSumFinset m r,
-        Module.End K (dotAlgIrred K u μ.1 (mem_domNonnegSumFinset.mp μ.2).1) :=
+        Module.End K (dotAlgIrred K u μ.val (mem_domNonnegSumFinset.mp μ.property).left) :=
   AlgEquiv.ofBijective
     (AlgHom.pi fun μ : domNonnegSumFinset m r ↦
-      dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.2).1
-        (dominatedFinset_subset_nonnegSumFinset μ.2))
-    (squeeze2_nonnegSumFinset hq m r).1
+      dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.property).left
+        (dominatedFinset_subset_nonnegSumFinset μ.property))
+    (squeeze2_nonnegSumFinset hq m r).left
 
 @[simp] theorem dotAlgRingNonnegEquivPiEnd_apply {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) (m r : ℕ) (a : DotAlgRing K u (nonnegSumFinset m r))
     (μ : domNonnegSumFinset m r) :
     dotAlgRingNonnegEquivPiEnd hq m r a μ =
-      dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.2).1
-        (dominatedFinset_subset_nonnegSumFinset μ.2) a := by rfl
+      dotAlgIrredRep u (mem_domNonnegSumFinset.mp μ.property).left
+        (dominatedFinset_subset_nonnegSumFinset μ.property) a := by rfl
 
 end DotAlgIrredAndSqueeze2
 
-/-! ### 3. Squeeze 3 and Doty's Theorem (Lemma 4.4) -/
+/-! ### 3. Squeeze 3 and Doty's Theorem (Lemma 4.4.2) -/
 
 section DotyTheorem
 
@@ -800,14 +814,14 @@ def dotAlgRingDominatedEquivPiEndOfNonneg {K : Type u} [Field K] [CharZero K] {u
     (hnonneg : ∀ j : Fin m, 0 ≤ lam j) :
     DotAlgRing K u (dominatedFinset lam) ≃ₐ[K]
       ∀ μ : (dominatedFinset lam).filter IsDominant,
-        Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2) := by
+        Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right) := by
   let S := dominatedFinset lam
   let D := S.filter IsDominant
   let Φ : DotAlgRing K u S →ₐ[K]
-      ∀ μ : D, Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2) :=
-    AlgHom.pi fun μ : D ↦ dotAlgIrredRep u (Finset.mem_filter.mp μ.2).2
-      (dominatedFinset_subset_dominatedFinset (Finset.mem_filter.mp μ.2).1
-        (Finset.mem_filter.mp μ.2).2)
+      ∀ μ : D, Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right) :=
+    AlgHom.pi fun μ : D ↦ dotAlgIrredRep u (Finset.mem_filter.mp μ.property).right
+      (dominatedFinset_subset_dominatedFinset (Finset.mem_filter.mp μ.property).left
+        (Finset.mem_filter.mp μ.property).right)
   let r : ℕ := (weightSum lam).toNat
   have hlam_mem : lam ∈ domNonnegSumFinset m r :=
     mem_domNonnegSumFinset.mpr
@@ -816,17 +830,19 @@ def dotAlgRingDominatedEquivPiEndOfNonneg {K : Type u} [Field K] [CharZero K] {u
   have hsurj : Function.Surjective Φ := by
     intro g
     let g' : ∀ μ : domNonnegSumFinset m r,
-        Module.End K (dotAlgIrred K u μ.1 (mem_domNonnegSumFinset.mp μ.2).1) :=
-      fun μ ↦ if hm : μ.1 ∈ S then g ⟨μ.1, Finset.mem_filter.mpr
-        ⟨hm, (mem_domNonnegSumFinset.mp μ.2).1⟩⟩ else 0
+        Module.End K (dotAlgIrred K u μ.val (mem_domNonnegSumFinset.mp μ.property).left) :=
+      fun μ ↦ if hm : μ.val ∈ S then g ⟨μ.val, Finset.mem_filter.mpr
+        ⟨hm, (mem_domNonnegSumFinset.mp μ.property).left⟩⟩ else 0
     let a : DotAlgRing K u (nonnegSumFinset m r) := (dotAlgRingNonnegEquivPiEnd hq m r).symm g'
     refine ⟨DotAlgRing.restrictFinset u hSubS a, ?_⟩
     funext μ
-    have hμS : μ.1 ∈ S := (Finset.mem_filter.mp μ.2).1
-    have hμ_dom : IsDominant μ.1 := (Finset.mem_filter.mp μ.2).2
-    have hμ_nonneg : μ.1 ∈ domNonnegSumFinset m r :=
+    have hμS : μ.val ∈ S := (Finset.mem_filter.mp μ.property).left
+    have hμ_dom : IsDominant μ.val := (Finset.mem_filter.mp μ.property).right
+    have hμ_nonneg : μ.val ∈ domNonnegSumFinset m r :=
       mem_domNonnegSumFinset.mpr
-        ⟨hμ_dom, (mem_nonnegSumFinset.mp (hSubS hμS)).1, (mem_nonnegSumFinset.mp (hSubS hμS)).2⟩
+        ⟨hμ_dom, (mem_nonnegSumFinset.mp (hSubS hμS)).left,
+          (mem_nonnegSumFinset.mp (hSubS hμS)).right⟩
+    -- Unfold `AlgHom.pi` evaluation at `μ`.
     change dotAlgIrredRep u hμ_dom (dominatedFinset_subset_dominatedFinset hμS hμ_dom)
       (DotAlgRing.restrictFinset u hSubS a) = g μ
     have hcomp_rep :
@@ -838,12 +854,13 @@ def dotAlgRingDominatedEquivPiEndOfNonneg {K : Type u} [Field K] [CharZero K] {u
       exact congrArg (fun φ : DotAlgRing K u (nonnegSumFinset m r) →ₐ[K] _ ↦ φ a)
         (DotAlgRing.restrictFinset_comp u (dominatedFinset_subset_dominatedFinset hμS hμ_dom) hSubS)
     rw [hcomp_rep]
-    have hval := congrFun ((dotAlgRingNonnegEquivPiEnd hq m r).apply_symm_apply g') ⟨μ.1, hμ_nonneg⟩
+    have hval :=
+      congrFun ((dotAlgRingNonnegEquivPiEnd hq m r).apply_symm_apply g') ⟨μ.val, hμ_nonneg⟩
     rw [dotAlgRingNonnegEquivPiEnd_apply] at hval
     simpa [g', hμS] using hval
   have _ : FiniteDimensional K (DotAlgRing K u S) := moduleFinite K u S
   have hle1 : Module.finrank K
-        (∀ μ : D, Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)) ≤
+        (∀ μ : D, Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)) ≤
       Module.finrank K (DotAlgRing K u S) :=
     LinearMap.finrank_le_finrank_of_surjective (f := Φ.toLinearMap) hsurj
   have hle2 : Module.finrank K (DotAlgRing K u S) ≤
@@ -851,20 +868,22 @@ def dotAlgRingDominatedEquivPiEndOfNonneg {K : Type u} [Field K] [CharZero K] {u
     finrank_dotAlgRing_le_classical hq S
   have hle3 : Module.finrank ℂ (DotAlgRing ℂ (1 : ℂˣ) S) ≤
       ∑ μ ∈ D, (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ j : ℂ)))) ^ 2 :=
-    finrank_dotAlgRing_complex_le (fun ν hν ↦ (mem_nonnegSumFinset.mp (hSubS hν)).2)
+    finrank_dotAlgRing_complex_le (fun ν hν ↦ (mem_nonnegSumFinset.mp (hSubS hν)).right)
   have heq4 : (∑ μ ∈ D,
         (Module.finrank ℂ (TauCeti.glIrreducible m (fun j : Fin m ↦ (μ j : ℂ)))) ^ 2) =
       Module.finrank K
-        (∀ μ : D, Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)) := by
+        (∀ μ : D, Module.End K
+          (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)) := by
     rw [Module.finrank_pi_fintype, ← Finset.sum_attach D]
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
     rw [Module.finrank_linearMap, sq]
-    have hμ_nonneg : ∀ j : Fin m, 0 ≤ μ.1 j :=
-      (mem_nonnegSumFinset.mp (hSubS (Finset.mem_filter.mp μ.2).1)).1
-    rw [finrank_dotAlgIrred_eq_glIrreducible hq μ.1 (Finset.mem_filter.mp μ.2).2 hμ_nonneg]
+    have hμ_nonneg : ∀ j : Fin m, 0 ≤ μ.val j :=
+      (mem_nonnegSumFinset.mp (hSubS (Finset.mem_filter.mp μ.property).left)).left
+    rw [finrank_dotAlgIrred_eq_glIrreducible hq μ.val
+      (Finset.mem_filter.mp μ.property).right hμ_nonneg]
   have hfin_eq : Module.finrank K (DotAlgRing K u S) =
       Module.finrank K
-        (∀ μ : D, Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)) :=
+        (∀ μ : D, Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)) :=
     le_antisymm (hle2.trans (hle3.trans (le_of_eq heq4))) hle1
   have hinj : Function.Injective Φ :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := Φ.toLinearMap) hfin_eq).mpr
@@ -879,7 +898,7 @@ def dotAlgRingDominatedEquivPiEnd {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) {m : ℕ} (lam : GlWeight m) (hdom : IsDominant lam) :
     DotAlgRing K u (dominatedFinset lam) ≃ₐ[K]
       ∀ μ : (dominatedFinset lam).filter IsDominant,
-        Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2) := by
+        Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right) := by
   let c : ℤ := ∑ j : Fin m, ((lam j).natAbs : ℤ)
   have hnonneg : ∀ j : Fin m, 0 ≤ shiftWeight c lam j := fun j ↦ by
     have hle : ((lam j).natAbs : ℤ) ≤ c :=
@@ -896,31 +915,31 @@ def dotAlgRingDominatedEquivPiEnd {K : Type u} [Field K] [CharZero K] {u : Kˣ}
   let ePos := dotAlgRingDominatedEquivPiEndOfNonneg hq (shiftWeight c lam) hdom' hnonneg
   let idxEquiv : (dominatedFinset lam).filter IsDominant ≃
       (dominatedFinset (shiftWeight c lam)).filter IsDominant :=
-    { toFun := fun μ ↦ ⟨shiftWeight c μ.1, Finset.mem_filter.mpr
-        ⟨(mem_dominatedFinset _).mpr ((dominates_shiftWeight c lam μ.1).mpr
-            ((mem_dominatedFinset lam).mp (Finset.mem_filter.mp μ.2).1)),
-         (isDominant_shiftWeight c μ.1).mpr (Finset.mem_filter.mp μ.2).2⟩⟩
-      invFun := fun η ↦ ⟨shiftWeight (-c) η.1, Finset.mem_filter.mpr
+    { toFun := fun μ ↦ ⟨shiftWeight c μ.val, Finset.mem_filter.mpr
+        ⟨(mem_dominatedFinset _).mpr ((dominates_shiftWeight c lam μ.val).mpr
+            ((mem_dominatedFinset lam).mp (Finset.mem_filter.mp μ.property).left)),
+         (isDominant_shiftWeight c μ.val).mpr (Finset.mem_filter.mp μ.property).right⟩⟩
+      invFun := fun η ↦ ⟨shiftWeight (-c) η.val, Finset.mem_filter.mpr
         ⟨by
-          have h1 : shiftWeight c (shiftWeight (-c) η.1) = η.1 := by funext j; simp
+          have h1 : shiftWeight c (shiftWeight (-c) η.val) = η.val := by funext j; simp
           exact (mem_dominatedFinset lam).mpr ((dominates_shiftWeight c lam _).mp
-            (h1.symm ▸ (mem_dominatedFinset _).mp (Finset.mem_filter.mp η.2).1)),
-         (isDominant_shiftWeight (-c) η.1).mpr (Finset.mem_filter.mp η.2).2⟩⟩
+            (h1.symm ▸ (mem_dominatedFinset _).mp (Finset.mem_filter.mp η.property).left)),
+         (isDominant_shiftWeight (-c) η.val).mpr (Finset.mem_filter.mp η.property).right⟩⟩
       left_inv := fun μ ↦ Subtype.ext (by funext j; simp)
       right_inv := fun η ↦ Subtype.ext (by funext j; simp) }
   let eEnd : (∀ η : (dominatedFinset (shiftWeight c lam)).filter IsDominant,
-        Module.End K (dotAlgIrred K u η.1 (Finset.mem_filter.mp η.2).2)) ≃ₐ[K]
+        Module.End K (dotAlgIrred K u η.val (Finset.mem_filter.mp η.property).right)) ≃ₐ[K]
       ∀ μ : (dominatedFinset lam).filter IsDominant,
-        Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2) :=
+        Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right) :=
     piEndCongr
       (fun η : (dominatedFinset (shiftWeight c lam)).filter IsDominant ↦
-        dotAlgIrred K u η.1 (Finset.mem_filter.mp η.2).2)
+        dotAlgIrred K u η.val (Finset.mem_filter.mp η.property).right)
       (fun μ : (dominatedFinset lam).filter IsDominant ↦
-        dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)
-      idxEquiv (fun μ ↦ dotAlgIrredShiftEquiv K u μ.1 (Finset.mem_filter.mp μ.2).2 c)
+        dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)
+      idxEquiv (fun μ ↦ dotAlgIrredShiftEquiv K u μ.val (Finset.mem_filter.mp μ.property).right c)
   exact (eShift.trans ePos).trans eEnd
 
-/-- **Lemma 4.4 (Doty's theorem for `DotAlgQuot`)** (`arXiv:1210.6437v4`, §4.4):
+/-- **Lemma 4.4.2 (Doty's theorem for `DotAlgQuot`)** (`arXiv:1210.6437v4`, §4.4):
 For any dominant weight `lam : GlWeight m`, over a characteristic-zero field `K` with
 transcendental parameter `u : Kˣ`, the finite-weight quotient algebra `DotAlgQuot K (u : K) lam`
 is split-semisimple and isomorphic to the product of endomorphism algebras of the irreducible
@@ -930,16 +949,16 @@ def dotyTheoremDotAlgQuot {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) {m : ℕ} (lam : GlWeight m) (hdom : IsDominant lam) :
     DotAlgQuot K (u : K) lam ≃ₐ[K]
       ∀ μ : (dominatedFinset lam).filter IsDominant,
-        Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2) := by
+        Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right) := by
   have hgen := isGenericQuantumParameter_of_transcendental hq
   let eBridge : DotAlgRing K u (dominatedFinset lam) ≃ₐ[K] DotAlgQuot K (u : K) lam :=
     dotAlgRingEquivDotAlgOfFinset hgen (Dominates lam) (dominatedFinset lam) (weightSum lam)
       (fun ν ↦ by
         rw [mem_dominatedFinset]
-        exact ⟨fun h ↦ ⟨h, weightSum_eq_of_dominates h⟩, fun h ↦ h.1⟩)
+        exact ⟨fun h ↦ ⟨h, weightSum_eq_of_dominates h⟩, fun h ↦ h.left⟩)
   exact eBridge.symm.trans (dotAlgRingDominatedEquivPiEnd hq lam hdom)
 
-/-- **Lemma 4.4 (Doty's theorem for `DotAlgTrunc`)** (`arXiv:1210.6437v4`, §4.4):
+/-- **Lemma 4.4.2 (Doty's theorem for `DotAlgTrunc`)** (`arXiv:1210.6437v4`, §4.4):
 For `0 ≤ K_deg ≤ m * n`, the degree-`K_deg` block algebra `DotAlgTrunc K (u : K) m n K_deg`
 of $\dot{U}^n(\mathfrak{gl}_m)$ is split-semisimple and isomorphic to the product of endomorphism
 algebras indexed by dominant $n$-bounded weights of sum `K_deg`. -/
@@ -947,7 +966,7 @@ def dotyTheoremDotAlgTrunc {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) {m n K_deg : ℕ} (hK : K_deg ≤ m * n) :
     DotAlgTrunc K (u : K) m n K_deg ≃ₐ[K]
       ∀ μ : (nBoundedSumFinset m n K_deg).filter IsDominant,
-        Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2) := by
+        Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right) := by
   have hgen := isGenericQuantumParameter_of_transcendental hq
   have hS : nBoundedSumFinset m n K_deg = dominatedFinset (maxWeight m n K_deg) :=
     nBoundedSumFinset_eq_dominatedFinset hK
@@ -959,14 +978,14 @@ def dotyTheoremDotAlgTrunc {K : Type u} [Field K] [CharZero K] {u : Kˣ}
       (dominatedFinset (maxWeight m n K_deg)).filter IsDominant :=
     Equiv.subtypeEquivRight fun μ ↦ by rw [hS]
   let e3 : (∀ μ : (dominatedFinset (maxWeight m n K_deg)).filter IsDominant,
-        Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)) ≃ₐ[K]
+        Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)) ≃ₐ[K]
       ∀ μ : (nBoundedSumFinset m n K_deg).filter IsDominant,
-        Module.End K (dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2) :=
+        Module.End K (dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right) :=
     piEndCongr
       (fun μ : (dominatedFinset (maxWeight m n K_deg)).filter IsDominant ↦
-        dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)
+        dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)
       (fun μ : (nBoundedSumFinset m n K_deg).filter IsDominant ↦
-        dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)
+        dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)
       idxEq (fun _ ↦ LinearEquiv.refl K _)
   exact (e1.trans e2).trans e3
 
@@ -986,25 +1005,25 @@ theorem isSemisimpleRing_dotAlgRing_dominated {K : Type u} [Field K] [CharZero K
     IsSemisimpleRing (DotAlgRing K u (dominatedFinset lam)) := by
   have _ := isSemisimpleRing_pi_end K
     (fun μ : (dominatedFinset lam).filter IsDominant ↦
-      dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)
+      dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)
   exact (dotAlgRingDominatedEquivPiEnd hq lam hdom).toRingEquiv.symm.isSemisimpleRing
 
-/-- `DotAlgQuot K (u : K) lam` is semisimple for every dominant `lam` (Lemma 4.4). -/
+/-- `DotAlgQuot K (u : K) lam` is semisimple for every dominant `lam` (Lemma 4.4.2). -/
 theorem isSemisimpleRing_dotAlgQuot {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) {m : ℕ} (lam : GlWeight m) (hdom : IsDominant lam) :
     IsSemisimpleRing (DotAlgQuot K (u : K) lam) := by
   have _ := isSemisimpleRing_pi_end K
     (fun μ : (dominatedFinset lam).filter IsDominant ↦
-      dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)
+      dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)
   exact (dotyTheoremDotAlgQuot hq lam hdom).toRingEquiv.symm.isSemisimpleRing
 
-/-- `DotAlgTrunc K (u : K) m n K_deg` is semisimple for `K_deg ≤ m * n` (Lemma 4.4). -/
+/-- `DotAlgTrunc K (u : K) m n K_deg` is semisimple for `K_deg ≤ m * n` (Lemma 4.4.2). -/
 theorem isSemisimpleRing_dotAlgTrunc {K : Type u} [Field K] [CharZero K] {u : Kˣ}
     (hq : Transcendental ℚ (u : K)) {m n K_deg : ℕ} (hK : K_deg ≤ m * n) :
     IsSemisimpleRing (DotAlgTrunc K (u : K) m n K_deg) := by
   have _ := isSemisimpleRing_pi_end K
     (fun μ : (nBoundedSumFinset m n K_deg).filter IsDominant ↦
-      dotAlgIrred K u μ.1 (Finset.mem_filter.mp μ.2).2)
+      dotAlgIrred K u μ.val (Finset.mem_filter.mp μ.property).right)
   exact (dotyTheoremDotAlgTrunc hq hK).toRingEquiv.symm.isSemisimpleRing
 
 end DotyTheorem

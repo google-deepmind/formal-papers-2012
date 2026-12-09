@@ -12,11 +12,11 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Commuting $U_q(\mathfrak{gl}_m)$ and $U_q(\mathfrak{sl}_n)$ Actions and Lemma 4.3
+# Commuting $U_q(\mathfrak{gl}_m)$ and $U_q(\mathfrak{sl}_n)$ Actions and Lemma 4.2.3
 
 Constructs the commuting actions of $U_q(\mathfrak{gl}_m)$ and $U_q(\mathfrak{gl}_n)$ (hence
 $U_q(\mathfrak{sl}_n)$) on $\bigwedge_q^\bullet(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ via
-twisted derivations (`Matrix (Fin 2) (Fin 2)` lifts on `BZExtAlg`), proves **Lemma 4.3**
+twisted derivations (`Matrix (Fin 2) (Fin 2)` lifts on `BZExtAlg`), proves **Lemma 4.2.3**
 (`lem:Eaction` of Cautis–Kamnitzer–Morrison, `arXiv:1210.6437v4`), and induces the commuting
 `DotAlgRing` bimodule representations `qExtNMDegDotAlgRep` and `qExtNMDegDualDotAlgRep` on
 `QExtNMDeg K n m K_deg`.
@@ -42,7 +42,7 @@ $z_{i,j} \mapsto q^{\varepsilon \delta_{j, c}} z_{i,j}$. -/
 def bzActLPowHom (q : K) (_hq0 : q ≠ 0) {n m : ℕ} (c : Fin m) (s : ℤ) :
     BZExtAlg K q n m →ₐ[K] BZExtAlg K q n m :=
   RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K fun p : Fin n × Fin m ↦
-      (if p.2 = c then q ^ s else 1) • bzGen q p.1 p.2, by
+      (if p.snd = c then q ^ s else 1) • bzGen q p.fst p.snd, by
     intro a b hr
     cases hr with
     | sq_zero i j =>
@@ -92,13 +92,12 @@ def bzActL (q : K) (hq0 : q ≠ 0) {n m : ℕ} (c : Fin m) :
 @[simp] theorem bzActL_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (c : Fin m)
     (i : Fin n) (j : Fin m) :
     bzActL q hq0 c (bzGen q i j) = (if j = c then q else 1) • bzGen q i j := by
-  change bzActLPowHom q hq0 c 1 (bzGen q i j) = _
-  simp [bzActLPowHom_bzGen]
+  simp only [bzActL, AlgEquiv.ofAlgHom_apply, bzActLPowHom_bzGen, zpow_one]
 
 /-- Algebra automorphism $K_p = L_p L_{p+1}^{-1}$ on `BZExtAlg K q n m`. -/
 def bzActK (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
     BZExtAlg K q n m ≃ₐ[K] BZExtAlg K q n m :=
-  (bzActL q hq0 ⟨p.1 + 1, by omega⟩).symm.trans (bzActL q hq0 ⟨p.1, by omega⟩)
+  (bzActL q hq0 ⟨p.val + 1, by omega⟩).symm.trans (bzActL q hq0 ⟨p.val, by omega⟩)
 
 /-- Inverse Cartan automorphism $K_p^{-1}$ on `BZExtAlg K q n m`. -/
 def bzActKInv (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
@@ -107,21 +106,21 @@ def bzActKInv (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
 
 /-- Scalar factor of $K_p$ on column `j`. -/
 def bzKScale (q : K) {m : ℕ} (p : Fin (m - 1)) (j : Fin m) : K :=
-  if j.1 = p.1 then q else if j.1 = p.1 + 1 then q⁻¹ else 1
+  if j.val = p.val then q else if j.val = p.val + 1 then q⁻¹ else 1
 
 theorem bzKScale_eq (q : K) {m : ℕ} (p : Fin (m - 1)) (j : Fin m) :
-    bzKScale q p j = if j.1 = p.1 then q else if j.1 = p.1 + 1 then q⁻¹ else 1 := by rfl
+    bzKScale q p j = if j.val = p.val then q else if j.val = p.val + 1 then q⁻¹ else 1 := by rfl
 
 @[simp] theorem bzKScale_left (q : K) {m : ℕ} (p : Fin (m - 1)) :
-    bzKScale q p ⟨p.1, by omega⟩ = q := by
+    bzKScale q p ⟨p.val, by omega⟩ = q := by
   simp [bzKScale]
 
 @[simp] theorem bzKScale_right (q : K) {m : ℕ} (p : Fin (m - 1)) :
-    bzKScale q p ⟨p.1 + 1, by omega⟩ = q⁻¹ := by
+    bzKScale q p ⟨p.val + 1, by omega⟩ = q⁻¹ := by
   simp [bzKScale]
 
 theorem bzKScale_other (q : K) {m : ℕ} (p : Fin (m - 1)) (j : Fin m)
-    (h0 : j.1 ≠ p.1) (h1 : j.1 ≠ p.1 + 1) :
+    (h0 : j.val ≠ p.val) (h1 : j.val ≠ p.val + 1) :
     bzKScale q p j = 1 := by
   simp [bzKScale, h0, h1]
 
@@ -131,14 +130,14 @@ theorem bzActK_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
   simp only [bzActK, AlgEquiv.trans_apply, bzActL, AlgEquiv.ofAlgHom_symm_apply,
     AlgEquiv.ofAlgHom_apply, bzActLPowHom_bzGen, map_smul, smul_smul, bzKScale, zpow_one,
     zpow_neg_one]
-  by_cases h0 : j.1 = p.1
-  · have hEq0 : j = ⟨p.1, by omega⟩ := Fin.ext h0
+  by_cases h0 : j.val = p.val
+  · have hEq0 : j = ⟨p.val, by omega⟩ := Fin.ext h0
     simp [hEq0]
-  · by_cases h1 : j.1 = p.1 + 1
-    · have hEq1 : j = ⟨p.1 + 1, by omega⟩ := Fin.ext h1
+  · by_cases h1 : j.val = p.val + 1
+    · have hEq1 : j = ⟨p.val + 1, by omega⟩ := Fin.ext h1
       simp [hEq1]
-    · have hNe0 : j ≠ ⟨p.1, by omega⟩ := fun h ↦ h0 (congrArg Fin.val h)
-      have hNe1 : j ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ h1 (congrArg Fin.val h)
+    · have hNe0 : j ≠ ⟨p.val, by omega⟩ := fun h ↦ h0 (congrArg Fin.val h)
+      have hNe1 : j ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ h1 (congrArg Fin.val h)
       simp [h0, h1, hNe0, hNe1]
 
 theorem bzActKInv_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
@@ -147,14 +146,14 @@ theorem bzActKInv_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
   simp only [bzActKInv, bzActK, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, bzActL,
     AlgEquiv.ofAlgHom_symm_apply, AlgEquiv.ofAlgHom_apply, bzActLPowHom_bzGen, map_smul,
     smul_smul, bzKScale, zpow_one, zpow_neg_one]
-  by_cases h0 : j.1 = p.1
-  · have hEq0 : j = ⟨p.1, by omega⟩ := Fin.ext h0
+  by_cases h0 : j.val = p.val
+  · have hEq0 : j = ⟨p.val, by omega⟩ := Fin.ext h0
     simp [hEq0]
-  · by_cases h1 : j.1 = p.1 + 1
-    · have hEq1 : j = ⟨p.1 + 1, by omega⟩ := Fin.ext h1
+  · by_cases h1 : j.val = p.val + 1
+    · have hEq1 : j = ⟨p.val + 1, by omega⟩ := Fin.ext h1
       simp [hEq1]
-    · have hNe0 : j ≠ ⟨p.1, by omega⟩ := fun h ↦ h0 (congrArg Fin.val h)
-      have hNe1 : j ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ h1 (congrArg Fin.val h)
+    · have hNe0 : j ≠ ⟨p.val, by omega⟩ := fun h ↦ h0 (congrArg Fin.val h)
+      have hNe1 : j ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ h1 (congrArg Fin.val h)
       simp [h0, h1, hNe0, hNe1]
 
 /-- Helper for constructing an upper-triangular $2 \times 2$ matrix over `BZExtAlg K q n m`. -/
@@ -189,20 +188,20 @@ theorem utMat_zero {A : Type*} [Zero A] : (utMat (0 : A) 0 0) = 0 := by
 `BZExtAlg K q n m`. -/
 def bzActEMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
     BZExtAlg K q n m →ₐ[K] Matrix (Fin 2) (Fin 2) (BZExtAlg K q n m) :=
-  let p0 : Fin m := ⟨p.1, by omega⟩
-  let p1 : Fin m := ⟨p.1 + 1, by omega⟩
+  let p0 : Fin m := ⟨p.val, by omega⟩
+  let p1 : Fin m := ⟨p.val + 1, by omega⟩
   let eGen : Fin n → Fin m → BZExtAlg K q n m :=
     fun i j ↦ if j = p1 then bzGen q i p0 else 0
   let kGen : Fin m → K := fun j ↦ bzKScale q p j
   RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K fun ij : Fin n × Fin m ↦
-      utMat (bzGen q ij.1 ij.2) (eGen ij.1 ij.2) (kGen ij.2 • bzGen q ij.1 ij.2), by
+      utMat (bzGen q ij.fst ij.snd) (eGen ij.fst ij.snd) (kGen ij.snd • bzGen q ij.fst ij.snd), by
     have hk_p0 : kGen p0 = q := by simp [kGen, bzKScale, p0]
     have hk_p1 : kGen p1 = q⁻¹ := by
       simp [kGen, bzKScale, p1]
     have hk_other : ∀ j : Fin m, j ≠ p0 → j ≠ p1 → kGen j = 1 := by
       intro j h0 h1
-      have hv0 : j.1 ≠ p.1 := fun h ↦ h0 (Fin.ext h)
-      have hv1 : j.1 ≠ p.1 + 1 := fun h ↦ h1 (Fin.ext h)
+      have hv0 : j.val ≠ p.val := fun h ↦ h0 (Fin.ext h)
+      have hv1 : j.val ≠ p.val + 1 := fun h ↦ h1 (Fin.ext h)
       simp [kGen, bzKScale, hv0, hv1]
     have hp01 : p0 < p1 := Fin.mk_lt_mk.mpr (by omega)
     intro a b hr
@@ -265,8 +264,8 @@ def bzActEMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
                 hk_p0, bzGen_sq_zero]
             · have hkj : kGen j = 1 := hk_other j hj0 hj
               have hjlt0 : j < p0 := by
-                have h1 : j.1 < p.1 + 1 := hjr
-                have h2 : j.1 ≠ p.1 := fun h ↦ hj0 (Fin.ext h)
+                have h1 : j.val < p.val + 1 := hjr
+                have h2 : j.val ≠ p.val := fun h ↦ hj0 (Fin.ext h)
                 exact Fin.mk_lt_mk.mpr (by omega)
               simp only [eGen, hj, ↓reduceIte, mul_zero, zero_mul, smul_zero, add_zero, zero_add,
                 hkj, one_smul]
@@ -296,8 +295,8 @@ def bzActEMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
               exact bzGen_same_col q hil p0
             · have hkj : kGen j = 1 := hk_other j hj0 hj
               have hjlt0 : j < p0 := by
-                have h1 : j.1 < p.1 + 1 := hjr
-                have h2 : j.1 ≠ p.1 := fun h ↦ hj0 (Fin.ext h)
+                have h1 : j.val < p.val + 1 := hjr
+                have h2 : j.val ≠ p.val := fun h ↦ hj0 (Fin.ext h)
                 exact Fin.mk_lt_mk.mpr (by omega)
               simp only [eGen, hj, ↓reduceIte, mul_zero, zero_mul, smul_zero, add_zero, zero_add,
                 hkj, one_smul]
@@ -334,8 +333,8 @@ def bzActEMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
               congr 1; ring
             · have hkr : kGen r = 1 := hk_other r hr0 hr
               have hrlt0 : r < p0 := by
-                have h1 : r.1 < p.1 + 1 := hjr
-                have h2 : r.1 ≠ p.1 := fun h ↦ hr0 (Fin.ext h)
+                have h1 : r.val < p.val + 1 := hjr
+                have h2 : r.val ≠ p.val := fun h ↦ hr0 (Fin.ext h)
                 exact Fin.mk_lt_mk.mpr (by omega)
               simp only [eGen, hr, ↓reduceIte, mul_zero, zero_mul, smul_zero, zero_add, add_zero,
                 hkr, one_smul]
@@ -404,7 +403,7 @@ theorem bzActEMat_entries (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
 @[simp] theorem bzActE_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
     (i : Fin n) (j : Fin m) :
     bzActE q hq0 p (bzGen q i j) =
-      if j = ⟨p.1 + 1, by omega⟩ then bzGen q i ⟨p.1, by omega⟩ else 0 := by
+      if j = ⟨p.val + 1, by omega⟩ then bzGen q i ⟨p.val, by omega⟩ else 0 := by
   simp [bzActE, bzActEMat, bzGen_eq, utMat]
 
 @[simp] theorem bzActE_one (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
@@ -423,20 +422,21 @@ theorem bzActE_mul (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
 `BZExtAlg K q n m`. -/
 def bzActFMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
     BZExtAlg K q n m →ₐ[K] Matrix (Fin 2) (Fin 2) (BZExtAlg K q n m) :=
-  let p0 : Fin m := ⟨p.1, by omega⟩
-  let p1 : Fin m := ⟨p.1 + 1, by omega⟩
+  let p0 : Fin m := ⟨p.val, by omega⟩
+  let p1 : Fin m := ⟨p.val + 1, by omega⟩
   let fGen : Fin n → Fin m → BZExtAlg K q n m :=
     fun i j ↦ if j = p0 then bzGen q i p1 else 0
   let kInvGen : Fin m → K := fun j ↦ (bzKScale q p j)⁻¹
   RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K fun ij : Fin n × Fin m ↦
-      utMat (kInvGen ij.2 • bzGen q ij.1 ij.2) (fGen ij.1 ij.2) (bzGen q ij.1 ij.2), by
+      utMat (kInvGen ij.snd • bzGen q ij.fst ij.snd)
+        (fGen ij.fst ij.snd) (bzGen q ij.fst ij.snd), by
     have hk_p0 : kInvGen p0 = q⁻¹ := by simp [kInvGen, bzKScale, p0]
     have hk_p1 : kInvGen p1 = q := by
       simp [kInvGen, bzKScale, p1]
     have hk_other : ∀ j : Fin m, j ≠ p0 → j ≠ p1 → kInvGen j = 1 := by
       intro j h0 h1
-      have hv0 : j.1 ≠ p.1 := fun h ↦ h0 (Fin.ext h)
-      have hv1 : j.1 ≠ p.1 + 1 := fun h ↦ h1 (Fin.ext h)
+      have hv0 : j.val ≠ p.val := fun h ↦ h0 (Fin.ext h)
+      have hv1 : j.val ≠ p.val + 1 := fun h ↦ h1 (Fin.ext h)
       simp [kInvGen, bzKScale, hv0, hv1]
     have hp01 : p0 < p1 := Fin.mk_lt_mk.mpr (by omega)
     intro a b hr
@@ -497,8 +497,8 @@ def bzActFMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
                 hk_p1, bzGen_sq_zero]
             · have hkr : kInvGen r = 1 := hk_other r hr hr1
               have h1ltr : p1 < r := by
-                have h1 : p.1 < r.1 := hjr
-                have h2 : r.1 ≠ p.1 + 1 := fun h ↦ hr1 (Fin.ext h)
+                have h1 : p.val < r.val := hjr
+                have h2 : r.val ≠ p.val + 1 := fun h ↦ hr1 (Fin.ext h)
                 exact Fin.mk_lt_mk.mpr (by omega)
               simp only [fGen, hr, ↓reduceIte, mul_zero, zero_mul, smul_zero, zero_add, add_zero,
                 hkr, one_smul]
@@ -528,8 +528,8 @@ def bzActFMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
               exact bzGen_same_col q hil p1
             · have hkr : kInvGen r = 1 := hk_other r hr hr1
               have h1ltr : p1 < r := by
-                have h1 : p.1 < r.1 := hjr
-                have h2 : r.1 ≠ p.1 + 1 := fun h ↦ hr1 (Fin.ext h)
+                have h1 : p.val < r.val := hjr
+                have h2 : r.val ≠ p.val + 1 := fun h ↦ hr1 (Fin.ext h)
                 exact Fin.mk_lt_mk.mpr (by omega)
               simp only [fGen, hr, ↓reduceIte, mul_zero, zero_mul, smul_zero, zero_add, add_zero,
                 hkr, one_smul]
@@ -568,8 +568,8 @@ def bzActFMat (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
               congr 1; ring
             · have hkj : kInvGen j = 1 := hk_other j hj hj1
               have h1ltj : p1 < j := by
-                have h1 : p.1 < j.1 := hjr
-                have h2 : j.1 ≠ p.1 + 1 := fun h ↦ hj1 (Fin.ext h)
+                have h1 : p.val < j.val := hjr
+                have h2 : j.val ≠ p.val + 1 := fun h ↦ hj1 (Fin.ext h)
                 exact Fin.mk_lt_mk.mpr (by omega)
               simp only [fGen, hj, ↓reduceIte, mul_zero, zero_mul, smul_zero, add_zero, zero_add,
                 hkj, one_smul]
@@ -625,7 +625,7 @@ theorem bzActFMat_entries (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
 @[simp] theorem bzActF_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1))
     (i : Fin n) (j : Fin m) :
     bzActF q hq0 p (bzGen q i j) =
-      if j = ⟨p.1, by omega⟩ then bzGen q i ⟨p.1 + 1, by omega⟩ else 0 := by
+      if j = ⟨p.val, by omega⟩ then bzGen q i ⟨p.val + 1, by omega⟩ else 0 := by
   simp [bzActF, bzActFMat, bzGen_eq, utMat]
 
 @[simp] theorem bzActF_one (q : K) (hq0 : q ≠ 0) {n m : ℕ} (p : Fin (m - 1)) :
@@ -657,7 +657,7 @@ theorem bzExtAlg_twistedDeriv_eq_zero {q : K} {n m : ℕ}
   | grade0 c =>
     rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, map_smul, h1, smul_zero]
   | grade1 ij =>
-    simpa [bzGen_eq] using hgen ij.1 ij.2
+    simpa [bzGen_eq] using hgen ij.fst ij.snd
   | add z₁ z₂ h₁ h₂ =>
     rw [map_add, map_add, h₁, h₂, add_zero]
   | mul z₁ z₂ h₁ h₂ =>
@@ -712,7 +712,7 @@ theorem bzActK_comp_bzActE (q : K) (hq0 : q ≠ 0) {n m : ℕ} (r p : Fin (m - 1
   · intro i j
     simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.smul_apply,
       AlgEquiv.toLinearMap_apply, bzActE_bzGen, bzActK_bzGen, map_smul]
-    by_cases hj : j = ⟨p.1 + 1, by omega⟩
+    by_cases hj : j = ⟨p.val + 1, by omega⟩
     · subst hj
       simp only [↓reduceIte, bzActK_bzGen, smul_smul, sub_eq_zero]
       congr 1
@@ -722,16 +722,16 @@ theorem bzActK_comp_bzActE (q : K) (hq0 : q ≠ 0) {n m : ℕ} (r p : Fin (m - 1
         rw [cartanEntry_self, zpow_two]
         split_ifs <;> try omega
         field_simp [hq0]
-      · by_cases h1 : r.1 + 1 = p.1
+      · by_cases h1 : r.val + 1 = p.val
         · rw [cartanEntry_of_adj (Or.inl h1), zpow_neg_one]
           split_ifs <;> try omega
           field_simp [hq0]
-        · by_cases h2 : p.1 + 1 = r.1
+        · by_cases h2 : p.val + 1 = r.val
           · rw [cartanEntry_of_adj (Or.inr h2), zpow_neg_one]
             split_ifs <;> try omega
             field_simp [hq0]
-          · have hdist : r.1 + 1 < p.1 ∨ p.1 + 1 < r.1 := by
-              have hne : r.1 ≠ p.1 := fun h ↦ hrp (Fin.ext h)
+          · have hdist : r.val + 1 < p.val ∨ p.val + 1 < r.val := by
+              have hne : r.val ≠ p.val := fun h ↦ hrp (Fin.ext h)
               omega
             rw [cartanEntry_of_dist hdist, zpow_zero]
             split_ifs <;> try omega
@@ -775,7 +775,7 @@ theorem bzActK_comp_bzActF (q : K) (hq0 : q ≠ 0) {n m : ℕ} (r p : Fin (m - 1
   · intro i j
     simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.smul_apply,
       AlgEquiv.toLinearMap_apply, bzActF_bzGen, bzActK_bzGen, map_smul]
-    by_cases hj : j = ⟨p.1, by omega⟩
+    by_cases hj : j = ⟨p.val, by omega⟩
     · subst hj
       simp only [↓reduceIte, bzActK_bzGen, smul_smul, sub_eq_zero]
       congr 1
@@ -785,16 +785,16 @@ theorem bzActK_comp_bzActF (q : K) (hq0 : q ≠ 0) {n m : ℕ} (r p : Fin (m - 1
         rw [cartanEntry_self, zpow_neg, zpow_two]
         split_ifs <;> try omega
         field_simp [hq0]
-      · by_cases h1 : r.1 + 1 = p.1
+      · by_cases h1 : r.val + 1 = p.val
         · rw [cartanEntry_of_adj (Or.inl h1), neg_neg, zpow_one]
           split_ifs <;> try omega
           field_simp [hq0]
-        · by_cases h2 : p.1 + 1 = r.1
+        · by_cases h2 : p.val + 1 = r.val
           · rw [cartanEntry_of_adj (Or.inr h2), neg_neg, zpow_one]
             split_ifs <;> try omega
             field_simp [hq0]
-          · have hdist : r.1 + 1 < p.1 ∨ p.1 + 1 < r.1 := by
-              have hne : r.1 ≠ p.1 := fun h ↦ hrp (Fin.ext h)
+          · have hdist : r.val + 1 < p.val ∨ p.val + 1 < r.val := by
+              have hne : r.val ≠ p.val := fun h ↦ hrp (Fin.ext h)
               omega
             rw [cartanEntry_of_dist hdist, neg_zero, zpow_zero]
             split_ifs <;> try omega
@@ -840,10 +840,10 @@ theorem bzActE_comm_bzActF (q : K) (hq : q - q⁻¹ ≠ 0) {n m : ℕ} (p r : Fi
       have hsym : cartanEntry r p = cartanEntry p r := by
         by_cases h : r = p
         · subst h; rfl
-        · by_cases h1 : r.1 + 1 = p.1 ∨ p.1 + 1 = r.1
+        · by_cases h1 : r.val + 1 = p.val ∨ p.val + 1 = r.val
           · rw [cartanEntry_of_adj h1, cartanEntry_of_adj h1.symm]
-          · have h2 : r.1 + 1 < p.1 ∨ p.1 + 1 < r.1 := by
-              have hne : r.1 ≠ p.1 := fun he ↦ h (Fin.ext he); omega
+          · have h2 : r.val + 1 < p.val ∨ p.val + 1 < r.val := by
+              have hne : r.val ≠ p.val := fun he ↦ h (Fin.ext he); omega
             rw [cartanEntry_of_dist h2, cartanEntry_of_dist h2.symm]
       rw [hA, hB, hsym, smul_mul_assoc, mul_smul_comm]
     simp only [LinearMap.sub_apply, LinearMap.comp_apply, bzActE_mul, bzActF_mul,
@@ -862,45 +862,45 @@ theorem bzActE_comm_bzActF (q : K) (hq : q - q⁻¹ ≠ 0) {n m : ℕ} (p r : Fi
     · subst hpr
       simp only [↓reduceIte, LinearMap.smul_apply, LinearMap.sub_apply, AlgEquiv.toLinearMap_apply,
         bzActK_bzGen, bzActKInv_bzGen, bzKScale]
-      by_cases hj0 : j.1 = p.1
-      · have hEq0 : j = ⟨p.1, by omega⟩ := Fin.ext hj0
-        have hNe1 : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ by
+      by_cases hj0 : j.val = p.val
+      · have hEq0 : j = ⟨p.val, by omega⟩ := Fin.ext hj0
+        have hNe1 : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ by
           have := congrArg Fin.val h; dsimp at this; omega
         simp only [hEq0, ↓reduceIte, hNe1, map_zero, bzActE_bzGen, sub_zero,
           ← sub_smul, smul_smul, sub_eq_zero]
         have h1 : (q - q⁻¹)⁻¹ * (q - q⁻¹) = 1 := inv_mul_cancel₀ hq
         rw [h1, one_smul]
-      · by_cases hj1 : j.1 = p.1 + 1
-        · have hEq1 : j = ⟨p.1 + 1, by omega⟩ := Fin.ext hj1
-          have hNe0 : (⟨p.1 + 1, by omega⟩ : Fin m) ≠ ⟨p.1, by omega⟩ := fun h ↦ by
+      · by_cases hj1 : j.val = p.val + 1
+        · have hEq1 : j = ⟨p.val + 1, by omega⟩ := Fin.ext hj1
+          have hNe0 : (⟨p.val + 1, by omega⟩ : Fin m) ≠ ⟨p.val, by omega⟩ := fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega
-          have hne_val : p.1 + 1 ≠ p.1 := by omega
+          have hne_val : p.val + 1 ≠ p.val := by omega
           simp only [hEq1, ↓reduceIte, hNe0, map_zero, bzActF_bzGen, zero_sub, hne_val,
             inv_inv, ← sub_smul, smul_smul, sub_eq_zero]
           have h1 : (q - q⁻¹)⁻¹ * (q⁻¹ - q) = -1 := by
             rw [show q⁻¹ - q = -(q - q⁻¹) by ring, mul_neg, inv_mul_cancel₀ hq]
           rw [h1, neg_one_smul]
-        · have hNe0 : j ≠ ⟨p.1, by omega⟩ := fun h ↦ hj0 (congrArg Fin.val h)
-          have hNe1 : j ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ hj1 (congrArg Fin.val h)
+        · have hNe0 : j ≠ ⟨p.val, by omega⟩ := fun h ↦ hj0 (congrArg Fin.val h)
+          have hNe1 : j ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ hj1 (congrArg Fin.val h)
           simp [hNe0, hNe1, hj0, hj1]
     · simp only [hpr, ↓reduceIte, LinearMap.zero_apply, sub_zero]
-      by_cases hjr : j = ⟨r.1, by omega⟩
+      by_cases hjr : j = ⟨r.val, by omega⟩
       · subst hjr
-        have hne1 : (⟨r.1 + 1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦
+        have hne1 : (⟨r.val + 1, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := fun h ↦
           hpr (Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
-        by_cases h2 : (⟨r.1, by omega⟩ : Fin m) = ⟨p.1 + 1, by omega⟩
+        by_cases h2 : (⟨r.val, by omega⟩ : Fin m) = ⟨p.val + 1, by omega⟩
         · simp [hne1, h2]
         · simp [hne1, h2]
-      · by_cases hjp : j = ⟨p.1 + 1, by omega⟩
+      · by_cases hjp : j = ⟨p.val + 1, by omega⟩
         · subst hjp
-          have hne_p0 : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨r.1, by omega⟩ := fun h ↦ by
+          have hne_p0 : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨r.val, by omega⟩ := fun h ↦ by
             have hv := congrArg Fin.val h; dsimp at hv; exact hpr (Fin.ext hv)
           simp [hjr, hne_p0]
         · simp [hjr, hjp]
 
 /-- Distant `E` generators commute on `BZExtAlg K q n m`. -/
 theorem bzActE_comm_of_far (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1)}
-    (hfar : p.1 + 1 < r.1 ∨ r.1 + 1 < p.1) :
+    (hfar : p.val + 1 < r.val ∨ r.val + 1 < p.val) :
     bzActE (n := n) q hq0 p ∘ₗ bzActE q hq0 r = bzActE q hq0 r ∘ₗ bzActE q hq0 p := by
   rw [← sub_eq_zero]
   refine bzExtAlg_twistedDeriv_eq_zero _ (AlgHom.id K _)
@@ -920,15 +920,15 @@ theorem bzActE_comm_of_far (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1
   · simp
   · intro i j
     simp only [LinearMap.sub_apply, LinearMap.comp_apply, bzActE_bzGen]
-    have hne1 : (⟨r.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ by
+    have hne1 : (⟨r.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val h; dsimp at this; omega
-    have hne2 : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨r.1 + 1, by omega⟩ := fun h ↦ by
+    have hne2 : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨r.val + 1, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val h; dsimp at this; omega
     split_ifs <;> simp [hne1, hne2]
 
 /-- Distant `F` generators commute on `BZExtAlg K q n m`. -/
 theorem bzActF_comm_of_far (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1)}
-    (hfar : p.1 + 1 < r.1 ∨ r.1 + 1 < p.1) :
+    (hfar : p.val + 1 < r.val ∨ r.val + 1 < p.val) :
     bzActF (n := n) q hq0 p ∘ₗ bzActF q hq0 r = bzActF q hq0 r ∘ₗ bzActF q hq0 p := by
   rw [← sub_eq_zero]
   refine bzExtAlg_twistedDeriv_eq_zero _
@@ -950,15 +950,15 @@ theorem bzActF_comm_of_far (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1
   · simp
   · intro i j
     simp only [LinearMap.sub_apply, LinearMap.comp_apply, bzActF_bzGen]
-    have hne1 : (⟨r.1 + 1, by omega⟩ : Fin m) ≠ ⟨p.1, by omega⟩ := fun h ↦ by
+    have hne1 : (⟨r.val + 1, by omega⟩ : Fin m) ≠ ⟨p.val, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val h; dsimp at this; omega
-    have hne2 : (⟨p.1 + 1, by omega⟩ : Fin m) ≠ ⟨r.1, by omega⟩ := fun h ↦ by
+    have hne2 : (⟨p.val + 1, by omega⟩ : Fin m) ≠ ⟨r.val, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val h; dsimp at this; omega
     split_ifs <;> simp [hne1, hne2]
 
 /-- Quantum Serre relation for adjacent `E` generators on `BZExtAlg K q n m`. -/
 theorem bzActE_serre (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1)}
-    (hadj : p.1 + 1 = r.1 ∨ r.1 + 1 = p.1) :
+    (hadj : p.val + 1 = r.val ∨ r.val + 1 = p.val) :
     let E := bzActE (K := K) (n := n) (m := m) q hq0
     E p ∘ₗ E p ∘ₗ E r + E r ∘ₗ E p ∘ₗ E p = (q + q⁻¹) • (E p ∘ₗ E r ∘ₗ E p) := by
   intro E
@@ -1007,23 +1007,23 @@ theorem bzActE_serre (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1)}
   · intro i j
     simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply,
       LinearMap.smul_apply, E, bzActE_bzGen]
-    have hne_pp : (⟨p.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ by
+    have hne_pp : (⟨p.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val h; dsimp at this; omega
-    by_cases hjr : j = ⟨r.1 + 1, by omega⟩
+    by_cases hjr : j = ⟨r.val + 1, by omega⟩
     · subst hjr
-      have hne_rp : (⟨r.1 + 1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ by
+      have hne_rp : (⟨r.val + 1, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
       simp only [hne_rp, ↓reduceIte, map_zero, bzActE_bzGen, smul_zero, add_zero, sub_zero]
-      by_cases h1 : (⟨r.1, by omega⟩ : Fin m) = ⟨p.1 + 1, by omega⟩
+      by_cases h1 : (⟨r.val, by omega⟩ : Fin m) = ⟨p.val + 1, by omega⟩
       · simp [h1, hne_pp]
       · simp [h1]
-    · by_cases hjp : j = ⟨p.1 + 1, by omega⟩
+    · by_cases hjp : j = ⟨p.val + 1, by omega⟩
       · subst hjp
         simp only [hjr, ↓reduceIte, map_zero, bzActE_bzGen, hne_pp, add_zero, zero_sub,
           neg_eq_zero]
-        by_cases h1 : (⟨p.1, by omega⟩ : Fin m) = ⟨r.1 + 1, by omega⟩
+        by_cases h1 : (⟨p.val, by omega⟩ : Fin m) = ⟨r.val + 1, by omega⟩
         · have h1v := congrArg Fin.val h1; dsimp at h1v
-          have hne_r0 : (⟨r.1, by omega⟩ : Fin m) ≠ ⟨p.1 + 1, by omega⟩ := fun h ↦ by
+          have hne_r0 : (⟨r.val, by omega⟩ : Fin m) ≠ ⟨p.val + 1, by omega⟩ := fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega
           simp [h1, hne_r0]
         · simp [h1]
@@ -1031,7 +1031,7 @@ theorem bzActE_serre (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1)}
 
 /-- Quantum Serre relation for adjacent `F` generators on `BZExtAlg K q n m`. -/
 theorem bzActF_serre (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1)}
-    (hadj : p.1 + 1 = r.1 ∨ r.1 + 1 = p.1) :
+    (hadj : p.val + 1 = r.val ∨ r.val + 1 = p.val) :
     let F := bzActF (K := K) (n := n) (m := m) q hq0
     F p ∘ₗ F p ∘ₗ F r + F r ∘ₗ F p ∘ₗ F p = (q + q⁻¹) • (F p ∘ₗ F r ∘ₗ F p) := by
   intro F
@@ -1083,23 +1083,23 @@ theorem bzActF_serre (q : K) (hq0 : q ≠ 0) {n m : ℕ} {p r : Fin (m - 1)}
   · intro i j
     simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply,
       LinearMap.smul_apply, F, bzActF_bzGen]
-    have hne_pp : (⟨p.1 + 1, by omega⟩ : Fin m) ≠ ⟨p.1, by omega⟩ := fun h ↦ by
+    have hne_pp : (⟨p.val + 1, by omega⟩ : Fin m) ≠ ⟨p.val, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val h; dsimp at this; omega
-    by_cases hjr : j = ⟨r.1, by omega⟩
+    by_cases hjr : j = ⟨r.val, by omega⟩
     · subst hjr
-      have hne_rp : (⟨r.1, by omega⟩ : Fin m) ≠ ⟨p.1, by omega⟩ := fun h ↦ by
+      have hne_rp : (⟨r.val, by omega⟩ : Fin m) ≠ ⟨p.val, by omega⟩ := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
       simp only [hne_rp, ↓reduceIte, map_zero, bzActF_bzGen, smul_zero, add_zero, sub_zero]
-      by_cases h1 : (⟨r.1 + 1, by omega⟩ : Fin m) = ⟨p.1, by omega⟩
+      by_cases h1 : (⟨r.val + 1, by omega⟩ : Fin m) = ⟨p.val, by omega⟩
       · simp [h1, hne_pp]
       · simp [h1]
-    · by_cases hjp : j = ⟨p.1, by omega⟩
+    · by_cases hjp : j = ⟨p.val, by omega⟩
       · subst hjp
         simp only [hjr, ↓reduceIte, map_zero, bzActF_bzGen, hne_pp, add_zero, zero_sub,
           neg_eq_zero]
-        by_cases h1 : (⟨p.1 + 1, by omega⟩ : Fin m) = ⟨r.1, by omega⟩
+        by_cases h1 : (⟨p.val + 1, by omega⟩ : Fin m) = ⟨r.val, by omega⟩
         · have h1v := congrArg Fin.val h1; dsimp at h1v
-          have hne_r1 : (⟨r.1 + 1, by omega⟩ : Fin m) ≠ ⟨p.1, by omega⟩ := fun h ↦ by
+          have hne_r1 : (⟨r.val + 1, by omega⟩ : Fin m) ≠ ⟨p.val, by omega⟩ := fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega
           simp [h1, hne_r1]
         · simp [h1]
@@ -1151,7 +1151,7 @@ def bzDualF (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1)) :
 @[simp] theorem bzDualE_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
     (a : Fin n) (b : Fin m) :
     bzDualE q hq0 i (bzGen q a b) =
-      if a = ⟨i.1 + 1, by omega⟩ then bzGen q ⟨i.1, by omega⟩ b else 0 := by
+      if a = ⟨i.val + 1, by omega⟩ then bzGen q ⟨i.val, by omega⟩ b else 0 := by
   simp only [bzDualE, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, bzTransposeEquiv_bzGen,
     bzActE_bzGen]
   split_ifs <;> simp
@@ -1159,7 +1159,7 @@ def bzDualF (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1)) :
 @[simp] theorem bzDualF_bzGen (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
     (a : Fin n) (b : Fin m) :
     bzDualF q hq0 i (bzGen q a b) =
-      if a = ⟨i.1, by omega⟩ then bzGen q ⟨i.1 + 1, by omega⟩ b else 0 := by
+      if a = ⟨i.val, by omega⟩ then bzGen q ⟨i.val + 1, by omega⟩ b else 0 := by
   simp only [bzDualF, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, bzTransposeEquiv_bzGen,
     bzActF_bzGen]
   split_ifs <;> simp
