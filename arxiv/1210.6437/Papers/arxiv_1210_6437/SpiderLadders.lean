@@ -351,7 +351,8 @@ theorem natWeightAddR_apply :
   | m + 2, k, ⟨i + 1, hi⟩, r, j => by
     refine Fin.cases ?_ (fun j' ↦ ?_) j
     · simp [natWeightAddR, Fin.ext_iff]
-    · change natWeightAddR (fun t ↦ k t.succ) ⟨i, by omega⟩ r j' = _
+    · -- Unfold `natWeightAddR` on `m + 2` at `j'.succ`
+      change natWeightAddR (fun t ↦ k t.succ) ⟨i, by omega⟩ r j' = _
       rw [natWeightAddR_apply]
       have h1 : (j' = ⟨i + 1, by omega⟩) ↔ (j'.succ = ⟨i + 1 + 1, by omega⟩) := by
         simp [Fin.ext_iff]
@@ -376,7 +377,8 @@ theorem natWeightSubR_apply :
   | m + 2, k, ⟨i + 1, hi⟩, r, j => by
     refine Fin.cases ?_ (fun j' ↦ ?_) j
     · simp [natWeightSubR, Fin.ext_iff]
-    · change natWeightSubR (fun t ↦ k t.succ) ⟨i, by omega⟩ r j' = _
+    · -- Unfold `natWeightSubR` on `m + 2` at `j'.succ`
+      change natWeightSubR (fun t ↦ k t.succ) ⟨i, by omega⟩ r j' = _
       rw [natWeightSubR_apply]
       have h1 : (j' = ⟨i + 1, by omega⟩) ↔ (j'.succ = ⟨i + 1 + 1, by omega⟩) := by
         simp [Fin.ext_iff]

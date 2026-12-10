@@ -240,7 +240,8 @@ private theorem exists_glHighestWeight_of_nontrivial {m : ℕ} {S : Finset (GlWe
     · simp
   have hhw : TauCeti.IsGlHighestWeightVector (fun j : Fin m ↦ (μ.val j : ℂ)) v := by
     refine TauCeti.isGlHighestWeightVector_iff.mpr ⟨hv₀, fun j ↦ ?_, fun a b hab ↦ ?_⟩
-    · change glToDotAlgOne S (Matrix.single j j 1) • v = (μ.val j : ℂ) • v
+    · -- Unfold `compLieHom` Lie action to `glToDotAlgOne` scalar action
+      change glToDotAlgOne S (Matrix.single j j 1) • v = (μ.val j : ℂ) • v
       rw [← hv_idemp, ← mul_smul, glToDotAlgOne_single_self_mul_idemp, smul_assoc, hv_idemp]
     · exact glToDotAlgOne_single_lt_smul_eq_zero hv_E hab
   have hdom_C := hhw.isGlDominantIntegral
