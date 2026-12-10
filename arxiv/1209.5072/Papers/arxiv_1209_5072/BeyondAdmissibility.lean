@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012-2014 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -15,10 +15,9 @@ public import Papers.arxiv_1209_5072.CovariantTransform
 /-!
 # Covariant Transforms Beyond Admissibility: Cauchy, Poisson, Averaging, and Envelopes
 
-This module formalizes the second half of Section 4 (`sec:covariant-transform`:
-`ex:cauchy-integral`, `ex:maximal-function`, Example 4.8, `re:grand-maximal-funct`) of
+This module formalizes the second half of Section 4 (Examples 4.6–4.8 and Remark 4.9) of
 Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic Analysis from the Point of View
-of Covariant Transform* (`arXiv:1209.5072`).
+of Covariant Transform* (`arXiv:1209.5072v4`).
 
 ## Main declarations
 
@@ -28,27 +27,24 @@ of Covariant Transform* (`arXiv:1209.5072`).
   `Papers.arxiv_1209_5072.fourier_cauchyWaveletL2_and_inadmissible`,
   `Papers.arxiv_1209_5072.gaussianWaveletL2`,
   `Papers.arxiv_1209_5072.not_isAdmissible_gaussianWaveletL2`: Cauchy, Poisson, conjugate
-  Poisson, and Gaussian fiducial functionals and inadmissible wavelets (`ex:cauchy-integral`).
+  Poisson, and Gaussian fiducial functionals and inadmissible wavelets (Example 4.6).
 * `Papers.arxiv_1209_5072.modulusAvgFiducial`,
   `Papers.arxiv_1209_5072.covariantTransform_modulusAvgFiducial_eq`,
   `Papers.arxiv_1209_5072.hyperbolicFiducial`,
   `Papers.arxiv_1209_5072.iSup_hyperbolicFiducial_eq_modulusAvgFiducial`,
   `Papers.arxiv_1209_5072.covariantTransform_modulusAvg_eq_iSup_hyperbolic`: homogeneous
-  modulus-averaging covariant transform (`ex:maximal-function`) and supremum linearization over
-  the unit ball of $L^\infty[-1, 1]$ (`eq:nl-through-sup`).
+  modulus-averaging covariant transform (Example 4.7) and supremum linearization over
+  the unit ball of $L^\infty[-1, 1]$ (Example 4.8).
 * `Papers.arxiv_1209_5072.grandIsometrySubgroup`,
   `Papers.arxiv_1209_5072.grandMaximal_le_iSup_covariantTransform`: grand-maximal group
-  realization (`re:grand-maximal-funct`).
+  realization (Remark 4.9).
 
 ## Source correspondence
 
-* `sec:covariant-transform` (`epal-real-complex-tech.tex:1216-1398`): `ex:cauchy-integral`,
-  `eq:cauchy-pm`, `eq:poisson-kernel`, `eq:conj-poisson-kernel`, `ex:maximal-function`,
-  `eq:F-modulus-def`, `eq:hardy-max`, `eq:hyperbolic-functional`, `eq:nl-through-sup`,
-  `re:grand-maximal-funct`.
+* Section 4 (`epal-real-complex-tech.tex:1216-1398`): Examples 4.6–4.8 and Remark 4.9.
 
-See `Papers/arxiv_1209_5072/README.md` (Formalization Notes) for discussion of the Fourier
-convention in Example 4.6 and the group inverse / $L^p$ scaling exponent in Example 4.7.
+See `README.md` (Formalization Notes) for discussion of the Fourier convention in Example 4.6 and
+the group inverse / $L^p$ scaling exponent in Example 4.7.
 -/
 
 public section
@@ -60,10 +56,10 @@ namespace Papers.arxiv_1209_5072
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal Real FourierTransform ComplexConjugate InnerProductSpace
 
-/-! ### Section 4.4: Example 4.6 (`ex:cauchy-integral`) — Cauchy, Poisson, and Gaussian Wavelets -/
+/-! ### Section 4.4: Example 4.6 — Cauchy, Poisson, and Gaussian Wavelets -/
 
-/-- Positive/negative Cauchy fiducial functionals $F_\pm(f) = \frac{1}{\pi i} \int_{\mathbb{R}}
-\frac{f(x)}{i \mp x}\,dx$ (`eq:cauchy-pm`). -/
+/-- Positive Cauchy fiducial functional $F_+(f) = \frac{1}{\pi i} \int_{\mathbb{R}}
+\frac{f(x)}{i - x}\,dx$ (Example 4.6, `\label{eq:cauchy-pm}`). -/
 def cauchyFiducialPos (f : ℝ → ℂ) : ℂ :=
   ((Real.pi : ℂ) * Complex.I)⁻¹ * ∫ x : ℝ, f x / (Complex.I - (x : ℂ))
 
@@ -73,7 +69,7 @@ theorem cauchyFiducialPos_def (f : ℝ → ℂ) :
   rfl
 
 /-- Negative Cauchy fiducial functional $F_-(f) = \frac{1}{\pi i} \int_{\mathbb{R}}
-\frac{f(x)}{i + x}\,dx$ (`eq:cauchy-pm`). -/
+\frac{f(x)}{i + x}\,dx$ (Example 4.6, `\label{eq:cauchy-pm}`). -/
 def cauchyFiducialNeg (f : ℝ → ℂ) : ℂ :=
   ((Real.pi : ℂ) * Complex.I)⁻¹ * ∫ x : ℝ, f x / (Complex.I + (x : ℂ))
 
@@ -82,9 +78,8 @@ theorem cauchyFiducialNeg_def (f : ℝ → ℂ) :
       ((Real.pi : ℂ) * Complex.I)⁻¹ * ∫ x : ℝ, f x / (Complex.I + (x : ℂ)) := by
   rfl
 
-/-- Pointwise Cauchy mother wavelet $c(x) = \frac{1}{\pi i (i + x)}$, Poisson kernel
-$p(x) = \frac{1}{\pi (1 + x^2)}$, and conjugate Poisson kernel
-$q(x) = -\frac{x}{\pi (1 + x^2)}$ (`eq:poisson-kernel`, `eq:conj-poisson-kernel`). -/
+/-- Pointwise Cauchy mother wavelet $c(x) = \frac{1}{\pi i (i + x)}$
+(Example 4.6, `\label{ex:cauchy-integral}`). -/
 def cauchyWaveletFun (x : ℝ) : ℂ :=
   ((Real.pi : ℂ) * Complex.I)⁻¹ * (Complex.I + (x : ℂ))⁻¹
 
@@ -92,7 +87,7 @@ theorem cauchyWaveletFun_def (x : ℝ) :
     cauchyWaveletFun x = ((Real.pi : ℂ) * Complex.I)⁻¹ * (Complex.I + (x : ℂ))⁻¹ := by
   rfl
 
-/-- Pointwise Poisson kernel $p(x) = \frac{1}{\pi (1 + x^2)}$ (`eq:poisson-kernel`). -/
+/-- Pointwise Poisson kernel $p(x) = \frac{1}{\pi (1 + x^2)}$ (`\label{eq:poisson-kernel}`). -/
 def poissonKernelFun (x : ℝ) : ℂ :=
   ((Real.pi⁻¹ * (1 + x ^ 2)⁻¹ : ℝ) : ℂ)
 
@@ -101,7 +96,7 @@ theorem poissonKernelFun_def (x : ℝ) :
   rfl
 
 /-- Pointwise conjugate Poisson kernel $q(x) = -\frac{x}{\pi (1 + x^2)}$
-(`eq:conj-poisson-kernel`). -/
+(`\label{eq:conj-poisson-kernel}`). -/
 def conjPoissonKernelFun (x : ℝ) : ℂ :=
   ((-Real.pi⁻¹ * (x / (1 + x ^ 2)) : ℝ) : ℂ)
 
@@ -109,8 +104,8 @@ theorem conjPoissonKernelFun_def (x : ℝ) :
     conjPoissonKernelFun x = ((-Real.pi⁻¹ * (x / (1 + x ^ 2)) : ℝ) : ℂ) := by
   rfl
 
-/-- Algebraic identities `eq:poisson-kernel` and `eq:conj-poisson-kernel` expressing the Poisson
-and conjugate Poisson kernels in terms of $\frac{1}{i - x}$ and $\frac{1}{i + x}$. -/
+/-- Algebraic identities (`\label{eq:poisson-kernel}`, `\label{eq:conj-poisson-kernel}`) expressing
+the Poisson and conjugate Poisson kernels in terms of $\frac{1}{i - x}$ and $\frac{1}{i + x}$. -/
 theorem poissonKernelFun_eq_cauchyDiff (x : ℝ) :
     poissonKernelFun x =
       -(2 * (Real.pi : ℂ) * Complex.I)⁻¹ * ((Complex.I - (x : ℂ))⁻¹ + (Complex.I + (x : ℂ))⁻¹) ∧
@@ -144,7 +139,7 @@ theorem poissonKernelFun_eq_cauchyDiff (x : ℝ) :
 
 /-- The covariant transform of $F_+$ under `affQuasiRegFun p` recovers the Cauchy integral
 $-2 a^{1/p} [\mathcal{C} f](b + i a)$ on the upper half-plane, so $a^{-1/p} (\mathcal{W}_{F_+} f)
-(a, b) = -2 [\mathcal{C} f](b + i a)$ (`ex:cauchy-integral`). -/
+(a, b) = -2 [\mathcal{C} f](b + i a)$ (Example 4.6, `\label{ex:cauchy-integral}`). -/
 theorem covariantTransform_cauchyFiducialPos_eq (p : ℝ) (f : ℝ → ℂ) (g : AffGroup) :
     covariantTransform (affQuasiRegFun p) cauchyFiducialPos f g =
       -2 * ((g.scale ^ (1 / p) : ℝ) : ℂ) *
@@ -225,8 +220,8 @@ private lemma memLp_cauchyWaveletFun : MemLp cauchyWaveletFun 2 volume := by
     exact integrable_inv_one_add_sq.const_mul _
   exact memLp_two_of_integrable_norm_sq hm.aestronglyMeasurable hint_sq
 
-/-- $L^2(\mathbb{R})$ Cauchy mother wavelet $c(x) = \frac{1}{\pi i (i + x)}$
-(`ex:cauchy-integral`). -/
+/-- **Example 4.6** (`\label{ex:cauchy-integral}`): $L^2(\mathbb{R})$ Cauchy mother wavelet
+$c(x) = \frac{1}{\pi i (i + x)}$. -/
 def cauchyWaveletL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   memLp_cauchyWaveletFun.toLp cauchyWaveletFun
 
@@ -344,10 +339,10 @@ private lemma fourier_fourier_eq_reflectionL2 (f : Lp ℂ 2 (volume : Measure �
   have huniv := hd.closure_eq ▸ closure_minimal hsub (isClosed_eq L₁.continuous L₂.continuous)
   exact ContinuousLinearMap.ext fun u ↦ huniv (mem_univ u)
 
-/-- The $L^2$ Fourier transform of `cauchyWaveletL2` is
-$-2 \chi_{(0, \infty)}(\lambda) e^{-2\pi \lambda}$, so `cauchyWaveletL2 ∈ hardySpaceL2`, its
-Calderón integral diverges (`calderonPosConst cauchyWaveletL2 = ∞`), and `cauchyWaveletL2` is
-inadmissible on `AffGroup` (`ex:cauchy-integral`). -/
+/-- **Example 4.6** (`\label{ex:cauchy-integral}`): The $L^2$ Fourier transform of
+`cauchyWaveletL2` is $-2 \chi_{(0, \infty)}(\lambda) e^{-2\pi \lambda}$, so `cauchyWaveletL2 ∈
+hardySpaceL2`, its Calderón integral diverges (`calderonPosConst cauchyWaveletL2 = ∞`), and
+`cauchyWaveletL2` is inadmissible on `AffGroup`. -/
 theorem fourier_cauchyWaveletL2_and_inadmissible :
     (⇑(𝓕 cauchyWaveletL2 : Lp ℂ 2 volume) =ᵐ[volume]
       (Ioi (0 : ℝ)).indicator fun lam : ℝ ↦ -2 * Complex.exp (-2 * Real.pi * lam)) ∧
@@ -681,8 +676,9 @@ private lemma memLp_gaussianFun :
     rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
     exact Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg x])
 
-/-- $L^2(\mathbb{R})$ Gaussian vector $G(x) = e^{-x^2}$, which is NOT an admissible wavelet on
-`AffGroup` (`ex:cauchy-integral`, `epal-real-complex-tech.tex:1272`). -/
+/-- **Example 4.6** (`\label{ex:cauchy-integral}`, `epal-real-complex-tech.tex:1272`):
+$L^2(\mathbb{R})$ Gaussian vector $G(x) = e^{-x^2}$, which is NOT an admissible wavelet on
+`AffGroup`. -/
 def gaussianWaveletL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   memLp_gaussianFun.toLp fun x : ℝ ↦ ((Real.exp (-(x ^ 2)) : ℝ) : ℂ)
 
@@ -804,8 +800,8 @@ theorem not_isAdmissible_gaussianWaveletL2 :
 
 /-! ### Section 4.5: Examples 4.7–4.8 and Remark 4.9 — Modulus Averaging and Linearization -/
 
-/-- **Example 4.7 (`ex:maximal-function`, `eq:F-modulus-def`)**: Homogeneous non-linear fiducial
-functional $F_m(f) = \frac{1}{2} \int_{-1}^1 \|f(x)\|\,dx$. -/
+/-- **Example 4.7** (`\label{ex:maximal-function}`, `\label{eq:F-modulus-def}`): Homogeneous
+non-linear fiducial functional $F_m(f) = \frac{1}{2} \int_{-1}^1 \|f(x)\|\,dx$. -/
 def modulusAvgFiducial (f : ℝ → ℂ) : ℝ :=
   2⁻¹ * ∫ x in Icc (-1 : ℝ) 1, ‖f x‖
 
@@ -813,9 +809,10 @@ theorem modulusAvgFiducial_def (f : ℝ → ℂ) :
     modulusAvgFiducial f = 2⁻¹ * ∫ x in Icc (-1 : ℝ) 1, ‖f x‖ := by
   rfl
 
-/-- **Equation (4.10) (`eq:hardy-max`)**: For conjugate exponents $\frac{1}{p} + \frac{1}{q} = 1$,
-the covariant transform of `modulusAvgFiducial` under `affQuasiRegFun p` equals
-$\frac{a^{-1/q}}{2} \int_{b - a}^{b + a} \|f(x)\|\,dx$ (at $p = 1, 1/q = 0$, the interval average
+/-- **Eq. (4.10)** (`\label{eq:hardy-max}`): For conjugate exponents
+$\frac{1}{p} + \frac{1}{q} = 1$, the covariant transform of `modulusAvgFiducial` under
+`affQuasiRegFun p` equals $\frac{a^{-1/q}}{2} \int_{b - a}^{b + a} \|f(x)\|\,dx$ (at
+$p = \infty, 1/q = 1$, the Hardy–Littlewood interval average
 $\frac{1}{2a} \int_{b - a}^{b + a} \|f(x)\|\,dx$). -/
 theorem covariantTransform_modulusAvgFiducial_eq {p q : ℝ} (hpq : 1 / p + 1 / q = 1)
     (f : ℝ → ℂ) (g : AffGroup) :
@@ -848,7 +845,7 @@ theorem covariantTransform_modulusAvgFiducial_eq {p q : ℝ} (hpq : 1 / p + 1 / 
           ∫ x in Icc (g.shift - g.scale) (g.shift + g.scale), ‖f x‖ := by ring
     _ = _ := by rw [hexp]
 
-/-- **Example 4.8 (`eq:hyperbolic-functional`)**: Linear fiducial functional
+/-- **Example 4.8** (`\label{eq:hyperbolic-functional}`): Linear fiducial functional
 $F_\omega(f) = \frac{1}{2} \int_{-1}^1 \mathrm{Re}(f(x) \omega(x))\,dx$ indexed by $\omega$ in
 the unit ball of $L^\infty[-1, 1]$. -/
 def hyperbolicFiducial (ω f : ℝ → ℂ) : ℝ :=
@@ -858,7 +855,7 @@ theorem hyperbolicFiducial_def (ω f : ℝ → ℂ) :
     hyperbolicFiducial ω f = 2⁻¹ * ∫ x in Icc (-1 : ℝ) 1, (f x * ω x).re := by
   rfl
 
-/-- **Equation (4.12) (`eq:nl-through-sup`)**: For any locally integrable $f : \mathbb{R} \to
+/-- **Eq. (4.12)** (`\label{eq:nl-through-sup}`): For any locally integrable $f : \mathbb{R} \to
 \mathbb{C}$, `modulusAvgFiducial f` equals the supremum of `hyperbolicFiducial ω f` over
 measurable weights $\omega$ with $\|\omega\|_\infty \le 1$. -/
 theorem iSup_hyperbolicFiducial_eq_modulusAvgFiducial {f : ℝ → ℂ}
@@ -918,7 +915,8 @@ theorem iSup_hyperbolicFiducial_eq_modulusAvgFiducial {f : ℝ → ℂ}
     exact le_iSup (fun ω : {ω : ℝ → ℂ // Measurable ω ∧ ∀ x, ‖ω x‖ ≤ 1} ↦
       ENNReal.ofReal (hyperbolicFiducial ω.1 f)) ⟨ω₀, hω₀_meas, hω₀_norm⟩
 
-/-- Exact linearization identity `eq:nl-through-sup` for $f \in L^1(\mathbb{R})$ at $p = 1$. -/
+/-- Exact linearization identity (`\label{eq:nl-through-sup}`) for $f \in L^1(\mathbb{R})$ at
+$p = 1$. -/
 theorem covariantTransform_modulusAvg_eq_iSup_hyperbolic (f : Lp ℂ 1 (volume : Measure ℝ))
     (g : AffGroup) :
     (⨆ ω : {ω : ℝ → ℂ // Measurable ω ∧ ∀ x, ‖ω x‖ ≤ 1},
@@ -931,10 +929,10 @@ theorem covariantTransform_modulusAvg_eq_iSup_hyperbolic (f : Lp ℂ 1 (volume :
   simp_rw [covariantTransform_apply]
   exact iSup_hyperbolicFiducial_eq_modulusAvgFiducial hint.integrableOn
 
-/-- **Remark 4.9 (`re:grand-maximal-funct`)**: Given a subgroup $M$ of invertible isometries of a
-metric space $V$ and an isometric group representation $\rho : G \to^* (V \simeq_i V)$, the
-generated subgroup $\tilde{G} = M \sqcup \rho(G)$ realizes any grand-maximal envelope over $M$ and
-$G$ within the supremum of a single covariant transform on $\tilde{G}$. -/
+/-- **Remark 4.9 (`\label{re:grand-maximal-funct}`)**: Given a subgroup $M$ of invertible
+isometries of a metric space $V$ and an isometric group representation $\rho : G \to^* (V \simeq_i
+V)$, the generated subgroup $\tilde{G} = M \sqcup \rho(G)$ realizes any grand-maximal envelope over
+$M$ and $G$ within the supremum of a single covariant transform on $\tilde{G}$. -/
 def grandIsometrySubgroup {V G : Type*} [PseudoMetricSpace V] [Group G]
     (M : Subgroup (V ≃ᵢ V)) (ρ : G →* (V ≃ᵢ V)) : Subgroup (V ≃ᵢ V) :=
   M ⊔ ρ.range

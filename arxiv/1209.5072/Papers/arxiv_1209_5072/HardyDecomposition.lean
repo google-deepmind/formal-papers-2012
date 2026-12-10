@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -15,15 +15,15 @@ public import Papers.arxiv_1209_5072.AffineGroup
 /-!
 # Generalized Hardy Spaces and Fourier Decomposition of $L^2(\mathbb{R})$
 
-This module formalizes the second half of Section 3 (`de:hardy-space`, `eq:co-adjoint-inv-decomp`,
-`eq:fourier`, `pr:fourier-decompos`) of Vladimir V. Kisil, *The Real and Complex Techniques in
-Harmonic Analysis from the Point of View of Covariant Transform* (`arXiv:1209.5072`).
+This module formalizes the second half of Section 3 (Definition 3.2, Eqs. (3.7)–(3.10),
+Proposition 3.6) of Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic Analysis from
+the Point of View of Covariant Transform* (`arXiv:1209.5072v4`).
 
 ## Main declarations
 
 * `Papers.arxiv_1209_5072.IsIrreducibleHardySubspace`,
   `Papers.arxiv_1209_5072.IsPrimaryHardySubspace`: generalized Hardy spaces as topologically
-  irreducible or primary closed invariant subspaces (`de:hardy-space`).
+  irreducible or primary closed invariant subspaces (Definition 3.2).
 * `Papers.arxiv_1209_5072.posFreqL2`, `Papers.arxiv_1209_5072.negFreqL2`,
   `Papers.arxiv_1209_5072.hardySpaceL2`, `Papers.arxiv_1209_5072.antiHardySpaceL2`:
   co-adjoint frequency half-line subspaces $L^2(0, \infty)$, $L^2(-\infty, 0)$ and Hardy
@@ -35,12 +35,12 @@ Harmonic Analysis from the Point of View of Covariant Transform* (`arXiv:1209.50
   `Papers.arxiv_1209_5072.isIrreducibleHardySubspace_antiHardySpaceL2`,
   `Papers.arxiv_1209_5072.intertwiner_hardy_antiHardy_eq_zero`,
   `Papers.arxiv_1209_5072.fourier_maps_hardy_decomposition`: topological irreducibility,
-  unitary non-equivalence, and Fourier spatial decomposition (`pr:fourier-decompos`).
+  unitary non-equivalence, and Fourier spatial decomposition (Proposition 3.6).
 
 ## Source correspondence
 
-* `sec:prel-affine-group` (`epal-real-complex-tech.tex:870-1055`): `de:hardy-space`, Example 3.3,
-  `eq:co-adjoint-inv-decomp`, `eq:J-swaps-reps`, `eq:fourier`, `pr:fourier-decompos`.
+* Section 3.3 (`epal-real-complex-tech.tex:870-1055`): Definition 3.2, Example 3.3,
+  Eqs. (3.7)–(3.10), and Proposition 3.6.
 -/
 
 public section
@@ -52,11 +52,11 @@ namespace Papers.arxiv_1209_5072
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal Real FourierTransform ComplexConjugate InnerProductSpace
 
-/-! ### Generalized Hardy Spaces (`de:hardy-space`) -/
+/-! ### Generalized Hardy Spaces (Definition 3.2) -/
 
-/-- A closed subspace $H \subseteq V$ is an **irreducible generalized Hardy space** for a
-continuous representation $\rho$ (`de:hardy-space`) if $H$ is closed, $\rho$-invariant, and
-topologically irreducible under the subrepresentation $\rho|_H$. -/
+/-- **Definition 3.2** (`\label{de:hardy-space}`): A closed subspace $H \subseteq V$ is an
+**irreducible generalized Hardy space** for a continuous representation $\rho$ if $H$ is closed,
+$\rho$-invariant, and topologically irreducible under the subrepresentation $\rho|_H$. -/
 def IsIrreducibleHardySubspace {𝕜 G V : Type*} [NormedField 𝕜] [Monoid G]
     [NormedAddCommGroup V] [NormedSpace 𝕜 V] (ρ : ContRepresentation 𝕜 G V)
     (H : Submodule 𝕜 V) : Prop :=
@@ -70,10 +70,10 @@ theorem isIrreducibleHardySubspace_def {𝕜 G V : Type*} [NormedField 𝕜] [Mo
       (IsClosed (H : Set V) ∧ ∃ hinv : ∀ g : G, ∀ v ∈ H, ρ g v ∈ H,
         (ρ.subrepresentation H hinv).IsTopIrreducible) := by rfl
 
-/-- A closed subspace $H \subseteq V$ is a **primary generalized Hardy space** for $\rho$
-(`de:hardy-space`, Section 7) if $H$ is closed, nonzero, $\rho$-invariant, and cannot be
-written as an internal direct sum $W_1 \oplus W_2$ of two nonzero closed $\rho$-invariant
-subspaces of $V$. -/
+/-- **Definition 3.2** (`\label{de:hardy-space}`): A closed subspace $H \subseteq V$ is a
+**primary generalized Hardy space** for $\rho$ (Section 7) if $H$ is closed, nonzero,
+$\rho$-invariant, and cannot be written as an internal direct sum $W_1 \oplus W_2$ of two nonzero
+closed $\rho$-invariant subspaces of $V$. -/
 def IsPrimaryHardySubspace {𝕜 G V : Type*} [NormedField 𝕜] [Monoid G]
     [NormedAddCommGroup V] [NormedSpace 𝕜 V] (ρ : ContRepresentation 𝕜 G V)
     (H : Submodule 𝕜 V) : Prop :=
@@ -122,8 +122,9 @@ theorem IsIrreducibleHardySubspace.isPrimaryHardySubspace {𝕜 G V : Type*} [No
 
 /-! ### Frequency Subspaces, Hardy Spaces, and Orthogonality -/
 
-/-- Positive-frequency spatial subspace $L^2(0, \infty) \subseteq L^2(\mathbb{R})$ consisting of
-functions vanishing a.e. outside $(0, \infty)$ (`eq:co-adjoint-inv-decomp`). -/
+/-- **Eq. (3.7)** (`\label{eq:co-adjoint-inv-decomp}`): Positive-frequency spatial subspace
+$L^2(0, \infty) \subseteq L^2(\mathbb{R})$ consisting of functions vanishing a.e. outside
+$(0, \infty)$. -/
 def posFreqL2 : Submodule ℂ (Lp ℂ 2 (volume : Measure ℝ)) where
   carrier := {f : Lp ℂ 2 (volume : Measure ℝ) | ∀ᵐ lam ∂volume, lam ≤ 0 → f lam = 0}
   zero_mem' := by
@@ -139,8 +140,9 @@ def posFreqL2 : Submodule ℂ (Lp ℂ 2 (volume : Measure ℝ)) where
     filter_upwards [ae_of_ae_eq (Lp.coeFn_smul c f), hf] with lam hsm h1 hle
     rw [hsm, Pi.smul_apply, h1 hle, smul_zero]
 
-/-- Negative-frequency spatial subspace $L^2(-\infty, 0) \subseteq L^2(\mathbb{R})$ consisting of
-functions vanishing a.e. outside $(-\infty, 0)$ (`eq:co-adjoint-inv-decomp`). -/
+/-- **Eq. (3.7)** (`\label{eq:co-adjoint-inv-decomp}`): Negative-frequency spatial subspace
+$L^2(-\infty, 0) \subseteq L^2(\mathbb{R})$ consisting of functions vanishing a.e. outside
+$(-\infty, 0)$. -/
 def negFreqL2 : Submodule ℂ (Lp ℂ 2 (volume : Measure ℝ)) where
   carrier := {f : Lp ℂ 2 (volume : Measure ℝ) | ∀ᵐ lam ∂volume, 0 ≤ lam → f lam = 0}
   zero_mem' := by
@@ -220,8 +222,8 @@ instance instIsClosedNegFreqL2 : IsClosed (negFreqL2 : Set (Lp ℂ 2 (volume : M
 instance instCompleteSpaceNegFreqL2 : CompleteSpace negFreqL2 :=
   isClosed_negFreqL2.completeSpace_coe
 
-/-- Orthogonal complement identity `negFreqL2 = posFreqL2ᗮ` realizing
-$L^2(\mathbb{R}) = L^2(-\infty, 0) \oplus L^2(0, \infty)$ (`eq:co-adjoint-inv-decomp`). -/
+/-- **Eq. (3.7)** (`\label{eq:co-adjoint-inv-decomp}`): Orthogonal complement identity
+`negFreqL2 = posFreqL2ᗮ` realizing $L^2(\mathbb{R}) = L^2(-\infty, 0) \oplus L^2(0, \infty)$. -/
 theorem negFreqL2_eq_posFreqL2_orthogonal : negFreqL2 = posFreqL2ᗮ := by
   ext f
   rw [Submodule.mem_orthogonal]
@@ -266,8 +268,8 @@ theorem negFreqL2_eq_posFreqL2_orthogonal : negFreqL2 = posFreqL2ᗮ := by
     have hpos : 0 < lam := lt_of_le_of_ne hge hne.symm
     simpa [mem_Ioi.mpr hpos] using h1
 
-/-- Orthogonal complement identity `antiHardySpaceL2 = hardySpaceL2ᗮ` realizing
-$L^2(\mathbb{R}) = H^2 \oplus (H^2)^\perp$ (`pr:fourier-decompos`). -/
+/-- **Proposition 3.6** (`\label{pr:fourier-decompos}`): Orthogonal complement identity
+`antiHardySpaceL2 = hardySpaceL2ᗮ` realizing $L^2(\mathbb{R}) = H^2 \oplus (H^2)^\perp$. -/
 theorem antiHardySpaceL2_eq_hardySpaceL2_orthogonal : antiHardySpaceL2 = hardySpaceL2ᗮ := by
   ext f
   rw [mem_antiHardySpaceL2_iff_fourier_mem_negFreqL2, negFreqL2_eq_posFreqL2_orthogonal,
@@ -492,7 +494,7 @@ theorem affQuasiRegL2_reflectAut_reflectionL2 (g : AffGroup)
   rw [fourier_affQuasiRegL2, fourier_reflectionL2, fourier_reflectionL2, fourier_affQuasiRegL2,
     affCoadjointL2_reflectAut_reflectionL2]
 
-/-! ### Invariance, Irreducibility, Non-Equivalence, and Proposition 3.6 (`pr:fourier-decompos`) -/
+/-! ### Invariance, Irreducibility, Non-Equivalence, and Proposition 3.6 -/
 
 theorem affCoadjointL2_mem_posFreqL2 (g : AffGroup) {f : Lp ℂ 2 (volume : Measure ℝ)}
     (hf : f ∈ posFreqL2) : affCoadjointL2 g f ∈ posFreqL2 := by
@@ -956,11 +958,12 @@ theorem intertwiner_hardy_antiHardy_eq_zero (S : hardySpaceL2 →L[ℂ] antiHard
   rw [hcancel] at hf
   exact antiHardyToNegFreqEquiv.toContinuousLinearEquiv.injective (by simpa using hf)
 
-/-- **Proposition 3.6 (`pr:fourier-decompos`)**: The unitary Fourier transform $\mathcal{F}$ on
-$L^2(\mathbb{R})$ maps the irreducible `affQuasiRegL2`-invariant subspaces $H^2(\mathbb{R})$ and
-$(H^2(\mathbb{R}))^\perp$ onto the irreducible `affCoadjointL2`-invariant subspaces
-$L^2(0, \infty)$ and $L^2(-\infty, 0)$, respectively, with orthogonal direct sum decomposition
-$L^2(\mathbb{R}) = H^2(\mathbb{R}) \oplus (H^2(\mathbb{R}))^\perp$. -/
+/-- **Proposition 3.6** (`\label{pr:fourier-decompos}`, `\label{eq:fourier}`): The unitary Fourier
+transform $\mathcal{F}$ on $L^2(\mathbb{R})$ maps the irreducible `affQuasiRegL2`-invariant
+subspaces $H^2(\mathbb{R})$ and $(H^2(\mathbb{R}))^\perp$ onto the irreducible
+`affCoadjointL2`-invariant subspaces $L^2(0, \infty)$ and $L^2(-\infty, 0)$, respectively, with
+orthogonal direct sum decomposition $L^2(\mathbb{R}) = H^2(\mathbb{R}) \oplus
+(H^2(\mathbb{R}))^\perp$. -/
 theorem fourier_maps_hardy_decomposition :
     IsIrreducibleHardySubspace affQuasiRegL2 hardySpaceL2 ∧
       IsIrreducibleHardySubspace affQuasiRegL2 antiHardySpaceL2 ∧

@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012-2014 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -17,42 +17,39 @@ public import Papers.arxiv_1209_5072.Composition
 /-!
 # Hilbert Transform Characterizations and Non-Tangential Boundary Limits
 
-This module formalizes the second half of Section 7 (`sec:comp-covar-transfr`: Examples 7.7 and
-7.9, Proposition 7.8 `pr:Hilbert-transf-charact`, Proposition 7.11 `pr:nt-limit`, Lemma 7.12
-`eq:fiducial-from-wavelet`, and Remark 7.13) of Vladimir V. Kisil, *The Real and Complex
-Techniques in Harmonic Analysis from the Point of View of Covariant Transform* (`arXiv:1209.5072`).
+This module formalizes the second half of Section 7 (Examples 7.7 and 7.9, Proposition 7.8,
+Proposition 7.11, Lemma 7.12, and Remark 7.13) of Vladimir V. Kisil, *The Real and Complex
+Techniques in Harmonic Analysis from the Point of View of Covariant Transform*
+(`arXiv:1209.5072v4`).
 
 ## Main declarations
 
 * `Papers.arxiv_1209_5072.hilbertTransform_eq_hardy_sub_antiHardy`,
   `Papers.arxiv_1209_5072.hilbertTransform_commutes_affQuasiRegL2`,
   `Papers.arxiv_1209_5072.hilbertTransform_anticommutes_reflectionL2`,
-  `Papers.arxiv_1209_5072.eq_smul_hilbertTransform_iff`: Proposition 7.8
-  (`pr:Hilbert-transf-charact`) proving that bounded operators on $L^2(\mathbb{R})$ commuting with
-  `affQuasiRegL2` and anticommuting with `reflectionL2` are uniquely the scalar multiples of
-  `MeasureTheory.hilbertTransform`.
+  `Papers.arxiv_1209_5072.eq_smul_hilbertTransform_iff`: Proposition 7.8 proving that bounded
+  operators on $L^2(\mathbb{R})$ commuting with `affQuasiRegL2` and anticommuting with
+  `reflectionL2` are uniquely the scalar multiples of `MeasureTheory.hilbertTransform`.
 * `Papers.arxiv_1209_5072.diracFiducial`, `Papers.arxiv_1209_5072.hilbertReconVec`,
-  `Papers.arxiv_1209_5072.hardyPairingAff_slice_dirac_hilbertReconVec`: Example 7.7
-  (`eq:hilbert-transform`) realizing the truncated principal-value Hilbert integral via the Dirac
-  fiducial functional and Hardy pairing.
+  `Papers.arxiv_1209_5072.hardyPairingAff_slice_dirac_hilbertReconVec`: Example 7.7 (Eq. (7.3))
+  realizing the truncated principal-value Hilbert integral via the Dirac fiducial functional and
+  Hardy pairing.
 * `Papers.arxiv_1209_5072.poissonWaveletL2`, `Papers.arxiv_1209_5072.conjPoissonWaveletL2`,
   `Papers.arxiv_1209_5072.poissonSliceL2`, `Papers.arxiv_1209_5072.conjPoissonSliceL2`,
-  `Papers.arxiv_1209_5072.tendsto_conjPoissonSliceL2_hilbertTransform`: Example 7.9
-  (`ex:hilbert-trans-analytic`, `eq:hilbert-trans-analytic`) proving $L^2(\mathbb{R})$ convergence
-  of the conjugate-Poisson boundary slice to `MeasureTheory.hilbertTransform`.
+  `Papers.arxiv_1209_5072.tendsto_conjPoissonSliceL2_hilbertTransform`: Example 7.9 (Eq. (7.4))
+  proving $L^2(\mathbb{R})$ convergence of the conjugate-Poisson boundary slice to
+  `MeasureTheory.hilbertTransform`.
 * `Papers.arxiv_1209_5072.BUCReal`, `Papers.arxiv_1209_5072.affQuasiRegBUC`,
   `Papers.arxiv_1209_5072.tendsto_nontangential_covariantTransform_BUC`,
   `Papers.arxiv_1209_5072.l1FiducialBUC`,
   `Papers.arxiv_1209_5072.tendsto_nontangential_l1FiducialBUC`,
-  `Papers.arxiv_1209_5072.tendsto_nontangential_poissonKernel_BUC`: Proposition 7.11
-  (`pr:nt-limit`), Lemma 7.12 (`eq:fiducial-from-wavelet`), and Remark 7.13 on non-tangential
-  boundary limits on bounded uniformly continuous functions.
+  `Papers.arxiv_1209_5072.tendsto_nontangential_poissonKernel_BUC`: Proposition 7.11, Lemma 7.12,
+  and Remark 7.13 on non-tangential boundary limits on bounded uniformly continuous functions.
 
 ## Source correspondence
 
-* `sec:comp-covar-transfr` (`epal-real-complex-tech.tex:2157-2410`): `eq:hilbert-transform`,
-  `pr:Hilbert-transf-charact`, `ex:hilbert-trans-analytic`, `eq:hilbert-trans-analytic`,
-  `pr:nt-limit`, `eq:zero-limit-fiducial`, `eq:fiducial-from-wavelet`.
+* Section 7 (`epal-real-complex-tech.tex:2157-2410`): Example 7.7, Proposition 7.8, Example 7.9,
+  Proposition 7.11, Lemma 7.12, and Remark 7.13.
 -/
 
 public section
@@ -65,7 +62,7 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal Real FourierTransform ComplexConjugate InnerProductSpace
   BoundedContinuousFunction
 
-/-! ### Section 7.5: Proposition 7.8 (`pr:Hilbert-transf-charact`) and Examples 7.7–7.9 -/
+/-! ### Section 7.5: Proposition 7.8 and Examples 7.7–7.9 -/
 
 /-- Decomposition $\mathcal{H} = -i P_{H^2} + i P_{(H^2)^\perp}$ of the canonical Hilbert transform
 `MeasureTheory.hilbertTransform` on $L^2(\mathbb{R})$ (`epal-real-complex-tech.tex:2195-2196`). -/
@@ -151,10 +148,10 @@ theorem hilbertTransform_anticommutes_reflectionL2 :
   rw [neg_smul, neg_smul]
   abel
 
-/-- **Proposition 7.8 (`pr:Hilbert-transf-charact`, `epal-real-complex-tech.tex:2199-2206`)**: A
-bounded linear operator $T : L^2(\mathbb{R}) \to_L L^2(\mathbb{R})$ commutes with
-`affQuasiRegL2` and anticommutes with `reflectionL2` if and only if $T = c \mathcal{H}$ for a
-unique constant $c \in \mathbb{C}$. -/
+/-- **Proposition 7.8 (`\label{pr:Hilbert-transf-charact}`,
+`epal-real-complex-tech.tex:2199-2206`)**: A bounded linear operator
+$T : L^2(\mathbb{R}) \to_L L^2(\mathbb{R})$ commutes with `affQuasiRegL2` and anticommutes with
+`reflectionL2` if and only if $T = c \mathcal{H}$ for a unique constant $c \in \mathbb{C}$. -/
 theorem eq_smul_hilbertTransform_iff
     (T : Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] Lp ℂ 2 (volume : Measure ℝ)) :
     ((∀ g : AffGroup, T.comp (affQuasiRegL2 g) = (affQuasiRegL2 g).comp T) ∧
@@ -220,16 +217,15 @@ theorem eq_smul_hilbertTransform_iff
     · rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
         hilbertTransform_anticommutes_reflectionL2, smul_neg]
 
-/-- **Example 7.7 (`eq:hilbert-transform`, `epal-real-complex-tech.tex:2157-2174`)**: Point
-evaluation fiducial functional $F_\delta(f) = f(0)$ and truncated Hilbert reconstructing vector
-$w_0(t) = (1 - \mathbf{1}_{[-1, 1]}(t)) / (\pi t)$. -/
+/-- **Example 7.7 (`\label{eq:hilbert-transform}`, `epal-real-complex-tech.tex:2157-2174`)**: Point
+evaluation fiducial functional $F_\delta(f) = f(0)$. -/
 def diracFiducial (f : ℝ → ℂ) : ℂ :=
   f 0
 
 theorem diracFiducial_def (f : ℝ → ℂ) : diracFiducial f = f 0 := by rfl
 
 /-- Truncated Hilbert reconstructing vector $w_0(t) = (1 - \mathbf{1}_{[-1, 1]}(t)) / (\pi t)$
-(`eq:hilbert-transform`). -/
+(Example 7.7, `\label{eq:hilbert-transform}`). -/
 def hilbertReconVec (t : ℝ) : ℂ :=
   if |t| ≤ 1 then (0 : ℂ) else (((Real.pi * t)⁻¹ : ℝ) : ℂ)
 
@@ -244,11 +240,11 @@ theorem covariantTransform_diracFiducial_eq (f : ℝ → ℂ) (g : AffGroup) :
   congr 1
   field_simp [g.scale_ne_zero]; ring
 
-/-- **Equation (7.3) (`eq:hilbert-transform`)**: Each scale-$a$ Hardy-pairing slice of
+/-- **Equation (7.3) (`\label{eq:hilbert-transform}`)**: Each scale-$a$ Hardy-pairing slice of
 `covariantTransform affQuasiRegInftyFun diracFiducial f` against `hilbertReconVec` equals the
-truncated principal-value Hilbert integral
-$\frac{1}{\pi} \int_{|t - b| > a} \frac{f(b)}{t - b}\,db$, and its limit as $a \to 0^+$ coincides
-on compactly supported $C^1$ functions with `Complex.hilbertTransformPV f t`. -/
+truncated principal-value Hilbert integral $\frac{1}{\pi} \int_{|t - b| > a} \frac{f(b)}{t - b}\,db$
+(whose $a \to 0^+$ limit on compactly supported $C^1$ functions is identified with
+`Complex.hilbertTransformPV f t` in `cauchyPrincipalValue_eq_hilbertTransformPV`). -/
 theorem hardyPairingAff_slice_dirac_hilbertReconVec (f : ℝ → ℂ) {a : ℝ} (ha : 0 < a) (t : ℝ) :
     (∫ b : ℝ,
         (covariantTransform affQuasiRegInftyFun diracFiducial f ⟨a, ha, b⟩ *
@@ -276,13 +272,12 @@ theorem hardyPairingAff_slice_dirac_hilbertReconVec (f : ℝ → ℂ) {a : ℝ} 
     push_cast
     field_simp [hpi, hanc, htb]
 
-/-- $L^2(\mathbb{R})$ Poisson kernel $p(x) = \frac{1}{\pi(1 + x^2)}$ and conjugate Poisson kernel
-$q(x) = -\frac{x}{\pi(1 + x^2)}$ (`eq:poisson-kernel`, `eq:conj-poisson-kernel`). -/
+/-- $L^2(\mathbb{R})$ Poisson kernel $p(x) = \frac{1}{\pi(1 + x^2)}$ (Example 4.6, Eq. (4.7)). -/
 def poissonWaveletL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   (-(2⁻¹ : ℂ)) • (reflectionL2 cauchyWaveletL2 + cauchyWaveletL2)
 
 /-- $L^2(\mathbb{R})$ conjugate Poisson mother wavelet $q(x) = -\frac{x}{\pi(1 + x^2)}$
-(`eq:conj-poisson-kernel`). -/
+(Example 4.6, Eq. (4.8)). -/
 def conjPoissonWaveletL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   (Complex.I / 2) • (reflectionL2 cauchyWaveletL2 - cauchyWaveletL2)
 
@@ -379,9 +374,9 @@ theorem memLp_exp_damping_mul {a : ℝ} (ha : 0 < a) (g : Lp ℂ 2 (volume : Mea
     exact Real.exp_le_one_iff.mpr (by linarith)
   exact (mul_le_mul_of_nonneg_right hexp (norm_nonneg _)).trans_eq (one_mul _)
 
-/-- Scale-$a$ Poisson and conjugate-Poisson slice operators on $L^2(\mathbb{R})$ corresponding to
-$b \mapsto a^{-1/2} (\mathcal{W}_p f)(a, b)$ and $b \mapsto a^{-1/2} (\mathcal{W}_q f)(a, b)$
-(`ex:hilbert-trans-analytic`, `eq:hilbert-trans-analytic`). -/
+/-- Scale-$a$ Poisson slice operator on $L^2(\mathbb{R})$ corresponding to
+$b \mapsto a^{-1/2} (\mathcal{W}_p f)(a, b)$
+(Example 7.9, `\label{ex:hilbert-trans-analytic}`, `\label{eq:hilbert-trans-analytic}`). -/
 def poissonSliceL2 {a : ℝ} (ha : 0 < a) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     Lp ℂ 2 (volume : Measure ℝ) :=
   𝓕⁻ ((memLp_exp_damping_mul ha (𝓕 f)).toLp
@@ -394,7 +389,7 @@ theorem poissonSliceL2_def {a : ℝ} (ha : 0 < a) (f : Lp ℂ 2 (volume : Measur
   rfl
 
 /-- Scale-$a$ conjugate-Poisson slice operator on $L^2(\mathbb{R})$
-(`ex:hilbert-trans-analytic`). -/
+(Example 7.9, `\label{ex:hilbert-trans-analytic}`). -/
 def conjPoissonSliceL2 {a : ℝ} (ha : 0 < a) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     Lp ℂ 2 (volume : Measure ℝ) :=
   poissonSliceL2 ha (MeasureTheory.hilbertTransform f)
@@ -535,8 +530,8 @@ theorem coeFn_conjPoissonSliceL2 {a : ℝ} (ha : 0 < a) (f : Lp ℂ 2 (volume : 
     simp only [add_zero, map_mul, Complex.conj_I]
     push_cast; ring
 
-/-- **Example 7.9 (`ex:hilbert-trans-analytic`, `eq:hilbert-trans-analytic`)**: As $a \to 0^+$,
-the conjugate-Poisson slice `conjPoissonSliceL2` converges in $L^2(\mathbb{R})$ to
+/-- **Example 7.9 (`\label{ex:hilbert-trans-analytic}`, `\label{eq:hilbert-trans-analytic}`)**:
+As $a \to 0^+$, the conjugate-Poisson slice `conjPoissonSliceL2` converges in $L^2(\mathbb{R})$ to
 `MeasureTheory.hilbertTransform f` with constant factor $1$. -/
 theorem tendsto_conjPoissonSliceL2_hilbertTransform (f : Lp ℂ 2 (volume : Measure ℝ)) :
     Tendsto (fun a : ℝ ↦ if ha : 0 < a then conjPoissonSliceL2 ha f else 0)
@@ -625,11 +620,11 @@ theorem tendsto_conjPoissonSliceL2_hilbertTransform (f : Lp ℂ 2 (volume : Meas
   rw [abs_of_nonneg hnn, ← hnorm_diff ha_pos] at hlt
   nlinarith [norm_nonneg (poissonSliceL2 ha_pos g - g), hε]
 
-/-! ### Section 7.6: Proposition 7.11 (`pr:nt-limit`), Lemma 7.12, and Remark 7.13 -/
+/-! ### Section 7.6: Proposition 7.11, Lemma 7.12, and Remark 7.13 -/
 
 /-- The Banach space $\mathcal{B}(\mathbb{R})$ of bounded uniformly continuous real-valued
-functions on $\mathbb{R}$ (`pr:nt-limit`, `epal-real-complex-tech.tex:2278-2280`), realized as a
-closed submodule of `ℝ →ᵇ ℝ`. -/
+functions on $\mathbb{R}$ (Proposition 7.11, `epal-real-complex-tech.tex:2278-2280`), realized as
+a closed submodule of `ℝ →ᵇ ℝ`. -/
 def BUCReal : Submodule ℝ (ℝ →ᵇ ℝ) where
   carrier := {f : ℝ →ᵇ ℝ | UniformContinuous f}
   zero_mem' := uniformContinuous_const
@@ -686,7 +681,7 @@ private lemma uniformContinuous_affQuasiRegBCF (g : AffGroup) {f : ℝ →ᵇ �
   exact hf.comp haff
 
 /-- Isometric quasi-regular representation $\rho_\infty$ of `AffGroup` on `BUCReal`
-(`pr:nt-limit`). -/
+(Proposition 7.11). -/
 def affQuasiRegBUC (g : AffGroup) : BUCReal →L[ℝ] BUCReal :=
   LinearMap.mkContinuous
     { toFun := fun f ↦ ⟨affQuasiRegBCF g f.1, uniformContinuous_affQuasiRegBCF g f.2⟩
@@ -721,7 +716,7 @@ theorem affQuasiRegBUC_oneBUC (g : AffGroup) : affQuasiRegBUC g oneBUC = oneBUC 
   refine Subtype.ext (BoundedContinuousFunction.ext fun _ ↦ ?_)
   rfl
 
-/-- **Proposition 7.11 (`pr:nt-limit`, `eq:zero-limit-fiducial`,
+/-- **Proposition 7.11 (`\label{pr:nt-limit}`, `\label{eq:zero-limit-fiducial}`,
 `epal-real-complex-tech.tex:2276-2339`)**: Let $F : \mathcal{B}(\mathbb{R}) \to_L \mathbb{R}$ be a
 continuous linear fiducial functional such that $\lim_{a \to 0^+} F(\rho_\infty(a^{-1}, 0) f) = 0$
 whenever $f \in \mathcal{B}(\mathbb{R})$ satisfies $f(0) = 0$. Then for $c = F(1)$ and every
@@ -845,9 +840,9 @@ theorem tendsto_nontangential_covariantTransform_BUC (F : BUCReal →L[ℝ] ℝ)
   rw [hsub_eq]
   exact (abs_add_le _ _).trans_lt ((add_lt_add hdiff_F hd_f0).trans_eq (add_halves ε))
 
-/-- **Lemma 7.12 (`eq:fiducial-from-wavelet`, `epal-real-complex-tech.tex:2342-2351`)**: Continuous
-linear functional $F_w(f) = \int_{\mathbb{R}} f(x) w(x)\,dx$ on `BUCReal` associated to an
-integrable real profile $w \in L^1(\mathbb{R})$. -/
+/-- **Lemma 7.12 (`\label{eq:fiducial-from-wavelet}`, `epal-real-complex-tech.tex:2342-2351`)**:
+Continuous linear functional $F_w(f) = \int_{\mathbb{R}} f(x) w(x)\,dx$ on `BUCReal` associated to
+an integrable real profile $w \in L^1(\mathbb{R})$. -/
 def l1FiducialBUC (w : ℝ → ℝ) (hw : Integrable w volume) : BUCReal →L[ℝ] ℝ :=
   LinearMap.mkContinuous
     { toFun := fun f ↦ ∫ x : ℝ, f.1 x * w x
@@ -885,8 +880,9 @@ theorem l1FiducialBUC_oneBUC (w : ℝ → ℝ) (hw : Integrable w volume) :
     l1FiducialBUC w hw oneBUC = ∫ x : ℝ, w x := by
   simp [l1FiducialBUC_apply]
 
-/-- Lemma 7.12 verification (`epal-real-complex-tech.tex:2352-2379`): `l1FiducialBUC w hw`
-satisfies hypothesis `eq:zero-limit-fiducial` of Proposition 7.11. -/
+/-- Lemma 7.12 verification (`\label{eq:fiducial-from-wavelet}`,
+`epal-real-complex-tech.tex:2352-2379`): `l1FiducialBUC w hw` satisfies the vanishing hypothesis
+(Eq. (7.5)) of Proposition 7.11. -/
 theorem tendsto_zero_l1FiducialBUC (w : ℝ → ℝ) (hw : Integrable w volume) (f : BUCReal)
     (hf0 : f.1 0 = 0) :
     Tendsto (fun a : ℝ ↦
@@ -918,10 +914,11 @@ theorem tendsto_zero_l1FiducialBUC (w : ℝ → ℝ) (hw : Integrable w volume) 
   rw [affQuasiRegBUC_apply]
   simp [div_inv_eq_mul, mul_comm]
 
-/-- **Lemma 7.12 & Remark 7.13 (`epal-real-complex-tech.tex:2342-2396`)**: For any integrable
-profile $w \in L^1(\mathbb{R})$, the covariant transform of $f \in \mathcal{B}(\mathbb{R})$ under
-`l1FiducialBUC w hw` converges non-tangentially to $(\int_{\mathbb{R}} w(x)\,dx) \cdot f(t)$
-(vanishing identically at the boundary when $w$ has zero integral as in wavelet admissibility). -/
+/-- **Lemma 7.12 (`\label{eq:fiducial-from-wavelet}`) & Remark 7.13
+(`epal-real-complex-tech.tex:2342-2396`)**: For any integrable profile $w \in L^1(\mathbb{R})$, the
+covariant transform of $f \in \mathcal{B}(\mathbb{R})$ under `l1FiducialBUC w hw` converges
+non-tangentially to $(\int_{\mathbb{R}} w(x)\,dx) \cdot f(t)$ (vanishing identically at the
+boundary when $w$ has zero integral as in wavelet admissibility). -/
 theorem tendsto_nontangential_l1FiducialBUC (w : ℝ → ℝ) (hw : Integrable w volume)
     (f : BUCReal) (t : ℝ) :
     Tendsto (covariantTransform (fun g ↦ ⇑(affQuasiRegBUC g)) (l1FiducialBUC w hw) f)

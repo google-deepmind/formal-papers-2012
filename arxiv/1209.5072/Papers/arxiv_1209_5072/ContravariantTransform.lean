@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012-2014 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -15,51 +15,47 @@ public import Papers.arxiv_1209_5072.BeyondAdmissibility
 /-!
 # The Contravariant Transform, Invariant Pairings, Maximal Functions, and Atomic Decomposition
 
-This module formalizes Section 5 (`sec:invar-funct-groups`) of Vladimir V. Kisil, *The Real and
-Complex Techniques in Harmonic Analysis from the Point of View of Covariant Transform*
-(`arXiv:1209.5072`).
+This module formalizes Section 5 of Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic
+Analysis from the Point of View of Covariant Transform* (`arXiv:1209.5072v4`).
 
 ## Main declarations
 
 * `Papers.arxiv_1209_5072.IsLeftInvariantPairing`,
   `Papers.arxiv_1209_5072.contravariantTransform`: left-invariant pairings on function spaces
-  over $G$ (`eq:invariance-pairing`) and the contravariant transform $\mathcal{M}_{w_0}^\rho$
-  (`de:admissible`, `eq:inv-cov-trans`).
+  over $G$ (Eq. (5.2)) and the contravariant transform $\mathcal{M}_{w_0}^\rho$ (Definition 5.2,
+  Eq. (5.3)).
 * `Papers.arxiv_1209_5072.haarPairing`, `Papers.arxiv_1209_5072.inverseWaveletBochner`:
-  Haar integration pairing and the Bochner wavelet reconstruction integral (`ex:Haar-pairing`,
-  `eq:wavelet-reconstruction`).
+  Haar integration pairing and the Bochner wavelet reconstruction integral (Example 5.3,
+  Eqs. (5.4)–(5.5)).
 * `Papers.arxiv_1209_5072.hardyPairingAff`: boundary Hardy pairing
   $\lim_{a \to 0^+} \int_{\mathbb{R}} f_1(a, b) f_2(a, b)\,\frac{db}{a}$ on `AffGroup` and its
-  left-invariance (`eq:hardy-pairing`).
+  left-invariance (Example 5.4, Eq. (5.6)).
 * `Papers.arxiv_1209_5072.supPairing`, `Papers.arxiv_1209_5072.verticalReconVec`,
   `Papers.arxiv_1209_5072.nontangentialReconVec`, `Papers.arxiv_1209_5072.verticalMaximalAff`,
   `Papers.arxiv_1209_5072.nontangentialMaximalAff`: $L^\infty$ supremum pairing and realization
-  of vertical and non-tangential maximal functions as contravariant transforms
-  (`ex:maximal-function-inv-wavelet`, `eq:vert-maximal-function`, `eq:nt-maximal-function`).
+  of vertical and non-tangential maximal functions as contravariant transforms (Example 5.5,
+  Eqs. (5.7)–(5.10)).
 * `Papers.arxiv_1209_5072.hardySupPairingAffNN`,
+  `Papers.arxiv_1209_5072.hardySupSupportPairingAff`,
   `Papers.arxiv_1209_5072.nontangentialConeFilter`,
   `Papers.arxiv_1209_5072.normalUpperLimitAff`,
-  `Papers.arxiv_1209_5072.nontangentialUpperLimitAff`: Hardy-infinity upper-limit pairing,
-  normal and non-tangential upper limits, and domination by `supPairing`
-  (`ex:limit-function-inv-wavelet`, `eq:hardy-infinity`, `eq:norm-limit`, `eq:nt-limit`).
+  `Papers.arxiv_1209_5072.nontangentialUpperLimitAff`,
+  `Papers.arxiv_1209_5072.hardySupPairingAffNN_indicator_eq_hardySupSupportPairingAff`:
+  Hardy-infinity upper-limit pairings, normal and non-tangential upper limits, coincidence on
+  non-negative functions, and domination by `supPairing` (Example 5.6, Eqs. (5.11)–(5.13)).
 * `Papers.arxiv_1209_5072.extendedContravariantTransform`,
   `Papers.arxiv_1209_5072.IsNucleus`, `Papers.arxiv_1209_5072.IsHardyAtom`,
   `Papers.arxiv_1209_5072.atomicDecomposition_summable`: extended contravariant transform over
-  reconstructing families, nuclei, Hardy atoms, and atomic series decomposition
-  (`eq:extend-inverse-covar-trans`, `ex:atomic-decomposition`, `eq:atomic-decomp-gen`).
+  reconstructing families, nuclei, Hardy atoms, and atomic series decomposition (Definitions
+  5.7–5.8 and Example 5.9).
 
 ## Source correspondence
 
-* `sec:invar-funct-groups` (`epal-real-complex-tech.tex:1399-1779`): `eq:left-reg-repr`,
-  `eq:invariance-pairing`, `de:admissible`, `eq:inv-cov-trans`, `ex:Haar-pairing`,
-  `eq:haar-pairing`, `eq:wavelet-reconstruction`, `eq:hardy-pairing`,
-  `ex:maximal-function-inv-wavelet`, `eq:sup-functional-Aff`, `eq:v-plus-v-star`,
-  `eq:vert-maximal-function`, `eq:nt-maximal-function`, `ex:limit-function-inv-wavelet`,
-  `eq:hardy-infinity`, `eq:norm-limit`, `eq:nt-limit`, `eq:extend-inverse-covar-trans`,
-  `ex:atomic-decomposition`, `eq:atomic-decomp-gen`.
+* Section 5 (`epal-real-complex-tech.tex:1399-1779`): Remark 5.1, Definition 5.2, Examples
+  5.3–5.6, Definitions 5.7–5.8, and Example 5.9.
 
-See `Papers/arxiv_1209_5072/README.md` (Formalization Notes) for discussion of the
-non-negative and support-masked upper-limit pairings in Example 5.6.
+See `README.md` (Formalization Notes) for discussion of the non-negative and support-masked
+upper-limit pairings in Example 5.6.
 -/
 
 public section
@@ -71,9 +67,9 @@ namespace Papers.arxiv_1209_5072
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal Real FourierTransform ComplexConjugate InnerProductSpace
 
-/-! ### Section 5.1: Left-Invariant Pairings and Definition 5.2 (`de:admissible`) -/
+/-! ### Section 5.1: Left-Invariant Pairings and Definition 5.2 -/
 
-/-- **Left-invariant pairing (`eq:invariance-pairing`)**: A pairing $P : (G \to U_1) \to
+/-- **Left-invariant pairing (`\label{eq:invariance-pairing}`)**: A pairing $P : (G \to U_1) \to
 (G \to U_2) \to W$ is invariant under simultaneous left shifts `leftRegularFun g`. -/
 def IsLeftInvariantPairing {G U₁ U₂ W : Type*} [Group G]
     (P : (G → U₁) → (G → U₂) → W) : Prop :=
@@ -101,9 +97,10 @@ theorem isLeftInvariantPairing_of_invariant_functional {G R W : Type*} [Group G]
   rw [heq]
   exact hl g fun h ↦ f₁ h * f₂ h
 
-/-- **Definition 5.2 (`de:admissible`, `eq:inv-cov-trans`)**: Given a pairing $P : L \to
-(G \to V) \to W$, a representation $\rho : G \to V \to V$, and a reconstructing vector $w_0 \in V$,
-the **contravariant transform** $\mathcal{M}_{w_0}^\rho(f) = P(f, g \mapsto \rho(g) w_0)$. -/
+/-- **Definition 5.2 (`\label{de:admissible}`, `\label{eq:inv-cov-trans}`)**: Given a pairing
+$P : L \to (G \to V) \to W$, a representation $\rho : G \to V \to V$, and a reconstructing vector
+$w_0 \in V$, the **contravariant transform**
+$\mathcal{M}_{w_0}^\rho(f) = P(f, g \mapsto \rho(g) w_0)$. -/
 def contravariantTransform {G L V W : Type*} (P : L → (G → V) → W) (ρ : G → V → V) (w₀ : V)
     (f : L) : W :=
   P f fun g ↦ ρ g w₀
@@ -112,9 +109,9 @@ theorem contravariantTransform_def {G L V W : Type*} (P : L → (G → V) → W)
     (w₀ : V) (f : L) :
     contravariantTransform P ρ w₀ f = P f fun g ↦ ρ g w₀ := by rfl
 
-/-! ### Section 5.2: Example 5.3 (`ex:Haar-pairing`) and Example 5.4 (`eq:hardy-pairing`) -/
+/-! ### Section 5.2: Example 5.3 and Example 5.4 — Haar and Hardy Pairings -/
 
-/-- **Example 5.3 (`ex:Haar-pairing`, `eq:haar-pairing`)**: Haar integration pairing
+/-- **Example 5.3 (`\label{ex:Haar-pairing}`, `\label{eq:haar-pairing}`)**: Haar integration pairing
 $\langle f_1, f_2 \rangle = \int_G f_1(g) f_2(g)\,d\mu(g)$ with respect to a left Haar measure. -/
 def haarPairing {G : Type*} [MeasurableSpace G] (μ : Measure G) (f₁ f₂ : G → ℂ) : ℂ :=
   ∫ g, f₁ g * f₂ g ∂μ
@@ -127,7 +124,7 @@ theorem isLeftInvariantPairing_haarPairing {G : Type*} [Group G] [MeasurableSpac
   simp_rw [leftRegularFun_apply]
   exact integral_mul_left_eq_self (fun h : G ↦ f₁ h * f₂ h) g⁻¹
 
-/-- **Wavelet reconstruction formula (`eq:wavelet-reconstruction`)**: Bochner integral
+/-- **Wavelet reconstruction formula (`\label{eq:wavelet-reconstruction}`)**: Bochner integral
 $\mathcal{M}_{w_0}^\rho f = \int_G f(g) \rho(g) w_0\,d\mu(g)$. -/
 def inverseWaveletBochner {G V : Type*} [MeasurableSpace G] [NormedAddCommGroup V]
     [NormedSpace ℝ V] [NormedSpace ℂ V] (μ : Measure G) (ρ : G → V → V) (w₀ : V)
@@ -139,7 +136,7 @@ theorem inverseWaveletBochner_def {G V : Type*} [MeasurableSpace G] [NormedAddCo
     (f : G → ℂ) :
     inverseWaveletBochner μ ρ w₀ f = ∫ g, f g • ρ g w₀ ∂μ := by rfl
 
-/-- **Example 5.4 (`eq:hardy-pairing`)**: Boundary Hardy pairing on `AffGroup`,
+/-- **Example 5.4 (`\label{eq:hardy-pairing}`)**: Boundary Hardy pairing on `AffGroup`,
 $\langle f_1, f_2 \rangle_H = \lim_{a \to 0^+} \int_{\mathbb{R}} f_1(a, b) f_2(a, b)\,db / a$. -/
 def hardyPairingAff (f₁ f₂ : AffGroup → ℂ) : ℂ :=
   limUnder (𝓝[>] (0 : ℝ)) fun a : ℝ ↦
@@ -171,7 +168,7 @@ private lemma map_div_scale_nhdsWithin_Ioi (c : ℝ) (hc : 0 < c) :
     rwa [mul_div_cancel_right₀ y hc.ne'] at hy
 
 /-- Left-invariance of the boundary Hardy pairing `hardyPairingAff` under `AffGroup`
-(`eq:hardy-pairing`). -/
+(Example 5.4, `\label{eq:hardy-pairing}`). -/
 theorem isLeftInvariantPairing_hardyPairingAff : IsLeftInvariantPairing hardyPairingAff := by
   intro g₀ f₁ f₂
   unfold hardyPairingAff
@@ -243,10 +240,10 @@ theorem hardyPairingAff_slice_cauchyWavelet (p : ℝ) (f : AffGroup → ℂ) {a 
   rw [show (b : ℂ) - ((x : ℂ) + Complex.I * (a : ℂ)) = -(Complex.I * ↑a + (↑x - ↑b)) by ring,
     div_neg, neg_neg]
 
-/-! ### Section 5.3: Example 5.5 (`ex:maximal-function-inv-wavelet`) — Maximal Functions -/
+/-! ### Section 5.3: Example 5.5 — Maximal Functions -/
 
-/-- **Example 5.5 (`ex:maximal-function-inv-wavelet`, `eq:sup-functional-Aff`)**: Homogeneous
-left-invariant $L^\infty$ supremum pairing $\langle f_1, f_2 \rangle_\infty =
+/-- **Example 5.5 (`\label{ex:maximal-function-inv-wavelet}`, `\label{eq:sup-functional-Aff}`)**:
+Homogeneous left-invariant $L^\infty$ supremum pairing $\langle f_1, f_2 \rangle_\infty =
 \sup_{g \in G} \|f_1(g) f_2(g)\|_e \in \mathbb{R}_{\ge 0}^\infty$. -/
 def supPairing {G : Type*} (f₁ f₂ : G → ℂ) : ℝ≥0∞ :=
   ⨆ g : G, ‖f₁ g * f₂ g‖ₑ
@@ -262,8 +259,8 @@ theorem isLeftInvariantPairing_supPairing {G : Type*} [Group G] :
   simp_rw [leftRegularFun_apply]
   exact (Equiv.mulLeft g₀⁻¹).iSup_comp (g := fun h : G ↦ ‖f₁ h * f₂ h‖ₑ)
 
-/-- Vertical and non-tangential reconstructing vectors $v_0^+(t) = \mathbf{1}_{\{0\}}(t)$ and
-$v_0^*(t) = \mathbf{1}_{(-1, 1)}(t)$ (`eq:v-plus-v-star`). -/
+/-- Vertical reconstructing vector $v_0^+(t) = \mathbf{1}_{\{0\}}(t)$
+(Example 5.5, `\label{eq:v-plus-v-star}`). -/
 def verticalReconVec : ℝ → ℂ :=
   ({0} : Set ℝ).indicator 1
 
@@ -271,16 +268,15 @@ theorem verticalReconVec_def : verticalReconVec = ({0} : Set ℝ).indicator 1 :=
   rfl
 
 /-- Non-tangential reconstructing vector $v_0^*(t) = \mathbf{1}_{(-1, 1)}(t)$
-(`eq:v-plus-v-star`). -/
+(Example 5.5, `\label{eq:v-plus-v-star}`). -/
 def nontangentialReconVec : ℝ → ℂ :=
   (Ioo (-1 : ℝ) 1).indicator 1
 
 theorem nontangentialReconVec_def : nontangentialReconVec = (Ioo (-1 : ℝ) 1).indicator 1 := by
   rfl
 
-/-- Vertical maximal function $f^+(t) = \sup_{a > 0} \|f(a, t)\|_e$ and non-tangential maximal
-function $f^*(t) = \sup_{|b - t| < a} \|f(a, b)\|_e$ on `AffGroup`
-(`eq:vert-maximal-function`, `eq:nt-maximal-function`). -/
+/-- Vertical maximal function $f^+(t) = \sup_{a > 0} \|f(a, t)\|_e$ on `AffGroup`
+(Example 5.5, `\label{eq:vert-maximal-function}`). -/
 def verticalMaximalAff (f : AffGroup → ℂ) (t : ℝ) : ℝ≥0∞ :=
   ⨆ a : {a : ℝ // 0 < a}, ‖f ⟨a.1, a.2, t⟩‖ₑ
 
@@ -289,7 +285,7 @@ theorem verticalMaximalAff_def (f : AffGroup → ℂ) (t : ℝ) :
   rfl
 
 /-- Non-tangential maximal function $f^*(t) = \sup_{|b - t| < a} \|f(a, b)\|_e$ on `AffGroup`
-(`eq:nt-maximal-function`). -/
+(Example 5.5, `\label{eq:nt-maximal-function}`). -/
 def nontangentialMaximalAff (f : AffGroup → ℂ) (t : ℝ) : ℝ≥0∞ :=
   ⨆ g : {g : AffGroup // |g.shift - t| < g.scale}, ‖f g.1‖ₑ
 
@@ -297,7 +293,7 @@ theorem nontangentialMaximalAff_def (f : AffGroup → ℂ) (t : ℝ) :
     nontangentialMaximalAff f t = ⨆ g : {g : AffGroup // |g.shift - t| < g.scale}, ‖f g.1‖ₑ := by
   rfl
 
-/-- **Equation (5.9) (`eq:vert-maximal-function`)**: The contravariant transform of
+/-- **Equation (5.9) (`\label{eq:vert-maximal-function}`)**: The contravariant transform of
 `verticalReconVec` with respect to `supPairing` and `affQuasiRegInftyFun` is the vertical maximal
 function `verticalMaximalAff`. -/
 theorem contravariantTransform_supPairing_vertical (f : AffGroup → ℂ) (t : ℝ) :
@@ -322,7 +318,7 @@ theorem contravariantTransform_supPairing_vertical (f : AffGroup → ℂ) (t : �
       ‖f h * ({0} : Set ℝ).indicator 1 ((t - h.shift) / h.scale)‖ₑ) g
     simpa [g] using hle
 
-/-- **Equation (5.10) (`eq:nt-maximal-function`)**: The contravariant transform of
+/-- **Equation (5.10) (`\label{eq:nt-maximal-function}`)**: The contravariant transform of
 `nontangentialReconVec` with respect to `supPairing` and `affQuasiRegInftyFun` is the
 non-tangential maximal function `nontangentialMaximalAff`. -/
 theorem contravariantTransform_supPairing_nontangential (f : AffGroup → ℂ) (t : ℝ) :
@@ -346,11 +342,12 @@ theorem contravariantTransform_supPairing_nontangential (f : AffGroup → ℂ) (
       ‖f h * (Ioo (-1 : ℝ) 1).indicator 1 ((t - h.shift) / h.scale)‖ₑ) p.1
     rwa [indicator_of_mem hc, Pi.one_apply, mul_one] at hle
 
-/-! ### Section 5.4: Example 5.6 (`ex:limit-function-inv-wavelet`) — Boundary Upper Limits -/
+/-! ### Section 5.4: Example 5.6 — Boundary Upper Limits -/
 
 /-- Non-negative Hardy-infinity upper-limit pairing
 $\langle f_1, f_2 \rangle_\infty^H = \varlimsup_{a \to 0^+} \sup_{b \in \mathbb{R}}
-(f_1(a, b) f_2(a, b))$ on `AffGroup → ℝ≥0∞` (`eq:hardy-infinity`). -/
+(f_1(a, b) f_2(a, b))$ on `AffGroup → ℝ≥0∞`
+(Example 5.6, `\label{ex:limit-function-inv-wavelet}`, `\label{eq:hardy-infinity}`). -/
 def hardySupPairingAffNN (f₁ f₂ : AffGroup → ℝ≥0∞) : ℝ≥0∞ :=
   Filter.limsup (fun a : ℝ ↦
     if ha : 0 < a then ⨆ b : ℝ, f₁ ⟨a, ha, b⟩ * f₂ ⟨a, ha, b⟩ else 0) (𝓝[>] (0 : ℝ))
@@ -407,7 +404,7 @@ theorem hardySupPairingAffNN_le_supPairing (f₁ f₂ : AffGroup → ℝ≥0∞)
   exact iSup_le fun b ↦ le_iSup (fun g : AffGroup ↦ f₁ g * f₂ g) ⟨a, ha_pos, b⟩
 
 /-- Non-tangential approach cone filter at $t \in \mathbb{R}$ on `AffGroup`: $a \to 0^+$ within
-$\{(a, b) \in \mathrm{Aff} \mid |b - t| < a\}$ (`eq:nt-limit`). -/
+$\{(a, b) \in \mathrm{Aff} \mid |b - t| < a\}$ (`\label{eq:nt-limit}`). -/
 def nontangentialConeFilter (t : ℝ) : Filter AffGroup :=
   Filter.comap AffGroup.scale (𝓝[>] (0 : ℝ)) ⊓
     Filter.principal {g : AffGroup | |g.shift - t| < g.scale}
@@ -437,20 +434,21 @@ theorem nontangentialConeFilter_neBot (t : ℝ) : (nontangentialConeFilter t).Ne
   have hmem := hsub hg₀_U
   exact hmem (by simp [g₀, ha_pos])
 
-/-- Signed normal upper limit $\varlimsup_{a \to 0^+} u(a, t) \in \overline{\mathbb{R}}$ and
-non-tangential upper limit $\varlimsup_{a \to 0^+, |b - t| < a} u(a, b) \in \overline{\mathbb{R}}$
-(`eq:norm-limit`, `eq:nt-limit`). -/
+/-- Signed normal upper limit $\varlimsup_{a \to 0^+} u(a, t) \in \overline{\mathbb{R}}$
+(Example 5.6, `\label{eq:norm-limit}`). -/
 def normalUpperLimitAff (u : AffGroup → ℝ) (t : ℝ) : EReal :=
   Filter.limsup (fun a : ℝ ↦ if ha : 0 < a then (u ⟨a, ha, t⟩ : EReal) else ⊥) (𝓝[>] (0 : ℝ))
 
 /-- Signed non-tangential upper limit
-$\varlimsup_{a \to 0^+, |b - t| < a} u(a, b) \in \overline{\mathbb{R}}$ (`eq:nt-limit`). -/
+$\varlimsup_{a \to 0^+, |b - t| < a} u(a, b) \in \overline{\mathbb{R}}$
+(Example 5.6, `\label{eq:nt-limit}`). -/
 def nontangentialUpperLimitAff (u : AffGroup → ℝ) (t : ℝ) : EReal :=
   Filter.limsup (fun g : AffGroup ↦ (u g : EReal)) (nontangentialConeFilter t)
 
 /-- Support-masked Hardy-infinity pairing on signed functions $u : \mathrm{Aff} \to \mathbb{R}$ and
 support sets $S : \mathrm{Aff} \to \mathrm{Prop}$, avoiding the negative-value clamping of literal
-multiplication by `0` outside the cone (`eq:hardy-infinity`). -/
+multiplication by `0` outside the cone
+(Example 5.6, `\label{ex:limit-function-inv-wavelet}`, `\label{eq:hardy-infinity}`). -/
 def hardySupSupportPairingAff (u : AffGroup → ℝ) (S : AffGroup → Prop) : EReal :=
   Filter.limsup (fun a : ℝ ↦
     if ha : 0 < a then ⨆ b : {b : ℝ // S ⟨a, ha, b⟩}, (u ⟨a, ha, b.1⟩ : EReal) else ⊥)
@@ -472,9 +470,131 @@ theorem hardySupSupportPairingAff_vertical_eq (u : AffGroup → ℝ) (t : ℝ) :
         ⟨t, by simp⟩
   · simp [ha]
 
+/-- **Equation (5.13) (`\label{eq:nt-limit}`)**: The support-masked Hardy-infinity pairing over
+the strict cone $|b - t| < a$ equals the non-tangential upper limit `nontangentialUpperLimitAff`. -/
+theorem hardySupSupportPairingAff_nontangential_eq (u : AffGroup → ℝ) (t : ℝ) :
+    hardySupSupportPairingAff u (fun g ↦ |g.shift - t| < g.scale) =
+      nontangentialUpperLimitAff u t := by
+  unfold hardySupSupportPairingAff nontangentialUpperLimitAff
+  rw [Filter.limsup_eq, Filter.limsup_eq]
+  congr 1; ext c
+  change (∀ᶠ a in 𝓝[>] (0 : ℝ), (if ha : 0 < a then
+    ⨆ b : {b : ℝ // |b - t| < a}, (u ⟨a, ha, b.1⟩ : EReal) else ⊥) ≤ c) ↔
+    (∀ᶠ g in nontangentialConeFilter t, (u g : EReal) ≤ c)
+  constructor
+  · intro hc
+    have hc' : {a : ℝ | (if ha : 0 < a then
+        ⨆ b : {b : ℝ // |b - t| < a}, (u ⟨a, ha, b.1⟩ : EReal) else ⊥) ≤ c} ∩
+          Ioi (0 : ℝ) ∈ 𝓝[>] (0 : ℝ) :=
+      Filter.inter_mem hc self_mem_nhdsWithin
+    have hcomap : AffGroup.scale ⁻¹'
+        ({a : ℝ | (if ha : 0 < a then
+          ⨆ b : {b : ℝ // |b - t| < a}, (u ⟨a, ha, b.1⟩ : EReal) else ⊥) ≤ c} ∩
+            Ioi (0 : ℝ)) ∩
+        {g : AffGroup | |g.shift - t| < g.scale} ∈ nontangentialConeFilter t :=
+      Filter.inter_mem (Filter.mem_inf_of_left (Filter.preimage_mem_comap hc'))
+        (Filter.mem_inf_of_right (Filter.mem_principal_self _))
+    refine Filter.mem_of_superset hcomap fun g ⟨⟨hgU, _⟩, hcone⟩ ↦ ?_
+    change (if ha : 0 < g.scale then
+      ⨆ b : {b : ℝ // |b - t| < g.scale}, (u ⟨g.scale, ha, b.1⟩ : EReal) else ⊥) ≤ c at hgU
+    simp only [g.scale_pos, ↓reduceDIte] at hgU
+    have hg_eq : (⟨g.scale, g.scale_pos, g.shift⟩ : AffGroup) = g := AffGroup.ext rfl rfl
+    have hle := le_iSup
+      (fun b : {b : ℝ // |b - t| < g.scale} ↦ (u ⟨g.scale, g.scale_pos, b.1⟩ : EReal))
+      ⟨g.shift, hcone⟩
+    rw [hg_eq] at hle
+    exact le_trans hle hgU
+  · intro hc
+    change {g : AffGroup | (u g : EReal) ≤ c} ∈
+      Filter.comap AffGroup.scale (𝓝[>] (0 : ℝ)) ⊓
+        Filter.principal {g : AffGroup | |g.shift - t| < g.scale} at hc
+    rw [Filter.mem_inf_principal, Filter.mem_comap] at hc
+    obtain ⟨U, hU, hsub⟩ := hc
+    filter_upwards [hU, self_mem_nhdsWithin] with a haU ha
+    have ha_pos : 0 < a := ha
+    simp only [ha_pos, ↓reduceDIte]
+    refine iSup_le fun b ↦ ?_
+    exact @hsub ⟨a, ha_pos, b.1⟩ haU b.2
+
+/-- On non-negative functions $u : \mathrm{Aff} \to \mathbb{R}_{\ge 0}$ and indicator masks
+$S : \mathrm{Aff} \to \mathrm{Prop}$ that are nonempty at every scale $a > 0$, the non-negative
+pairing `hardySupPairingAffNN` coincides with `hardySupSupportPairingAff`. -/
+theorem hardySupPairingAffNN_indicator_eq_hardySupSupportPairingAff
+    {u : AffGroup → ℝ} (hu : ∀ g : AffGroup, 0 ≤ u g) {S : AffGroup → Prop}
+    (hS : ∀ (a : ℝ) (ha : 0 < a), ∃ b : ℝ, S ⟨a, ha, b⟩) :
+    (hardySupPairingAffNN (fun g ↦ ENNReal.ofReal (u g))
+        ({g : AffGroup | S g}.indicator 1) : EReal) =
+      hardySupSupportPairingAff u S := by
+  have hne : (𝓝[>] (0 : ℝ)).NeBot := nhdsWithin_Ioi_neBot le_rfl
+  have hev_nonneg : ∀ {c : EReal},
+      (∀ᶠ a in 𝓝[>] (0 : ℝ),
+        (if ha : 0 < a then ⨆ b : {b : ℝ // S ⟨a, ha, b⟩}, (u ⟨a, ha, b.1⟩ : EReal) else ⊥) ≤
+          c) →
+      0 ≤ c := by
+    intro c hc
+    obtain ⟨a, ha_ev, ha_pos⟩ := (hc.and self_mem_nhdsWithin).exists
+    have ha : 0 < a := ha_pos
+    simp only [ha, ↓reduceDIte] at ha_ev
+    obtain ⟨b, hb⟩ := hS a ha
+    exact le_trans (EReal.coe_nonneg.mpr (hu ⟨a, ha, b⟩))
+      (le_trans (le_iSup (fun b' : {b' : ℝ // S ⟨a, ha, b'⟩} ↦ (u ⟨a, ha, b'.1⟩ : EReal))
+        ⟨b, hb⟩) ha_ev)
+  have hRHS_nonneg : 0 ≤ hardySupSupportPairingAff u S := by
+    unfold hardySupSupportPairingAff
+    rw [Filter.limsup_eq]
+    exact le_sInf fun c hc ↦ hev_nonneg hc
+  refine le_antisymm ?_ ?_
+  · unfold hardySupSupportPairingAff
+    rw [Filter.limsup_eq]
+    refine le_sInf fun c hc ↦ ?_
+    have hc_nn : 0 ≤ c := hev_nonneg hc
+    rw [← EReal.coe_toENNReal hc_nn, EReal.coe_ennreal_le_coe_ennreal_iff]
+    unfold hardySupPairingAffNN
+    rw [Filter.limsup_eq]
+    refine sInf_le ?_
+    filter_upwards [hc, self_mem_nhdsWithin] with a ha_ev ha_pos
+    have ha : 0 < a := ha_pos
+    simp only [ha, ↓reduceDIte] at ha_ev ⊢
+    refine iSup_le fun b ↦ ?_
+    by_cases hb : S ⟨a, ha, b⟩
+    · have hmem : (⟨a, ha, b⟩ : AffGroup) ∈ {g : AffGroup | S g} := hb
+      rw [Set.indicator_of_mem hmem, Pi.one_apply, mul_one, ← EReal.real_coe_toENNReal]
+      exact EReal.toENNReal_le_toENNReal
+        (le_trans (le_iSup (fun b' : {b' : ℝ // S ⟨a, ha, b'⟩} ↦ (u ⟨a, ha, b'.1⟩ : EReal))
+          ⟨b, hb⟩) ha_ev)
+    · have hnot : (⟨a, ha, b⟩ : AffGroup) ∉ {g : AffGroup | S g} := hb
+      rw [Set.indicator_of_notMem hnot, mul_zero]
+      exact zero_le
+  · rw [← EReal.coe_toENNReal hRHS_nonneg, EReal.coe_ennreal_le_coe_ennreal_iff]
+    unfold hardySupPairingAffNN
+    rw [Filter.limsup_eq]
+    refine le_sInf fun c hc ↦ ?_
+    have hle_c : hardySupSupportPairingAff u S ≤ (c : EReal) := by
+      unfold hardySupSupportPairingAff
+      rw [Filter.limsup_eq]
+      refine sInf_le ?_
+      filter_upwards [hc, self_mem_nhdsWithin] with a ha_ev ha_pos
+      have ha : 0 < a := ha_pos
+      simp only [ha, ↓reduceDIte] at ha_ev ⊢
+      refine iSup_le fun b ↦ ?_
+      have hmem : (⟨a, ha, b.1⟩ : AffGroup) ∈ {g : AffGroup | S g} := b.2
+      have hle_enn : ENNReal.ofReal (u ⟨a, ha, b.1⟩) ≤ c := by
+        have h1 : ENNReal.ofReal (u ⟨a, ha, b.1⟩) *
+            ({g : AffGroup | S g}.indicator 1 ⟨a, ha, b.1⟩) =
+            ENNReal.ofReal (u ⟨a, ha, b.1⟩) := by
+          rw [Set.indicator_of_mem hmem, Pi.one_apply, mul_one]
+        rw [← h1]
+        exact le_trans (le_iSup (fun x : ℝ ↦
+          ENNReal.ofReal (u ⟨a, ha, x⟩) * ({g : AffGroup | S g}.indicator 1 ⟨a, ha, x⟩)) b.1)
+          ha_ev
+      rw [← EReal.coe_toENNReal (EReal.coe_nonneg.mpr (hu ⟨a, ha, b.1⟩)),
+        EReal.real_coe_toENNReal, EReal.coe_ennreal_le_coe_ennreal_iff]
+      exact hle_enn
+    simpa [EReal.toENNReal_coe] using EReal.toENNReal_le_toENNReal hle_c
+
 /-! ### Section 5.5: Definitions 5.7–5.8 and Example 5.9 — Extended Transform, Nuclei, and Atoms -/
 
-/-- **Definition 5.7 (`eq:extend-inverse-covar-trans`)**: Extended contravariant transform
+/-- **Definition 5.7 (`\label{eq:extend-inverse-covar-trans}`)**: Extended contravariant transform
 $\mathcal{M}_w f = \int_{\mathrm{Aff}} f(g) [\rho_1(g) w(g)]\,dg \in L^1(\mathbb{R})$ for a
 reconstructing family $w : \mathrm{Aff} \to L^1(\mathbb{R})$ and
 $f : \mathrm{Aff} \to \mathbb{C}$. -/
@@ -489,25 +609,29 @@ theorem extendedContravariantTransform_const (w₀ : Lp ℂ 1 (volume : Measure 
     extendedContravariantTransform (fun _ ↦ w₀) f =
       inverseWaveletBochner AffGroup.leftHaar (fun g ↦ affQuasiRegLp 1 g) w₀ f := by rfl
 
-/-- **Definition 5.8**: A measurable function $r : \mathbb{R} \to \mathbb{C}$ is a **nucleus** if
-(1) $r$ vanishes outside $[-1, 1]$, (2) $\|r(x)\| < 1/2$ a.e., and (3) $\int_{\mathbb{R}} r = 0$. -/
+/-- **Definition 5.8 (`epal-real-complex-tech.tex:1740-1748`)**: A measurable function
+$r : \mathbb{R} \to \mathbb{C}$ is a **nucleus** if (0) $r$ is a.e. strongly measurable, (1) $r$
+vanishes outside $[-1, 1]$, (2) $\|r(x)\| < 1/2$ a.e., and (3) $\int_{\mathbb{R}} r = 0$. -/
 def IsNucleus (r : ℝ → ℂ) : Prop :=
-  (∀ x : ℝ, x ∉ Icc (-1 : ℝ) 1 → r x = 0) ∧
+  AEStronglyMeasurable r volume ∧
+    (∀ x : ℝ, x ∉ Icc (-1 : ℝ) 1 → r x = 0) ∧
     (∀ᵐ x : ℝ ∂volume, ‖r x‖ < (1 / 2 : ℝ)) ∧
     ∫ x : ℝ, r x = 0
 
 theorem isNucleus_def (r : ℝ → ℂ) :
     IsNucleus r ↔
-      (∀ x : ℝ, x ∉ Icc (-1 : ℝ) 1 → r x = 0) ∧
+      AEStronglyMeasurable r volume ∧
+        (∀ x : ℝ, x ∉ Icc (-1 : ℝ) 1 → r x = 0) ∧
         (∀ᵐ x : ℝ ∂volume, ‖r x‖ < (1 / 2 : ℝ)) ∧
         ∫ x : ℝ, r x = 0 := by
   rfl
 
 /-- **Hardy $H^1$ atom** associated to $(a, b) \in \mathrm{Aff}$
-(`epal-real-complex-tech.tex:1749-1758`): (1) supported in $[b - a, b + a]$, (2) $\|s(x)\| <
-\frac{1}{2a}$ a.e., and (3) $\int_{\mathbb{R}} s = 0$. -/
+(`epal-real-complex-tech.tex:1749-1758`): (0) a.e. strongly measurable, (1) supported in
+$[b - a, b + a]$, (2) $\|s(x)\| < \frac{1}{2a}$ a.e., and (3) $\int_{\mathbb{R}} s = 0$. -/
 def IsHardyAtom (g : AffGroup) (s : ℝ → ℂ) : Prop :=
-  (∀ x : ℝ, x ∉ Icc (g.shift - g.scale) (g.shift + g.scale) → s x = 0) ∧
+  AEStronglyMeasurable s volume ∧
+    (∀ x : ℝ, x ∉ Icc (g.shift - g.scale) (g.shift + g.scale) → s x = 0) ∧
     (∀ᵐ x : ℝ ∂volume, ‖s x‖ < (2 * g.scale)⁻¹) ∧
     ∫ x : ℝ, s x = 0
 
@@ -523,6 +647,12 @@ theorem isHardyAtom_affQuasiRegFun_iff_isNucleus (g : AffGroup) (r : ℝ → ℂ
       (x - g.shift) / g.scale ∈ Icc (-1 : ℝ) 1 := fun x ↦ by
     simp only [mem_Icc, le_div_iff₀ g.scale_pos, div_le_iff₀ g.scale_pos]
     constructor <;> intro ⟨h1, h2⟩ <;> constructor <;> linarith
+  have hqmp_fwd : QuasiMeasurePreserving (fun y : ℝ ↦ g.scale * y + g.shift) volume volume := by
+    have heq : (fun y : ℝ ↦ g.scale * y + g.shift) =
+        (· + g.shift) ∘ fun y : ℝ ↦ g.scale * y := by ext y; rfl
+    rw [heq]
+    exact (measurePreserving_add_right volume g.shift).quasiMeasurePreserving.comp
+      (quasiMeasurePreserving_scaleMul g.scale g.scale_ne_zero)
   have hint_eq : ∫ x : ℝ, affQuasiRegFun 1 g r x = ∫ y : ℝ, r y := by
     simp_rw [hact]
     rw [integral_const_mul]
@@ -531,8 +661,16 @@ theorem isHardyAtom_affQuasiRegFun_iff_isNucleus (g : AffGroup) (r : ℝ → ℂ
     rw [hsh, Measure.integral_comp_div r g.scale, abs_of_pos g.scale_pos, Complex.real_smul,
       ← mul_assoc, inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr g.scale_ne_zero), one_mul]
   constructor
-  · rintro ⟨hsupp, hbdd, hmean⟩
-    refine ⟨fun y hy ↦ ?_, ?_, by rwa [← hint_eq]⟩
+  · rintro ⟨hmeas, hsupp, hbdd, hmean⟩
+    refine ⟨?_, fun y hy ↦ ?_, ?_, by rwa [← hint_eq]⟩
+    · have hcomp := (hmeas.comp_quasiMeasurePreserving hqmp_fwd).const_mul (g.scale : ℂ)
+      refine hcomp.congr (Eventually.of_forall fun y ↦ ?_)
+      change (g.scale : ℂ) * affQuasiRegFun 1 g r (g.scale * y + g.shift) = r y
+      rw [hact]
+      have hsimpl : (g.scale * y + g.shift - g.shift) / g.scale = y := by
+        field_simp [g.scale_ne_zero]; ring
+      rw [hsimpl, ← mul_assoc, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr g.scale_ne_zero),
+        one_mul]
     · have hx_not : g.scale * y + g.shift ∉ Icc (g.shift - g.scale) (g.shift + g.scale) := by
         intro hx
         have hm := (hmem_iff (g.scale * y + g.shift)).mp hx
@@ -547,13 +685,7 @@ theorem isHardyAtom_affQuasiRegFun_iff_isNucleus (g : AffGroup) (r : ℝ → ℂ
       rw [hsimpl] at hz
       exact (mul_eq_zero.mp hz).resolve_left
         (inv_ne_zero (Complex.ofReal_ne_zero.mpr g.scale_ne_zero))
-    · have hqmp : QuasiMeasurePreserving (fun y : ℝ ↦ g.scale * y + g.shift) volume volume := by
-        have heq : (fun y : ℝ ↦ g.scale * y + g.shift) =
-            (· + g.shift) ∘ fun y : ℝ ↦ g.scale * y := by ext y; rfl
-        rw [heq]
-        exact (measurePreserving_add_right volume g.shift).quasiMeasurePreserving.comp
-          (quasiMeasurePreserving_scaleMul g.scale g.scale_ne_zero)
-      filter_upwards [ae_comp_qmp hqmp hbdd] with y hy
+    · filter_upwards [ae_comp_qmp hqmp_fwd hbdd] with y hy
       rw [hact] at hy
       have hsimpl : (g.scale * y + g.shift - g.shift) / g.scale = y := by
         field_simp [g.scale_ne_zero]; ring
@@ -562,8 +694,12 @@ theorem isHardyAtom_affQuasiRegFun_iff_isNucleus (g : AffGroup) (r : ℝ → ℂ
       rw [← mul_assoc, mul_inv_cancel₀ g.scale_ne_zero, one_mul] at hmul
       have hrhs : g.scale * (2 * g.scale)⁻¹ = 1 / 2 := by field_simp [g.scale_ne_zero]
       rwa [hrhs] at hmul
-  · rintro ⟨hsupp, hbdd, hmean⟩
-    refine ⟨fun x hx ↦ ?_, ?_, by rwa [hint_eq]⟩
+  · rintro ⟨hmeas, hsupp, hbdd, hmean⟩
+    refine ⟨?_, fun x hx ↦ ?_, ?_, by rwa [hint_eq]⟩
+    · have hcomp :=
+        (hmeas.comp_quasiMeasurePreserving (quasiMeasurePreserving_affineMap g)).const_mul
+          (g.scale : ℂ)⁻¹
+      exact hcomp.congr (Eventually.of_forall fun x ↦ (hact x).symm)
     · rw [hact, hsupp _ (mt (hmem_iff x).mpr hx), mul_zero]
     · filter_upwards [ae_comp_qmp (quasiMeasurePreserving_affineMap g) hbdd] with x hx
       rw [hact, norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg g.scale_pos.le]
@@ -572,10 +708,9 @@ theorem isHardyAtom_affQuasiRegFun_iff_isNucleus (g : AffGroup) (r : ℝ → ℂ
       rwa [hrhs] at hmul
 
 /-- Every nucleus is integrable on $\mathbb{R}$ with $L^1$-norm $\le 1$. -/
-theorem norm_l1_le_one_of_isNucleus {r : ℝ → ℂ} (hmeas : AEStronglyMeasurable r volume)
-    (hr : IsNucleus r) :
+theorem norm_l1_le_one_of_isNucleus {r : ℝ → ℂ} (hr : IsNucleus r) :
     Integrable r volume ∧ ∫ x : ℝ, ‖r x‖ ≤ 1 := by
-  rcases hr with ⟨hsupp, hbdd, _⟩
+  rcases hr with ⟨hmeas, hsupp, hbdd, _⟩
   let dom : ℝ → ℝ := (Icc (-1 : ℝ) 1).indicator fun _ ↦ (1 / 2 : ℝ)
   have hdom_int : Integrable dom volume :=
     integrable_indicator_iff measurableSet_Icc |>.mpr
@@ -598,10 +733,11 @@ theorem norm_l1_le_one_of_isNucleus {r : ℝ → ℂ} (hmeas : AEStronglyMeasura
         Real.volume_real_Icc_of_le (by norm_num), smul_eq_mul]
       norm_num
 
-/-- **Example 5.9 (`ex:atomic-decomposition`, `eq:atomic-decomp-gen`)**: If $\sum_j |\lambda_j| <
-\infty$ and each $w_j \in L^1(\mathbb{R})$ satisfies $\|w_j\|_{L^1} \le 1$ (in particular, if each
-$w_j$ comes from a nucleus), then the atomic series $\sum_{j = 0}^\infty \lambda_j \rho_1(g_j) w_j$
-converges absolutely in $L^1(\mathbb{R})$ with norm $\le \sum_j |\lambda_j|$. -/
+/-- **Example 5.9 (`\label{ex:atomic-decomposition}`, `\label{eq:atomic-decomp-gen}`)**: If
+$\sum_j |\lambda_j| < \infty$ and each $w_j \in L^1(\mathbb{R})$ satisfies $\|w_j\|_{L^1} \le 1$
+(in particular, if each $w_j$ comes from a nucleus), then the atomic series
+$\sum_{j = 0}^\infty \lambda_j \rho_1(g_j) w_j$ converges absolutely in $L^1(\mathbb{R})$ with norm
+$\le \sum_j |\lambda_j|$. -/
 theorem atomicDecomposition_summable (lam : ℕ → ℂ) (g : ℕ → AffGroup)
     (w : ℕ → Lp ℂ 1 (volume : Measure ℝ)) (hlam : Summable fun j : ℕ ↦ ‖lam j‖)
     (hw : ∀ j : ℕ, ‖w j‖ ≤ 1) :

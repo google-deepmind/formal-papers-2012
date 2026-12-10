@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012-2014 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -16,10 +16,9 @@ public import Papers.arxiv_1209_5072.BoundaryHilbert
 /-!
 # Transported Norms, Wavelet Orthogonality Relations, and Non-Vacuity Witnesses
 
-This module formalizes Section 8 (`sec:transport-norm`) of Vladimir V. Kisil, *The Real and
-Complex Techniques in Harmonic Analysis from the Point of View of Covariant Transform*
-(`arXiv:1209.5072`), together with unconditional joint non-vacuity witnesses for all custom
-predicates across the paper formalization.
+This module formalizes Section 8 of Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic
+Analysis from the Point of View of Covariant Transform* (`arXiv:1209.5072v4`), together with
+unconditional joint non-vacuity witnesses for all custom predicates across the paper formalization.
 
 ## Main declarations
 
@@ -27,7 +26,7 @@ predicates across the paper formalization.
   `Papers.arxiv_1209_5072.covariantTransportedNorm`,
   `Papers.arxiv_1209_5072.covariantTransportedNorm_apply`,
   `Papers.arxiv_1209_5072.covariantTransportedNorm_leftRegular`: Equation (8.1)
-  (`eq:transported-norm`) and Proposition 8.1 proving that an injective linear covariant transform
+  and Proposition 8.1 proving that an injective linear covariant transform
   is an isometry onto its image equipped with the transported norm and that isometric
   representations induce left-invariant transported norms.
 * `Papers.arxiv_1209_5072.waveletTransformIsometry`,
@@ -43,7 +42,7 @@ predicates across the paper formalization.
   `Papers.arxiv_1209_5072.hardyUpperHalfPlaneNorm_leftRegularFun`,
   `Papers.arxiv_1209_5072.hardyUpperHalfPlaneNorm2_poissonWaveletL2`,
   `Papers.arxiv_1209_5072.hardyUpperHalfPlaneNorm2_conjPoissonWaveletL2`: Example 8.3
-  (`eq:Hardy-norm-Aff`) and Corollary 8.10 (`co:analytic-extension`) proving exact equality of the
+  (Eq. (8.2)) and Corollary 8.10 proving exact equality of the
   upper-half-plane Hardy $H^2$-norm with $\|f\|_{L^2(\mathbb{R})}$ for both the Poisson and
   conjugate-Poisson covariant transforms on all of $L^2(\mathbb{R})$.
 * `Papers.arxiv_1209_5072.contravariantSeminorm`,
@@ -52,15 +51,15 @@ predicates across the paper formalization.
   `Papers.arxiv_1209_5072.supNorm_nontangentialLimit_covariantTransform_BUC`,
   `Papers.arxiv_1209_5072.carlesonSquare`,
   `Papers.arxiv_1209_5072.carlesonMeasureNorm`,
-  `Papers.arxiv_1209_5072.lintegral_planarAffQuasiRegOne_unitSquare`: Equation (8.3)
-  (`eq:trans-norm-inverse`), Proposition 8.4, Examples 8.5–8.7, Carleson squares $Q_{a, b}$, and
+  `Papers.arxiv_1209_5072.lintegral_planarAffQuasiRegOne_unitSquare`: Equation (8.3),
+  Proposition 8.4, Examples 8.5–8.7, Carleson squares $Q_{a, b}$, and
   Carleson measure norms transported from $L^\infty(\mathrm{Aff})$.
 * `Papers.arxiv_1209_5072.contravariantSeminorm_add_covariant`,
   `Papers.arxiv_1209_5072.wavelet_orthogonality_relation`,
   `Papers.arxiv_1209_5072.waveletOrthogonalityConst`,
   `Papers.arxiv_1209_5072.waveletOrthogonalityConst_sesquilinear`: Proposition 8.8
-  (`pr:isometry-relation`, `eq:unitarity-property`) and Corollary 8.9 (`eq:orthogonality-wavelets`,
-  the Duflo–Moore / Grossmann–Morlet wavelet orthogonality relation and its sesquilinearity).
+  (Eq. (8.4)) and Corollary 8.9 (Eq. (8.5), the Duflo–Moore / Grossmann–Morlet wavelet
+  orthogonality relation and its sesquilinearity).
 * `Papers.arxiv_1209_5072.non_vacuous_hardy_subspaces`,
   `Papers.arxiv_1209_5072.non_vacuous_admissible_wavelets`,
   `Papers.arxiv_1209_5072.non_vacuous_left_invariant_pairings_and_carleson`,
@@ -69,10 +68,8 @@ predicates across the paper formalization.
 
 ## Source correspondence
 
-* `sec:transport-norm` (`epal-real-complex-tech.tex:2412-2691`): `eq:transported-norm`,
-  Proposition 8.1, Examples 8.2–8.3, `eq:Hardy-norm-Aff`, `eq:trans-norm-inverse`,
-  Proposition 8.4, Examples 8.5–8.7, `pr:isometry-relation`, `eq:unitarity-property`,
-  `eq:orthogonality-wavelets`, `co:analytic-extension`.
+* Section 8 (`epal-real-complex-tech.tex:2412-2691`): Proposition 8.1, Examples 8.2–8.3,
+  Proposition 8.4, Examples 8.5–8.7, Proposition 8.8, and Corollaries 8.9–8.10.
 -/
 
 public section
@@ -85,10 +82,10 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal Real FourierTransform ComplexConjugate InnerProductSpace
   BoundedContinuousFunction
 
-/-! ### Section 8.1: Transported Norm via Covariant Transform (`eq:transported-norm`, Prop. 8.1) -/
+/-! ### Section 8.1: Transported Norm via Covariant Transform (Eq. (8.1), Prop. 8.1) -/
 
 /-- Linear equivalence $V \simeq_l \mathcal{W}_F(V)$ induced by an injective linear covariant
-transform (`eq:transported-norm`). -/
+transform (Eq. (8.1)). -/
 def covariantRangeEquiv {𝕜 G V U : Type*} [Ring 𝕜] [Inv G]
     [AddCommGroup V] [Module 𝕜 V] [AddCommGroup U] [Module 𝕜 U]
     (ρ : G → V →ₗ[𝕜] V) (F : V →ₗ[𝕜] U)
@@ -112,7 +109,7 @@ theorem covariantRangeEquiv_symm_apply {𝕜 G V U : Type*} [Ring 𝕜] [Inv G]
     (covariantRangeEquiv ρ F hinj).symm ⟨covariantTransformLinear ρ F v, ⟨v, rfl⟩⟩ = v :=
   (covariantRangeEquiv ρ F hinj).symm_apply_apply v
 
-/-- **Equation (8.1) (`eq:transported-norm`)**: Norm $\|u\|_F := \|v\|$ transported from
+/-- **Equation (8.1) (`\label{eq:transported-norm}`)**: Norm $\|u\|_F := \|v\|$ transported from
 $(V, \|\cdot\|)$ to the image space $\mathcal{W}_F(V)$ along an injective linear covariant
 transform $u = \mathcal{W}_F v$. -/
 def covariantTransportedNorm {𝕜 G V U : Type*} [NormedField 𝕜] [Inv G]
@@ -261,8 +258,8 @@ private lemma memLp_indicator_Ioo_one_two :
     (Or.inr (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_ne_top))
 
 /-- Bandlimited positive-frequency Shannon-type Hardy mother wavelet
-$\psi_+ \in H^2(\mathbb{R})$ defined by $\widehat{\psi_+} = \mathbf{1}_{(1, 2)}$ (`ex:ax+b`,
-`ex:duflo-moor`). -/
+$\psi_+ \in H^2(\mathbb{R})$ defined by $\widehat{\psi_+} = \mathbf{1}_{(1, 2)}$ (Example 4.5,
+Example 7.4). -/
 def bandlimitedHardyWaveletL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   𝓕⁻ (memLp_indicator_Ioo_one_two.toLp ((Ioo (1 : ℝ) 2).indicator (1 : ℝ → ℂ)))
 
@@ -349,7 +346,7 @@ theorem bandlimitedHardyWaveletL2_ne_zero_and_calderon :
   exact ⟨hne, hpos_gt, hpos_lt, hneg_eq⟩
 
 /-- Real-symmetric bandlimited mother wavelet $\psi_{\mathrm{sym}} = \psi_+ + J \psi_+ \in
-L^2(\mathbb{R})$ with Fourier support $(-2, -1) \cup (1, 2)$ (`ex:ax+b`, Example 8.2). -/
+L^2(\mathbb{R})$ with Fourier support $(-2, -1) \cup (1, 2)$ (Example 4.5, Example 8.2). -/
 def symmetricBandlimitedWaveletL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   bandlimitedHardyWaveletL2 + reflectionL2 bandlimitedHardyWaveletL2
 
@@ -446,9 +443,9 @@ theorem lintegral_waveletTransform_symmetricBandlimitedWaveletL2 :
     hpos_sym, hfin_sym,
     lintegral_waveletTransform_affQuasiRegL2_isometry_of_eq_calderon hfin_sym heq_sym⟩
 
-/-! ### Section 8.3: Example 8.3 & Corollary 8.10 — Hardy Norm (`eq:Hardy-norm-Aff`) -/
+/-! ### Section 8.3: Example 8.3 & Corollary 8.10 — Hardy Norm (Eq. (8.2)) -/
 
-/-- **Equation (8.2) (`eq:Hardy-norm-Aff`, `epal-real-complex-tech.tex:2469-2472`)**:
+/-- **Equation (8.2) (`\label{eq:Hardy-norm-Aff}`, `epal-real-complex-tech.tex:2469-2472`)**:
 Upper-half-plane Hardy $p$-norm
 $\|u\|_p = \sup_{a > 0} \left(\int_{-\infty}^\infty \|u(a, b)\|_e^p\,\frac{db}{a}\right)^{1/p}$
 on functions $u : \mathrm{Aff} \to \mathbb{C}$. -/
@@ -456,7 +453,7 @@ def hardyUpperHalfPlaneNorm (p : ℝ) (u : AffGroup → ℂ) : ℝ≥0∞ :=
   ⨆ a : {a : ℝ // 0 < a},
     (∫⁻ b : ℝ, ‖u ⟨a.1, a.2, b⟩‖ₑ ^ p / ENNReal.ofReal a.1 ∂volume) ^ (1 / p)
 
-/-- Upper-half-plane Hardy $H^2$-norm $\|u\|_2$ (`eq:Hardy-norm-Aff`, `co:analytic-extension`). -/
+/-- Upper-half-plane Hardy $H^2$-norm $\|u\|_2$ (Eq. (8.2), Corollary 8.10). -/
 def hardyUpperHalfPlaneNorm2 (u : AffGroup → ℂ) : ℝ≥0∞ :=
   hardyUpperHalfPlaneNorm 2 u
 
@@ -587,7 +584,7 @@ private lemma iSup_norm_poissonSliceL2 (g : Lp ℂ 2 (volume : Measure ℝ)) :
   simp only [ha_pos, ↓reduceDIte]
   exact le_iSup (fun s : {a : ℝ // 0 < a} ↦ ENNReal.ofReal ‖poissonSliceL2 s.2 g‖) ⟨a, ha_pos⟩
 
-/-- **Example 8.3 (`eq:Hardy-norm-Aff`, `epal-real-complex-tech.tex:2461-2477`)**: For every
+/-- **Example 8.3 (`\label{eq:Hardy-norm-Aff}`, `epal-real-complex-tech.tex:2461-2477`)**: For every
 $f \in L^2(\mathbb{R})$, the upper-half-plane Hardy $H^2$-norm of its Poisson covariant transform
 $\mathcal{W}_p f$ equals $\|f\|_{L^2(\mathbb{R})}$. -/
 theorem hardyUpperHalfPlaneNorm2_poissonWaveletL2 (f : Lp ℂ 2 (volume : Measure ℝ)) :
@@ -603,8 +600,8 @@ theorem hardyUpperHalfPlaneNorm2_poissonWaveletL2 (f : Lp ℂ 2 (volume : Measur
   simp_rw [hcongr]
   exact iSup_norm_poissonSliceL2 f
 
-/-- **Corollary 8.10 (`co:analytic-extension`, `epal-real-complex-tech.tex:2666-2690`)**: The
-covariant transform $\mathcal{W}_q$ with the conjugate Poisson kernel `conjPoissonWaveletL2`
+/-- **Corollary 8.10 (`\label{co:analytic-extension}`, `epal-real-complex-tech.tex:2666-2690`)**:
+The covariant transform $\mathcal{W}_q$ with the conjugate Poisson kernel `conjPoissonWaveletL2`
 satisfies $\|\mathcal{W}_q f\|_2 = \|f\|_{L^2(\mathbb{R})}$ for all $f \in L^2(\mathbb{R})$. -/
 theorem hardyUpperHalfPlaneNorm2_conjPoissonWaveletL2 (f : Lp ℂ 2 (volume : Measure ℝ)) :
     hardyUpperHalfPlaneNorm2 (waveletTransform affQuasiRegL2 conjPoissonWaveletL2 f) =
@@ -622,8 +619,8 @@ theorem hardyUpperHalfPlaneNorm2_conjPoissonWaveletL2 (f : Lp ℂ 2 (volume : Me
 
 /-! ### Section 8.4: Contravariant Transported Seminorms, Boundary Limits, and Carleson Norms -/
 
-/-- **Equation (8.3) (`eq:trans-norm-inverse`, `epal-real-complex-tech.tex:2479-2484`)**: Seminorm
-$\|u\|_M := \|\mathcal{M} u\|_V$ transported from $(V, \|\cdot\|)$ to $L$ along a linear
+/-- **Equation (8.3) (`\label{eq:trans-norm-inverse}`, `epal-real-complex-tech.tex:2479-2484`)**:
+Seminorm $\|u\|_M := \|\mathcal{M} u\|_V$ transported from $(V, \|\cdot\|)$ to $L$ along a linear
 contravariant transform $\mathcal{M} : L \to_l V$. -/
 def contravariantSeminorm {𝕜 L V : Type*} [NormedField 𝕜] [AddCommGroup L] [Module 𝕜 L]
     [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] (M : L →ₗ[𝕜] V) : Seminorm 𝕜 L :=
@@ -677,8 +674,8 @@ theorem contravariantSeminorm_inverseWaveletL2 {G H : Type*} [Group G] [Topologi
   rw [contravariantSeminorm_apply, ContinuousLinearMap.coe_coe, hv, norm_smul]
 
 /-- **Example 8.6 (`epal-real-complex-tech.tex:2508-2519`)**: For any fiducial functional
-$F : \mathcal{B}(\mathbb{R}) \to_L \mathbb{R}$ satisfying the vanishing condition
-`eq:zero-limit-fiducial` of Proposition 7.11, taking the non-tangential boundary limit
+$F : \mathcal{B}(\mathbb{R}) \to_L \mathbb{R}$ satisfying the vanishing condition Eq. (7.5)
+of Proposition 7.11, taking the non-tangential boundary limit
 `limUnder (nontangentialConeFilter t)` on $\mathcal{W}_F(f)$ recovers the supremum norm up to
 $|F(1)|$ (and is isometric when $F(1) = \pm 1$). -/
 theorem supNorm_nontangentialLimit_covariantTransform_BUC (F : BUCReal →L[ℝ] ℝ)
@@ -774,9 +771,9 @@ theorem carlesonMeasureNorm_eq_iSup_covariant (μ : Measure (ℝ × ℝ)) :
   unfold carlesonMeasureNorm
   simp_rw [lintegral_planarAffQuasiRegOne_unitSquare]
 
-/-! ### Section 8.5: Proposition 8.8 (`pr:isometry-relation`) & Corollary 8.9 (Orthogonality) -/
+/-! ### Section 8.5: Proposition 8.8 & Corollary 8.9 (Orthogonality) -/
 
-/-- **Proposition 8.8 (`pr:isometry-relation`, `eq:unitarity-property`,
+/-- **Proposition 8.8 (`\label{pr:isometry-relation}`, `\label{eq:unitarity-property}`,
 `epal-real-complex-tech.tex:2551-2583`)**: Let $\mathcal{W}_1, \mathcal{W}_2 : V \to_l L$ be two
 linear covariant transforms (in particular, with common range $W = \mathcal{W}_1(V) =
 \mathcal{W}_2(V)$) and $\mathcal{M} : L \to_l V$ a contravariant transform satisfying
@@ -792,9 +789,9 @@ theorem contravariantSeminorm_add_covariant {𝕜 V L : Type*} [NormedField 𝕜
   simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply] at hv₁ hv₂
   rw [contravariantSeminorm_apply, map_add, hv₁, hv₂]
 
-/-- Explicit fiducial specialization of Proposition 8.8 (`pr:isometry-relation`) to two fiducial
-operators $F_1, F_2 : V \to_l U$ sharing the same image space $\mathcal{W}_{F_1}(V) =
-\mathcal{W}_{F_2}(V)$. -/
+/-- Explicit fiducial specialization of Proposition 8.8 (`\label{pr:isometry-relation}`) to two
+fiducial operators $F_1, F_2 : V \to_l U$ sharing the same image space
+$\mathcal{W}_{F_1}(V) = \mathcal{W}_{F_2}(V)$. -/
 theorem contravariantSeminorm_add_covariant_on_commonRange {𝕜 G V U : Type*} [NormedField 𝕜]
     [Group G] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
     [AddCommGroup U] [Module 𝕜 U] (ρ : ContRepresentation 𝕜 G V) (F₁ F₂ : V →ₗ[𝕜] U)
@@ -815,7 +812,7 @@ theorem contravariantSeminorm_add_covariant_on_commonRange {𝕜 G V U : Type*} 
   intro u₁ u₂
   rw [contravariantSeminorm_apply, map_add, h₁ v₁, h₂ v₂]
 
-/-- **Corollary 8.9 — Wavelet Orthogonality Relation (`eq:orthogonality-wavelets`,
+/-- **Corollary 8.9 — Wavelet Orthogonality Relation (`\label{eq:orthogonality-wavelets}`,
 `epal-real-complex-tech.tex:2585-2616`, `AliAntGaz00` Thm. 8.2.1)**: Let $\rho$ be a strongly
 continuous, topologically irreducible unitary representation of $G$ on a nontrivial Hilbert space
 $H$ with left Haar measure $\mu$. For any two admissible mother wavelets $f, f' \in H$, there
@@ -861,7 +858,7 @@ theorem wavelet_orthogonality_relation {G H : Type*} [Group G] [TopologicalSpace
   exact ⟨c, (hident c).mp hc_op, fun k hk ↦ hc_uniq k ((hident k).mpr hk)⟩
 
 /-- Canonical wavelet orthogonality constant $c(f', f) \in \mathbb{C}$ associated to admissible
-mother wavelets $f, f' \in H$ (`eq:orthogonality-wavelets`). -/
+mother wavelets $f, f' \in H$ (`\label{eq:orthogonality-wavelets}`). -/
 def waveletOrthogonalityConst {G H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
     [MeasurableMul G] {μ : Measure G} [μ.IsMulLeftInvariant]
     [μ.IsOpenPosMeasure] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -881,7 +878,7 @@ theorem integral_waveletTransform_mul_star_eq {G H : Type*} [Group G] [Topologic
   (Classical.choose_spec (wavelet_orthogonality_relation hρ hsc hirr hf hf')).1 v v'
 
 /-- Conjugate symmetry and diagonal positivity of `waveletOrthogonalityConst`
-(`eq:orthogonality-wavelets`). -/
+(`\label{eq:orthogonality-wavelets}`). -/
 theorem waveletOrthogonalityConst_self_and_symm {G H : Type*} [Group G] [TopologicalSpace G]
     [MeasurableSpace G] [MeasurableMul G] {μ : Measure G}
     [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -972,7 +969,7 @@ theorem waveletOrthogonalityConst_sesquilinear {G H : Type*} [Group G] [Topologi
 
 /-! ### Section 8.6: Unconditional Joint Non-Vacuity Witnesses -/
 
-/-- Unconditional joint non-vacuity witness for generalized Hardy spaces (`de:hardy-space`):
+/-- Unconditional joint non-vacuity witness for generalized Hardy spaces (Definition 3.2):
 `hardySpaceL2` is simultaneously a proper, nontrivial, irreducible, and primary generalized Hardy
 subspace of $L^2(\mathbb{R})$ under `affQuasiRegL2`. -/
 theorem non_vacuous_hardy_subspaces :
@@ -1067,13 +1064,13 @@ theorem non_vacuous_left_invariant_pairings_and_carleson :
     simp at hg
 
 /-- Explicit Haar step nucleus $r_0(x) = -\frac{1}{4}\mathbf{1}_{[-1, 0]}(x) +
-\frac{1}{4}\mathbf{1}_{(0, 1]}(x)$ (`ex:atomic-decomposition`). -/
+\frac{1}{4}\mathbf{1}_{(0, 1]}(x)$ (Example 5.9). -/
 def haarNucleusFun : ℝ → ℂ :=
   (Icc (-1 : ℝ) 0).indicator (fun _ ↦ (-4⁻¹ : ℂ)) +
     (Ioc (0 : ℝ) 1).indicator (fun _ ↦ (4⁻¹ : ℂ))
 
 /-- Unconditional joint non-vacuity witness for `IsNucleus` and `IsHardyAtom` with nonzero
-$L^1$-norm (`ex:atomic-decomposition`). -/
+$L^1$-norm (Example 5.9). -/
 theorem non_vacuous_nucleus_and_atom :
     AEStronglyMeasurable haarNucleusFun volume ∧
       IsNucleus haarNucleusFun ∧
@@ -1086,7 +1083,7 @@ theorem non_vacuous_nucleus_and_atom :
     fun _ ⟨h1, h2⟩ ↦ not_lt_of_ge h1.2 h2.1
   have hnuc : IsNucleus haarNucleusFun := by
     rw [isNucleus_def]
-    refine ⟨fun x hx ↦ ?_, Eventually.of_forall fun x ↦ ?_, ?_⟩
+    refine ⟨hm, fun x hx ↦ ?_, Eventually.of_forall fun x ↦ ?_, ?_⟩
     · have hx₁ : x ∉ Icc (-1 : ℝ) 0 := fun h ↦ hx ⟨h.1, h.2.trans zero_le_one⟩
       have hx₂ : x ∉ Ioc (0 : ℝ) 1 := fun h ↦ hx ⟨(by linarith [h.1]), h.2⟩
       simp [haarNucleusFun, indicator_of_notMem hx₁, indicator_of_notMem hx₂]

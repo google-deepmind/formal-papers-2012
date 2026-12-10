@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -18,36 +18,32 @@ public import Papers.arxiv_1209_5072.HardyDecomposition
 /-!
 # The Covariant Transform, Wavelets, and Calderón Admissibility
 
-This module formalizes the first half of Section 4 (`sec:covariant-transform`:
-`de:covariant-transform`, Remark 4.2, `ex:wavelet`, `ex:ax+b`) of Vladimir V. Kisil,
-*The Real and Complex Techniques in Harmonic Analysis from the Point of View of Covariant
-Transform* (`arXiv:1209.5072`).
+This module formalizes the first half of Section 4 (Definition 4.1, Remark 4.2, Examples 4.4–4.5)
+of Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic Analysis from the Point of View
+of Covariant Transform* (`arXiv:1209.5072v4`).
 
 ## Main declarations
 
 * `Papers.arxiv_1209_5072.covariantTransform`,
   `Papers.arxiv_1209_5072.covariantTransformLinear`,
   `Papers.arxiv_1209_5072.covariantTransform_posHomogeneous`: general fiducial covariant
-  transform (`de:covariant-transform`, `eq:coheret-transf-gen`) and positive homogeneity
-  (Remark 4.2).
+  transform (Definition 4.1, Eq. (4.1)) and positive homogeneity (Remark 4.2).
 * `Papers.arxiv_1209_5072.waveletTransform`, `Papers.arxiv_1209_5072.IsAdmissibleWavelet`,
   `Papers.arxiv_1209_5072.admissibleWavelet_norm_sq_pos_and_integrable`: group-theoretical
-  wavelet transform (`ex:wavelet`, `eq:wavelet-transf`) and square-integrable admissibility
-  (`eq:square-integrable`).
+  wavelet transform (Example 4.4, Eq. (4.2)) and square-integrable admissibility (Eq. (4.3)).
 * `Papers.arxiv_1209_5072.calderonPosConst`, `Papers.arxiv_1209_5072.calderonNegConst`,
   `Papers.arxiv_1209_5072.lintegral_waveletTransform_affQuasiRegL2_eq`,
   `Papers.arxiv_1209_5072.isAdmissibleWavelet_affQuasiRegL2_of_calderon`,
   `Papers.arxiv_1209_5072.isAdmissibleWavelet_affQuasiRegL2_of_hardy`,
   `Papers.arxiv_1209_5072.calderonConsts_lt_top_of_integral_eq_zero`,
   `Papers.arxiv_1209_5072.mexicanHatL2`, `Papers.arxiv_1209_5072.isAdmissible_mexicanHatL2`:
-  Calderón admissibility on `AffGroup` (`eq:ax+b-admiss-cond`), zero-mean sufficiency for
-  decaying wavelets (`eq:admissibility-weaker`), and the Mexican hat wavelet (`ex:ax+b`).
+  Calderón admissibility on `AffGroup` (Eq. (4.4)), zero-mean sufficiency for decaying wavelets
+  (Eq. (4.5)), and the Mexican hat wavelet (Example 4.5).
 
 ## Source correspondence
 
-* `sec:covariant-transform` (`epal-real-complex-tech.tex:1057-1215`): `de:covariant-transform`,
-  `eq:coheret-transf-gen`, Remark 4.2, `ex:wavelet`, `eq:wavelet-transf`, `eq:square-integrable`,
-  `ex:ax+b`, `eq:ax+b-admiss-cond`, `eq:admissibility-weaker`.
+* Section 4.1–4.3 (`epal-real-complex-tech.tex:1057-1215`): Definition 4.1, Remark 4.2,
+  Examples 4.4–4.5, and Eqs. (4.1)–(4.5).
 -/
 
 public section
@@ -73,11 +69,11 @@ theorem memLp_two_of_bdd_integrable {α E : Type*} [MeasurableSpace α] {μ : Me
   rw [Real.norm_of_nonneg (sq_nonneg _), sq]
   exact mul_le_mul_of_nonneg_right (hbdd x) (norm_nonneg _)
 
-/-! ### Section 4.1: Definition 4.1 (`de:covariant-transform`) and Remark 4.2 -/
+/-! ### Section 4.1: Definition 4.1 and Remark 4.2 -/
 
-/-- **Definition 4.1 (`de:covariant-transform`, `eq:coheret-transf-gen`)**: Given a group action
-or representation $\rho$ of $G$ on $V$ and a (not necessarily linear) fiducial operator
-$F : V \to U$, the **covariant transform** $\mathcal{W}_F^\rho : V \to (G \to U)$ maps
+/-- **Definition 4.1** (`\label{de:covariant-transform}`, `\label{eq:coheret-transf-gen}`): Given a
+group action or representation $\rho$ of $G$ on $V$ and a (not necessarily linear) fiducial
+operator $F : V \to U$, the **covariant transform** $\mathcal{W}_F^\rho : V \to (G \to U)$ maps
 $v \mapsto (g \mapsto F(\rho(g^{-1}) v))$. -/
 def covariantTransform {G V U : Type*} [Inv G] (ρ : G → V → V) (F : V → U) (v : V) (g : G) : U :=
   F (ρ g⁻¹ v)
@@ -114,11 +110,11 @@ theorem covariantTransform_posHomogeneous {G V U : Type*} [Inv G] [SMul ℝ V] [
     covariantTransform ρ F (t • v) g = t • covariantTransform ρ F v g := by
   rw [covariantTransform_apply, hρ g⁻¹ v, hF t ht, covariantTransform_apply]
 
-/-! ### Section 4.2: Example 4.4 (`ex:wavelet`) — Group-Theoretical Wavelet Transform -/
+/-! ### Section 4.2: Example 4.4 — Group-Theoretical Wavelet Transform -/
 
-/-- **Example 4.4 (`ex:wavelet`, `eq:wavelet-transf`)**: Wavelet transform (representation
-coefficients) $\mathcal{W}_{v_0}^\rho(v)(g) = \⟪v_0, \rho(g^{-1}) v\⟫_{\mathbb{C}}$ associated
-with mother wavelet $v_0 \in H$. -/
+/-- **Example 4.4** (`\label{ex:wavelet}`, `\label{eq:wavelet-transf}`): Wavelet transform
+(representation coefficients) $\mathcal{W}_{v_0}^\rho(v)(g) = \⟪v_0, \rho(g^{-1}) v\⟫_{\mathbb{C}}$
+associated with mother wavelet $v_0 \in H$. -/
 def waveletTransform {G H : Type*} [Group G] [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (ρ : ContRepresentation ℂ G H) (v₀ v : H) (g : G) : ℂ :=
   ⟪v₀, ρ g⁻¹ v⟫_ℂ
@@ -131,8 +127,8 @@ theorem waveletTransform_eq_covariantTransform {G H : Type*} [Group G]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] (ρ : ContRepresentation ℂ G H) (v₀ : H) :
     waveletTransform ρ v₀ = covariantTransform (fun g ↦ ρ g) (fun v ↦ ⟪v₀, v⟫_ℂ) := by rfl
 
-/-- When $\rho$ is unitary, $\⟪v_0, \rho(g^{-1}) v\⟫_{\mathbb{C}} = \⟪\rho(g) v_0, v\⟫_{\mathbb{C}}$
-(`eq:wavelet-transf`). -/
+/-- **Eq. (4.2)** (`\label{eq:wavelet-transf}`): When $\rho$ is unitary,
+$\⟪v_0, \rho(g^{-1}) v\⟫_{\mathbb{C}} = \⟪\rho(g) v_0, v\⟫_{\mathbb{C}}$. -/
 theorem waveletTransform_eq_inner_of_isUnitary {G H : Type*} [Group G]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] {ρ : ContRepresentation ℂ G H}
     (hρ : ρ.IsUnitary) (v₀ v : H) (g : G) :
@@ -148,9 +144,9 @@ theorem waveletTransform_eq_inner_of_isUnitary {G H : Type*} [Group G]
   change ⟪ρ g v₀, ρ g (ρ g⁻¹ v)⟫_ℂ = ⟪ρ g v₀, v⟫_ℂ
   rw [hcancel]
 
-/-- **Admissible mother wavelet (`eq:square-integrable`)**: $v_0 \in H$ is nonzero and its
-diagonal matrix coefficient $g \mapsto \⟪v_0, \rho(g^{-1}) v_0\⟫_{\mathbb{C}}$ belongs to
-$L^2(G, \mu)$. -/
+/-- **Eq. (4.3)** (`\label{eq:square-integrable}`): **Admissible mother wavelet**: $v_0 \in H$ is
+nonzero and its diagonal matrix coefficient $g \mapsto \⟪v_0, \rho(g^{-1}) v_0\⟫_{\mathbb{C}}$
+belongs to $L^2(G, \mu)$. -/
 def IsAdmissibleWavelet {G H : Type*} [Group G] [MeasurableSpace G]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] (ρ : ContRepresentation ℂ G H) (μ : Measure G)
     (v₀ : H) : Prop :=
@@ -162,9 +158,10 @@ theorem isAdmissibleWavelet_def {G H : Type*} [Group G] [MeasurableSpace G]
     IsAdmissibleWavelet ρ μ v₀ ↔ v₀ ≠ 0 ∧ MemLp (waveletTransform ρ v₀ v₀) 2 μ :=
   Iff.rfl
 
-/-- For a strongly continuous unitary representation on an open-positive measure space $(G, \mu)$,
-an admissible wavelet satisfies the strict positivity and finiteness condition
-$0 < \int_G |\langle v_0, \rho(g) v_0 \rangle|^2\,d\mu(g) < \infty$ of `eq:square-integrable`. -/
+/-- **Eq. (4.3)** (`\label{eq:square-integrable}`): For a strongly continuous unitary
+representation on an open-positive measure space $(G, \mu)$, an admissible wavelet satisfies the
+strict positivity and finiteness condition
+$0 < \int_G |\langle v_0, \rho(g) v_0 \rangle|^2\,d\mu(g) < \infty$. -/
 theorem admissibleWavelet_norm_sq_pos_and_integrable {G H : Type*} [Group G]
     [TopologicalSpace G] [MeasurableSpace G] {μ : Measure G}
     [μ.IsOpenPosMeasure] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -191,10 +188,10 @@ theorem admissibleWavelet_norm_sq_pos_and_integrable {G H : Type*} [Group G]
     exact hone.ne' (congrFun hpt 1)
   exact lt_of_le_of_ne (integral_nonneg fun _ ↦ sq_nonneg _) (Ne.symm hpos_int)
 
-/-! ### Section 4.3: Example 4.5 (`ex:ax+b`) — Calderón Admissibility and Mexican Hat Wavelet -/
+/-! ### Section 4.3: Example 4.5 — Calderón Admissibility and Mexican Hat Wavelet -/
 
-/-- Positive-frequency Calderón integral $\int_0^\infty \frac{|\hat{v}_0(\lambda)|^2}{\lambda}
-\,d\lambda \in \mathbb{R}_{\ge 0}^\infty$ (`eq:ax+b-admiss-cond`). -/
+/-- **Eq. (4.4)** (`\label{eq:ax+b-admiss-cond}`): Positive-frequency Calderón integral
+$\int_0^\infty \frac{|\hat{v}_0(\lambda)|^2}{\lambda}\,d\lambda \in \mathbb{R}_{\ge 0}^\infty$. -/
 def calderonPosConst (v₀ : Lp ℂ 2 (volume : Measure ℝ)) : ℝ≥0∞ :=
   ∫⁻ lam in Ioi (0 : ℝ), ‖(𝓕 v₀ : Lp ℂ 2 volume) lam‖ₑ ^ 2 / ENNReal.ofReal lam ∂volume
 
@@ -262,11 +259,11 @@ theorem lintegral_exp_mul_neg {lam : ℝ} (hlam : lam < 0) {φ : ℝ → ℝ≥0
   · have hneg_not : -η ∉ Iio (0 : ℝ) := fun hlt ↦ hη (neg_lt_zero.mp hlt)
     rw [indicator_of_notMem hη, indicator_of_notMem hneg_not]
 
-/-- **Calderón wavelet energy identity (`ex:ax+b`, `eq:ax+b-admiss-cond`)**: For any
-$v_0, v \in L^2(\mathbb{R})$ with finite positive and negative Calderón integrals
-`calderonPosConst v₀ < ∞` and `calderonNegConst v₀ < ∞`, the affine wavelet transform
-$\mathcal{W}_{v_0}^{\rho_2} v$ belongs to $L^2(\mathrm{Aff}, dg)$ with squared $L^2$-norm
-$C_+(v_0) \|\hat{v}_+\|_2^2 + C_-(v_0) \|\hat{v}_-\|_2^2$. -/
+/-- **Example 4.5, Eq. (4.4)** (`\label{ex:ax+b}`, `\label{eq:ax+b-admiss-cond}`): **Calderón
+wavelet energy identity**: For any $v_0, v \in L^2(\mathbb{R})$ with finite positive and negative
+Calderón integrals `calderonPosConst v₀ < ∞` and `calderonNegConst v₀ < ∞`, the affine wavelet
+transform $\mathcal{W}_{v_0}^{\rho_2} v$ belongs to $L^2(\mathrm{Aff}, dg)$ with squared
+$L^2$-norm $C_+(v_0) \|\hat{v}_+\|_2^2 + C_-(v_0) \|\hat{v}_-\|_2^2$. -/
 theorem lintegral_waveletTransform_affQuasiRegL2_eq
     (v₀ v : Lp ℂ 2 (volume : Measure ℝ))
     (hpos : calderonPosConst v₀ < ∞) (hneg : calderonNegConst v₀ < ∞) :
@@ -461,9 +458,9 @@ theorem lintegral_waveletTransform_affQuasiRegL2_eq
     rw [h_lhs, hsq_eq, hplanch, ← hsq_eq, h_rhs]
   rw [lintegral_congr_ae hrow, htonelli]
 
-/-- **Example 4.5 (`ex:ax+b`, `eq:ax+b-admiss-cond`)**: Any nonzero $v_0 \in L^2(\mathbb{R})$ with
-`calderonPosConst v₀ < ∞` and `calderonNegConst v₀ < ∞` is an admissible mother wavelet for
-`affQuasiRegL2` with respect to `AffGroup.leftHaar`. -/
+/-- **Example 4.5** (`\label{ex:ax+b}`, `\label{eq:ax+b-admiss-cond}`): Any nonzero
+$v_0 \in L^2(\mathbb{R})$ with `calderonPosConst v₀ < ∞` and `calderonNegConst v₀ < ∞` is an
+admissible mother wavelet for `affQuasiRegL2` with respect to `AffGroup.leftHaar`. -/
 theorem isAdmissibleWavelet_affQuasiRegL2_of_calderon {v₀ : Lp ℂ 2 (volume : Measure ℝ)}
     (hv₀ : v₀ ≠ 0) (hpos : calderonPosConst v₀ < ∞) (hneg : calderonNegConst v₀ < ∞) :
     IsAdmissibleWavelet affQuasiRegL2 AffGroup.leftHaar v₀ := by
@@ -497,8 +494,9 @@ theorem isAdmissibleWavelet_affQuasiRegL2_of_calderon {v₀ : Lp ℂ 2 (volume :
         ENNReal.mul_lt_top hneg ((setLIntegral_le_lintegral _ _).trans_lt hv_lt)⟩
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
 
-/-- For any nonzero $v_0 \in H^2(\mathbb{R})$, `calderonPosConst v₀ < ∞` (`eq:ax+b-admiss-cond`)
-alone guarantees admissibility on `AffGroup` because `calderonNegConst v₀ = 0`. -/
+/-- **Eq. (4.4)** (`\label{eq:ax+b-admiss-cond}`): For any nonzero $v_0 \in H^2(\mathbb{R})$,
+`calderonPosConst v₀ < ∞` alone guarantees admissibility on `AffGroup` because
+`calderonNegConst v₀ = 0`. -/
 theorem isAdmissibleWavelet_affQuasiRegL2_of_hardy {v₀ : Lp ℂ 2 (volume : Measure ℝ)}
     (hmem : v₀ ∈ hardySpaceL2) (hv₀ : v₀ ≠ 0) (hpos : calderonPosConst v₀ < ∞) :
     IsAdmissibleWavelet affQuasiRegL2 AffGroup.leftHaar v₀ := by
@@ -544,9 +542,9 @@ private lemma norm_fourierChar_sub_one_le (x lam : ℝ) :
     rw [abs_mul, abs_mul, abs_mul, abs_neg, abs_of_pos two_pos, abs_of_pos Real.pi_pos]
   rwa [habs] at hb
 
-/-- **Sufficiency of the zero-mean condition (`eq:admissibility-weaker`)**: If
-$v \in L^1(\mathbb{R}) \cap L^2(\mathbb{R})$ satisfies $\int_{\mathbb{R}} |x| \|v(x)\|\,dx < \infty$
-and $\int_{\mathbb{R}} v(x)\,dx = 0$, then both Calderón integrals of $v$ are finite. -/
+/-- **Eq. (4.5)** (`\label{eq:admissibility-weaker}`): **Sufficiency of the zero-mean condition**:
+If $v \in L^1(\mathbb{R}) \cap L^2(\mathbb{R})$ satisfies $\int_{\mathbb{R}} |x| \|v(x)\|\,dx <
+\infty$ and $\int_{\mathbb{R}} v(x)\,dx = 0$, then both Calderón integrals of $v$ are finite. -/
 theorem calderonConsts_lt_top_of_integral_eq_zero {v : ℝ → ℂ} (hv₁ : Integrable v volume)
     (hv₂ : MemLp v 2 volume) (hvx : Integrable (fun x : ℝ ↦ |x| * ‖v x‖) volume)
     (hmean : ∫ x : ℝ, v x = 0) :
@@ -673,7 +671,8 @@ theorem calderonConsts_lt_top_of_integral_eq_zero {v : ℝ → ℂ} (hv₁ : Int
           (by simpa using ENNReal.ofReal_le_ofReal h1))
       exact hle₂.trans_lt ((setLIntegral_le_lintegral _ _).trans_lt hv_four_lt)
 
-/-- Pointwise **Mexican hat wavelet** $\psi(x) = (1 - x^2) e^{-x^2 / 2}$ (`ex:ax+b`). -/
+/-- **Example 4.5** (`\label{ex:ax+b}`): Pointwise **Mexican hat wavelet**
+$\psi(x) = (1 - x^2) e^{-x^2 / 2}$. -/
 def mexicanHatFun (x : ℝ) : ℂ :=
   (((1 - x ^ 2) * Real.exp (-(x ^ 2 / 2)) : ℝ) : ℂ)
 
@@ -765,12 +764,13 @@ private lemma integrable_mexicanHat_aux :
       _ = 432 := mul_one _
   exact ⟨hint₁, memLp_two_of_bdd_integrable hint₁ 432 hbdd, hint_x⟩
 
-/-- $L^2(\mathbb{R})$ Mexican hat mother wavelet $\psi(x) = (1 - x^2) e^{-x^2 / 2}$ (`ex:ax+b`). -/
+/-- **Example 4.5** (`\label{ex:ax+b}`): $L^2(\mathbb{R})$ Mexican hat mother wavelet
+$\psi(x) = (1 - x^2) e^{-x^2 / 2}$. -/
 def mexicanHatL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   integrable_mexicanHat_aux.2.1.toLp mexicanHatFun
 
-/-- The Mexican hat wavelet has zero integral $\int_{\mathbb{R}} (1 - x^2) e^{-x^2/2}\,dx = 0$
-(`eq:admissibility-weaker`). -/
+/-- **Eq. (4.5)** (`\label{eq:admissibility-weaker}`): The Mexican hat wavelet has zero integral
+$\int_{\mathbb{R}} (1 - x^2) e^{-x^2/2}\,dx = 0$. -/
 theorem integral_mexicanHatFun_eq_zero : ∫ x : ℝ, mexicanHatFun x = 0 := by
   let F : ℝ → ℝ := fun x ↦ x * Real.exp (-(x ^ 2 / 2))
   let f : ℝ → ℝ := fun x ↦ (1 - x ^ 2) * Real.exp (-(x ^ 2 / 2))
@@ -831,8 +831,8 @@ theorem integral_mexicanHatFun_eq_zero : ∫ x : ℝ, mexicanHatFun x = 0 := by
     Complex.ofRealCLM.integral_comp_comm hf_int, htot, hIic, hIoi, hF0]
   simp
 
-/-- The Mexican hat wavelet `mexicanHatL2` is an admissible mother wavelet on `AffGroup`
-(`ex:ax+b`). -/
+/-- **Example 4.5** (`\label{ex:ax+b}`): The Mexican hat wavelet `mexicanHatL2` is an admissible
+mother wavelet on `AffGroup`. -/
 theorem isAdmissible_mexicanHatL2 :
     IsAdmissibleWavelet affQuasiRegL2 AffGroup.leftHaar mexicanHatL2 := by
   have hne : mexicanHatL2 ≠ 0 := by

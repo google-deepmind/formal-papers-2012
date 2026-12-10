@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -32,7 +32,7 @@ public import PaperLib.RepresentationTheory.Continuous.StronglyContinuous
 
 This module formalizes Section 2 and the group/representation foundations of Section 3 of
 Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic Analysis from the Point of View
-of Covariant Transform* (`arXiv:1209.5072`).
+of Covariant Transform* (`arXiv:1209.5072v4`).
 
 ## Main declarations
 
@@ -54,12 +54,8 @@ of Covariant Transform* (`arXiv:1209.5072`).
 
 ## Source correspondence
 
-* `sec:preliminaries` (`epal-real-complex-tech.tex:636-780`): `eq:cauchy-int`,
-  `eq:poisson-int`, `eq:CR-Laplace`, `eq:sokhotsky-plemelj`, `eq:pv-cauchy`,
-  `eq:hardy-littlewood`.
-* `sec:prel-affine-group` (`epal-real-complex-tech.tex:782-990`): `eq:ax+b-group-law`,
-  `eq:ax+b-left-regular`, `eq:subgroups-A-N`, `eq:ax+b-repr-quasi-reg`, `re:hardy-SL2`,
-  `eq:sl2r-action-rl`, `eq:ax+b-repr-co-adj`, `eq:J-map`, `eq:J-swaps-reps`.
+* Section 2 (`epal-real-complex-tech.tex:636-780`): Eqs. (2.1)–(2.6).
+* Section 3.1–3.2 (`epal-real-complex-tech.tex:782-990`): Eqs. (3.1)–(3.9) and Remark 3.5.
 -/
 
 public section
@@ -73,8 +69,9 @@ open scoped ENNReal NNReal Real FourierTransform ComplexConjugate
 
 /-! ### Section 2: Classical Integral Transforms, Differential Operators, and Maximal Function -/
 
-/-- The Cauchy integral transform $[\mathcal{C} f](z) = \frac{1}{2\pi i} \int_{\mathbb{R}}
-\frac{f(t)}{t - z}\,dt$ mapping functions on $\mathbb{R}$ to functions on $\mathbb{C}$. -/
+/-- **Eq. (2.1)** (`\label{eq:cauchy-int}`): The Cauchy integral transform
+$[\mathcal{C} f](z) = \frac{1}{2\pi i} \int_{\mathbb{R}} \frac{f(t)}{t - z}\,dt$ mapping functions
+on $\mathbb{R}$ to functions on $\mathbb{C}$. -/
 def cauchyIntegral (f : ℝ → ℂ) (z : ℂ) : ℂ :=
   (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * ∫ t : ℝ, f t / ((t : ℂ) - z)
 
@@ -82,8 +79,9 @@ theorem cauchyIntegral_def (f : ℝ → ℂ) (z : ℂ) :
     cauchyIntegral f z = (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * ∫ t : ℝ, f t / ((t : ℂ) - z) := by
   rfl
 
-/-- The Poisson integral transform $[\mathcal{P} f](x, y) = \frac{1}{\pi} \int_{\mathbb{R}}
-\frac{y}{(t - x)^2 + y^2} f(t)\,dt$ on the upper half-plane. -/
+/-- **Eq. (2.2)** (`\label{eq:poisson-int}`): The Poisson integral transform
+$[\mathcal{P} f](x, y) = \frac{1}{\pi} \int_{\mathbb{R}} \frac{y}{(t - x)^2 + y^2} f(t)\,dt$ on
+the upper half-plane. -/
 def poissonIntegral (f : ℝ → ℂ) (x y : ℝ) : ℂ :=
   (Real.pi : ℂ)⁻¹ * ∫ t : ℝ, ((y / ((t - x) ^ 2 + y ^ 2) : ℝ) : ℂ) * f t
 
@@ -91,8 +89,9 @@ theorem poissonIntegral_def (f : ℝ → ℂ) (x y : ℝ) :
     poissonIntegral f x y =
       (Real.pi : ℂ)⁻¹ * ∫ t : ℝ, ((y / ((t - x) ^ 2 + y ^ 2) : ℝ) : ℂ) * f t := by rfl
 
-/-- The planar Cauchy–Riemann operator $\partial_{\bar{z}} = \partial_x + i \partial_y$ acting
-on complex-valued functions on $\mathbb{R}^2$. -/
+/-- **Eq. (2.3)** (`\label{eq:CR-Laplace}`): The planar Cauchy–Riemann operator
+$\partial_{\bar{z}} = \partial_x + i \partial_y$ acting on complex-valued functions on
+$\mathbb{R}^2$. -/
 def cauchyRiemannOp (u : ℝ × ℝ → ℂ) (p : ℝ × ℝ) : ℂ :=
   deriv (fun x : ℝ ↦ u (x, p.2)) p.1 + Complex.I * deriv (fun y : ℝ ↦ u (p.1, y)) p.2
 
@@ -101,8 +100,8 @@ theorem cauchyRiemannOp_def (u : ℝ × ℝ → ℂ) (p : ℝ × ℝ) :
       deriv (fun x : ℝ ↦ u (x, p.2)) p.1 + Complex.I * deriv (fun y : ℝ ↦ u (p.1, y)) p.2 := by
   rfl
 
-/-- The two-dimensional Laplace operator $\Delta = \partial_x^2 + \partial_y^2$ acting on
-complex-valued functions on $\mathbb{R}^2$. -/
+/-- **Eq. (2.3)** (`\label{eq:CR-Laplace}`): The two-dimensional Laplace operator
+$\Delta = \partial_x^2 + \partial_y^2$ acting on complex-valued functions on $\mathbb{R}^2$. -/
 def planarLaplaceOp (u : ℝ × ℝ → ℂ) (p : ℝ × ℝ) : ℂ :=
   iteratedDeriv 2 (fun x : ℝ ↦ u (x, p.2)) p.1 + iteratedDeriv 2 (fun y : ℝ ↦ u (p.1, y)) p.2
 
@@ -111,17 +110,18 @@ theorem planarLaplaceOp_def (u : ℝ × ℝ → ℂ) (p : ℝ × ℝ) :
       iteratedDeriv 2 (fun x : ℝ ↦ u (x, p.2)) p.1 +
         iteratedDeriv 2 (fun y : ℝ ↦ u (p.1, y)) p.2 := by rfl
 
-/-- The centered Hardy–Littlewood maximal operator $f^M(t) = \sup_{a > 0} \frac{1}{2a}
-\int_{t - a}^{t + a} \|f(x)\|\,dx$, valued in $\mathbb{R}_{\ge 0}^\infty$ to prevent unbounded
-supremum truncation. -/
+/-- **Eq. (2.6)** (`\label{eq:hardy-littlewood}`): The centered Hardy–Littlewood maximal operator
+$f^M(t) = \sup_{a > 0} \frac{1}{2a} \int_{t - a}^{t + a} \|f(x)\|_e\,dx$, evaluated via the lower
+Lebesgue integral in $\mathbb{R}_{\ge 0}^\infty$ so non-integrable singular intervals evaluate to
+$\infty$ rather than defaulting to $0$. -/
 def centeredHLMaximal {E : Type*} [NormedAddCommGroup E] (f : ℝ → E) (t : ℝ) : ℝ≥0∞ :=
   ⨆ a : {a : ℝ // 0 < a},
-    ENNReal.ofReal ((2 * a.1)⁻¹ * ∫ x in Icc (t - a.1) (t + a.1), ‖f x‖)
+    ENNReal.ofReal (2 * a.1)⁻¹ * ∫⁻ x in Icc (t - a.1) (t + a.1), ‖f x‖ₑ ∂volume
 
 theorem centeredHLMaximal_def {E : Type*} [NormedAddCommGroup E] (f : ℝ → E) (t : ℝ) :
     centeredHLMaximal f t =
       ⨆ a : {a : ℝ // 0 < a},
-        ENNReal.ofReal ((2 * a.1)⁻¹ * ∫ x in Icc (t - a.1) (t + a.1), ‖f x‖) := by rfl
+        ENNReal.ofReal (2 * a.1)⁻¹ * ∫⁻ x in Icc (t - a.1) (t + a.1), ‖f x‖ₑ ∂volume := by rfl
 
 /-- For fixed $t \in \mathbb{R}$, the Cauchy kernel $(x, y) \mapsto (t - (x + i y))^{-1}$ lies
 in the kernel of `cauchyRiemannOp` at every point $(x, y)$ off the real axis ($y \neq 0$). -/
@@ -200,9 +200,9 @@ private lemma planarLaplaceOp_inv_linear (t : ℝ) (s : ℂ) (hs : s ^ 2 = -1) {
   rw [hz]
   ring
 
-/-- For fixed $t \in \mathbb{R}$, the Poisson kernel $(x, y) \mapsto \frac{y}{(t - x)^2 + y^2}$
-lies in the kernel of `planarLaplaceOp` at every point $(x, y)$ off the real axis ($y \neq 0$)
-(`eq:CR-Laplace`). -/
+/-- **Eq. (2.3)** (`\label{eq:CR-Laplace}`): For fixed $t \in \mathbb{R}$, the Poisson kernel
+$(x, y) \mapsto \frac{y}{(t - x)^2 + y^2}$ lies in the kernel of `planarLaplaceOp` at every point
+$(x, y)$ off the real axis ($y \neq 0$). -/
 theorem planarLaplaceOp_poissonKernel (t : ℝ) {p : ℝ × ℝ} (hp : p.2 ≠ 0) :
     planarLaplaceOp (fun q : ℝ × ℝ ↦ ((q.2 / ((t - q.1) ^ 2 + q.2 ^ 2) : ℝ) : ℂ)) p = 0 := by
   let k₁ : ℝ × ℝ → ℂ := fun q ↦ ((t : ℂ) - ((q.1 : ℂ) + Complex.I * (q.2 : ℂ)))⁻¹
@@ -286,9 +286,10 @@ theorem planarLaplaceOp_poissonKernel (t : ℝ) {p : ℝ × ℝ} (hp : p.2 ≠ 0
           iteratedDeriv 2 (fun y ↦ k₂ (p.1, y)) p.2)) = 0
   rw [hlap₁, hlap₂, sub_zero, mul_zero]
 
-/-- Relationship between the Sokhotsky–Plemelj singular integral $\frac{1}{2\pi i}\,\mathrm{p.v.}
-\int_{\mathbb{R}} \frac{f(t)}{t - x}\,dt$ and `Complex.hilbertTransformPV` for $C^1_c(\mathbb{R})$
-functions. -/
+/-- **Eqs. (2.4)–(2.5)** (`\label{eq:sokhotsky-plemelj}`, `\label{eq:pv-cauchy}`): Relationship
+between the Sokhotsky–Plemelj singular integral
+$\frac{1}{2\pi i}\,\mathrm{p.v.} \int_{\mathbb{R}} \frac{f(t)}{t - x}\,dt$ and
+`Complex.hilbertTransformPV` for $C^1_c(\mathbb{R})$ functions. -/
 theorem cauchyPrincipalValue_eq_hilbertTransformPV {f : ℝ → ℂ} (hsupp : HasCompactSupport f)
     (hf : ContDiff ℝ 1 f) (x : ℝ) :
     limUnder (𝓝[>] (0 : ℝ))
@@ -319,8 +320,9 @@ theorem cauchyPrincipalValue_eq_hilbertTransformPV {f : ℝ → ℂ} (hsupp : Ha
 
 /-! ### Section 3: The Affine ($ax + b$) Group, Haar Measures, and Subgroups -/
 
-/-- The one-dimensional real affine ($ax + b$) group `Aff`, realized on the upper half-plane
-$\{(a, b) \mid a > 0, b \in \mathbb{R}\}$ with multiplication $(a, b)(a', b') = (aa', ab' + b)$. -/
+/-- **Eq. (3.1)** (`\label{eq:ax+b-group-law}`): The one-dimensional real affine ($ax + b$) group
+`Aff`, realized on the upper half-plane $\{(a, b) \mid a > 0, b \in \mathbb{R}\}$ with
+multiplication $(a, b)(a', b') = (aa', ab' + b)$. -/
 @[ext]
 structure AffGroup where
   /-- Positive dilation coordinate $a \in (0, \infty)$. -/
@@ -440,7 +442,8 @@ instance instLocallyCompactSpace : LocallyCompactSpace AffGroup :=
 instance instMeasurableSpace : MeasurableSpace AffGroup := borel AffGroup
 instance instBorelSpace : BorelSpace AffGroup := ⟨rfl⟩
 
-/-- The dilation subgroup $A = \{(a, 0) \in \mathrm{Aff} \mid a > 0\}$. -/
+/-- **Eq. (3.3)** (`\label{eq:subgroups-A-N}`): The dilation subgroup
+$A = \{(a, 0) \in \mathrm{Aff} \mid a > 0\}$. -/
 def dilationSubgroup : Subgroup AffGroup where
   carrier := {g : AffGroup | g.shift = 0}
   mul_mem' {g h} hg hh := by
@@ -457,7 +460,8 @@ def dilationSubgroup : Subgroup AffGroup where
 @[simp, grind =]
 theorem mem_dilationSubgroup_iff {g : AffGroup} : g ∈ dilationSubgroup ↔ g.shift = 0 := by rfl
 
-/-- The normal translation subgroup $N = \{(1, b) \in \mathrm{Aff} \mid b \in \mathbb{R}\}$. -/
+/-- **Eq. (3.3)** (`\label{eq:subgroups-A-N}`): The normal translation subgroup
+$N = \{(1, b) \in \mathrm{Aff} \mid b \in \mathbb{R}\}$. -/
 def translationSubgroup : Subgroup AffGroup where
   carrier := {g : AffGroup | g.scale = 1}
   mul_mem' {g h} hg hh := by
@@ -517,8 +521,8 @@ def toSL2Matrix (g : AffGroup) : Matrix (Fin 2) (Fin 2) ℝ :=
 @[simp] theorem toSL2Matrix_10 (g : AffGroup) : toSL2Matrix g 1 0 = 0 := by rfl
 @[simp] theorem toSL2Matrix_11 (g : AffGroup) : toSL2Matrix g 1 1 = (Real.sqrt g.scale)⁻¹ := by rfl
 
-/-- Injective homomorphism embedding `AffGroup` as upper-triangular matrices in
-$\mathrm{SL}_2(\mathbb{R})$ (`re:hardy-SL2`). -/
+/-- **Remark 3.5** (`\label{re:hardy-SL2}`): Injective homomorphism embedding `AffGroup` as
+upper-triangular matrices in $\mathrm{SL}_2(\mathbb{R})$. -/
 def toSL2 : AffGroup →* Matrix.SpecialLinearGroup (Fin 2) ℝ where
   toFun g := ⟨toSL2Matrix g, by
     rw [Matrix.det_fin_two, toSL2Matrix_00, toSL2Matrix_01, toSL2Matrix_10, toSL2Matrix_11]
@@ -560,17 +564,18 @@ theorem toSL2_injective : Function.Injective toSL2 := by
     exact (div_left_inj₀ (Real.sqrt_ne_zero'.mpr h.scale_pos)).mp h01
   exact AffGroup.ext hsc hsh
 
-/-- Fractional-linear $L^p$ action of $\mathrm{SL}_2(\mathbb{R})$ on functions $\mathbb{R} \to
-\mathbb{C}$ (`eq:sl2r-action-rl`), matching Kisil's convention $M = \begin{pmatrix} a & b \\ c &
-d \end{pmatrix} \mapsto |a - c x|^{-2/p} f\bigl(\frac{d x - b}{a - c x}\bigr)$. -/
+/-- **Eq. (3.5)** (`\label{eq:sl2r-action-rl}`): Fractional-linear $L^p$ action of
+$\mathrm{SL}_2(\mathbb{R})$ on functions $\mathbb{R} \to \mathbb{C}$, matching Kisil's convention
+$M = \begin{pmatrix} a & b \\ c & d \end{pmatrix} \mapsto
+|a - c x|^{-2/p} f\bigl(\frac{d x - b}{a - c x}\bigr)$. -/
 def sl2ActionFun (p : ℝ) (M : Matrix.SpecialLinearGroup (Fin 2) ℝ) (f : ℝ → ℂ) (x : ℝ) : ℂ :=
   ((|((M : Matrix (Fin 2) (Fin 2) ℝ) 0 0) - ((M : Matrix (Fin 2) (Fin 2) ℝ) 1 0) * x| ^
       (-(2 / p)) : ℝ) : ℂ) *
     f ((((M : Matrix (Fin 2) (Fin 2) ℝ) 1 1) * x - ((M : Matrix (Fin 2) (Fin 2) ℝ) 0 1)) /
       (((M : Matrix (Fin 2) (Fin 2) ℝ) 0 0) - ((M : Matrix (Fin 2) (Fin 2) ℝ) 1 0) * x))
 
-/-- Restricting `sl2ActionFun` along `toSL2` recovers the quasi-regular $ax + b$ formula
-$a^{-1/p} f((x - b)/a)$ (`re:hardy-SL2`). -/
+/-- **Remark 3.5** (`\label{re:hardy-SL2}`): Restricting `sl2ActionFun` along `toSL2` recovers the
+quasi-regular $ax + b$ formula $a^{-1/p} f((x - b)/a)$. -/
 theorem sl2ActionFun_toSL2 (p : ℝ) (g : AffGroup) (f : ℝ → ℂ) (x : ℝ) :
     sl2ActionFun p (toSL2 g) f x =
       ((g.scale ^ (-(1 / p)) : ℝ) : ℂ) * f ((x - g.shift) / g.scale) := by
@@ -895,8 +900,8 @@ end AffGroup
 
 /-! ### Left Regular, Quasi-Regular, and Co-Adjoint Representations of `AffGroup` -/
 
-/-- Left regular shift action $\Lambda(g) f(h) = f(g^{-1} h)$ of a group $G$ on functions
-$G \to U$ (`eq:ax+b-left-regular`, `eq:left-reg-repr`). -/
+/-- **Eqs. (3.2), (5.1)** (`\label{eq:ax+b-left-regular}`, `\label{eq:left-reg-repr}`): Left regular
+shift action $\Lambda(g) f(h) = f(g^{-1} h)$ of a group $G$ on functions $G \to U$. -/
 def leftRegularFun {G U : Type*} [Group G] (g : G) (f : G → U) (h : G) : U :=
   f (g⁻¹ * h)
 
@@ -923,8 +928,8 @@ private lemma memLp_leftRegular_aff (g : AffGroup) (f : Lp ℂ 2 AffGroup.leftHa
     MemLp (fun h : AffGroup ↦ f (g⁻¹ * h)) 2 AffGroup.leftHaar :=
   (Lp.memLp f).comp_measurePreserving (measurePreserving_mul_left AffGroup.leftHaar g⁻¹)
 
-/-- Unitary left regular operator $\Lambda(g)$ on $L^2(\mathrm{Aff}, dg)$
-(`eq:ax+b-left-regular`). -/
+/-- **Eq. (3.2)** (`\label{eq:ax+b-left-regular}`): Unitary left regular operator $\Lambda(g)$ on
+$L^2(\mathrm{Aff}, dg)$. -/
 def affLeftRegularEquiv (g : AffGroup) :
     Lp ℂ 2 AffGroup.leftHaar ≃ₗᵢ[ℂ] Lp ℂ 2 AffGroup.leftHaar where
   toFun f := (memLp_leftRegular_aff g f).toLp (fun h ↦ f (g⁻¹ * h))
@@ -998,9 +1003,9 @@ theorem isUnitary_affLeftRegularL2 : affLeftRegularL2.IsUnitary :=
   (ContRepresentation.isUnitary_iff_norm_map _).mpr fun g f ↦
     (affLeftRegularEquiv g).norm_map f
 
-/-- Pointwise quasi-regular action $[\rho_p(a, b) f](x) = a^{-1/p} f((x - b)/a)$ on functions
-$\mathbb{R} \to \mathbb{C}$ (`eq:ax+b-repr-quasi-reg`). For $p = \infty$ ($1/p = 0$), use
-`affQuasiRegInftyFun`. -/
+/-- **Eq. (3.4)** (`\label{eq:ax+b-repr-quasi-reg}`): Pointwise quasi-regular action
+$[\rho_p(a, b) f](x) = a^{-1/p} f((x - b)/a)$ on functions $\mathbb{R} \to \mathbb{C}$. For
+$p = \infty$ ($1/p = 0$), use `affQuasiRegInftyFun`. -/
 def affQuasiRegFun (p : ℝ) (g : AffGroup) (f : ℝ → ℂ) (x : ℝ) : ℂ :=
   ((g.scale ^ (-(1 / p)) : ℝ) : ℂ) * f ((x - g.shift) / g.scale)
 
@@ -1093,8 +1098,8 @@ private lemma memLp_affQuasiRegFun {p : ℝ≥0∞} (g : AffGroup)
     MemLp (affQuasiRegFun p.toReal g f) p volume :=
   memLp_iff.mpr ((eLpNorm_affQuasiRegFun_eq g f).trans_lt (Lp.eLpNorm_lt_top f))
 
-/-- Isometric quasi-regular operator $\rho_p(a, b)$ on $L^p(\mathbb{R})$ for $1 \le p \le \infty$
-(`eq:ax+b-repr-quasi-reg`). -/
+/-- **Eq. (3.4)** (`\label{eq:ax+b-repr-quasi-reg}`): Isometric quasi-regular operator
+$\rho_p(a, b)$ on $L^p(\mathbb{R})$ for $1 \le p \le \infty$. -/
 def affQuasiRegLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (g : AffGroup) :
     Lp ℂ p (volume : Measure ℝ) ≃ₗᵢ[ℂ] Lp ℂ p (volume : Measure ℝ) where
   toFun f := (memLp_affQuasiRegFun g f).toLp (affQuasiRegFun p.toReal g f)
@@ -1155,8 +1160,8 @@ theorem coeFn_affQuasiRegLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (g : AffGroup)
     ⇑(affQuasiRegLp p g f) =ᵐ[volume] affQuasiRegFun p.toReal g f :=
   (memLp_affQuasiRegFun g f).coeFn_toLp
 
-/-- Unitary quasi-regular representation $\rho_2$ of `AffGroup` on $L^2(\mathbb{R})$
-(`eq:ax+b-repr-quasi-reg`). -/
+/-- **Eq. (3.4)** (`\label{eq:ax+b-repr-quasi-reg}`): Unitary quasi-regular representation $\rho_2$
+of `AffGroup` on $L^2(\mathbb{R})$. -/
 def affQuasiRegL2 : ContRepresentation ℂ AffGroup (Lp ℂ 2 (volume : Measure ℝ)) :=
   .ofMonoidHom
     { toFun g := (affQuasiRegLp 2 g).toLinearIsometry.toContinuousLinearMap
@@ -1196,8 +1201,8 @@ theorem coeFn_affQuasiRegL2 (g : AffGroup) (f : Lp ℂ 2 (volume : Measure ℝ))
 theorem isUnitary_affQuasiRegL2 : affQuasiRegL2.IsUnitary :=
   (ContRepresentation.isUnitary_iff_norm_map _).mpr fun g f ↦ (affQuasiRegLp 2 g).norm_map f
 
-/-- Pointwise co-adjoint action $[\hat{\rho}_p(a, b) f](\lambda) = a^{1/p} e^{-2\pi i b \lambda}
-f(a \lambda)$ (`eq:ax+b-repr-co-adj`). -/
+/-- **Eq. (3.6)** (`\label{eq:ax+b-repr-co-adj}`): Pointwise co-adjoint action
+$[\hat{\rho}_p(a, b) f](\lambda) = a^{1/p} e^{-2\pi i b \lambda} f(a \lambda)$. -/
 def affCoadjointFun (p : ℝ) (g : AffGroup) (f : ℝ → ℂ) (lam : ℝ) : ℂ :=
   ((g.scale ^ (1 / p) : ℝ) : ℂ) *
     Complex.exp (-2 * (Real.pi : ℂ) * Complex.I * (g.shift : ℂ) * (lam : ℂ)) *
@@ -1248,8 +1253,8 @@ private lemma memLp_affCoadjointFun {p : ℝ≥0∞} (g : AffGroup)
     MemLp (affCoadjointFun p.toReal g f) p volume :=
   memLp_iff.mpr ((eLpNorm_affCoadjointFun_eq g f).trans_lt (Lp.eLpNorm_lt_top f))
 
-/-- Isometric co-adjoint operator $\hat{\rho}_p(a, b)$ on $L^p(\mathbb{R})$ for $1 \le p \le \infty$
-(`eq:ax+b-repr-co-adj`). -/
+/-- **Eq. (3.6)** (`\label{eq:ax+b-repr-co-adj}`): Isometric co-adjoint operator
+$\hat{\rho}_p(a, b)$ on $L^p(\mathbb{R})$ for $1 \le p \le \infty$. -/
 def affCoadjointLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (g : AffGroup) :
     Lp ℂ p (volume : Measure ℝ) ≃ₗᵢ[ℂ] Lp ℂ p (volume : Measure ℝ) where
   toFun f := (memLp_affCoadjointFun g f).toLp (affCoadjointFun p.toReal g f)
@@ -1350,8 +1355,8 @@ theorem coeFn_affCoadjointLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (g : AffGroup)
     ⇑(affCoadjointLp p g f) =ᵐ[volume] affCoadjointFun p.toReal g f :=
   (memLp_affCoadjointFun g f).coeFn_toLp
 
-/-- Unitary co-adjoint representation $\hat{\rho}_2$ of `AffGroup` on $L^2(\mathbb{R})$
-(`eq:ax+b-repr-co-adj`). -/
+/-- **Eq. (3.6)** (`\label{eq:ax+b-repr-co-adj}`): Unitary co-adjoint representation $\hat{\rho}_2$
+of `AffGroup` on $L^2(\mathbb{R})$. -/
 def affCoadjointL2 : ContRepresentation ℂ AffGroup (Lp ℂ 2 (volume : Measure ℝ)) :=
   .ofMonoidHom
     { toFun g := (affCoadjointLp 2 g).toLinearIsometry.toContinuousLinearMap
@@ -1401,8 +1406,8 @@ private lemma memLp_reflect_real {p : ℝ≥0∞} (f : Lp ℂ p (volume : Measur
     MemLp (fun x : ℝ ↦ f (-x)) p volume :=
   (Lp.memLp f).comp_measurePreserving (Measure.measurePreserving_neg volume)
 
-/-- Unitary reflection operator $J : L^2(\mathbb{R}) \to L^2(\mathbb{R})$ given by
-$(J f)(\lambda) = f(-\lambda)$ (`eq:J-map`). -/
+/-- **Eq. (3.8)** (`\label{eq:J-map}`): Unitary reflection operator
+$J : L^2(\mathbb{R}) \to L^2(\mathbb{R})$ given by $(J f)(\lambda) = f(-\lambda)$. -/
 def reflectionL2 : Lp ℂ 2 (volume : Measure ℝ) ≃ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure ℝ) where
   toFun f := (memLp_reflect_real f).toLp (fun x : ℝ ↦ f (-x))
   invFun f := (memLp_reflect_real f).toLp (fun x : ℝ ↦ f (-x))
@@ -1450,8 +1455,8 @@ theorem reflectionL2_reflectionL2 (f : Lp ℂ 2 (volume : Measure ℝ)) :
     reflectionL2 (reflectionL2 f) = f :=
   reflectionL2.symm_apply_apply f
 
-/-- Reflection $J$ intertwines $\hat{\rho}_2(a, b)$ and $\hat{\rho}_2(a, -b)$ via the outer
-automorphism `AffGroup.reflectAut` (`eq:J-swaps-reps`). -/
+/-- **Eq. (3.9)** (`\label{eq:J-swaps-reps}`): Reflection $J$ intertwines $\hat{\rho}_2(a, b)$ and
+$\hat{\rho}_2(a, -b)$ via the outer automorphism `AffGroup.reflectAut`. -/
 theorem affCoadjointL2_reflectAut_reflectionL2 (g : AffGroup)
     (f : Lp ℂ 2 (volume : Measure ℝ)) :
     affCoadjointL2 (AffGroup.reflectAut g) (reflectionL2 f) =

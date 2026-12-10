@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012-2014 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -19,10 +19,9 @@ import Mathlib.Analysis.InnerProductSpace.ProdL2
 /-!
 # Composing the Covariant and Contravariant Transforms: Schur, Duflo–Moore, and Maximal Operators
 
-This module formalizes the first half of Section 7 (`sec:comp-covar-transfr`: Corollary 7.1,
-Lemma 7.2 `le:Schur`, Example 7.4 `ex:duflo-moor`, Corollary 7.5 `co:intertwining-L2-H2`, and
-Example 7.6 `ex:hardy-littlewood`) of Vladimir V. Kisil, *The Real and Complex Techniques in
-Harmonic Analysis from the Point of View of Covariant Transform* (`arXiv:1209.5072`).
+This module formalizes the first half of Section 7 (Corollary 7.1, Lemma 7.2, Example 7.4,
+Corollary 7.5, and Example 7.6) of Vladimir V. Kisil, *The Real and Complex Techniques in
+Harmonic Analysis from the Point of View of Covariant Transform* (`arXiv:1209.5072v4`).
 
 ## Main declarations
 
@@ -30,33 +29,30 @@ Harmonic Analysis from the Point of View of Covariant Transform* (`arXiv:1209.50
   `Papers.arxiv_1209_5072.inverseWaveletBochner_comp_covariantTransform_commutes`: Corollary 7.1
   showing that any composition $\mathcal{M} \circ \mathcal{W}_F$ commutes with $\rho(g)$ (and on
   `AffGroup` with shifts and dilations).
-* `Papers.arxiv_1209_5072.schur_lemma_unitary_irreducible`: Lemma 7.2 (`le:Schur`), Topological
-  Schur's Lemma for unitary topologically irreducible representations.
+* `Papers.arxiv_1209_5072.schur_lemma_unitary_irreducible`: Lemma 7.2, Topological Schur's Lemma
+  for unitary topologically irreducible representations.
 * `Papers.arxiv_1209_5072.exists_pos_memLp_waveletTransform_of_admissible`,
   `Papers.arxiv_1209_5072.waveletDufloMooreConst`,
   `Papers.arxiv_1209_5072.waveletTransformCLM`,
   `Papers.arxiv_1209_5072.inverseWaveletL2`,
-  `Papers.arxiv_1209_5072.inverseWaveletL2_comp_waveletTransformCLM`: Example 7.4
-  (`ex:duflo-moor`, `eq:wave-trans-inverse-ident`) establishing closed-graph $L^2(G, \mu)$
-  boundedness of the wavelet transform for admissible vectors on arbitrary locally compact groups
-  with left Haar measure and the identity $\mathcal{M}_{w_0} \mathcal{W}_{v_0} = k I$ ($k \neq 0$
-  for $w_0 = v_0$).
+  `Papers.arxiv_1209_5072.inverseWaveletL2_comp_waveletTransformCLM`: Example 7.4 (Eq. (7.1))
+  establishing closed-graph $L^2(G, \mu)$ boundedness of the wavelet transform for admissible
+  vectors on arbitrary locally compact groups with left Haar measure and the identity
+  $\mathcal{M}_{w_0} \mathcal{W}_{v_0} = k I$ ($k \neq 0$ for $w_0 = v_0$).
 * `Papers.arxiv_1209_5072.intertwining_affQuasiRegL2_eq_hardy_antiHardy_smul`,
-  `Papers.arxiv_1209_5072.fourier_intertwining_affQuasiRegL2`: Corollary 7.5
-  (`co:intertwining-L2-H2`) decomposing every bounded operator on $L^2(\mathbb{R})$ commuting with
-  $\rho_2$ as $k_1 P_{H^2} + k_2 P_{(H^2)^\perp}$.
+  `Papers.arxiv_1209_5072.fourier_intertwining_affQuasiRegL2`: Corollary 7.5 decomposing every
+  bounded operator on $L^2(\mathbb{R})$ commuting with $\rho_2$ as
+  $k_1 P_{H^2} + k_2 P_{(H^2)^\perp}$.
 * `Papers.arxiv_1209_5072.uncenteredHLMaximal`,
   `Papers.arxiv_1209_5072.nontangentialMaximal_covariant_modulusAvg_eq`,
   `Papers.arxiv_1209_5072.uncenteredHLMaximal_eq_biSup_Icc`,
-  `Papers.arxiv_1209_5072.uncenteredHLMaximal_affQuasiRegFun`: Example 7.6
-  (`ex:hardy-littlewood`, `eq:hardy-littlewood-comp`) realizing the Hardy–Littlewood maximal
-  operator as $\mathcal{M}_{v_0^*} \circ \mathcal{W}_\infty$.
+  `Papers.arxiv_1209_5072.uncenteredHLMaximal_affQuasiRegFun`: Example 7.6 (Eq. (7.2)) realizing
+  the Hardy–Littlewood maximal operator as $\mathcal{M}_{v_0^*} \circ \mathcal{W}_\infty$.
 
 ## Source correspondence
 
-* `sec:comp-covar-transfr` (`epal-real-complex-tech.tex:2012-2156`): Corollary 7.1, `le:Schur`,
-  `ex:duflo-moor`, `eq:wave-trans-inverse-ident`, `co:intertwining-L2-H2`, `ex:hardy-littlewood`,
-  `eq:hardy-littlewood-comp`.
+* Section 7 (`epal-real-complex-tech.tex:2012-2156`): Corollary 7.1, Lemma 7.2, Example 7.4,
+  Corollary 7.5, and Example 7.6.
 -/
 
 public section
@@ -82,10 +78,10 @@ theorem contravariant_comp_covariant_commutes {G V U : Type*} [Group G]
   rw [covariantTransform_intertwines h_mul F g v, hM g]
 
 /-- Specialization of Corollary 7.1 to `inverseWaveletBochner` and a continuous linear
-representation $\rho$ on a complete space $V$. -/
+representation $\rho$ on a normed complex vector space $V$. -/
 theorem inverseWaveletBochner_comp_covariantTransform_commutes {G V : Type*} [Group G]
     [MeasurableSpace G] [MeasurableMul G] (μ : Measure G)
-    [μ.IsMulLeftInvariant] [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+    [μ.IsMulLeftInvariant] [NormedAddCommGroup V] [NormedSpace ℂ V]
     (ρ : ContRepresentation ℂ G V) (F : V → ℂ) (w₀ : V) (g : G) (v : V) :
     inverseWaveletBochner μ (fun h ↦ ρ h) w₀ (covariantTransform (fun h ↦ ρ h) F (ρ g v)) =
       ρ g (inverseWaveletBochner μ (fun h ↦ ρ h) w₀ (covariantTransform (fun h ↦ ρ h) F v)) :=
@@ -96,7 +92,7 @@ theorem inverseWaveletBochner_comp_covariantTransform_commutes {G V : Type*} [Gr
 /-- On `AffGroup`, `inverseWaveletBochner ∘ covariantTransform` commutes with both one-parameter
 dilations `affOneParamA t` and shifts `affOneParamN t` (`epal-real-complex-tech.tex:2023-2026`). -/
 theorem inverseWaveletBochner_comp_covariantTransform_affOneParam {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+    [NormedAddCommGroup V] [NormedSpace ℂ V]
     (ρ : ContRepresentation ℂ AffGroup V) (F : V → ℂ) (w₀ : V) (t : ℝ) (v : V) :
     inverseWaveletBochner AffGroup.leftHaar (fun h ↦ ρ h) w₀
         (covariantTransform (fun h ↦ ρ h) F (ρ (affOneParamA t) v)) =
@@ -113,7 +109,7 @@ theorem inverseWaveletBochner_comp_covariantTransform_affOneParam {V : Type*}
     inverseWaveletBochner_comp_covariantTransform_commutes AffGroup.leftHaar ρ F w₀
       (affOneParamN t) v⟩
 
-/-! ### Section 7.2: Lemma 7.2 (`le:Schur`) and Example 7.4 (`ex:duflo-moor`) -/
+/-! ### Section 7.2: Lemma 7.2 and Example 7.4 — Schur's Lemma and Duflo–Moore -/
 
 private lemma unitary_adjoint_eq_inv {G H : Type*} [Group G]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -143,10 +139,10 @@ private lemma toIsUnitaryProjectiveRep {G H : Type*} [Group G]
   map_one := map_one ρ
   map_mul_eq x y := by simp [map_mul]
 
-/-- **Lemma 7.2 (`le:Schur`, `epal-real-complex-tech.tex:2051-2059`)**: If $\rho$ is a unitary
-topologically irreducible representation of $G$ on a complete complex Hilbert space $H$, then every
-bounded linear operator $T : H \to_L H$ commuting with $\rho(g)$ for all $g \in G$ is a unique
-scalar multiple $k I$ of the identity. -/
+/-- **Lemma 7.2 (`\label{le:Schur}`, `epal-real-complex-tech.tex:2051-2059`)**: If $\rho$ is a
+unitary topologically irreducible representation of $G$ on a complete complex Hilbert space $H$,
+then every bounded linear operator $T : H \to_L H$ commuting with $\rho(g)$ for all $g \in G$ is a
+unique scalar multiple $k I$ of the identity. -/
 theorem schur_lemma_unitary_irreducible {G H : Type*} [Group G]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     {ρ : ContRepresentation ℂ G H} (hρ : ρ.IsUnitary) (hirr : ρ.IsTopIrreducible)
@@ -388,7 +384,7 @@ private def waveletGraphEquiv {G H : Type*} [Group G] [MeasurableSpace G]
 
 /-- Closed-graph $L^2(G, \mu)$ square-integrability and Duflo–Moore norm identity for any
 admissible wavelet $v_0$ of a strongly continuous, topologically irreducible unitary
-representation $\rho$ on $(G, \mu)$ (`ex:duflo-moor`, `AliAntGaz00` Thm. 8.1.3). -/
+representation $\rho$ on $(G, \mu)$ (Example 7.4, `\label{ex:duflo-moor}`). -/
 theorem exists_pos_memLp_waveletTransform_of_admissible {G H : Type*} [Group G]
     [TopologicalSpace G] [MeasurableSpace G] [MeasurableMul G]
     {μ : Measure G} [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] [NormedAddCommGroup H]
@@ -495,7 +491,7 @@ theorem memLp_and_integral_waveletTransform_eq {G H : Type*} [Group G] [Topologi
   (Classical.choose_spec (exists_pos_memLp_waveletTransform_of_admissible hρ hsc hirr hv₀)).2 v
 
 /-- Continuous linear wavelet transform $\mathcal{W}_{v_0} : H \to_L L^2(G, \mu)$ for an
-admissible mother wavelet $v_0$ (`ex:duflo-moor`). -/
+admissible mother wavelet $v_0$ (Example 7.4, `\label{ex:duflo-moor}`). -/
 def waveletTransformCLM {G H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
     [MeasurableMul G] {μ : Measure G} [μ.IsMulLeftInvariant]
     [μ.IsOpenPosMeasure] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -571,7 +567,8 @@ theorem waveletTransformCLM_intertwines {G H : Type*} [Group G] [TopologicalSpac
     mul_apply_eq_comp]
 
 /-- Bounded $L^2(G, \mu)$ inverse wavelet transform $\mathcal{M}_{w_0} = \mathcal{W}_{w_0}^* :
-L^2(G, \mu) \to_L H$ for an admissible reconstructing wavelet $w_0$ (`ex:duflo-moor`). -/
+L^2(G, \mu) \to_L H$ for an admissible reconstructing wavelet $w_0$
+(Example 7.4, `\label{ex:duflo-moor}`). -/
 def inverseWaveletL2 {G H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
     [MeasurableMul G] {μ : Measure G} [μ.IsMulLeftInvariant]
     [μ.IsOpenPosMeasure] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -589,7 +586,7 @@ theorem inverseWaveletL2_def {G H : Type*} [Group G] [TopologicalSpace G] [Measu
   rfl
 
 /-- Agreement of `inverseWaveletL2` with the Bochner integral `inverseWaveletBochner`
-(`eq:wavelet-reconstruction`) on $L^1(G, \mu) \cap L^2(G, \mu)$. -/
+(Eq. (5.5)) on $L^1(G, \mu) \cap L^2(G, \mu)$. -/
 theorem inverseWaveletL2_eq_inverseWaveletBochner {G H : Type*} [Group G] [TopologicalSpace G]
     [SecondCountableTopology G] [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G]
     {μ : Measure G} [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] [NormedAddCommGroup H]
@@ -640,10 +637,11 @@ theorem inverseWaveletL2_intertwines {G H : Type*} [Group G] [TopologicalSpace G
     _ = ⟪u, ρ g (inverseWaveletL2 hρ hsc hirr hw₀ f)⟫_ℂ :=
         (ρ g).adjoint_inner_left _ u
 
-/-- **Example 7.4 (`ex:duflo-moor`, `eq:wave-trans-inverse-ident`)**: For any strongly continuous,
-topologically irreducible unitary representation $\rho$ and admissible vectors $v_0, w_0 \in H$,
-$\mathcal{M}_{w_0} \circ \mathcal{W}_{v_0} = k I$ for a unique scalar $k \in \mathbb{C}$, and for
-$w_0 = v_0$ the constant is strictly positive ($k = \alpha(v_0) \neq 0$). -/
+/-- **Example 7.4 (`\label{ex:duflo-moor}`, `\label{eq:wave-trans-inverse-ident}`)**: For any
+strongly continuous, topologically irreducible unitary representation $\rho$ and admissible vectors
+$v_0, w_0 \in H$, $\mathcal{M}_{w_0} \circ \mathcal{W}_{v_0} = k I$ for a unique scalar
+$k \in \mathbb{C}$, and for $w_0 = v_0$ the constant is strictly positive
+($k = \alpha(v_0) \neq 0$). -/
 theorem inverseWaveletL2_comp_waveletTransformCLM {G H : Type*} [Group G] [TopologicalSpace G]
     [MeasurableSpace G] [MeasurableMul G] {μ : Measure G}
     [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -690,7 +688,7 @@ theorem inverseWaveletL2_comp_waveletTransformCLM {G H : Type*} [Group G] [Topol
     rw [hk, mul_right_cancel₀ (inner_self_ne_zero.mpr hv₀_ne) hinner_eq]
   · exact Complex.ofReal_ne_zero.mpr (waveletDufloMooreConst_pos hρ hsc hirr hv₀).ne'
 
-/-! ### Section 7.3: Corollary 7.5 (`co:intertwining-L2-H2`) — Intertwiners of $\rho_2$ -/
+/-! ### Section 7.3: Corollary 7.5 — Intertwiners of $\rho_2$ -/
 
 /-- Orthogonal Hardy + anti-Hardy projection identity $P_{H^2} + P_{(H^2)^\perp} = I$ on
 $L^2(\mathbb{R})$. -/
@@ -768,9 +766,9 @@ theorem paleyWienerProj_commutes_affQuasiRegL2_Iio (g : AffGroup) :
       hneg (by nlinarith [mem_Iio.mp hm, g.scale_pos])
     rw [indicator_of_notMem hnot, indicator_of_notMem hsc_not, mul_zero]
 
-/-- **Corollary 7.5 (`co:intertwining-L2-H2`, `epal-real-complex-tech.tex:2102-2111`)**: A bounded
-linear operator $T : L^2(\mathbb{R}) \to_L L^2(\mathbb{R})$ commutes with $\rho_2(g)$ for all
-$g \in \mathrm{Aff}$ if and only if $T = k_1 P_{H^2} + k_2 P_{(H^2)^\perp}$ for unique scalars
+/-- **Corollary 7.5 (`\label{co:intertwining-L2-H2}`, `epal-real-complex-tech.tex:2102-2111`)**:
+A bounded linear operator $T : L^2(\mathbb{R}) \to_L L^2(\mathbb{R})$ commutes with $\rho_2(g)$ for
+all $g \in \mathrm{Aff}$ if and only if $T = k_1 P_{H^2} + k_2 P_{(H^2)^\perp}$ for unique scalars
 $(k_1, k_2) \in \mathbb{C} \times \mathbb{C}$. -/
 theorem intertwining_affQuasiRegL2_eq_hardy_antiHardy_smul
     (T : Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] Lp ℂ 2 (volume : Measure ℝ)) :
@@ -929,7 +927,7 @@ theorem intertwining_affQuasiRegL2_eq_hardy_antiHardy_smul
       ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
       paleyWienerProj_commutes_affQuasiRegL2_Ioi, paleyWienerProj_commutes_affQuasiRegL2_Iio]
 
-/-- Fourier multiplier form of Corollary 7.5 (`co:intertwining-L2-H2`,
+/-- Fourier multiplier form of Corollary 7.5 (`\label{co:intertwining-L2-H2}`,
 `epal-real-complex-tech.tex:2108-2110`): $\widehat{T f}(\lambda) =
 (k_1 \chi_{(0, \infty)}(\lambda) + k_2 \chi_{(-\infty, 0)}(\lambda)) \hat{f}(\lambda)$ a.e. -/
 theorem fourier_intertwining_affQuasiRegL2 (k₁ k₂ : ℂ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
@@ -959,26 +957,30 @@ theorem fourier_intertwining_affQuasiRegL2 (k₁ k₂ : ℂ) (f : Lp ℂ 2 (volu
     · have hnot_neg : lam ∉ Iio (0 : ℝ) := hneg
       simp [indicator_of_notMem hnot_pos, indicator_of_notMem hnot_neg]
 
-/-! ### Section 7.4: Example 7.6 (`ex:hardy-littlewood`) — Hardy–Littlewood Maximal Composition -/
+/-! ### Section 7.4: Example 7.6 — Hardy–Littlewood Maximal Composition -/
 
-/-- Uncentered Hardy–Littlewood maximal function (`eq:hardy-littlewood-comp`),
-$f^M(t) = \sup_{|b - t| < a} \frac{1}{2a} \int_{b - a}^{b + a} \|f(x)\|\,dx$. -/
+/-- Uncentered Hardy–Littlewood maximal function (Example 7.6, `\label{ex:hardy-littlewood}`,
+`\label{eq:hardy-littlewood-comp}`),
+$f^M(t) = \sup_{|b - t| < a} \frac{1}{2a} \int_{b - a}^{b + a} \|f(x)\|\,dx$, evaluated via the
+Lebesgue integral `∫⁻` so non-integrable intervals contribute $\infty$ rather than $0$. -/
 def uncenteredHLMaximal (f : ℝ → ℂ) (t : ℝ) : ℝ≥0∞ :=
   ⨆ g : {g : AffGroup // |g.shift - t| < g.scale},
-    ENNReal.ofReal ((2 * g.1.scale)⁻¹ * ∫ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale),
-      ‖f x‖)
+    ENNReal.ofReal (2 * g.1.scale)⁻¹ *
+      ∫⁻ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale), ‖f x‖ₑ ∂volume
 
 theorem uncenteredHLMaximal_def (f : ℝ → ℂ) (t : ℝ) :
     uncenteredHLMaximal f t =
       ⨆ g : {g : AffGroup // |g.shift - t| < g.scale},
-        ENNReal.ofReal ((2 * g.1.scale)⁻¹ *
-          ∫ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale), ‖f x‖) := by
+        ENNReal.ofReal (2 * g.1.scale)⁻¹ *
+          ∫⁻ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale), ‖f x‖ₑ ∂volume := by
   rfl
 
-/-- **Equation (7.2a) (`eq:hardy-littlewood-comp`)**: Composing the non-tangential maximal
-contravariant transform `supPairing ... nontangentialReconVec` with the modulus-averaging
-covariant transform under `affQuasiRegInftyFun` yields `uncenteredHLMaximal`. -/
-theorem nontangentialMaximal_covariant_modulusAvg_eq (f : ℝ → ℂ) (t : ℝ) :
+/-- **Equation (7.2a) (`\label{eq:hardy-littlewood-comp}`)**: For every locally integrable
+$f \in L^1_{\mathrm{loc}}(\mathbb{R})$, composing the non-tangential maximal contravariant
+transform `supPairing ... nontangentialReconVec` with the modulus-averaging covariant transform
+under `affQuasiRegInftyFun` yields `uncenteredHLMaximal`. -/
+theorem nontangentialMaximal_covariant_modulusAvg_eq {f : ℝ → ℂ} (hf : LocallyIntegrable f volume)
+    (t : ℝ) :
     supPairing (fun g : AffGroup ↦ ((covariantTransform affQuasiRegInftyFun modulusAvgFiducial f g :
         ℝ) : ℂ))
       (fun g : AffGroup ↦ affQuasiRegInftyFun g nontangentialReconVec t) =
@@ -992,18 +994,22 @@ theorem nontangentialMaximal_covariant_modulusAvg_eq (f : ℝ → ℂ) (t : ℝ)
   have hnn : 0 ≤ covariantTransform affQuasiRegInftyFun modulusAvgFiducial f g.1 := by
     rw [covariantTransform_apply, modulusAvgFiducial_def]
     exact mul_nonneg (by positivity) (integral_nonneg fun _ ↦ norm_nonneg _)
-  rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hnn]
-  congr 1
-  rw [hfun, hc, div_one, Real.rpow_neg_one]
-  ring
+  rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hnn, hfun, hc, div_one,
+    Real.rpow_neg_one]
+  have hrew : g.1.scale⁻¹ / 2 *
+      ∫ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale), ‖f x‖ =
+      (2 * g.1.scale)⁻¹ * ∫ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale), ‖f x‖ := by
+    ring
+  rw [hrew, ENNReal.ofReal_mul (inv_nonneg.mpr (by linarith [g.1.scale_pos])),
+    ofReal_integral_norm_eq_lintegral_eNorm (hf.integrableOn_isCompact isCompact_Icc)]
 
-/-- **Equation (7.2b) (`eq:hardy-littlewood-comp`)**: `uncenteredHLMaximal f t` coincides with the
-supremum over all open-containing intervals $b_1 < t < b_2$ of
+/-- **Equation (7.2b) (`\label{eq:hardy-littlewood-comp}`)**: `uncenteredHLMaximal f t` coincides
+with the supremum over all open-containing intervals $b_1 < t < b_2$ of
 $\frac{1}{b_2 - b_1} \int_{b_1}^{b_2} \|f(x)\|\,dx$. -/
 theorem uncenteredHLMaximal_eq_biSup_Icc (f : ℝ → ℂ) (t : ℝ) :
     uncenteredHLMaximal f t =
       ⨆ (b₁ : {b₁ : ℝ // b₁ < t}) (b₂ : {b₂ : ℝ // t < b₂}),
-        ENNReal.ofReal ((b₂.1 - b₁.1)⁻¹ * ∫ x in Icc b₁.1 b₂.1, ‖f x‖) := by
+        ENNReal.ofReal (b₂.1 - b₁.1)⁻¹ * ∫⁻ x in Icc b₁.1 b₂.1, ‖f x‖ₑ ∂volume := by
   rw [uncenteredHLMaximal_def]
   refine le_antisymm (iSup_le fun g ↦ ?_) (iSup₂_le fun b₁ b₂ ↦ ?_)
   · have habs := abs_lt.mp g.2
@@ -1011,7 +1017,7 @@ theorem uncenteredHLMaximal_eq_biSup_Icc (f : ℝ → ℂ) (t : ℝ) :
     let b₂ : {b₂ : ℝ // t < b₂} := ⟨g.1.shift + g.1.scale, by linarith⟩
     have hdiff : b₂.1 - b₁.1 = 2 * g.1.scale := by dsimp [b₁, b₂]; ring
     have hle := le_iSup₂ (f := fun (u₁ : {b₁ : ℝ // b₁ < t}) (u₂ : {b₂ : ℝ // t < b₂}) ↦
-      ENNReal.ofReal ((u₂.1 - u₁.1)⁻¹ * ∫ x in Icc u₁.1 u₂.1, ‖f x‖)) b₁ b₂
+      ENNReal.ofReal (u₂.1 - u₁.1)⁻¹ * ∫⁻ x in Icc u₁.1 u₂.1, ‖f x‖ₑ ∂volume) b₁ b₂
     simpa [b₁, b₂, hdiff] using hle
   · have ha_pos : 0 < (b₂.1 - b₁.1) / 2 := by linarith [b₁.2, b₂.2]
     let g₀ : AffGroup := ⟨(b₂.1 - b₁.1) / 2, ha_pos, (b₁.1 + b₂.1) / 2⟩
@@ -1023,12 +1029,12 @@ theorem uncenteredHLMaximal_eq_biSup_Icc (f : ℝ → ℂ) (t : ℝ) :
     have hhi : g₀.shift + g₀.scale = b₂.1 := by dsimp [g₀]; ring
     have h2a : 2 * g₀.scale = b₂.1 - b₁.1 := by dsimp [g₀]; ring
     have hle := le_iSup (fun g : {g : AffGroup // |g.shift - t| < g.scale} ↦
-      ENNReal.ofReal ((2 * g.1.scale)⁻¹ *
-        ∫ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale), ‖f x‖)) ⟨g₀, hcone⟩
+      ENNReal.ofReal (2 * g.1.scale)⁻¹ *
+        ∫⁻ x in Icc (g.1.shift - g.1.scale) (g.1.shift + g.1.scale), ‖f x‖ₑ ∂volume) ⟨g₀, hcone⟩
     simpa [hlo, hhi, h2a] using hle
 
 /-- Covariance $\rho_p(g) M = M \rho_p(g)$ of the nonlinear Hardy–Littlewood maximal operator
-(`ex:hardy-littlewood`, `epal-real-complex-tech.tex:2144-2149`). -/
+(Example 7.6, `\label{ex:hardy-littlewood}`, `epal-real-complex-tech.tex:2144-2149`). -/
 theorem uncenteredHLMaximal_affQuasiRegFun (p : ℝ) (g₀ : AffGroup) (f : ℝ → ℂ) (t : ℝ) :
     uncenteredHLMaximal (affQuasiRegFun p g₀ f) t =
       ENNReal.ofReal (g₀.scale ^ (-(1 / p))) *
@@ -1052,17 +1058,22 @@ theorem uncenteredHLMaximal_affQuasiRegFun (p : ℝ) (g₀ : AffGroup) (f : ℝ 
         exact mul_lt_mul_of_pos_left h.2 g₀.scale_pos⟩
       left_inv := fun g ↦ Subtype.ext (mul_inv_cancel_left g₀ g.1)
       right_inv := fun h ↦ Subtype.ext (inv_mul_cancel_left g₀ h.1) }
+  let T : ℝ ≃ᵐ ℝ :=
+    (MeasurableEquiv.mulLeft₀ g₀.scale g₀.scale_ne_zero).trans
+      (MeasurableEquiv.addRight g₀.shift)
+  have hT_apply : ∀ u : ℝ, T u = g₀.scale * u + g₀.shift := fun _ ↦ rfl
+  have hvol_eq : (volume : Measure ℝ) = ENNReal.ofReal g₀.scale • Measure.map T volume := by
+    refine Measure.ext fun s hs ↦ ?_
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Measure.map_apply T.measurable hs]
+    have hpre : T ⁻¹' s = (fun u : ℝ ↦ g₀.scale * u) ⁻¹' ((fun y : ℝ ↦ y + g₀.shift) ⁻¹' s) :=
+      rfl
+    rw [hpre, Real.volume_preimage_mul_left g₀.scale_ne_zero,
+      (measurePreserving_add_right volume g₀.shift).measure_preimage hs.nullMeasurableSet,
+      abs_of_pos (inv_pos.mpr g₀.scale_pos), ← mul_assoc,
+      ← ENNReal.ofReal_mul g₀.scale_pos.le, mul_inv_cancel₀ g₀.scale_ne_zero,
+      ENNReal.ofReal_one, one_mul]
   rw [← Equiv.iSup_comp e.symm]
   refine iSup_congr fun h ↦ ?_
-  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg g₀.scale_pos.le _)]
-  congr 1
-  have hnorm_act : (fun x : ℝ ↦ ‖affQuasiRegFun p g₀ f x‖) =
-      fun x : ℝ ↦ g₀.scale ^ (-(1 / p)) * ‖f (g₀.scale⁻¹ * x + -(g₀.shift / g₀.scale))‖ := by
-    ext x
-    rw [affQuasiRegFun_def, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (Real.rpow_nonneg g₀.scale_pos.le _)]
-    congr 3
-    field_simp [g₀.scale_ne_zero]; ring
   have hlo : (e.symm h).1.shift - (e.symm h).1.scale =
       g₀.scale * (h.1.shift - h.1.scale) + g₀.shift := by
     dsimp [e]; simp only [AffGroup.mul_shift, AffGroup.mul_scale]; ring
@@ -1070,21 +1081,60 @@ theorem uncenteredHLMaximal_affQuasiRegFun (p : ℝ) (g₀ : AffGroup) (f : ℝ 
       g₀.scale * (h.1.shift + h.1.scale) + g₀.shift := by
     dsimp [e]; simp only [AffGroup.mul_shift, AffGroup.mul_scale]; ring
   have hsc : (e.symm h).1.scale = g₀.scale * h.1.scale := rfl
-  rw [hlo, hhi, hsc, hnorm_act, integral_const_mul, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by nlinarith [g₀.scale_pos, h.1.scale_pos])]
-  have hcomp := intervalIntegral.integral_comp_mul_add (fun u : ℝ ↦ ‖f u‖)
-    (a := g₀.scale * (h.1.shift - h.1.scale) + g₀.shift)
-    (b := g₀.scale * (h.1.shift + h.1.scale) + g₀.shift)
-    (inv_ne_zero g₀.scale_ne_zero) (-(g₀.shift / g₀.scale))
-  simp only [inv_inv, smul_eq_mul] at hcomp
-  have hend₁ : g₀.scale⁻¹ * (g₀.scale * (h.1.shift - h.1.scale) + g₀.shift) +
-      -(g₀.shift / g₀.scale) = h.1.shift - h.1.scale := by
-    field_simp [g₀.scale_ne_zero]; ring
-  have hend₂ : g₀.scale⁻¹ * (g₀.scale * (h.1.shift + h.1.scale) + g₀.shift) +
-      -(g₀.shift / g₀.scale) = h.1.shift + h.1.scale := by
-    field_simp [g₀.scale_ne_zero]; ring
-  rw [hcomp, hend₁, hend₂, intervalIntegral.integral_of_le (by linarith [h.1.scale_pos]),
-    ← integral_Icc_eq_integral_Ioc]
-  field_simp [g₀.scale_ne_zero, h.1.scale_ne_zero]
+  let s_img : Set ℝ :=
+    Icc (g₀.scale * (h.1.shift - h.1.scale) + g₀.shift)
+      (g₀.scale * (h.1.shift + h.1.scale) + g₀.shift)
+  let s_dom : Set ℝ := Icc (h.1.shift - h.1.scale) (h.1.shift + h.1.scale)
+  have hmem_T : ∀ u : ℝ, T u ∈ s_img ↔ u ∈ s_dom := fun u ↦ by
+    simp only [s_img, s_dom, mem_Icc, hT_apply]
+    constructor <;> intro ⟨h1, h2⟩ <;> constructor <;> nlinarith [g₀.scale_pos]
+  have hlint : ∫⁻ x in s_img, ‖affQuasiRegFun p g₀ f x‖ₑ ∂volume =
+      ENNReal.ofReal g₀.scale * ENNReal.ofReal (g₀.scale ^ (-(1 / p))) *
+        ∫⁻ u in s_dom, ‖f u‖ₑ ∂volume := by
+    have hind : (fun u : ℝ ↦ s_img.indicator (fun x ↦ ‖affQuasiRegFun p g₀ f x‖ₑ) (T u)) =
+        fun u : ℝ ↦ ENNReal.ofReal (g₀.scale ^ (-(1 / p))) *
+          s_dom.indicator (fun y ↦ ‖f y‖ₑ) u := by
+      ext u
+      by_cases hu : u ∈ s_dom
+      · rw [indicator_of_mem ((hmem_T u).mpr hu), indicator_of_mem hu, affQuasiRegFun_def,
+          hT_apply, eNorm_mul, ← ofReal_norm, Complex.norm_real,
+          Real.norm_of_nonneg (Real.rpow_nonneg g₀.scale_pos.le _)]
+        congr 3
+        field_simp [g₀.scale_ne_zero]; ring
+      · rw [indicator_of_notMem (mt (hmem_T u).mp hu), indicator_of_notMem hu, mul_zero]
+    calc
+      ∫⁻ x in s_img, ‖affQuasiRegFun p g₀ f x‖ₑ ∂volume
+        = ∫⁻ x, s_img.indicator (fun y ↦ ‖affQuasiRegFun p g₀ f y‖ₑ) x ∂volume :=
+            (lintegral_indicator measurableSet_Icc _).symm
+      _ = ∫⁻ x, s_img.indicator (fun y ↦ ‖affQuasiRegFun p g₀ f y‖ₑ) x
+            ∂(ENNReal.ofReal g₀.scale • Measure.map T volume) := by rw [← hvol_eq]
+      _ = ENNReal.ofReal g₀.scale *
+            ∫⁻ u, s_img.indicator (fun y ↦ ‖affQuasiRegFun p g₀ f y‖ₑ) (T u) ∂volume := by
+            rw [lintegral_smul_measure, lintegral_map_equiv _ T, smul_eq_mul]
+      _ = ENNReal.ofReal g₀.scale *
+            (ENNReal.ofReal (g₀.scale ^ (-(1 / p))) * ∫⁻ u in s_dom, ‖f u‖ₑ ∂volume) := by
+            rw [hind, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+              lintegral_indicator measurableSet_Icc]
+      _ = ENNReal.ofReal g₀.scale * ENNReal.ofReal (g₀.scale ^ (-(1 / p))) *
+            ∫⁻ u in s_dom, ‖f u‖ₑ ∂volume := by ring
+  rw [hlo, hhi, hsc]
+  change ENNReal.ofReal (2 * (g₀.scale * h.1.scale))⁻¹ *
+      ∫⁻ x in s_img, ‖affQuasiRegFun p g₀ f x‖ₑ ∂volume = _
+  rw [hlint]
+  have hcoeff : ENNReal.ofReal (2 * (g₀.scale * h.1.scale))⁻¹ * ENNReal.ofReal g₀.scale =
+      ENNReal.ofReal (2 * h.1.scale)⁻¹ := by
+    rw [← ENNReal.ofReal_mul (inv_nonneg.mpr (by nlinarith [g₀.scale_pos, h.1.scale_pos]))]
+    congr 1
+    field_simp [g₀.scale_ne_zero, h.1.scale_ne_zero]
+  calc
+    ENNReal.ofReal (2 * (g₀.scale * h.1.scale))⁻¹ *
+        (ENNReal.ofReal g₀.scale * ENNReal.ofReal (g₀.scale ^ (-(1 / p))) *
+          ∫⁻ u in s_dom, ‖f u‖ₑ ∂volume)
+      = (ENNReal.ofReal (2 * (g₀.scale * h.1.scale))⁻¹ * ENNReal.ofReal g₀.scale) *
+          ENNReal.ofReal (g₀.scale ^ (-(1 / p))) * ∫⁻ u in s_dom, ‖f u‖ₑ ∂volume := by ring
+    _ = ENNReal.ofReal (2 * h.1.scale)⁻¹ * ENNReal.ofReal (g₀.scale ^ (-(1 / p))) *
+          ∫⁻ u in s_dom, ‖f u‖ₑ ∂volume := by rw [hcoeff]
+    _ = ENNReal.ofReal (g₀.scale ^ (-(1 / p))) *
+          (ENNReal.ofReal (2 * h.1.scale)⁻¹ * ∫⁻ u in s_dom, ‖f u‖ₑ ∂volume) := by ring
 
 end Papers.arxiv_1209_5072

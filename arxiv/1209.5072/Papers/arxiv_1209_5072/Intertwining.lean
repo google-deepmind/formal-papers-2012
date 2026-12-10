@@ -3,7 +3,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Vladimir V. Kisil, "The Real and Complex
    Techniques in Harmonic Analysis from the Point of View of Covariant Transform",
-   arXiv:1209.5072, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012 the
+   arXiv:1209.5072v4, https://arxiv.org/abs/1209.5072. Original paper copyright (c) 2012-2014 the
    author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
    without warranties (see https://creativecommons.org/licenses/by/3.0/legalcode).
    Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
@@ -16,16 +16,15 @@ public import Papers.arxiv_1209_5072.ContravariantTransform
 /-!
 # Intertwining Properties of Covariant and Contravariant Transforms
 
-This module formalizes Section 6 (`sec:interw-prop-covar`) of Vladimir V. Kisil, *The Real and
-Complex Techniques in Harmonic Analysis from the Point of View of Covariant Transform*
-(`arXiv:1209.5072`).
+This module formalizes Section 6 of Vladimir V. Kisil, *The Real and Complex Techniques in Harmonic
+Analysis from the Point of View of Covariant Transform* (`arXiv:1209.5072v4`).
 
 ## Main declarations
 
 * `Papers.arxiv_1209_5072.covariantTransform_intertwines`,
   `Papers.arxiv_1209_5072.leftRegularFun_mem_range_covariantTransform`: left-regular
-  intertwining $\mathcal{W}_F \circ \rho(g) = \Lambda(g) \circ \mathcal{W}_F$ (`pr:inter1`,
-  `eq:cov-trans-intertwine`) and left-shift invariance of the image (`co:pi`).
+  intertwining $\mathcal{W}_F \circ \rho(g) = \Lambda(g) \circ \mathcal{W}_F$ (Theorem 6.1,
+  Eq. (6.1)) and left-shift invariance of the image (Corollary 6.2).
 * `Papers.arxiv_1209_5072.relativeConvolution`,
   `Papers.arxiv_1209_5072.groupLeftConvolution`,
   `Papers.arxiv_1209_5072.groupLeftConvolution_covariantTransform`: relative convolutions
@@ -35,18 +34,17 @@ Complex Techniques in Harmonic Analysis from the Point of View of Covariant Tran
   `Papers.arxiv_1209_5072.mem_image_inverseWaveletBochner_of_leftInvariant`,
   `Papers.arxiv_1209_5072.pairingContravariant_affQuasiRegInftyFun_intertwines`: contravariant
   intertwining $\mathcal{M}_{w_0} \circ \Lambda(g) = \rho(g) \circ \mathcal{M}_{w_0}$
-  (`pr:intertw-inverse-tr`, `co:lambda`, `re:intertw-inverse-ext`).
+  (Proposition 6.4, Corollary 6.5, and Remark 6.6).
 * `Papers.arxiv_1209_5072.rightRegularFun`, `Papers.arxiv_1209_5072.fiducialAction`,
   `Papers.arxiv_1209_5072.rightRegularFun_covariantTransform`: right-regular intertwining
-  $R(g) \circ \mathcal{W}_F = \mathcal{W}_{\rho_B(g) F}$ (`pr:inducer-wave-intertw`,
-  `eq:fiducial-action`, `eq:cov-trans-intertw-right`).
+  $R(g) \circ \mathcal{W}_F = \mathcal{W}_{\rho_B(g) F}$ (Proposition 6.7, Eqs. (6.3)–(6.4)).
 * `Papers.arxiv_1209_5072.leftInvariantDeriv`,
   `Papers.arxiv_1209_5072.derivedFiducialAction`,
   `Papers.arxiv_1209_5072.leftInvariantDeriv_covariantTransform`,
   `Papers.arxiv_1209_5072.sum_smul_leftInvariantDeriv_covariantTransform_eq_zero`,
   `Papers.arxiv_1209_5072.sum_conj_smul_leftInvariantDeriv_waveletTransform_eq_zero`,
   `Papers.arxiv_1209_5072.counterexample_literal_conj_cauchyRiemann_fiducial`: infinitesimal
-  right-shift annihilation (`co:cauchy-riemann`), proving the unconjugated differential operator
+  right-shift annihilation (Corollary 6.8), proving the unconjugated differential operator
   $D = \sum_j a_j \mathfrak{L}_{X_j}$ for fiducial functionals, the conjugated operator
   $D = \sum_j \bar{a}_j \mathfrak{L}_{X_j}$ for mother wavelets, and a concrete counterexample on
   `AffGroup` and $L^1(\mathbb{R})$ to literal conjugation on fiducial functionals.
@@ -54,19 +52,16 @@ Complex Techniques in Harmonic Analysis from the Point of View of Covariant Tran
   `Papers.arxiv_1209_5072.cauchyRiemann_covariantTransform_cauchyFiducialPosCLM`,
   `Papers.arxiv_1209_5072.poissonKernelFun_null_secondOrder_derived`,
   `Papers.arxiv_1209_5072.laplace_leftInvariantDeriv_eq_planarLaplaceOp`,
-  `Papers.arxiv_1209_5072.covariantTransform_modulusAvg_dyadic_sum`: Examples 6.9, 6.10, and
-  6.11 (`ex:cauchy-riemann-wav`, `ex:laplace-wavelet`, `ex:dyadic-cubes-wavelet`).
+  `Papers.arxiv_1209_5072.covariantTransform_modulusAvg_dyadic_sum`: Examples 6.9, 6.10, and 6.11.
 
 ## Source correspondence
 
-* `sec:interw-prop-covar` (`epal-real-complex-tech.tex:1780-1990`): `pr:inter1`,
-  `eq:cov-trans-intertwine`, `co:pi`, Corollary 6.3, `pr:intertw-inverse-tr`,
-  `eq:inv-transform-intertwine`, `co:lambda`, `re:intertw-inverse-ext`,
-  `pr:inducer-wave-intertw`, `eq:fiducial-action`, `eq:cov-trans-intertw-right`,
-  `co:cauchy-riemann`, `ex:cauchy-riemann-wav`, `ex:laplace-wavelet`, `ex:dyadic-cubes-wavelet`.
+* Section 6 (`epal-real-complex-tech.tex:1780-1990`): Theorem 6.1, Corollaries 6.2–6.3,
+  Proposition 6.4, Corollary 6.5, Remark 6.6, Proposition 6.7, Corollary 6.8, and Examples
+  6.9–6.11.
 
-See `Papers/arxiv_1209_5072/README.md` (Formalization Notes) for discussion of the conjugation
-convention in Corollary 6.8 and the dyadic subdivision factor in Example 6.11.
+See `README.md` (Formalization Notes) for discussion of the conjugation convention in Corollary
+6.8 and the dyadic subdivision factor in Example 6.11.
 -/
 
 public section
@@ -78,11 +73,12 @@ namespace Papers.arxiv_1209_5072
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal Real FourierTransform ComplexConjugate InnerProductSpace
 
-/-! ### Section 6.1: Theorem 6.1 (`pr:inter1`), Corollary 6.2 (`co:pi`), and Corollary 6.3 -/
+/-! ### Section 6.1: Theorem 6.1, Corollary 6.2, and Corollary 6.3 -/
 
-/-- **Theorem 6.1 (`pr:inter1`, `eq:cov-trans-intertwine`)**: For any group action $\rho$ of $G$
-on $V$ and fiducial operator $F : V \to U$, the covariant transform intertwines $\rho(g)$ with the
-left regular shift $\Lambda(g)$: $\mathcal{W}_F(\rho(g) v) = \Lambda(g)(\mathcal{W}_F v)$. -/
+/-- **Theorem 6.1 (`\label{pr:inter1}`, `\label{eq:cov-trans-intertwine}`)**: For any group action
+$\rho$ of $G$ on $V$ and fiducial operator $F : V \to U$, the covariant transform intertwines
+$\rho(g)$ with the left regular shift $\Lambda(g)$:
+$\mathcal{W}_F(\rho(g) v) = \Lambda(g)(\mathcal{W}_F v)$. -/
 theorem covariantTransform_intertwines {G V U : Type*} [Group G] {ρ : G → V → V}
     (hρ : ∀ (g₁ g₂ : G) (v : V), ρ (g₁ * g₂) v = ρ g₁ (ρ g₂ v)) (F : V → U) (g : G) (v : V) :
     covariantTransform ρ F (ρ g v) = leftRegularFun g (covariantTransform ρ F v) := by
@@ -90,7 +86,7 @@ theorem covariantTransform_intertwines {G V U : Type*} [Group G] {ρ : G → V �
   rw [covariantTransform_apply, leftRegularFun_apply, covariantTransform_apply,
     mul_inv_rev, inv_inv, hρ]
 
-/-- Specialization of Theorem 6.1 (`pr:inter1`) to a `ContRepresentation`. -/
+/-- Specialization of Theorem 6.1 (`\label{pr:inter1}`) to a `ContRepresentation`. -/
 theorem covariantTransform_contRepresentation_intertwines {𝕜 G V U : Type*} [NormedField 𝕜]
     [Group G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
     (ρ : ContRepresentation 𝕜 G V) (F : V → U) (g : G) (v : V) :
@@ -98,7 +94,7 @@ theorem covariantTransform_contRepresentation_intertwines {𝕜 G V U : Type*} [
       leftRegularFun g (covariantTransform (fun h ↦ ρ h) F v) :=
   covariantTransform_intertwines (fun g₁ g₂ u ↦ by rw [map_mul]; rfl) F g v
 
-/-- **Corollary 6.2 (`co:pi`)**: The image $\mathcal{W}_F(V)$ of the covariant transform is
+/-- **Corollary 6.2 (`\label{co:pi}`)**: The image $\mathcal{W}_F(V)$ of the covariant transform is
 invariant under left shifts on $G$. -/
 theorem leftRegularFun_mem_range_covariantTransform {G V U : Type*} [Group G] {ρ : G → V → V}
     (hρ : ∀ (g₁ g₂ : G) (v : V), ρ (g₁ * g₂) v = ρ g₁ (ρ g₂ v)) (F : V → U) (g : G)
@@ -107,7 +103,7 @@ theorem leftRegularFun_mem_range_covariantTransform {G V U : Type*} [Group G] {�
   rcases hu with ⟨v, rfl⟩
   exact ⟨ρ g v, covariantTransform_intertwines hρ F g v⟩
 
-/-- Linear-subspace version of Corollary 6.2 (`co:pi`). -/
+/-- Linear-subspace version of Corollary 6.2 (`\label{co:pi}`). -/
 theorem leftRegularFun_mem_range_covariantTransformLinear {𝕜 G V U : Type*} [NormedField 𝕜]
     [Group G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
     [AddCommMonoid U] [Module 𝕜 U] (ρ : ContRepresentation 𝕜 G V) (F : V →ₗ[𝕜] U) (g : G)
@@ -158,15 +154,15 @@ theorem groupLeftConvolution_covariantTransform {G V : Type*} [Group G]
   rw [map_smul, map_smul, smul_eq_mul, leftRegularFun_apply, covariantTransform_apply,
     mul_inv_rev, inv_inv, map_mul, mul_apply_eq_comp]
 
-/-! ### Section 6.2: Proposition 6.4 (`pr:intertw-inverse-tr`), Corollary 6.5, and Remark 6.6 -/
+/-! ### Section 6.2: Proposition 6.4, Corollary 6.5, and Remark 6.6 -/
 
-/-- **Proposition 6.4 (`pr:intertw-inverse-tr`, `eq:inv-transform-intertwine`)**: For any left
-Haar (left-translation-invariant) measure $\mu$ on $G$, the Bochner inverse wavelet transform
-intertwines $\Lambda(g)$ and $\rho(g)$: $\mathcal{M}_{w_0}(\Lambda(g) f) =
-\rho(g)(\mathcal{M}_{w_0} f)$. -/
+/-- **Proposition 6.4 (`\label{pr:intertw-inverse-tr}`, `\label{eq:inv-transform-intertwine}`)**:
+For any left Haar (left-translation-invariant) measure $\mu$ on $G$, the Bochner inverse wavelet
+transform intertwines $\Lambda(g)$ and $\rho(g)$:
+$\mathcal{M}_{w_0}(\Lambda(g) f) = \rho(g)(\mathcal{M}_{w_0} f)$. -/
 theorem inverseWaveletBochner_leftRegularFun {G V : Type*} [Group G]
     [MeasurableSpace G] [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant]
-    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+    [NormedAddCommGroup V] [NormedSpace ℂ V]
     (ρ : ContRepresentation ℂ G V) (w₀ : V) (g : G) (f : G → ℂ) :
     inverseWaveletBochner μ (fun h ↦ ρ h) w₀ (leftRegularFun g f) =
       ρ g (inverseWaveletBochner μ (fun h ↦ ρ h) w₀ f) := by
@@ -181,26 +177,24 @@ theorem inverseWaveletBochner_leftRegularFun {G V : Type*} [Group G]
     ext u
     rw [map_smul, map_mul, mul_apply_eq_comp]
   rw [hact]
-  let φ : G → V := fun u ↦ f u • ρ u w₀
-  by_cases hint : Integrable φ μ
-  · change ∫ u : G, ρ g (φ u) ∂μ = ρ g (∫ u : G, φ u ∂μ)
-    exact ((ρ g).restrictScalars ℝ).integral_comp_comm hint
-  · have hn : ¬ Integrable (fun u : G ↦ ρ g (φ u)) μ := by
-      intro hi
-      have hi_inv := ((ρ g⁻¹).restrictScalars ℝ).integrable_comp hi
-      refine hint (hi_inv.congr (Eventually.of_forall fun u ↦ ?_))
-      change ((ρ g⁻¹) * (ρ g)) (φ u) = φ u
-      rw [← map_mul, inv_mul_cancel, map_one, ContinuousLinearMap.one_def,
-        ContinuousLinearMap.id_apply]
-    change ∫ u : G, ρ g (φ u) ∂μ = ρ g (∫ u : G, φ u ∂μ)
-    rw [integral_undef hn, integral_undef hint, map_zero]
+  let e : V ≃L[ℝ] V :=
+    { ((ρ g).restrictScalars ℝ) with
+      invFun := ρ g⁻¹
+      left_inv := fun v ↦ by
+        change (ρ g⁻¹ * ρ g) v = v
+        rw [← map_mul, inv_mul_cancel, map_one]; rfl
+      right_inv := fun v ↦ by
+        change (ρ g * ρ g⁻¹) v = v
+        rw [← map_mul, mul_inv_cancel, map_one]; rfl
+      continuous_invFun := (ρ g⁻¹).continuous }
+  exact e.integral_comp_comm (φ := fun u : G ↦ f u • ρ u w₀)
 
-/-- **Corollary 6.5 (`co:lambda`)**: The image $\mathcal{M}_{w_0}(S) \subseteq V$ of any
+/-- **Corollary 6.5 (`\label{co:lambda}`)**: The image $\mathcal{M}_{w_0}(S) \subseteq V$ of any
 left-shift-invariant set $S \subseteq (G \to \mathbb{C})$ under `inverseWaveletBochner` is
 invariant under $\rho(g)$. -/
 theorem mem_image_inverseWaveletBochner_of_leftInvariant {G V : Type*} [Group G]
     [MeasurableSpace G] [MeasurableMul G] (μ : Measure G)
-    [μ.IsMulLeftInvariant] [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+    [μ.IsMulLeftInvariant] [NormedAddCommGroup V] [NormedSpace ℂ V]
     (ρ : ContRepresentation ℂ G V) (w₀ : V) {S : Set (G → ℂ)}
     (hS : ∀ (g : G), ∀ f ∈ S, leftRegularFun g f ∈ S) (g : G) {v : V}
     (hv : v ∈ inverseWaveletBochner μ (fun h ↦ ρ h) w₀ '' S) :
@@ -209,9 +203,9 @@ theorem mem_image_inverseWaveletBochner_of_leftInvariant {G V : Type*} [Group G]
   exact ⟨leftRegularFun g f, hS g f hf,
     inverseWaveletBochner_leftRegularFun μ ρ w₀ g f⟩
 
-/-- **Remark 6.6 (`re:intertw-inverse-ext`)**: Every left-invariant pairing $P$ on `AffGroup`
-(linear or nonlinear) intertwines `leftRegularFun g₀` with `affQuasiRegInftyFun g₀` when paired
-against a reconstructing profile $w_0$ under `affQuasiRegInftyFun`. -/
+/-- **Remark 6.6 (`\label{re:intertw-inverse-ext}`)**: Every left-invariant pairing $P$ on
+`AffGroup` (linear or nonlinear) intertwines `leftRegularFun g₀` with `affQuasiRegInftyFun g₀` when
+paired against a reconstructing profile $w_0$ under `affQuasiRegInftyFun`. -/
 theorem pairingContravariant_affQuasiRegInftyFun_intertwines {U₁ U₂ W : Type*}
     {P : (AffGroup → U₁) → (AffGroup → U₂) → W} (hP : IsLeftInvariantPairing P)
     (w₀ : ℝ → U₂) (g₀ : AffGroup) (f : AffGroup → U₁) (x : ℝ) :
@@ -231,7 +225,7 @@ theorem pairingContravariant_affQuasiRegInftyFun_intertwines {U₁ U₂ W : Type
   rw [hcancel, hrhs] at hinv
   exact hinv.symm
 
-/-- Specialization of Remark 6.6 (`re:intertw-inverse-ext`) to `hardyPairingAff`. -/
+/-- Specialization of Remark 6.6 (`\label{re:intertw-inverse-ext}`) to `hardyPairingAff`. -/
 theorem hardyPairingAff_affQuasiRegInftyFun_intertwines (w₀ : ℝ → ℂ) (g₀ : AffGroup)
     (f : AffGroup → ℂ) (x : ℝ) :
     hardyPairingAff (leftRegularFun g₀ f) (fun h ↦ affQuasiRegInftyFun h w₀ x) =
@@ -241,7 +235,7 @@ theorem hardyPairingAff_affQuasiRegInftyFun_intertwines (w₀ : ℝ → ℂ) (g�
   exact pairingContravariant_affQuasiRegInftyFun_intertwines isLeftInvariantPairing_hardyPairingAff
     w₀ g₀ f x
 
-/-- Specialization of Remark 6.6 (`re:intertw-inverse-ext`) to `supPairing` and general
+/-- Specialization of Remark 6.6 (`\label{re:intertw-inverse-ext}`) to `supPairing` and general
 `affQuasiRegFun p`. -/
 theorem supPairing_affQuasiRegFun_intertwines (p : ℝ) (w₀ : ℝ → ℂ) (g₀ : AffGroup)
     (f : AffGroup → ℂ) (x : ℝ) :
@@ -268,7 +262,7 @@ theorem supPairing_affQuasiRegFun_intertwines (p : ℝ) (w₀ : ℝ → ℂ) (g�
   rw [hact, mul_left_comm (f h), eNorm_mul, ← ofReal_norm, Complex.norm_real,
     Real.norm_of_nonneg (Real.rpow_nonneg g₀.scale_pos.le _)]
 
-/-- Specialization of Remark 6.6 (`re:intertw-inverse-ext`) to `hardySupPairingAffNN`. -/
+/-- Specialization of Remark 6.6 (`\label{re:intertw-inverse-ext}`) to `hardySupPairingAffNN`. -/
 theorem hardySupPairingAffNN_affQuasiRegInftyFun_intertwines (w₀ : ℝ → ℝ≥0∞) (g₀ : AffGroup)
     (f : AffGroup → ℝ≥0∞) (x : ℝ) :
     hardySupPairingAffNN (leftRegularFun g₀ f) (fun h ↦ w₀ ((x - h.shift) / h.scale)) =
@@ -277,7 +271,7 @@ theorem hardySupPairingAffNN_affQuasiRegInftyFun_intertwines (w₀ : ℝ → ℝ
   pairingContravariant_affQuasiRegInftyFun_intertwines isLeftInvariantPairing_hardySupPairingAffNN
     w₀ g₀ f x
 
-/-! ### Section 6.3: Proposition 6.7 (`pr:inducer-wave-intertw`) and Corollary 6.8 -/
+/-! ### Section 6.3: Proposition 6.7 and Corollary 6.8 -/
 
 /-- Right shift action $(R(g) u)(h) = u(h g)$ on functions over a group $G$. -/
 def rightRegularFun {G U : Type*} [Mul G] (g : G) (u : G → U) (h : G) : U :=
@@ -288,7 +282,7 @@ theorem rightRegularFun_apply {G U : Type*} [Mul G] (g : G) (u : G → U) (h : G
     rightRegularFun g u h = u (h * g) := by rfl
 
 /-- Associated left action $(\rho_B(g) F)(v) = F(\rho(g^{-1}) v)$ on fiducial operators
-(`eq:fiducial-action`). -/
+(Proposition 6.7, `\label{eq:fiducial-action}`). -/
 def fiducialAction {G V U : Type*} [Inv G] (ρ : G → V → V) (g : G) (F : V → U) (v : V) : U :=
   F (ρ g⁻¹ v)
 
@@ -307,9 +301,9 @@ theorem fiducialAction_mul {G V U : Type*} [Group G] {ρ : G → V → V}
   ext v
   simp only [fiducialAction_apply, mul_inv_rev, hρ]
 
-/-- **Proposition 6.7 (`pr:inducer-wave-intertw`, `eq:cov-trans-intertw-right`)**: The covariant
-transform intertwines right shifts $R(g)$ on $G$ with `fiducialAction ρ g` on fiducial operators:
-$R(g) \circ \mathcal{W}_F = \mathcal{W}_{\rho_B(g) F}$. -/
+/-- **Proposition 6.7 (`\label{pr:inducer-wave-intertw}`, `\label{eq:cov-trans-intertw-right}`)**:
+The covariant transform intertwines right shifts $R(g)$ on $G$ with `fiducialAction ρ g` on
+fiducial operators: $R(g) \circ \mathcal{W}_F = \mathcal{W}_{\rho_B(g) F}$. -/
 theorem rightRegularFun_covariantTransform {G V U : Type*} [Group G] {ρ : G → V → V}
     (hρ : ∀ (g₁ g₂ : G) (v : V), ρ (g₁ * g₂) v = ρ g₁ (ρ g₂ v)) (g : G) (F : V → U) (v : V) :
     rightRegularFun g (covariantTransform ρ F v) =
@@ -329,7 +323,7 @@ def derivedFiducialAction {G V : Type*} [Inv G] (ρ : G → V → V) (γ : ℝ �
     (v : V) : ℂ :=
   deriv (fun t : ℝ ↦ fiducialAction ρ (γ t) F v) 0
 
-/-- Fundamental identity underlying Corollary 6.8 (`co:cauchy-riemann`):
+/-- Fundamental identity underlying Corollary 6.8 (`\label{co:cauchy-riemann}`):
 $(\mathfrak{L}_\gamma (\mathcal{W}_F v))(g) = (d\rho_B^\gamma F)(\rho(g^{-1}) v)$. -/
 theorem leftInvariantDeriv_covariantTransform {G V : Type*} [Group G] {ρ : G → V → V}
     (hρ : ∀ (g₁ g₂ : G) (v : V), ρ (g₁ * g₂) v = ρ g₁ (ρ g₂ v)) (γ : ℝ → G) (F : V → ℂ)
@@ -342,7 +336,7 @@ theorem leftInvariantDeriv_covariantTransform {G V : Type*} [Group G] {ρ : G �
   simpa only [rightRegularFun, covariantTransform_apply] using
     congrFun (rightRegularFun_covariantTransform hρ (γ t) F v) g
 
-/-- **Corollary 6.8 — Sharp Fiducial Form (`co:cauchy-riemann`, repaired)**: If a fiducial
+/-- **Corollary 6.8 — Sharp Fiducial Form (`\label{co:cauchy-riemann}`, repaired)**: If a fiducial
 functional $F : V \to \mathbb{C}$ satisfies $\sum_{j \in s} a_j (d\rho_B^{\gamma_j} F)(w) = 0$ for
 all $w \in V$, then for every $v \in V$ and $g \in G$,
 $\sum_{j \in s} a_j (\mathfrak{L}_{\gamma_j} (\mathcal{W}_F v))(g) = 0$ (with unconjugated
@@ -355,10 +349,10 @@ theorem sum_smul_leftInvariantDeriv_covariantTransform_eq_zero {ι G V : Type*} 
   simp_rw [leftInvariantDeriv_covariantTransform hρ _ F v g]
   exact hnull (ρ g⁻¹ v)
 
-/-- **Corollary 6.8 — Mother-Wavelet Conjugate Form (`co:cauchy-riemann` /
-`ex:cauchy-riemann-wav`)**: For a unitary representation $\rho$ on a complex inner product space
-$H$, if a mother wavelet $v_0 \in H$ has differentiable orbits along $\gamma_j$ at $t = 0$ and
-satisfies $\sum_{j \in s} a_j \cdot \left.\frac{d}{dt}\right|_{t=0} (\rho(\gamma_j(t)) v_0) = 0$,
+/-- **Corollary 6.8 — Mother-Wavelet Conjugate Form (`\label{co:cauchy-riemann}`)**: For a unitary
+representation $\rho$ on a complex inner product space $H$, if a mother wavelet $v_0 \in H$ has
+differentiable orbits along $\gamma_j$ at $t = 0$ and satisfies
+$\sum_{j \in s} a_j \cdot \left.\frac{d}{dt}\right|_{t=0} (\rho(\gamma_j(t)) v_0) = 0$,
 then for every $v \in H$ and $g \in G$,
 $\sum_{j \in s} \overline{a_j} (\mathfrak{L}_{\gamma_j} (\mathcal{W}_{v_0}^\rho v))(g) = 0$. -/
 theorem sum_conj_smul_leftInvariantDeriv_waveletTransform_eq_zero {ι G H : Type*} [Group G]
@@ -405,13 +399,11 @@ theorem sum_conj_smul_leftInvariantDeriv_waveletTransform_eq_zero {ι G H : Type
 
 /-! ### Section 6.4: Counterexample to Literal Conjugation on Fiducial Operators and Examples -/
 
-/-- Canonical dilation one-parameter subgroup $A(t) = (e^t, 0)$ of `AffGroup`
-(`eq:subgroups-A-N`). -/
+/-- Canonical dilation one-parameter subgroup $A(t) = (e^t, 0)$ of `AffGroup` (Eq. (3.3)). -/
 def affOneParamA (t : ℝ) : AffGroup :=
   ⟨Real.exp t, Real.exp_pos t, 0⟩
 
-/-- Canonical translation one-parameter subgroup $N(t) = (1, t)$ of `AffGroup`
-(`eq:subgroups-A-N`). -/
+/-- Canonical translation one-parameter subgroup $N(t) = (1, t)$ of `AffGroup` (Eq. (3.3)). -/
 def affOneParamN (t : ℝ) : AffGroup :=
   ⟨1, one_pos, t⟩
 
@@ -501,7 +493,7 @@ private lemma integrable_div_uhp_of_l1 (f : Lp ℂ 1 (volume : Measure ℝ)) {z 
     (inv_anti₀ hz (norm_sub_ofReal_ge_im z y hz)) (norm_nonneg _)
 
 /-- Continuous linear functional $F_+ : L^1(\mathbb{R}) \toL[\mathbb{C}] \mathbb{C}$ realizing
-`cauchyFiducialPos` (`eq:cauchy-pm`). -/
+`cauchyFiducialPos` (Example 4.6). -/
 def cauchyFiducialPosCLM : Lp ℂ 1 (volume : Measure ℝ) →L[ℂ] ℂ :=
   LinearMap.mkContinuous
     { toFun := fun f ↦ cauchyFiducialPos f
@@ -740,8 +732,8 @@ theorem cauchyFiducialPosCLM_null_derived (f : Lp ℂ 1 (volume : Measure ℝ)) 
   field_simp [hpi, Complex.I_ne_zero]
   ring
 
-/-- **Example 6.9 (`ex:cauchy-riemann-wav`)**: For every $f \in L^1(\mathbb{R})$, the Cauchy
-covariant transform $\mathcal{W}_{F_+} f$ is annihilated by the Cauchy–Riemann operator
+/-- **Example 6.9 (`\label{ex:cauchy-riemann-wav}`)**: For every $f \in L^1(\mathbb{R})$, the
+Cauchy covariant transform $\mathcal{W}_{F_+} f$ is annihilated by the Cauchy–Riemann operator
 $-\mathfrak{L}_{\mathsf{A}} + i \mathfrak{L}_{\mathsf{N}}$ everywhere on `AffGroup`. -/
 theorem cauchyRiemann_covariantTransform_cauchyFiducialPosCLM
     (f : Lp ℂ 1 (volume : Measure ℝ)) (g : AffGroup) :
@@ -759,9 +751,9 @@ theorem cauchyRiemann_covariantTransform_cauchyFiducialPosCLM
   simpa [Fin.sum_univ_two, a, γ] using h
 
 /-- **Counterexample & Non-Vacuity for Literal Conjugation in Corollary 6.8
-(`co:cauchy-riemann`, `epal-real-complex-tech.tex:1896-1909`)**: On the non-degenerate Banach
-representation `affQuasiRegInftyOnL1` of `AffGroup` on $L^1(\mathbb{R})$, the continuous linear
-fiducial functional `cauchyFiducialPosCLM` satisfies
+(`\label{co:cauchy-riemann}`, `epal-real-complex-tech.tex:1896-1909`)**: On the non-degenerate
+Banach representation `affQuasiRegInftyOnL1` of `AffGroup` on $L^1(\mathbb{R})$, the continuous
+linear fiducial functional `cauchyFiducialPosCLM` satisfies
 $\sum_{j \in \{0, 1\}} a_j d\rho_B^{X_j} F_+ = 0$ on all of $L^1(\mathbb{R})$ with $a_0 = -1$,
 $a_1 = i$, and all covariant transforms satisfy $\sum_j a_j \mathfrak{L}_{X_j} (\mathcal{W}_{F_+} f)
 = 0$, yet there exists $f_0 \in L^1(\mathbb{R})$ such that the conjugated operator
@@ -842,7 +834,7 @@ theorem counterexample_literal_conj_cauchyRiemann_fiducial :
 
 /-! ### Section 6.5: Examples 6.9, 6.10, and 6.11 in Explicit Coordinates -/
 
-/-- **Example 6.9 (`ex:cauchy-riemann-wav`, `epal-real-complex-tech.tex:1917`)**: Derived
+/-- **Example 6.9 (`\label{ex:cauchy-riemann-wav}`, `epal-real-complex-tech.tex:1917`)**: Derived
 representation operators $[d\rho_1^{\mathsf{A}} f](x) = -f(x) - x f'(x)$ and
 $[d\rho_1^{\mathsf{N}} f](x) = -f'(x)$ at $p = 1$. -/
 theorem derived_affQuasiRegFun_one_A {f : ℝ → ℂ} {x : ℝ} (hf : DifferentiableAt ℝ f x) :
@@ -903,8 +895,8 @@ theorem cauchyKernel_null_derived_affQuasiRegFun (x : ℝ) :
   field_simp [hne]
   ring
 
-/-- **Example 6.10 (`ex:laplace-wavelet`, `epal-real-complex-tech.tex:1942-1949`)**: The Poisson
-kernel `poissonKernelFun` satisfies
+/-- **Example 6.10 (`\label{ex:laplace-wavelet}`, `epal-real-complex-tech.tex:1942-1949`)**: The
+Poisson kernel `poissonKernelFun` satisfies
 $(2 I + 4 x \frac{d}{dx} + (1 + x^2) \frac{d^2}{dx^2}) p = 0$. -/
 theorem poissonKernelFun_null_secondOrder_derived (x : ℝ) :
     2 * poissonKernelFun x + 4 * (x : ℂ) * deriv poissonKernelFun x +
@@ -945,8 +937,8 @@ theorem poissonKernelFun_null_secondOrder_derived (x : ℝ) :
   field_simp [hdenC]
   ring
 
-/-- **Example 6.10 (`ex:laplace-wavelet`, `epal-real-complex-tech.tex:1951-1956`)**: In upper
-half-plane coordinates $u(a, b) = v(b, a)$ for $v \in C^2(\mathbb{R}^2, \mathbb{C})$, the
+/-- **Example 6.10 (`\label{ex:laplace-wavelet}`, `epal-real-complex-tech.tex:1951-1956`)**: In
+upper half-plane coordinates $u(a, b) = v(b, a)$ for $v \in C^2(\mathbb{R}^2, \mathbb{C})$, the
 left-invariant Casimir/Laplace operator $(\mathfrak{L}_{\mathsf{A}}^2 - \mathfrak{L}_{\mathsf{A}}
 + \mathfrak{L}_{\mathsf{N}}^2) u(a, b)$ equals $a^2 (\Delta v)(b, a)$. -/
 theorem laplace_leftInvariantDeriv_eq_planarLaplaceOp {v : ℝ × ℝ → ℂ} (hv : ContDiff ℝ 2 v)
@@ -1036,17 +1028,18 @@ theorem laplace_leftInvariantDeriv_eq_planarLaplaceOp {v : ℝ × ℝ → ℂ} (
   dsimp only [v₁, v₂]
   push_cast; ring
 
-/-- Dyadic right and left affine elements $(1/2, 1/2)$ and $(1/2, -1/2)$ of Example 6.11
-(`ex:dyadic-cubes-wavelet`). -/
+/-- Right dyadic affine element $(1/2, 1/2) \in \mathrm{Aff}$
+(Example 6.11, `\label{ex:dyadic-cubes-wavelet}`). -/
 def dyadicAffPos : AffGroup :=
   ⟨1 / 2, by positivity, 1 / 2⟩
 
-/-- Left dyadic affine element $(1/2, -1/2) \in \mathrm{Aff}$ (`ex:dyadic-cubes-wavelet`). -/
+/-- Left dyadic affine element $(1/2, -1/2) \in \mathrm{Aff}$
+(Example 6.11, `\label{ex:dyadic-cubes-wavelet}`). -/
 def dyadicAffNeg : AffGroup :=
   ⟨1 / 2, by positivity, -(1 / 2)⟩
 
-/-- **Example 6.11 (`ex:dyadic-cubes-wavelet`, `epal-real-complex-tech.tex:1960-1965`)**: The
-modulus-averaging fiducial functional `modulusAvgFiducial` satisfies the dyadic functional
+/-- **Example 6.11 (`\label{ex:dyadic-cubes-wavelet}`, `epal-real-complex-tech.tex:1960-1965`)**:
+The modulus-averaging fiducial functional `modulusAvgFiducial` satisfies the dyadic functional
 equation $F_m = \rho_{1,B}(1/2, 1/2) F_m + \rho_{1,B}(1/2, -1/2) F_m$ on integrable functions. -/
 theorem modulusAvgFiducial_dyadic_affQuasiRegFun_one {f : ℝ → ℂ}
     (hf : IntegrableOn f (Icc (-1 : ℝ) 1) volume) :
@@ -1079,7 +1072,7 @@ theorem modulusAvgFiducial_dyadic_affQuasiRegFun_one {f : ℝ → ℂ}
   rw [← setIntegral_union hdisj measurableSet_Ioc h1 h2,
     Ioc_union_Ioc_eq_Ioc (by norm_num) zero_le_one]
 
-/-- **Example 6.11 (`ex:dyadic-cubes-wavelet`, `epal-real-complex-tech.tex:1969-1974`)**:
+/-- **Example 6.11 (`\label{ex:dyadic-cubes-wavelet}`, `epal-real-complex-tech.tex:1969-1974`)**:
 Every function $u = \mathcal{W}_{F_m}^{\rho_1} f$ in the image of the modulus-averaging covariant
 transform under $\rho_1$ solves the dyadic subdivision relation
 $u(a, b) = u(a/2, b + a/2) + u(a/2, b - a/2)$, while $u_\infty = \mathcal{W}_{F_m}^{\rho_\infty} f$
