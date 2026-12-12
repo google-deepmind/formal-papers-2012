@@ -6,7 +6,6 @@ module
 
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Powerset
-public import Mathlib.FieldTheory.RatFunc.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.Algebra.BigOperators.Fin

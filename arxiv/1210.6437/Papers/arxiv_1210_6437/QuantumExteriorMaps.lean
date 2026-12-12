@@ -10,12 +10,12 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Generating Morphisms $M_{k,l}$, $M'_{k,l}$, $D_k$ and $\mathcal{R}ep(\mathrm{SL}_n)$
+# Comultiplication $M'_{k,l}$ and Duality Isomorphism $D_k$ (Lemma 3.1.1)
 
-Formalizes **Lemma 3.1.1 (`lem:slnmaps`)** (showing that $M_{k,l}$, $M'_{k,l}$, and $D_k$ are
-morphisms of $U_q(\mathfrak{sl}_n)$-modules, and $D_k$ is an isomorphism) and the pivotal
-subcategory $\mathcal{R}ep(\mathrm{SL}_n)$ from Cautis–Kamnitzer–Morrison
-(`arXiv:1210.6437v4`, §3.1).
+Formalizes the comultiplication morphism `qExtComul` ($M'_{k,l}$) and the duality morphism and
+isomorphism `qExtDual` / `qExtDualIso` ($D_k$) from **Lemma 3.1.1 (`lem:slnmaps`)** of
+Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`, §3.1). Multiplication `qExtMul` ($M_{k,l}$) is
+defined in `QuantumExteriorMul.lean`, and the pivotal subcategory `RepSLn` lives in `RepSLn.lean`.
 -/
 
 public noncomputable section

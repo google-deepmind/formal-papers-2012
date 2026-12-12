@@ -5,16 +5,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_1210_6437.IdempotentUqGl
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Basic.Complex.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Algebraic.Basic
+public import Mathlib.RingTheory.TensorProduct.Basic
 
 import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.Nakayama
-import Mathlib.RingTheory.TensorProduct.Basic
+import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Tactic.Abel
 
 /-!

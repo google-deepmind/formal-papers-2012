@@ -453,7 +453,10 @@ inductive SpiderRelPred : ∀ {X Y : FreeSpider K n}, (X ⟶ Y) → Prop
         (FreeSpider.tagMig2MirrorLHS K n k l hk hl hkl -
           FreeSpider.tagMig2MirrorRHS K n k l hk hl hkl)
   /-- Eq. (2.9) `eq:id1b`: square removal
-  $E^{(r)} E^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q E^{(r+s)}$. -/
+  $E^{(r)} E^{(s)} = \begin{bmatrix} r+s \\ r \end{bmatrix}_q E^{(r+s)}$. Included directly among
+  the defining relations (2.3)–(2.10) of $\mathcal{S}p(\mathrm{SL}_n)$ in §2.2 (`webs.tex`,
+  lines 78, 379–422), where a remark notes it is also algebraically derivable from Eqs. (2.4) and
+  (2.6). -/
   | square_removal_E (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
       (hrs : r + s ≤ k) (hlrs : l + (r + s) ≤ n) :
       SpiderRelPred

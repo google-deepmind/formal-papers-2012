@@ -10,9 +10,10 @@ public import Papers.arxiv_1210_6437.LadderableTensor
 /-!
 # Helper Lemmas for Generator Ladderability
 
-Proves `spiderUpIso_append`, `isLadderable_of_cast`, and `isLadderable_webGen` (showing that all
-six elementary web generators `merge`, `split`, `tagUpL`, `tagDownL`, `ev`, `coev` conjugated by
-`spiderUpIso` are `IsLadderable`).
+Proves `spiderUpIso_append`, `isLadderable_of_cast`, `isLadderable_elimTop_zero`,
+`isLadderable_introTop_zero`, `isLadderable_merge_two`, and `isLadderable_split_two`.
+Ladderability of the elementary web generators (`isLadderable_ev`, `isLadderable_coev`,
+`isLadderable_webGen`) is proved in `LadderableDual.lean` and `LadderableGen.lean`.
 -/
 
 public noncomputable section

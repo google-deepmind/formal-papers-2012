@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_1210_6437.DotAlgDivided
 
+import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.Ring
 

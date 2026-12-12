@@ -12,14 +12,14 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Commuting $U_q(\mathfrak{gl}_m)$ and $U_q(\mathfrak{sl}_n)$ Actions and Lemma 4.2.3
+# Commuting $U_q(\mathfrak{gl}_m)$ and $U_q(\mathfrak{sl}_n)$ Twisted Derivations on `BZExtAlg`
 
 Constructs the commuting actions of $U_q(\mathfrak{gl}_m)$ and $U_q(\mathfrak{gl}_n)$ (hence
-$U_q(\mathfrak{sl}_n)$) on $\bigwedge_q^\bullet(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ via
-twisted derivations (`Matrix (Fin 2) (Fin 2)` lifts on `BZExtAlg`), proves **Lemma 4.2.3**
-(`lem:Eaction` of Cautis–Kamnitzer–Morrison, `arXiv:1210.6437v4`), and induces the commuting
-`DotAlgRing` bimodule representations `qExtNMDegDotAlgRep` and `qExtNMDegDualDotAlgRep` on
-`QExtNMDeg K n m K_deg`.
+$U_q(\mathfrak{sl}_n)$) on `BZExtAlg K q n m` via twisted derivations (`Matrix (Fin 2) (Fin 2)`
+lifts on `BZExtAlg`) and verifies their defining quantum group relations.
+
+Lemma 4.2.3 (`lem:Eaction`) and the induced `DotAlgRing` representations `qExtNMDegDotAlgRep` and
+`qExtNMDegDualDotAlgRep` live in `QuantumSkewHoweAction.lean` and `QuantumSkewHoweDual.lean`.
 -/
 
 public noncomputable section

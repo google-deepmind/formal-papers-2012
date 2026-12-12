@@ -12,10 +12,10 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Quantum Skew Howe Duality and Theorem 4.4.1 (`th:functorfullyfaithful`)
+# $U_q(\mathfrak{sl}_n)$ Double Centralizer and Tensor-Product Model (Theorem 4.2.2(2), (4))
 
-Completes §4.2–§4.4 of Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality*
-(`arXiv:1210.6437v4`):
+Completes parts (2) and (4) of Theorem 4.2.2 (`th:qSkewHowe`) of Cautis–Kamnitzer–Morrison,
+*Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`, §4.2):
 
 1. **The $U_q(\mathfrak{sl}_n)$-action on $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$
    and Theorem 4.2.2(2) (`quantumSkewHoweDoubleCentralizerUqSl`)**:
@@ -30,12 +30,9 @@ Completes §4.2–§4.4 of Cautis–Kamnitzer–Morrison, *Webs and quantum skew
    \mathbb{C}_q^m)$ as a $U_q(\mathfrak{sl}_n)$-module with
    $\bigwedge_q^{k_1}\mathbb{C}_q^n \otimes \cdots \otimes \bigwedge_q^{k_m}\mathbb{C}_q^n$,
    intertwining `qExtNMLadderE` with `repTensorLadderF` and `qExtNMLadderF` with `repTensorLadderE`.
-3. **The functors $\Phi_m$, $\Phi_m^n$ and Theorem 4.4.1 (`th:functorfullyfaithful`)**:
-   constructs `phiFunctor` and `phiTruncFunctor`, computes them on $E_p, F_p$, proves that
-   `phiTruncFunctor` is faithful on all objects and induces an isomorphism on every Hom-space
-   $\mathrm{Hom}(\underline{k}, \underline{l})$ with $\sum k_j = \sum l_j$ (or when either weight is
-   not $n$-bounded), and records the counterexample when $\sum k_j \neq \sum l_j$ differ by a
-   multiple of $n$.
+
+The functors `phiFunctor`, `phiTruncFunctor`, and Theorem 4.4.1 (`th:functorfullyfaithful`) are
+formalized in `QuantumSkewHowe.lean`.
 -/
 
 public noncomputable section

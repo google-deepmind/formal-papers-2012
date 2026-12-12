@@ -8,13 +8,15 @@ module
 public import Papers.arxiv_1210_6437.Spider
 
 /-!
-# Additional Relations and Lemma 2.2.1(2.13) in $\mathcal{S}p(\mathrm{SL}_n)$
+# Additional Spider Relations and Adjacent Ladder Commutation
 
 Exposes the remaining defining relations of `Spider K q n` (`assoc_merge`, `coassoc_split`,
 `bigon2_right`, `square_removal_F`, `square_switch_FE`, `square_switch_EF`, and tag migration),
-proves **Lemma 2.2.1, Eq. (2.13)** (`Spider.serre_web`) together with its divided-power and
-mirror/arrow-reversed variants, and proves the adjacent ladder commutation identities
-(`eq:IHlad`, `eq:IHlad2`) needed for Proposition 5.2.1 (`prop:psi`).
+and proves the adjacent ladder commutation identities (`eq:IHlad`, `eq:IHlad2`) needed for
+Proposition 5.2.1 (`prop:psi`).
+
+Lemma 2.2.1 Eq. (2.13) (`Spider.serre_web`) and its divided-power / mirror variants are proved in
+`SpiderSerre.lean` and `SpiderSerreSym.lean`.
 -/
 
 public noncomputable section

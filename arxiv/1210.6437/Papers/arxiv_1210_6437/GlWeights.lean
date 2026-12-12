@@ -8,7 +8,6 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Quotient.Linear
 public import Mathlib.CategoryTheory.Quotient.Preadditive
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Basic
 
 import Mathlib.Algebra.BigOperators.Fin

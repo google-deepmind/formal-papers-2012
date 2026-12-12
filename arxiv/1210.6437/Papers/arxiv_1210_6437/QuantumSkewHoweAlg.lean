@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.Data.Finset.Sort
 public import Papers.arxiv_1210_6437.DotyTheorem
 public import Papers.arxiv_1210_6437.GammaFunctor
 
@@ -20,17 +21,13 @@ Howe duality* (`arXiv:1210.6437v4`):
 1. **Presentation (`BZExtAlg K q n m`)**: quotient of `FreeAlgebra K (Fin n × Fin m)` by the five
    Berenstein–Zwicknagl quadratic relations (`webs.tex`, lines 1009–1013), together with the exact
    transpose algebra isomorphism `bzTransposeEquiv : BZExtAlg K q n m ≃ₐ[K] BZExtAlg K q m n`.
-2. **Concrete model and flatness (`bzExtAlgEquiv`)**: constructs the explicit basis model
-   `QExtNM K n m := (Fin m → Finset (Fin n)) →₀ K`, the single-column crossing operator `crossCol`
-   from the signed Jimbo $R$-matrix, verifies all five BZ relations on left multiplication, and
-   establishes `bzExtAlgEquiv : BZExtAlg K q n m ≃ₗ[K] QExtNM K n m`, proving flatness
-   (`finrank_qExtNMDeg : finrank K (QExtNMDeg K n m K_deg) = (m * n).choose K_deg`,
-   Theorem 4.2.2(1)).
-3. **Commuting $U_q(\mathfrak{sl}_n)$ and $\dot{U}^n(\mathfrak{gl}_m)$ module-algebra structures
-   and Lemma 4.2.3 (`lem:Eaction`)**: verifies that both quantum groups preserve the BZ ideal and
-   act on `QExtNM` by the exact formulas of Lemma 4.2.3, matching `repLadderF` / `repLadderE`
-   and the
-   $U_q(\mathfrak{sl}_n)$-module isomorphism $T$ of Theorem 4.2.2(4).
+2. **Concrete model (`QExtNM K n m`) and crossing operator (`crossCol`)**: defines the explicit
+   basis model `QExtNM K n m := (Fin m → Finset (Fin n)) →₀ K`, the single-column crossing
+   operator `crossCol`, and the ladder operators `qExtNMLadderE` / `qExtNMLadderF` on `QExtNM`.
+
+Flatness (`bzExtAlgEquiv`, `finrank_qExtNMDeg`, Theorem 4.2.2(1)), Lemma 4.2.3 (`lem:Eaction`),
+and Theorem 4.2.2(4) (`qExtTensorWeightEquiv`) are formalized in `QuantumSkewHoweBasis.lean`,
+`QuantumSkewHoweAction.lean`, and `QuantumSkewHoweTensor.lean`.
 -/
 
 public noncomputable section

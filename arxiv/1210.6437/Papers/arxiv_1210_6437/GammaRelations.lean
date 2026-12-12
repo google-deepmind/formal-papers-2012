@@ -12,14 +12,16 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Spider Relations in $\mathcal{R}ep(\mathrm{SL}_n)$
+# Generating Data for $\Gamma_n$ and Relation (2.3) in $\mathcal{R}ep(\mathrm{SL}_n)$
 
 Constructs the generating data `gammaData` for the functor
 $\Gamma_n : \mathcal{FS}p(\mathrm{SL}_n) \to \mathcal{R}ep(\mathrm{SL}_n)$ (`arXiv:1210.6437v4`,
-§3.2), establishes the uniform $0$/$n$-strand identification `strandIso`, and verifies the
-non-ladder spider relations (2.3)–(2.8) (`switch_up`, `switch_down`, `bigon1`, `bigon2_left`,
-`bigon2_right`, `assoc_merge`, `coassoc_split`, `tag_migration1`, `tag_migration1_mirror`,
-`tag_migration2`, `tag_migration2_mirror`) in $\mathcal{R}ep(\mathrm{SL}_n)$.
+§3.2), establishes the uniform $0$/$n$-strand identification `strandIso`, and verifies Relation
+(2.3) (`switch_up`, `switch_down`) in $\mathcal{R}ep(\mathrm{SL}_n)$.
+
+The remaining relations are verified in `GammaRelations2.lean`, `GammaBigon.lean`,
+`GammaTagMig1.lean`, `GammaTagMig2.lean`, `GammaLadder.lean`, `GammaSwitch.lean`, and
+`GammaFunctor.lean`.
 -/
 
 public noncomputable section

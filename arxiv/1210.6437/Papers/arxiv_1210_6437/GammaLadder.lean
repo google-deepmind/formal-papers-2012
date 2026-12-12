@@ -12,19 +12,17 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# The Pivotal Functor $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to \mathcal{R}ep(\mathrm{SL}_n)$
+# Parallel Bigon (2.4) and Square Removal (2.9) under `gammaFree`
 
-Completes the verification of all remaining spider relations under `gammaFree`:
+Verifies the parallel bigon and square-removal spider relations under `gammaFree`
+(`arXiv:1210.6437v4`, §3.2):
 - Parallel bigon Eq. (2.4) (`gammaFree_bigon1`);
 - Square removal Eq. (2.9) and its mirror (`gammaFree_square_removal_E`,
-  `gammaFree_square_removal_F`);
-- Square switch Eq. (2.10) and its mirror (`gammaFree_square_switch_FE`,
-  `gammaFree_square_switch_EF`), proved via Eq. (3.7) (`commutator_subset_sum`) and Lusztig
-  induction;
+  `gammaFree_square_removal_F`).
 
-and constructs the $K$-linear pivotal functor
-`gammaFunctor : Spider K q n ⥤ RepSLn hq.sub_inv_ne_zero n` (**Theorem 3.2.1 `thm:gamma`** of
-Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality*, `arXiv:1210.6437v4`).
+Square switch Eq. (2.10) (`gammaFree_square_switch_FE`, `gammaFree_square_switch_EF`) and the
+resulting functor `gammaFunctor` (Theorem 3.2.1 `thm:gamma`) are formalized in `GammaSwitch.lean`
+and `GammaFunctor.lean`.
 -/
 
 public noncomputable section
