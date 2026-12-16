@@ -1,0 +1,424 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1205.4416"
+  description: "Lean 4 formalization of \"On the Local-Global Conjecture for integral Apollonian gaskets\" (arxiv:1205.4416)."
+  authors:
+    - "Formal Papers Contributors"
+  license: "Apache-2.0"
+
+sources:
+  - title: "On the Local-Global Conjecture for integral Apollonian gaskets"
+    authors:
+      - "Jean Bourgain"
+      - "Alex Kontorovich"
+    id: "arxiv:1205.4416"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "other"
+    year: 2012
+    url: "https://arxiv.org/abs/1205.4416"
+    source_category: "arxiv"
+    arxiv: "1205.4416"
+    arxiv_version: "v2"
+    submitted_date: "2012-05-20"
+    updated_date: "2013-05-14"
+
+classification:
+  arxiv:
+    - "math.NT"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  scope: "partial"
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_1205_4416.lemma_2_1_gasket"
+      file: "Papers/arxiv_1205_4416/DescartesAndApollonian.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.apollonianCong_mul_coprime"
+      file: "Papers/arxiv_1205_4416/CongruenceAndAdmissible.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.fig1_admissible_mod_24_only"
+      file: "Papers/arxiv_1205_4416/CongruenceAndAdmissible.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_3_1_of_thm_3_2"
+      file: "Papers/arxiv_1205_4416/CircleMethodReduction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_1_2_of_thm_3_1"
+      file: "Papers/arxiv_1205_4416/CircleMethodReduction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.hatFunc_fourierTransform"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.hatFuncFT_le_one"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.hatFuncFT_decay"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.minorArc_L2_le"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.majorArc_decomp"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.archimedeanWeight_ge"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.majorArc_singularSeries_approx"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.ramanujanSum_mul_coprime"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.ramanujanSum_prime_pow"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.ramanujanSum_norm_le_gcd"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.localModularDensity_prime_factor"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.localModularDensity_prime_pow_telescope"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_6_1_major_arc_lower"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_6_2_exceptional_set"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.mobiusTail_divisor_count"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.mobiusTail_l1_bound"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.localModularDensity_mul_coprime"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.squarefree_euler_product"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.prod_one_sub_inv_sq_Ico"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.prod_one_sub_inv_sq_ge_half"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.singularSeries_euler_lower"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.prod_one_sub_inv_ge_rpow"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_7_1_IQ0_K0"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.minorArc_dispersion_expand"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.minorArc_dyadic_assembly"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.minorArc_dispersion_norm_bound"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.norm_expSumQuad_le_one"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.norm_pairExpSum_le_card"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.minorArc_pairExpSum_dispersion"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_7_1_IQ0_inner"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_7_1_IQ0_full"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_3_small_q"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_3_large_q"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_1_2_circle_method_pipeline"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.dyadic_Icc_bound"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.mainTheorem_of_dyadic_circle_method"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.dyadic_circle_method_power_saving"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3CoshDist_basepoint"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.sl2NormSq_ge_two"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.sl2NormSq_mul_le"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.sl2NormSq_inv"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.sl2NormSq_sandwich_le"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.sl2NormSq_sandwich_ge"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.threeRange_smoothing_error"
+      file: "Papers/arxiv_1205_4416/Section4Counting.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_1_spec0_opt"
+      file: "Papers/arxiv_1205_4416/Section4Counting.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_4_spec1_opt"
+      file: "Papers/arxiv_1205_4416/Section4Counting.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.claim_wStar"
+      file: "Papers/arxiv_1205_4416/InfiniteVolumeCounting.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_5_odd"
+      file: "Papers/arxiv_1205_4416/ExponentialSums.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_5_general"
+      file: "Papers/arxiv_1205_4416/ExponentialSums.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.kloosterman_prime_bound"
+      file: "Papers/arxiv_1205_4416/ExponentialSums.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.expSumQuad_prime_nondeg"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.expSumQuad_prime_deg"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_7_prime"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.expSumQuad_mul_coprime"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.pairExpSum_mul_coprime"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_7_squarefree"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_9_prime"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsLemma59.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_9_squarefree"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsLemma59.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_10"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_11_cong_count"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_12"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_13"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.prop_5_14_divisor_sum"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.prop_5_14"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_2_eigenvalue"
+      file: "Papers/arxiv_1205_4416/SpectralTransference.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.eq_A_5_unip"
+      file: "Papers/arxiv_1205_4416/AppendixALocal.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_unit_c_in_A36"
+      file: "Papers/arxiv_1205_4416/AppendixALocal.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4"
+      file: "Papers/arxiv_1205_4416/AppendixALocal.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_p2_ker"
+      file: "Papers/arxiv_1205_4416/AppendixALocalSmallPrimes.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_p3_ker"
+      file: "Papers/arxiv_1205_4416/AppendixALocalP3.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.inVarjuAk_crt"
+      file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_coprime_six"
+      file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_full_ker"
+      file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_generation"
+      file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_transference"
+      file: "Papers/arxiv_1205_4416/AppendixASpectralGap.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_varju_bound"
+      file: "Papers/arxiv_1205_4416/AppendixASpectralGap.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.one_lt_apollonianCriticalExponent"
+      file: "Papers/arxiv_1205_4416/CriticalExponentStrict.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.apollonian_singularSeries_full_lower"
+      file: "Papers/arxiv_1205_4416/ApollonianSingularSeriesFull.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.apollonian_singularSeries_lower_of_admissible"
+      file: "Papers/arxiv_1205_4416/ConcreteCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearRepCount_sub_main_L1_le"
+      file: "Papers/arxiv_1205_4416/ConcreteCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.mainTheorem_of_concrete_apollonian_circle_method"
+      file: "Papers/arxiv_1205_4416/ConcreteCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.dirichlet_approx_unit"
+      file: "Papers/arxiv_1205_4416/DirichletFareyCover.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearExpSumSlice_mode_dispersion"
+      file: "Papers/arxiv_1205_4416/BilinearFourierCompletion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.apollonianOrbitFinset_repCount_mem_gasket"
+      file: "Papers/arxiv_1205_4416/ApollonianOrbitEnsemble.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.exists_apollonian_conformalDensity"
+      file: "Papers/arxiv_1205_4416/PattersonSullivanConstruction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.exists_apollonian_pattersonSullivan_eigenfunction"
+      file: "Papers/arxiv_1205_4416/PattersonSullivanConstruction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Green_first"
+      file: "Papers/arxiv_1205_4416/HyperbolicMeasure.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3GroundState_identity"
+      file: "Papers/arxiv_1205_4416/HyperbolicMeasure.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3McKean_spectral_gap"
+      file: "Papers/arxiv_1205_4416/HyperbolicMeasure.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Laplacian_comp_h3Dist"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Laplacian_sphericalFunc"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Laplacian_greenKernel"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3SphericalFunc_eq_harishChandra"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3BallVolume_eq_integral"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Wave_dAlembert"
+      file: "Papers/arxiv_1205_4416/HyperbolicWave.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3LaxPhillipsEnergy_nonneg"
+      file: "Papers/arxiv_1205_4416/HyperbolicWave.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinear_exceptional_set_bound"
+      file: "Papers/arxiv_1205_4416/BilinearCircleMethodMain.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.mainTheorem_of_bilinear_scaling"
+      file: "Papers/arxiv_1205_4416/BilinearCircleMethodMain.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.BourgainVarjuSpectralGap.varju_odd_l2_contraction"
+      file: "Papers/arxiv_1205_4416/ExternalSpectralInputs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.KontorovichOhBisectorCounting.apollonianOrbitFinset_card_le"
+      file: "Papers/arxiv_1205_4416/ExternalSpectralInputs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.majorArcTerm_fareySpike_bilinearExpSumMain_eq"
+      file: "Papers/arxiv_1205_4416/ConcreteMajorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearMajorMain_lower_of_admissible"
+      file: "Papers/arxiv_1205_4416/ConcreteMajorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearExpSumMain_minorArc_L2_le_three_regime"
+      file: "Papers/arxiv_1205_4416/ConcreteMinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearExpSumMain_minorArc_L2_of_three_regimes"
+      file: "Papers/arxiv_1205_4416/ConcreteMinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section6_majorArc_cop_approx"
+      file: "Papers/arxiv_1205_4416/Section6MajorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section6_majorArc_main_sub_cop_L1_le"
+      file: "Papers/arxiv_1205_4416/Section6Assembly.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section7_minorArc_I_Q0_le"
+      file: "Papers/arxiv_1205_4416/Section7MinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section8_minorArc_I_QX_le"
+      file: "Papers/arxiv_1205_4416/Section8MinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section9_minorArc_I_QM_le"
+      file: "Papers/arxiv_1205_4416/Section9Assembly.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.inVarjuGamma12Prod_all"
+      file: "Papers/arxiv_1205_4416/AppendixAAllModuli.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_l2_gap_all"
+      file: "Papers/arxiv_1205_4416/AppendixAAllModuli.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_varju_bound_all"
+      file: "Papers/arxiv_1205_4416/AppendixAAllModuli.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lem_spec0_spec1_of_mixing"
+      file: "Papers/arxiv_1205_4416/Section51Equidistribution.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.twoScale_sectorCount_of_vinogradov"
+      file: "Papers/arxiv_1205_4416/Section51Equidistribution.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.gaussian_circle_method_main_theorem"
+      file: "Papers/arxiv_1205_4416/GaussianCircleMethodMain.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bourgain_kontorovich_thm_1_2"
+      file: "Papers/arxiv_1205_4416/BourgainKontorovichMain.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
