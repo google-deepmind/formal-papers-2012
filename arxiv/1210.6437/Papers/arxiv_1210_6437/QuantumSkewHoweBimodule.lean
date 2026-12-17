@@ -38,6 +38,7 @@ public noncomputable section
 
 open scoped BigOperators DirectSum TensorProduct
 open Finset TauCeti PaperLib.DrinfeldJimbo.TypeA
+open HeckeAlgebra (sub_inv_ne_zero_of_transcendental)
 
 namespace Papers.arxiv_1210_6437
 

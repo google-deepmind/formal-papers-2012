@@ -96,11 +96,6 @@ theorem isGenericQuantumParameter_of_transcendental [CharZero K] {q : K}
   isGenericQuantumParameter_iff.mpr ⟨hq.ne_zero, fun n hn h ↦
     hq ⟨.X ^ n - .C 1, Polynomial.X_pow_sub_C_ne_zero hn 1, by simp [h]⟩⟩
 
-/-- A parameter `q` transcendental over `ℚ` satisfies `q - q⁻¹ ≠ 0`. -/
-theorem sub_inv_ne_zero_of_transcendental [CharZero K] {q : K}
-    (hq : Transcendental ℚ q) : q - q⁻¹ ≠ 0 :=
-  (isGenericQuantumParameter_of_transcendental hq).sub_inv_ne_zero
-
 open Classical in
 /-- The signed quantum binomial coefficient $\begin{bmatrix} m \\ k \end{bmatrix}_q$ for
 $m \in \mathbb{Z}$ and $k \in \mathbb{N}$: the value at `v = q` of the Laurent polynomial
