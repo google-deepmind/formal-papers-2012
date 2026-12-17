@@ -819,7 +819,10 @@ inductive SpiderCoreRel : ∀ {X Y : FreeSpider K n}, (X ⟶ Y) → (X ⟶ Y) �
         (split K n c k b ≫ strandObj K n k ◁ split K n b l m ≫ (α_ _ _ _).inv)
   /-- Eq. (2.9), square removal: $E^{(r)} E^{(s)} = \begin{bmatrix} r + s \\ r \end{bmatrix}_q
   E^{(r + s)}$ on $k^+ \otimes l^+$, with intermediate labels $k_1 = k - s$ and
-  $l_1 = l + s$. -/
+  $l_1 = l + s$. The paper remarks after the relations of §2.2 (`webs.tex`, line 421) that
+  (2.9) is redundant, following from the bigon removal (2.4) and $I = H$ (2.6). It is kept as a
+  constructor because §2.2 defines $\mathcal{S}p(\mathrm{SL}_n)$ as the quotient by the full
+  over-complete list (2.3) to (2.10). -/
   | rungE_comp_rungE (r s k l k₁ l₁ k₂ l₂ : ℕ) (hk : k₂ + r = k₁) (hl : l + s = l₁) :
       SpiderCoreRel (rungE K n s k l k₁ l₁ ≫ rungE K n r k₁ l₁ k₂ l₂)
         (qBinom q ((r + s : ℕ) : ℤ) r • rungE K n (r + s) k l k₂ l₂)
