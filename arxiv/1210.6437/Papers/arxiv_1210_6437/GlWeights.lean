@@ -6,7 +6,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Module.Pi
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Basic
 
 import Mathlib.Algebra.BigOperators.Fin

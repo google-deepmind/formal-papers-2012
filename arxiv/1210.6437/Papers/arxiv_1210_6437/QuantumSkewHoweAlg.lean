@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_1210_6437.DotyTheorem
 public import Papers.arxiv_1210_6437.GammaFunctor
+public import Mathlib.Data.Finset.Sort
 
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
