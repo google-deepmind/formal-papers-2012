@@ -15,7 +15,9 @@ The rungs `repTensorRungE` and `repTensorRungF` on tensor products of the fundam
 representations $\bigwedge_q^k \mathbb{C}_q^n$ satisfy the relations of §5.1 of
 Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`): the
 square switch (2.10), the commutation of $E_{p'}^{(s)}$ with $F_p^{(r)}$ for $p \ne p'$
-((5.1), (5.2)), distant commutation (5.4) and the Serre relations (5.5).
+((5.1), (5.2)), the commutation of distant rungs (relation (4.4) of
+$\dot{U}(\mathfrak{gl}_m)$, which the paper's proof of Proposition 5.1.2 attributes to isotopy
+invariance of ladders) and the Serre relations (5.5).
 
 Each relation is the image under $\Gamma_n$ of the corresponding relation between the rungs
 `spiderTensorRungE` and `spiderTensorRungF` of the spider category. The transfer is
@@ -146,7 +148,7 @@ theorem gammaConj_spiderTensorRungE_comp (hq : IsGenericQuantumParameter q) (n :
 
 /-! ### The relations -/
 
-/-- **Eq. (5.4)** of `arXiv:1210.6437v4` for $E$ in $\mathcal{R}ep(\mathrm{SL}_n)$: the rungs
+/-- Relation (4.4) of `arXiv:1210.6437v4` for $E$ in $\mathcal{R}ep(\mathrm{SL}_n)$: the rungs
 $E_p^{(r)}$ and $E_{p'}^{(s)}$ commute when $|p - p'| > 1$. -/
 theorem repTensorRungE_comm_far (hq : IsGenericQuantumParameter q) (n : ℕ) {m : ℕ}
     (p p' : Fin (m - 1)) (hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val) (r s : ℕ)
@@ -159,7 +161,7 @@ theorem repTensorRungE_comm_far (hq : IsGenericQuantumParameter q) (n : ℕ) {m 
     (spiderTensorRungE_comm_far (K := K) (q := q) (n := n) p p' hfar r s hl hl' hl'')
   simpa only [gammaConj_spiderTensorRungE_comp, gammaConj_spiderTensorRungE] using h
 
-/-- **Eq. (5.4)** of `arXiv:1210.6437v4` for $F$ in $\mathcal{R}ep(\mathrm{SL}_n)$: the rungs
+/-- Relation (4.4) of `arXiv:1210.6437v4` for $F$ in $\mathcal{R}ep(\mathrm{SL}_n)$: the rungs
 $F_p^{(r)}$ and $F_{p'}^{(s)}$ commute when $|p - p'| > 1$. -/
 theorem repTensorRungF_comm_far (hq : IsGenericQuantumParameter q) (n : ℕ) {m : ℕ}
     (p p' : Fin (m - 1)) (hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val) (r s : ℕ)

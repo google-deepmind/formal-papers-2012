@@ -170,7 +170,8 @@ theorems about them are stated for `q : K`; they are defined at the unit with va
   $\Gamma_n \circ \Psi_m^n \cong \Phi_m^n$ of functors on `DotUqGlNBounded`. Its components
   (`psiCompGammaIsoPhi_hom_app`) are the canonical identifications `psiGammaObjIsoPhiObj` of
   $\Gamma_n(\Psi_m^n(\underline{k}))$ with the tensor product of fundamental representations.
-* **Relations (2.10), (5.1), (5.2), (5.4), (5.5) in $\mathcal{R}ep(\mathrm{SL}_n)$** (generic):
+* **Relations (2.10), (5.1), (5.2), (5.5) and distant commutation (4.4) in
+  $\mathcal{R}ep(\mathrm{SL}_n)$** (generic):
   `repTensorRung_switch`, `repTensorRung_comm_EF`, `repTensorRungE_comm_far`,
   `repTensorRungF_comm_far`, `repTensorRungE_serre`, `repTensorRungF_serre` are the relations
   between the rungs `repTensorRungE`, `repTensorRungF` on tensor products of fundamental

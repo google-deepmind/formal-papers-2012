@@ -629,8 +629,8 @@ theorem conj_whiskerRight_comp_whiskerLeft {C : Type*} [Category* C] [MonoidalCa
 
 /-! ### Distant rungs commute -/
 
-/-- **Eq. (5.4)** isotopy for $E$ (`arXiv:1210.6437v4`, §5.1): the rungs $E_p^{(r)}$ and
-$E_{p'}^{(s)}$ commute when $|p - p'| > 1$. -/
+/-- Relation (4.4) for $E$, by isotopy (`arXiv:1210.6437v4`, proof of Proposition 5.1.2): the
+rungs $E_p^{(r)}$ and $E_{p'}^{(s)}$ commute when $|p - p'| > 1$. -/
 theorem spiderTensorRungE_comm_far {n : ℕ} :
     ∀ {m : ℕ} (p p' : Fin (m - 1)) (_hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val) (r s : ℕ)
       {k l l' l'' : Fin m → ℕ} (_hl : l = natWeightSubR k p' s) (_hl' : l' = natWeightSubR k p r)
@@ -672,8 +672,8 @@ theorem spiderTensorRungE_comm_far {n : ℕ} :
     exact whiskerLeft_comm (spiderTensorRungE_comm_far ⟨i, by omega⟩ ⟨j, by omega⟩
       (by dsimp only at hfar ⊢; omega) r s rfl rfl rfl) _
 
-/-- **Eq. (5.4)** isotopy for $F$ (`arXiv:1210.6437v4`, §5.1): the rungs $F_p^{(r)}$ and
-$F_{p'}^{(s)}$ commute when $|p - p'| > 1$. -/
+/-- Relation (4.4) for $F$, by isotopy (`arXiv:1210.6437v4`, proof of Proposition 5.1.2): the
+rungs $F_p^{(r)}$ and $F_{p'}^{(s)}$ commute when $|p - p'| > 1$. -/
 theorem spiderTensorRungF_comm_far {n : ℕ} :
     ∀ {m : ℕ} (p p' : Fin (m - 1)) (_hfar : p.val + 1 < p'.val ∨ p'.val + 1 < p.val) (r s : ℕ)
       {k l l' l'' : Fin m → ℕ} (_hl : l = natWeightAddR k p' s) (_hl' : l' = natWeightAddR k p r)
