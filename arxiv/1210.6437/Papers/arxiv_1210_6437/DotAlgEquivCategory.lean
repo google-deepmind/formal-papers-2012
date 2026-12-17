@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_1210_6437.DotAlgForward
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.Submodule.EqLocus

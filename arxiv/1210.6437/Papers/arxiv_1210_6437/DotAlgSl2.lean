@@ -5,9 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_1210_6437.DotAlgFunctoriality
+public import Mathlib.RingTheory.SimpleModule.Basic
 
 import Mathlib.Data.Finset.Preimage
-import Mathlib.RingTheory.SimpleModule.Basic
+import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring

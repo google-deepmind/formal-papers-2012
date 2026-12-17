@@ -6,10 +6,10 @@ module
 
 public import Papers.arxiv_1210_6437.DotAlgFunctoriality
 public import Mathlib.Basic.Complex.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Algebraic.Basic
 
 import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.LocalRing.Module
