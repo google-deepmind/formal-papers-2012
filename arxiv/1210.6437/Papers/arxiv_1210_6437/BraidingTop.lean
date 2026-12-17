@@ -16,6 +16,12 @@ Proves that when $v^n = q$, braiding the determinant representation
 $\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$ past any fundamental representation
 $\bigwedge_q^l \mathbb{C}_q^n$ on either side coincides with the trivial monoidal unitors
 (`fundBraid_top_left`, `fundBraid_top_right`).
+
+In the proof of Theorem 6.2.1 this is what makes the braiding compatible with the identification
+$\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$, which is where the normalization $v^n = q$ of the
+$R$-matrix enters. `BraidingLadderNat` uses it for naturality with respect to
+padding by strands labelled $n$, which `BraidingRepCat` needs to compare tensor products of
+different lengths.
 -/
 
 public noncomputable section
@@ -26,848 +32,482 @@ open PaperLib.DrinfeldJimbo PaperLib.DrinfeldJimbo.TypeA
 
 namespace Papers.arxiv_1210_6437
 
+open scoped FiniteHopfModuleCat
+
 universe u
 
 section TopStrandBraiding
 
 variable {K : Type u} [Field K] {q : K}
 
-private theorem quantumBinomial_one_add_ne_zero (hq : IsGenericQuantumParameter q) (k : ℕ) :
-    quantumBinomial q (1 + k) k ≠ 0 := by
-  have h1 : 1 + k = k + 1 := Nat.add_comm 1 k
-  rw [h1, ← quantumBinomial_symm q (Nat.le_succ k)]
-  have h2 : k + 1 - k = 1 := by omega
-  rw [h2, quantumBinomial_one_right hq.sub_inv_ne_zero]
-  exact quantumInteger_ne_zero hq (by omega)
+/-! ### Braiding one strand past the embedded exterior power -/
 
-private theorem unitor_swap_of_unit_iso {n : ℕ}
-    {A B : FiniteHopfModuleCat K (UqSl K q n)} (f : A ≅ 𝟙_ _) (g : B ≅ 𝟙_ _) :
-    (A ◁ g.hom) ≫ (ρ_ A).hom ≫ (λ_ A).inv ≫ (g.inv ▷ A) =
-      (f.hom ▷ B) ≫ (λ_ B).hom ≫ (ρ_ B).inv ≫ (B ◁ f.inv) := by
-  have hL : (ρ_ A).hom ≫ (λ_ A).inv = (f.hom ▷ 𝟙_ _) ≫ (𝟙_ _ ◁ f.inv) := by
-    calc (ρ_ A).hom ≫ (λ_ A).inv
-        = (ρ_ A).hom ≫ (f.hom ≫ f.inv) ≫ (λ_ A).inv := by rw [Iso.hom_inv_id, Category.id_comp]
-      _ = ((ρ_ A).hom ≫ f.hom) ≫ (f.inv ≫ (λ_ A).inv) := by simp only [Category.assoc]
-      _ = ((f.hom ▷ 𝟙_ _) ≫ (ρ_ (𝟙_ _)).hom) ≫ ((λ_ (𝟙_ _)).inv ≫ (𝟙_ _ ◁ f.inv)) := by
-            rw [rightUnitor_naturality, leftUnitor_inv_naturality]
-      _ = (f.hom ▷ 𝟙_ _) ≫ (𝟙_ _ ◁ f.inv) := by monoidal
-  have hR : (λ_ B).hom ≫ (ρ_ B).inv = (𝟙_ _ ◁ g.hom) ≫ (g.inv ▷ 𝟙_ _) := by
-    calc (λ_ B).hom ≫ (ρ_ B).inv
-        = (λ_ B).hom ≫ (g.hom ≫ g.inv) ≫ (ρ_ B).inv := by rw [Iso.hom_inv_id, Category.id_comp]
-      _ = ((λ_ B).hom ≫ g.hom) ≫ (g.inv ≫ (ρ_ B).inv) := by simp only [Category.assoc]
-      _ = ((𝟙_ _ ◁ g.hom) ≫ (λ_ (𝟙_ _)).hom) ≫ ((ρ_ (𝟙_ _)).inv ≫ (g.inv ▷ 𝟙_ _)) := by
-            rw [leftUnitor_naturality, rightUnitor_inv_naturality]
-      _ = (𝟙_ _ ◁ g.hom) ≫ (g.inv ▷ 𝟙_ _) := by monoidal
-  rw [← Category.assoc (ρ_ A).hom, hL, ← Category.assoc (λ_ B).hom, hR]
-  have hw1 := MonoidalCategory.whisker_exchange f.hom g.hom
-  have hw2 := MonoidalCategory.whisker_exchange g.inv f.inv
-  calc (A ◁ g.hom) ≫ ((f.hom ▷ 𝟙_ _) ≫ (𝟙_ _ ◁ f.inv)) ≫ (g.inv ▷ A)
-      = ((A ◁ g.hom) ≫ (f.hom ▷ 𝟙_ _)) ≫ ((𝟙_ _ ◁ f.inv) ≫ (g.inv ▷ A)) := by
-          simp only [Category.assoc]
-    _ = ((f.hom ▷ B) ≫ (𝟙_ _ ◁ g.hom)) ≫ ((g.inv ▷ 𝟙_ _) ≫ (B ◁ f.inv)) := by
-          rw [← hw1, hw2]
-    _ = (f.hom ▷ B) ≫ ((𝟙_ _ ◁ g.hom) ≫ (g.inv ▷ 𝟙_ _)) ≫ (B ◁ f.inv) := by
-          simp only [Category.assoc]
+/-- The embedding $\iota_{m + 1}$ of $\bigwedge_q^{m + 1}$ into the tensor power on basis
+vectors: $x_S \mapsto (-1)^m \sum_{r \in S} (-q)^{-\ell(S \setminus r, r)}
+e_r \otimes \iota_m(x_{S \setminus r})$. -/
+private theorem qExtToTensor_succ_fundVec {n m : ℕ}
+    (S : Finset (Fin n)) :
+    (qExtToTensor q n (m + 1)).hom.hom (fundVec S) =
+      (-1 : K) ^ m • ∑ r ∈ S, (-q) ^ (-(invCount (S.erase r) {r} : ℤ)) •
+        FiniteHopfModuleCat.tmul (fundOneVec (q := q) r)
+          ((qExtToTensor q n m).hom.hom (fundVec (S.erase r))) := by
+  simp only [qExtToTensor_succ, FiniteHopfModuleCat.comp_hom_hom_apply,
+    qExtSplit_one_left_fundVec (Nat.add_comm 1 m), FiniteHopfModuleCat.hom_hom_smul, map_sum,
+    FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul, fundOneVec_def]
 
-/-- Key induction for top-strand compatibility: braiding $e_0$ past $\iota_m(e_S)$ multiplies by
-$v^{-m} q$ if $0 \in S$ and $v^{-m}$ if $0 \notin S$. -/
-private theorem ybBraidOne_zero_qExtToTensor (hq : q - q⁻¹ ≠ 0) (v : Kˣ) {n : ℕ} (hn : 0 < n) :
-    ∀ (m : ℕ) (S : SubsetCard n m),
+/-- The Jimbo $R$-matrix on $e_a \otimes e_b$ with $a \le b$: it swaps the factors and
+multiplies by $v^{-1} q$ if $a = b$ and by $v^{-1}$ if $a < b$. -/
+private theorem jimboR_tmul_of_le (hq : q ≠ 0) (v : Kˣ) {n : ℕ} {a b : Fin n}
+    (hab : a ≤ b) :
+    (jimboRIso hq v n).hom.hom.hom (FiniteHopfModuleCat.tmul (fundOneVec a) (fundOneVec b)) =
+      ((v⁻¹ : K) * (if a = b then q else 1)) •
+        FiniteHopfModuleCat.tmul (fundOneVec b) (fundOneVec a) := by
+  rw [jimboRIso_hom hq, jimboR_def, FiniteHopfModuleCat.smul_hom_hom_apply, heckeR_tmul_basis,
+    mul_smul]
+  obtain rfl | hlt := hab.eq_or_lt
+  · simp only [↓reduceIte]
+  · simp only [hlt.ne, hlt, ↓reduceIte, one_smul]
+
+/-- For $x \in S$, the weights of $a$ against $x$ and against $S \setminus x$ multiply to the
+weight of $a$ against $S$. -/
+private theorem ite_mul_ite_mem_erase {n : ℕ} {S : Finset (Fin n)} {x : Fin n} (hx : x ∈ S)
+    (a : Fin n) (c : K) (p : Prop) [Decidable p] (hp : p ↔ a = x) :
+    (if p then c else 1) * (if a ∈ S.erase x then c else 1) = if a ∈ S then c else 1 := by
+  by_cases hax : a = x
+  · subst hax
+    simp only [hp.mpr rfl, hx, notMem_erase, ↓reduceIte, mul_one]
+  · have hnp : ¬p := fun h ↦ hax (hp.mp h)
+    by_cases haS : a ∈ S
+    · simp only [hnp, haS, mem_erase, ne_eq, hax, not_false_eq_true, and_self, ↓reduceIte,
+        one_mul]
+    · simp only [hnp, haS, mem_erase, and_false, ↓reduceIte, mul_one]
+
+/-- Braiding $e_0$ past $\iota_m(x_S)$ multiplies by $v^{-m} q$ if $0 \in S$ and by $v^{-m}$
+otherwise. -/
+private theorem ybBraidOne_zero_qExtToTensor (hq : q ≠ 0) (v : Kˣ) {n : ℕ} (hn : 0 < n) :
+    ∀ (m : ℕ) (S : Finset (Fin n)), S.card = m →
       (ybBraidOne (jimboRIso hq v n) m).hom.hom.hom
-        (BialgebraModule.tmul K (UqSl K q n) (fundOneVec ⟨0, hn⟩)
-          ((qExtToTensor hq n m).hom.hom (fundVec S))) =
-      ((v⁻¹ : K) ^ m * (if (⟨0, hn⟩ : Fin n) ∈ S.val then q else 1)) •
-        BialgebraModule.tmul K (UqSl K q n)
-          ((qExtToTensor hq n m).hom.hom (fundVec S)) (fundOneVec ⟨0, hn⟩)
-  | 0, S => by
-    have h0 : (⟨0, hn⟩ : Fin n) ∉ S.val := by
-      rw [card_eq_zero.mp S.property]; exact notMem_empty _
-    rw [ybBraidOne_zero]
-    simp only [pow_zero, h0, ↓reduceIte, mul_one, one_smul, Iso.trans_hom, Iso.symm_hom]
-    rw [hom_hom_comp_apply]
-    have ha : (qExtToTensor hq n 0).hom.hom (fundVec S) =
-        (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-      rw [qExtToTensor_zero, fundVec_eq_symm_basisVec]
-      exact fundObjZeroIso_hom_apply hq n S
-    rw [ha]
-    erw [FiniteHopfModuleCat.rightUnitor_hom_tmul, FiniteHopfModuleCat.leftUnitor_inv_apply]
-    rw [LinearEquiv.apply_symm_apply, one_smul]
-    rfl
-  | m + 1, S => by
-    let V := fundObj hq n 1
-    let R := jimboRIso hq v n
-    let e0 : V := fundOneVec ⟨0, hn⟩
-    have hqext : (qExtToTensor hq n (m + 1)).hom.hom (fundVec S) =
-        ((-1 : K) ^ (1 * m)) • ∑ T ∈ (powersetCard 1 S.val).attach,
-          ((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-            BialgebraModule.tmul K (UqSl K q n)
-              (fundVec (hq := hq) ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-              ((qExtToTensor hq n m).hom.hom (fundVec (hq := hq) ⟨S.val \ T.val, by
-                have h := mem_powersetCard.mp T.property
-                rw [card_sdiff_of_subset h.left, S.property, h.right]; omega⟩)) := by
-      rw [qExtToTensor_succ]
-      rw [hom_hom_comp_apply, hom_hom_comp_apply,
-        eqToIso_fundObj_apply (hq := hq) (Nat.add_comm m 1) S,
-        qExtComul_fundVec, hom_hom_tensor_smul, map_sum]
+        (FiniteHopfModuleCat.tmul (fundOneVec ⟨0, hn⟩)
+          ((qExtToTensor q n m).hom.hom (fundVec S))) =
+      ((v⁻¹ : K) ^ m * (if (⟨0, hn⟩ : Fin n) ∈ S then q else 1)) •
+        FiniteHopfModuleCat.tmul
+          ((qExtToTensor q n m).hom.hom (fundVec S)) (fundOneVec ⟨0, hn⟩)
+  | 0, S, hS => by
+    have h0 : (⟨0, hn⟩ : Fin n) ∉ S := by
+      rw [card_eq_zero.mp hS]; exact notMem_empty _
+    have ha : (qExtToTensor q n 0).hom.hom (fundVec S) =
+        (FiniteHopfModuleCat.unitEquiv K (UqSl K q n)).symm 1 := by
+      rw [qExtToTensor_zero]
+      exact fundObjUnitIso_hom_apply (Or.inl rfl) hS
+    simp only [ybBraidOne_zero, pow_zero, h0, ↓reduceIte, mul_one, one_smul, Iso.trans_hom,
+      Iso.symm_hom, FiniteHopfModuleCat.comp_hom_hom_apply, ha,
+      FiniteHopfModuleCat.rightUnitor_hom_hom_hom_tmul,
+      FiniteHopfModuleCat.leftUnitor_inv_hom_hom_apply, LinearEquiv.apply_symm_apply]
+  | m + 1, S, hS => by
+    have hstep : ∀ r ∈ S,
+        (ybBraidOne (jimboRIso hq v n) (m + 1)).hom.hom.hom
+          (FiniteHopfModuleCat.tmul (fundOneVec ⟨0, hn⟩)
+            (FiniteHopfModuleCat.tmul (fundOneVec r)
+              ((qExtToTensor q n m).hom.hom (fundVec (S.erase r))))) =
+        ((v⁻¹ : K) ^ (m + 1) * (if (⟨0, hn⟩ : Fin n) ∈ S then q else 1)) •
+          FiniteHopfModuleCat.tmul
+            (FiniteHopfModuleCat.tmul (fundOneVec (q := q) r)
+              ((qExtToTensor q n m).hom.hom (fundVec (S.erase r))))
+            (fundOneVec ⟨0, hn⟩) := by
+      intro r hr
+      have hcard : (S.erase r).card = m := by rw [card_erase_of_mem hr, hS, Nat.add_sub_cancel]
+      simp only [ybBraidOne_succ, Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
+        tensorHom_id, id_tensorHom, FiniteHopfModuleCat.comp_hom_hom_apply,
+        FiniteHopfModuleCat.associator_inv_hom_hom_tmul,
+        FiniteHopfModuleCat.whiskerRight_hom_hom_tmul,
+        jimboR_tmul_of_le hq v (show (⟨0, hn⟩ : Fin n) ≤ r from Nat.zero_le _),
+        FiniteHopfModuleCat.smul_tmul, FiniteHopfModuleCat.hom_hom_smul,
+        FiniteHopfModuleCat.associator_hom_hom_hom_tmul,
+        FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul,
+        ybBraidOne_zero_qExtToTensor hq v hn m _ hcard, FiniteHopfModuleCat.tmul_smul, smul_smul]
       congr 1
-      refine sum_congr rfl fun T _ ↦ ?_
-      rw [hom_hom_tensor_smul]
-      erw [FiniteHopfModuleCat.whiskerLeft_tmul]
-      rfl
-    rw [hqext]
-    erw [BialgebraModule.tmul_smul, ← BialgebraModule.smul_tmul']
-    rw [hom_hom_tensor_smul, BialgebraModule.tmul_sum, map_sum, BialgebraModule.sum_tmul,
-      smul_comm]
+      rw [← ite_mul_ite_mem_erase hr ⟨0, hn⟩ q _ Iff.rfl, pow_succ]
+      ring
+    rw [qExtToTensor_succ_fundVec S]
+    simp only [FiniteHopfModuleCat.tmul_smul,
+      FiniteHopfModuleCat.tmul_sum, FiniteHopfModuleCat.smul_tmul, FiniteHopfModuleCat.sum_tmul,
+      map_sum, FiniteHopfModuleCat.hom_hom_smul, smul_sum]
+    refine sum_congr rfl fun r hr ↦ ?_
+    simp only [hstep r hr, smul_smul]
     congr 1
-    rw [Finset.smul_sum]
-    refine sum_congr rfl fun T _ ↦ ?_
-    erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, ← BialgebraModule.smul_tmul', smul_comm]
-    congr 1
-    rcases card_eq_one.mp (mem_powersetCard.mp T.property).right with ⟨x, hx⟩
-    let S' : SubsetCard n m := ⟨S.val \ T.val, by
-      have h := mem_powersetCard.mp T.property
-      rw [card_sdiff_of_subset h.left, S.property, h.right]; omega⟩
-    have hTx :
-        fundVec (hq := hq) ⟨T.val, (mem_powersetCard.mp T.property).right⟩ = fundOneVec x := by
-      rw [fundOneVec_def]; exact congrArg fundVec (Subtype.ext hx)
-    rw [hTx]
-    have hstep :
-        (ybBraidOne R (m + 1)).hom.hom.hom
-          (BialgebraModule.tmul K (UqSl K q n) e0
-            (BialgebraModule.tmul K (UqSl K q n) (fundOneVec x)
-              ((qExtToTensor hq n m).hom.hom (fundVec S')))) =
-        ((v⁻¹ : K) ^ (m + 1) * (if (⟨0, hn⟩ : Fin n) ∈ S.val then q else 1)) •
-          BialgebraModule.tmul K (UqSl K q n)
-            (BialgebraModule.tmul K (UqSl K q n) (fundOneVec (hq := hq) x)
-              ((qExtToTensor hq n m).hom.hom (fundVec S'))) e0 := by
-      rw [ybBraidOne_succ]
-      simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
-        tensorHom_id, id_tensorHom]
-      rw [hom_hom_comp_apply, hom_hom_comp_apply, hom_hom_comp_apply, hom_hom_comp_apply,
-        FiniteHopfModuleCat.associator_inv_tmul]
-      erw [FiniteHopfModuleCat.whiskerRight_tmul]
-      have hR0 : R.hom.hom.hom (BialgebraModule.tmul K (UqSl K q n) e0 (fundOneVec x)) =
-          ((v⁻¹ : K) * (if (⟨0, hn⟩ : Fin n) = x then q else 1)) •
-            BialgebraModule.tmul K (UqSl K q n) (fundOneVec x) e0 := by
-        rw [show R.hom = (v⁻¹ : K) • heckeR hq n by rw [jimboRIso_hom hq v n, jimboR_def hq v n]]
-        have hdef : ((v⁻¹ : K) • heckeR hq n).hom.hom
-            (BialgebraModule.tmul K (UqSl K q n) e0 (fundOneVec x)) =
-            (v⁻¹ : K) • (heckeR hq n).hom.hom
-              (BialgebraModule.tmul K (UqSl K q n) e0 (fundOneVec x)) := rfl
-        rw [hdef, heckeR_tmul_basis hq ⟨0, hn⟩ x]
-        by_cases hx0 : (⟨0, hn⟩ : Fin n) = x
-        · subst hx0
-          simp only [↓reduceIte]
-          erw [smul_smul]; rfl
-        · have hlt : (⟨0, hn⟩ : Fin n) < x :=
-            lt_of_le_of_ne (Nat.zero_le x.val) hx0
-          simp only [hx0, hlt, ↓reduceIte, mul_one]; rfl
-      rw [hR0]
-      erw [← BialgebraModule.smul_tmul', hom_hom_smul, hom_hom_smul, hom_hom_smul]
-      erw [FiniteHopfModuleCat.associator_hom_tmul, FiniteHopfModuleCat.whiskerLeft_tmul]
-      rw [ybBraidOne_zero_qExtToTensor hq v hn m S']
-      erw [BialgebraModule.tmul_smul, hom_hom_smul]
-      erw [FiniteHopfModuleCat.associator_inv_tmul, smul_smul]
-      have hxS : x ∈ S.val := (mem_powersetCard.mp T.property).left (hx ▸ mem_singleton_self x)
-      have hcond :
-          (v⁻¹ : K) * (if (⟨0, hn⟩ : Fin n) = x then q else 1) *
-            ((v⁻¹ : K) ^ m * (if (⟨0, hn⟩ : Fin n) ∈ S'.val then q else 1)) =
-          (v⁻¹ : K) ^ (m + 1) * (if (⟨0, hn⟩ : Fin n) ∈ S.val then q else 1) := by
-        by_cases hx0 : (⟨0, hn⟩ : Fin n) = x
-        · subst hx0
-          have h0S' : (⟨0, hn⟩ : Fin n) ∉ S'.val := by
-            simp only [S', mem_sdiff, hx, mem_singleton, not_true_eq_false, and_false,
-              not_false_eq_true]
-          simp only [hxS, h0S', ↓reduceIte, pow_succ]
-          ring
-        · have hiff : (⟨0, hn⟩ : Fin n) ∈ S'.val ↔ (⟨0, hn⟩ : Fin n) ∈ S.val := by
-            simp only [S', mem_sdiff, hx, mem_singleton, hx0, not_false_eq_true, and_true]
-          by_cases h0S : (⟨0, hn⟩ : Fin n) ∈ S.val
-          · simp only [hx0, hiff, h0S, ↓reduceIte, pow_succ]; ring
-          · simp only [hx0, hiff, h0S, ↓reduceIte, pow_succ]; ring
-      rw [hcond]; rfl
-    exact hstep
+    ring
 
-/-- Mirror induction for top-strand compatibility: braiding $\iota_m(e_S)$ past $e_{n-1}$ multiplies
-by $v^{-m} q$ if $n - 1 \in S$ and $v^{-m}$ if $n - 1 \notin S$. -/
-private theorem ybBraid_last_qExtToTensor (hq : q - q⁻¹ ≠ 0) (v : Kˣ) {n : ℕ} (hn : 0 < n) :
-    ∀ (m : ℕ) (S : SubsetCard n m),
+/-- Braiding $\iota_m(x_S)$ past $e_{n - 1}$ multiplies by $v^{-m} q$ if $n - 1 \in S$ and by
+$v^{-m}$ otherwise. -/
+private theorem ybBraid_last_qExtToTensor (hq : q ≠ 0) (v : Kˣ) {n : ℕ} (hn : 0 < n) :
+    ∀ (m : ℕ) (S : Finset (Fin n)), S.card = m →
       (ybBraid (jimboRIso hq v n) m 1).hom.hom.hom
-        (BialgebraModule.tmul K (UqSl K q n)
-          ((qExtToTensor hq n m).hom.hom (fundVec S))
-          ((ρ_ (fundObj hq n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))) =
-      ((v⁻¹ : K) ^ m * (if (⟨n - 1, by omega⟩ : Fin n) ∈ S.val then q else 1)) •
-        BialgebraModule.tmul K (UqSl K q n)
-          ((ρ_ (fundObj hq n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))
-          ((qExtToTensor hq n m).hom.hom (fundVec S))
-  | 0, S => by
-    have h0 : (⟨n - 1, by omega⟩ : Fin n) ∉ S.val := by
-      rw [card_eq_zero.mp S.property]; exact notMem_empty _
-    rw [ybBraid_zero]
-    simp only [pow_zero, h0, ↓reduceIte, mul_one, one_smul, Iso.trans_hom, Iso.symm_hom]
-    rw [hom_hom_comp_apply]
-    have ha : (qExtToTensor hq n 0).hom.hom (fundVec S) =
-        (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-      rw [qExtToTensor_zero, fundVec_eq_symm_basisVec]
-      exact fundObjZeroIso_hom_apply hq n S
-    rw [ha]
-    erw [FiniteHopfModuleCat.leftUnitor_hom_tmul, FiniteHopfModuleCat.rightUnitor_inv_apply]
-    rw [LinearEquiv.apply_symm_apply, one_smul]
-    rfl
-  | m + 1, S => by
-    let V := fundObj hq n 1
-    let R := jimboRIso hq v n
-    let eLast : V := fundOneVec ⟨n - 1, by omega⟩
-    have hqext : (qExtToTensor hq n (m + 1)).hom.hom (fundVec S) =
-        ((-1 : K) ^ (1 * m)) • ∑ T ∈ (powersetCard 1 S.val).attach,
-          ((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-            BialgebraModule.tmul K (UqSl K q n)
-              (fundVec (hq := hq) ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-              ((qExtToTensor hq n m).hom.hom (fundVec (hq := hq) ⟨S.val \ T.val, by
-                have h := mem_powersetCard.mp T.property
-                rw [card_sdiff_of_subset h.left, S.property, h.right]; omega⟩)) := by
-      rw [qExtToTensor_succ]
-      rw [hom_hom_comp_apply, hom_hom_comp_apply,
-        eqToIso_fundObj_apply (hq := hq) (Nat.add_comm m 1) S,
-        qExtComul_fundVec, hom_hom_tensor_smul, map_sum]
+        (FiniteHopfModuleCat.tmul
+          ((qExtToTensor q n m).hom.hom (fundVec S))
+          ((ρ_ (fundObj K q n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))) =
+      ((v⁻¹ : K) ^ m * (if (⟨n - 1, by omega⟩ : Fin n) ∈ S then q else 1)) •
+        FiniteHopfModuleCat.tmul
+          ((ρ_ (fundObj K q n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))
+          ((qExtToTensor q n m).hom.hom (fundVec S))
+  | 0, S, hS => by
+    have h0 : (⟨n - 1, by omega⟩ : Fin n) ∉ S := by
+      rw [card_eq_zero.mp hS]; exact notMem_empty _
+    have ha : (qExtToTensor q n 0).hom.hom (fundVec S) =
+        (FiniteHopfModuleCat.unitEquiv K (UqSl K q n)).symm 1 := by
+      rw [qExtToTensor_zero]
+      exact fundObjUnitIso_hom_apply (Or.inl rfl) hS
+    simp only [ybBraid_zero, pow_zero, h0, ↓reduceIte, mul_one, one_smul, Iso.trans_hom,
+      Iso.symm_hom, FiniteHopfModuleCat.comp_hom_hom_apply, ha,
+      FiniteHopfModuleCat.leftUnitor_hom_hom_hom_tmul,
+      FiniteHopfModuleCat.rightUnitor_inv_hom_hom_apply, LinearEquiv.apply_symm_apply]
+  | m + 1, S, hS => by
+    have hstep : ∀ r ∈ S,
+        (ybBraid (jimboRIso hq v n) (m + 1) 1).hom.hom.hom
+          (FiniteHopfModuleCat.tmul
+            (FiniteHopfModuleCat.tmul (fundOneVec r)
+              ((qExtToTensor q n m).hom.hom (fundVec (S.erase r))))
+            ((ρ_ (fundObj K q n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))) =
+        ((v⁻¹ : K) ^ (m + 1) * (if (⟨n - 1, by omega⟩ : Fin n) ∈ S then q else 1)) •
+          FiniteHopfModuleCat.tmul
+            ((ρ_ (fundObj K q n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))
+            (FiniteHopfModuleCat.tmul (fundOneVec (q := q) r)
+              ((qExtToTensor q n m).hom.hom (fundVec (S.erase r)))) := by
+      intro r hr
+      have hcard : (S.erase r).card = m := by rw [card_erase_of_mem hr, hS, Nat.add_sub_cancel]
+      have hR : (ybBraidOne (jimboRIso hq v n) 1).hom.hom.hom
+          (FiniteHopfModuleCat.tmul (fundOneVec r)
+            ((ρ_ (fundObj K q n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))) =
+          ((v⁻¹ : K) * (if r = ⟨n - 1, by omega⟩ then q else 1)) •
+            FiniteHopfModuleCat.tmul
+              ((ρ_ (fundObj K q n 1)).inv.hom.hom (fundOneVec ⟨n - 1, by omega⟩))
+              (fundOneVec r) := by
+        simp only [ybBraidOne_one_hom, FiniteHopfModuleCat.comp_hom_hom_apply,
+          FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul,
+          FiniteHopfModuleCat.hom_hom_hom_inv_hom_hom_apply,
+          jimboR_tmul_of_le hq v (show r ≤ (⟨n - 1, by omega⟩ : Fin n) from
+            Nat.le_sub_one_of_lt r.isLt),
+          FiniteHopfModuleCat.hom_hom_smul, FiniteHopfModuleCat.whiskerRight_hom_hom_tmul]
+      simp only [ybBraid_succ, Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
+        tensorHom_id, id_tensorHom, FiniteHopfModuleCat.comp_hom_hom_apply,
+        FiniteHopfModuleCat.associator_hom_hom_hom_tmul,
+        FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul, ybBraid_last_qExtToTensor hq v hn m _ hcard,
+        FiniteHopfModuleCat.tmul_smul, FiniteHopfModuleCat.hom_hom_smul,
+        FiniteHopfModuleCat.associator_inv_hom_hom_tmul,
+        FiniteHopfModuleCat.whiskerRight_hom_hom_tmul, hR, FiniteHopfModuleCat.smul_tmul,
+        smul_smul]
       congr 1
-      refine sum_congr rfl fun T _ ↦ ?_
-      rw [hom_hom_tensor_smul]
-      erw [FiniteHopfModuleCat.whiskerLeft_tmul]
-      rfl
-    rw [hqext]
-    erw [← BialgebraModule.smul_tmul', BialgebraModule.tmul_smul]
-    rw [hom_hom_tensor_smul, BialgebraModule.sum_tmul, map_sum, BialgebraModule.tmul_sum,
-      smul_comm]
+      rw [← ite_mul_ite_mem_erase hr ⟨n - 1, by omega⟩ q _ eq_comm, pow_succ]
+      ring
+    rw [qExtToTensor_succ_fundVec S]
+    simp only [FiniteHopfModuleCat.tmul_smul,
+      FiniteHopfModuleCat.tmul_sum, FiniteHopfModuleCat.smul_tmul, FiniteHopfModuleCat.sum_tmul,
+      map_sum, FiniteHopfModuleCat.hom_hom_smul, smul_sum]
+    refine sum_congr rfl fun r hr ↦ ?_
+    simp only [hstep r hr, smul_smul]
     congr 1
-    rw [Finset.smul_sum]
-    refine sum_congr rfl fun T _ ↦ ?_
-    erw [← BialgebraModule.smul_tmul', BialgebraModule.tmul_smul]
-    rw [hom_hom_tensor_smul, smul_comm]
-    congr 1
-    rcases card_eq_one.mp (mem_powersetCard.mp T.property).right with ⟨x, hx⟩
-    let S' : SubsetCard n m := ⟨S.val \ T.val, by
-      have h := mem_powersetCard.mp T.property
-      rw [card_sdiff_of_subset h.left, S.property, h.right]; omega⟩
-    have hTx :
-        fundVec (hq := hq) ⟨T.val, (mem_powersetCard.mp T.property).right⟩ = fundOneVec x := by
-      rw [fundOneVec_def]; exact congrArg fundVec (Subtype.ext hx)
-    rw [hTx]
-    have hstep :
-        (ybBraid R (m + 1) 1).hom.hom.hom
-          (BialgebraModule.tmul K (UqSl K q n)
-            (BialgebraModule.tmul K (UqSl K q n) (fundOneVec x)
-              ((qExtToTensor hq n m).hom.hom (fundVec S')))
-            ((ρ_ V).inv.hom.hom eLast)) =
-        ((v⁻¹ : K) ^ (m + 1) * (if (⟨n - 1, by omega⟩ : Fin n) ∈ S.val then q else 1)) •
-          BialgebraModule.tmul K (UqSl K q n)
-            ((ρ_ V).inv.hom.hom eLast)
-            (BialgebraModule.tmul K (UqSl K q n) (fundOneVec (hq := hq) x)
-              ((qExtToTensor hq n m).hom.hom (fundVec S'))) := by
-      rw [ybBraid_succ]
-      simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
-        tensorHom_id, id_tensorHom]
-      rw [hom_hom_comp_apply, hom_hom_comp_apply, hom_hom_comp_apply, hom_hom_comp_apply,
-        FiniteHopfModuleCat.associator_hom_tmul]
-      erw [FiniteHopfModuleCat.whiskerLeft_tmul]
-      rw [ybBraid_last_qExtToTensor hq v hn m S']
-      erw [BialgebraModule.tmul_smul, hom_hom_smul, hom_hom_smul, hom_hom_smul]
-      erw [FiniteHopfModuleCat.associator_inv_tmul, FiniteHopfModuleCat.whiskerRight_tmul]
-      have hB1 : (ybBraidOne R 1).hom =
-          (V ◁ (ρ_ V).hom) ≫ R.hom ≫ ((ρ_ V).inv ▷ V) := by
-        rw [ybBraidOne_succ, ybBraidOne_zero]
-        simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
-          tensorHom_id, id_tensorHom]
-        monoidal
-      have hRx : (ybBraidOne R 1).hom.hom.hom
-          (BialgebraModule.tmul K (UqSl K q n) (fundOneVec x) ((ρ_ V).inv.hom.hom eLast)) =
-          ((v⁻¹ : K) * (if x = ⟨n - 1, by omega⟩ then q else 1)) •
-            BialgebraModule.tmul K (UqSl K q n) ((ρ_ V).inv.hom.hom eLast) (fundOneVec x) := by
-        rw [hB1, hom_hom_comp_apply, hom_hom_comp_apply]
-        erw [FiniteHopfModuleCat.whiskerLeft_tmul]
-        have hrr : (ρ_ V).hom.hom.hom ((ρ_ V).inv.hom.hom eLast) = eLast := by
-          rw [← hom_hom_comp_apply, Iso.inv_hom_id, hom_hom_id_apply]
-        rw [hrr]
-        have hRdef : R.hom.hom.hom (BialgebraModule.tmul K (UqSl K q n) (fundOneVec x) eLast) =
-            (v⁻¹ : K) • (heckeR hq n).hom.hom
-              (BialgebraModule.tmul K (UqSl K q n) (fundOneVec x) eLast) := by
-          rw [show R.hom = (v⁻¹ : K) • heckeR hq n by rw [jimboRIso_hom hq v n, jimboR_def hq v n]]
-          rfl
-        rw [hRdef, heckeR_tmul_basis hq x ⟨n - 1, by omega⟩]
-        by_cases hxl : x = ⟨n - 1, by omega⟩
-        · subst hxl
-          simp only [↓reduceIte]
-          erw [smul_smul, hom_hom_smul, FiniteHopfModuleCat.whiskerRight_tmul]
-          rfl
-        · have hlt : x < ⟨n - 1, by omega⟩ :=
-            lt_of_le_of_ne (show x.val ≤ n - 1 by have := x.isLt; omega) hxl
-          simp only [hxl, hlt, ↓reduceIte, mul_one]
-          erw [hom_hom_smul, FiniteHopfModuleCat.whiskerRight_tmul]
-          rfl
-      rw [hRx]
-      erw [← BialgebraModule.smul_tmul']
-      rw [hom_hom_tensor_smul]
-      erw [FiniteHopfModuleCat.associator_hom_tmul, smul_smul]
-      have hxS : x ∈ S.val := (mem_powersetCard.mp T.property).left (hx ▸ mem_singleton_self x)
-      have hcond :
-          (v⁻¹ : K) ^ m * (if (⟨n - 1, by omega⟩ : Fin n) ∈ S'.val then q else 1) *
-            ((v⁻¹ : K) * (if x = ⟨n - 1, by omega⟩ then q else 1)) =
-          (v⁻¹ : K) ^ (m + 1) * (if (⟨n - 1, by omega⟩ : Fin n) ∈ S.val then q else 1) := by
-        by_cases hxl : x = ⟨n - 1, by omega⟩
-        · subst hxl
-          have hlS' : (⟨n - 1, by omega⟩ : Fin n) ∉ S'.val := by
-            simp only [S', mem_sdiff, hx, mem_singleton, not_true_eq_false, and_false,
-              not_false_eq_true]
-          simp only [hxS, hlS', ↓reduceIte, pow_succ]
-          ring
-        · have hiff :
-              (⟨n - 1, by omega⟩ : Fin n) ∈ S'.val ↔ (⟨n - 1, by omega⟩ : Fin n) ∈ S.val := by
-            simp only [S', mem_sdiff, hx, mem_singleton, Ne.symm hxl, not_false_eq_true, and_true]
-          by_cases h0S : (⟨n - 1, by omega⟩ : Fin n) ∈ S.val
-          · simp only [hxl, hiff, h0S, ↓reduceIte, pow_succ]; ring
-          · simp only [hxl, hiff, h0S, ↓reduceIte, pow_succ]; ring
-      rw [hcond]; rfl
-    exact hstep
+    ring
+
+/-! ### Braiding one strand past the top exterior power -/
+
+/-- For generic $q$ the embedding $\iota_k \otimes \iota_l$ into the tensor power is
+injective. -/
+private theorem tensorHom_qExtToTensor_injective (hq : IsGenericQuantumParameter q) (n k l : ℕ)
+    {x y : (fundObj K q n k ⊗ fundObj K q n l :
+      FiniteHopfModuleCat K (UqSl K q n))}
+    (h : (qExtToTensor q n k ⊗ₘ qExtToTensor q n l).hom.hom x =
+      (qExtToTensor q n k ⊗ₘ qExtToTensor q n l).hom.hom y) :
+    x = y := by
+  have hk : quantumFactorial q k ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k
+  have hl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
+  have h2 := congrArg (tensorToQExt q n k ⊗ₘ
+    tensorToQExt q n l).hom.hom h
+  simp only [← FiniteHopfModuleCat.comp_hom_hom_apply, MonoidalCategory.tensorHom_comp_tensorHom,
+    qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero, smul_tensorHom, tensorHom_smul,
+    MonoidalCategory.id_tensorHom_id, FiniteHopfModuleCat.smul_hom_hom_apply,
+    FiniteHopfModuleCat.id_hom_hom_apply] at h2
+  exact smul_right_injective _ hk (smul_right_injective _ hl h2)
+
+/-- $F_j e_j = e_{j + 1}$. -/
+private theorem uqSlF_smul_fundOneVec (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1)) {a b : Fin n}
+    (ha : a.val = j.val) (hb : b.val = j.val + 1) :
+    uqSlF q j • fundOneVec (q := q) a = fundOneVec b := by
+  obtain rfl : a = ⟨j.val, by clear ha hb; omega⟩ := Fin.ext ha
+  obtain rfl : b = ⟨j.val + 1, by clear hb; omega⟩ := Fin.ext hb
+  apply (fundObjEquiv q n 1).injective
+  rw [map_smul, fundOneVec_def, fundOneVec_def, fundObjEquiv_fundVec, fundObjEquiv_fundVec,
+    QExtMod.uqSlF_smul_basisVec hq]
+  have hmem : (⟨j.val, by omega⟩ : Fin n) ∈ ({⟨j.val, by omega⟩} : Finset (Fin n)) ∧
+      (⟨j.val + 1, by omega⟩ : Fin n) ∉ ({⟨j.val, by omega⟩} : Finset (Fin n)) := by
+    simp [Fin.ext_iff]
+  split_ifs with h
+  · congr 1
+    ext y
+    simp only [swapElem_mem_iff, mem_singleton, ne_eq, Fin.ext_iff]
+    constructor <;> (intro hy; omega)
+  · exact absurd hmem h
+
+/-- $E_j e_{j + 1} = e_j$. -/
+private theorem uqSlE_smul_fundOneVec (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1)) {a b : Fin n}
+    (ha : a.val = j.val + 1) (hb : b.val = j.val) :
+    uqSlE q j • fundOneVec (q := q) a = fundOneVec b := by
+  obtain rfl : a = ⟨j.val + 1, by clear ha hb; omega⟩ := Fin.ext ha
+  obtain rfl : b = ⟨j.val, by clear hb; omega⟩ := Fin.ext hb
+  apply (fundObjEquiv q n 1).injective
+  rw [map_smul, fundOneVec_def, fundOneVec_def, fundObjEquiv_fundVec, fundObjEquiv_fundVec,
+    QExtMod.uqSlE_smul_basisVec hq]
+  have hmem : (⟨j.val + 1, by omega⟩ : Fin n) ∈ ({⟨j.val + 1, by omega⟩} : Finset (Fin n)) ∧
+      (⟨j.val, by omega⟩ : Fin n) ∉ ({⟨j.val + 1, by omega⟩} : Finset (Fin n)) := by
+    simp [Fin.ext_iff]
+  split_ifs with h
+  · congr 1
+    ext y
+    simp only [swapElem_mem_iff, mem_singleton, ne_eq, Fin.ext_iff]
+    constructor <;> (intro hy; omega)
+  · exact absurd hmem h
+
+private theorem uqSlF_smul_fundVec_top (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1)) :
+    uqSlF q j • (fundVec univ : fundObj K q n n) = 0 := by
+  apply (fundObjEquiv q n n).injective
+  rw [map_smul, map_zero, fundObjEquiv_fundVec, QExtMod.uqSlF_smul_basisVec hq]
+  simp
+
+private theorem uqSlE_smul_fundVec_top (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1)) :
+    uqSlE q j • (fundVec univ : fundObj K q n n) = 0 := by
+  apply (fundObjEquiv q n n).injective
+  rw [map_smul, map_zero, fundObjEquiv_fundVec, QExtMod.uqSlE_smul_basisVec hq]
+  simp
+
+private theorem uqSlKInv_smul_fundVec_top (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1)) :
+    uqSlKInv q j • (fundVec univ : fundObj K q n n) = (fundVec univ : fundObj K q n n) := by
+  apply (fundObjEquiv q n n).injective
+  rw [map_smul, fundObjEquiv_fundVec, QExtMod.uqSlKInv_smul_basisVec hq]
+  simp [qExtKWeight]
+
+private theorem uqSlK_smul_fundVec_top (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1)) :
+    uqSlK q j • (fundVec univ : fundObj K q n n) = (fundVec univ : fundObj K q n n) := by
+  apply (fundObjEquiv q n n).injective
+  rw [map_smul, fundObjEquiv_fundVec, QExtMod.uqSlK_smul_basisVec hq]
+  simp [qExtKWeight]
+
+/-- $F_j (e_a \otimes x_{[n]}) = e_b \otimes x_{[n]}$ for $a = j$, $b = j + 1$. -/
+private theorem uqSlF_smul_fundOneVec_tmul_top (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1))
+    {a b : Fin n} (ha : a.val = j.val) (hb : b.val = j.val + 1) :
+    uqSlF q j • FiniteHopfModuleCat.tmul (fundOneVec (q := q) a)
+        (fundVec univ : fundObj K q n n) =
+      FiniteHopfModuleCat.tmul (fundOneVec b) (fundVec univ : fundObj K q n n) := by
+  simp only [FiniteHopfModuleCat.tmul_def]
+  rw [smul_tmul_of_comul_add (comul_uqSlF q j), uqSlF_smul_fundOneVec hq j ha hb, one_smul,
+    uqSlF_smul_fundVec_top hq, BialgebraModule.tmul_zero, add_zero]
+
+/-- $F_j (x_{[n]} \otimes e_a) = x_{[n]} \otimes e_b$ for $a = j$, $b = j + 1$. -/
+private theorem uqSlF_smul_top_tmul_fundOneVec (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1))
+    {a b : Fin n} (ha : a.val = j.val) (hb : b.val = j.val + 1) :
+    uqSlF q j • FiniteHopfModuleCat.tmul (fundVec univ : fundObj K q n n)
+        (fundOneVec (q := q) a) =
+      FiniteHopfModuleCat.tmul (fundVec univ : fundObj K q n n) (fundOneVec b) := by
+  simp only [FiniteHopfModuleCat.tmul_def]
+  rw [smul_tmul_of_comul_add (comul_uqSlF q j), uqSlF_smul_fundVec_top hq,
+    BialgebraModule.zero_tmul, zero_add, uqSlKInv_smul_fundVec_top hq,
+    uqSlF_smul_fundOneVec hq j ha hb]
+
+/-- $E_j (x_{[n]} \otimes e_a) = x_{[n]} \otimes e_b$ for $a = j + 1$, $b = j$. -/
+private theorem uqSlE_smul_top_tmul_fundOneVec (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1))
+    {a b : Fin n} (ha : a.val = j.val + 1) (hb : b.val = j.val) :
+    uqSlE q j • FiniteHopfModuleCat.tmul (fundVec univ : fundObj K q n n)
+        (fundOneVec (q := q) a) =
+      FiniteHopfModuleCat.tmul (fundVec univ : fundObj K q n n) (fundOneVec b) := by
+  simp only [FiniteHopfModuleCat.tmul_def]
+  rw [smul_tmul_of_comul_add (comul_uqSlE q j), uqSlE_smul_fundVec_top hq,
+    BialgebraModule.zero_tmul, zero_add, one_smul, uqSlE_smul_fundOneVec hq j ha hb]
+
+/-- $E_j (e_a \otimes x_{[n]}) = e_b \otimes x_{[n]}$ for $a = j + 1$, $b = j$. -/
+private theorem uqSlE_smul_fundOneVec_tmul_top (hq : q - q⁻¹ ≠ 0) {n : ℕ} (j : Fin (n - 1))
+    {a b : Fin n} (ha : a.val = j.val + 1) (hb : b.val = j.val) :
+    uqSlE q j • FiniteHopfModuleCat.tmul (fundOneVec (q := q) a)
+        (fundVec univ : fundObj K q n n) =
+      FiniteHopfModuleCat.tmul (fundOneVec b) (fundVec univ : fundObj K q n n) := by
+  simp only [FiniteHopfModuleCat.tmul_def]
+  rw [smul_tmul_of_comul_add (comul_uqSlE q j), uqSlE_smul_fundOneVec hq j ha hb,
+    uqSlK_smul_fundVec_top hq, uqSlE_smul_fundVec_top hq, BialgebraModule.tmul_zero, add_zero]
+
+/-- When $v^n = q$ the braiding swaps $e_j \otimes x_{[n]}$: for $j = 0$ by the value of the
+$R$-matrix, and then by applying $F_j$. -/
+private theorem fundBraid_fundOneVec_tmul_top (hq : IsGenericQuantumParameter q) {v : Kˣ}
+    {n : ℕ} (hv : (v : K) ^ n = q) :
+    ∀ (j : ℕ) (hj : j < n),
+      (fundBraid hq v n 1 n).hom.hom.hom
+          (FiniteHopfModuleCat.tmul (fundOneVec ⟨j, hj⟩) (fundVec univ : fundObj K q n n)) =
+        FiniteHopfModuleCat.tmul (fundVec univ : fundObj K q n n) (fundOneVec ⟨j, hj⟩)
+  | 0, hn => by
+    have hsc : (v⁻¹ : K) ^ n * q = 1 := by
+      rw [← hv, inv_pow, inv_mul_cancel₀ (pow_ne_zero n v.ne_zero)]
+    apply tensorHom_qExtToTensor_injective hq n n 1
+    rw [← FiniteHopfModuleCat.comp_hom_hom_apply, fundBraid_eq_fundBraidOf,
+      ← qExtToTensor_comp_ybBraid hq _ 1 n]
+    simp only [FiniteHopfModuleCat.comp_hom_hom_apply,
+      FiniteHopfModuleCat.tensorHom_hom_hom_tmul, ybBraid_one_left_hom, qExtToTensor_one,
+      FiniteHopfModuleCat.whiskerRight_hom_hom_tmul,
+      FiniteHopfModuleCat.hom_hom_hom_inv_hom_hom_apply,
+      ybBraidOne_zero_qExtToTensor hq.ne_zero v hn n _ (card_fin n), mem_univ, ↓reduceIte, hsc,
+      one_smul, FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul]
+  | j + 1, hj => by
+    have hj' : j < n := by omega
+    exact (congrArg _ (uqSlF_smul_fundOneVec_tmul_top hq.sub_inv_ne_zero
+        (⟨j, by omega⟩ : Fin (n - 1)) (a := ⟨j, hj'⟩) (b := ⟨j + 1, hj⟩) rfl rfl).symm).trans
+      (((fundBraid hq v n 1 n).hom.hom.hom.map_smul _ _).trans
+        ((congrArg _ (fundBraid_fundOneVec_tmul_top hq hv j hj')).trans
+          (uqSlF_smul_top_tmul_fundOneVec hq.sub_inv_ne_zero _ rfl rfl)))
+
+/-- When $v^n = q$ the braiding swaps $x_{[n]} \otimes e_{n - 1 - d}$: for $d = 0$ by the value
+of the $R$-matrix, and then by applying $E_{n - 2 - d}$. -/
+private theorem fundBraid_top_tmul_fundOneVec (hq : IsGenericQuantumParameter q) {v : Kˣ}
+    {n : ℕ} (hv : (v : K) ^ n = q) :
+    ∀ (d : ℕ) (hd : d < n),
+      (fundBraid hq v n n 1).hom.hom.hom
+          (FiniteHopfModuleCat.tmul (fundVec univ : fundObj K q n n)
+            (fundOneVec ⟨n - 1 - d, by omega⟩)) =
+        FiniteHopfModuleCat.tmul (fundOneVec ⟨n - 1 - d, by omega⟩) (fundVec univ : fundObj K q n n)
+  | 0, hn => by
+    have hsc : (v⁻¹ : K) ^ n * q = 1 := by
+      rw [← hv, inv_pow, inv_mul_cancel₀ (pow_ne_zero n v.ne_zero)]
+    apply tensorHom_qExtToTensor_injective hq n 1 n
+    rw [← FiniteHopfModuleCat.comp_hom_hom_apply, fundBraid_eq_fundBraidOf,
+      ← qExtToTensor_comp_ybBraid hq _ n 1]
+    simp only [FiniteHopfModuleCat.comp_hom_hom_apply,
+      FiniteHopfModuleCat.tensorHom_hom_hom_tmul, qExtToTensor_one, Nat.sub_zero,
+      ybBraid_last_qExtToTensor hq.ne_zero v hn n _ (card_fin n), mem_univ, ↓reduceIte, hsc,
+      one_smul]
+  | d + 1, hd => by
+    have hd' : d < n := by omega
+    have ha : n - 1 - d = n - 1 - (d + 1) + 1 := by omega
+    exact (congrArg _ (uqSlE_smul_top_tmul_fundOneVec hq.sub_inv_ne_zero
+        (⟨n - 1 - (d + 1), by omega⟩ : Fin (n - 1)) (a := ⟨n - 1 - d, by omega⟩)
+        (b := ⟨n - 1 - (d + 1), by omega⟩) ha rfl).symm).trans
+      (((fundBraid hq v n n 1).hom.hom.hom.map_smul _ _).trans
+        ((congrArg _ (fundBraid_top_tmul_fundOneVec hq hv d hd')).trans
+          (uqSlE_smul_fundOneVec_tmul_top hq.sub_inv_ne_zero _ ha rfl)))
 
 /-- Top-strand compatibility on the right for $k = 1$: when $v^n = q$, braiding $\mathbb{C}_q^n$
 past $\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$ is the trivial unitor isomorphism. -/
 theorem fundBraid_one_top (hq : IsGenericQuantumParameter q) {v : Kˣ} {n : ℕ}
     (hv : (v : K) ^ n = q) :
     (fundBraid hq v n 1 n).hom =
-      (fundObj hq.sub_inv_ne_zero n 1 ◁ (fundObjTopIso hq.sub_inv_ne_zero n).hom) ≫
-        (ρ_ (fundObj hq.sub_inv_ne_zero n 1)).hom ≫
-        (λ_ (fundObj hq.sub_inv_ne_zero n 1)).inv ≫
-        ((fundObjTopIso hq.sub_inv_ne_zero n).inv ▷ fundObj hq.sub_inv_ne_zero n 1) := by
-  let hq' := hq.sub_inv_ne_zero
-  let V := fundObj hq' n 1
-  let R := jimboRIso hq' v n
-  let univS : SubsetCard n n := ⟨univ, by rw [card_univ, Fintype.card_fin]⟩
-  have huniq : ∀ S : SubsetCard n n, S = univS := fun S ↦
-    Subtype.ext (Finset.eq_univ_of_card S.val (S.property.trans (Fintype.card_fin n).symm))
-  have htop_val : (fundObjTopIso hq' n).hom.hom.hom (fundVec univS) =
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-    rw [fundVec_eq_symm_basisVec]; exact fundObjTopIso_hom_apply hq' n univS
-  refine tensor_hom_ext_tmul fun x y ↦ ?_
-  have hy_decomp : y = (BialgebraModule.trivialEquiv K (UqSl K q n)
-      ((fundObjTopIso hq' n).hom.hom.hom y)) • fundVec univS := by
-    obtain ⟨c, hc⟩ : ∃ c : K, y = c • fundVec univS := by
-      have h1 := fundObj_basis_decomp (hq := hq') y
-      rw [sum_eq_single_of_mem univS (mem_univ _) (fun S _ hne ↦ absurd (huniq S) hne)] at h1
-      exact ⟨_, h1⟩
-    rw [hc, hom_hom_smul, htop_val, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
-  rw [hy_decomp]
-  erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [fundObj_basis_decomp (hq := hq') x, BialgebraModule.sum_tmul, map_sum, map_sum]
-  refine sum_congr rfl fun S _ ↦ ?_
-  erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rcases subsetCard_one_eq_singleton S with ⟨a, rfl⟩
-  rw [← fundOneVec_def]
-  have hRHS_val : ∀ b : Fin n,
-      (((V ◁ (fundObjTopIso hq' n).hom) ≫ (ρ_ V).hom ≫ (λ_ V).inv ≫
-          ((fundObjTopIso hq' n).inv ▷ V)).hom.hom)
-        (BialgebraModule.tmul K (UqSl K q n) (fundOneVec b) (fundVec univS)) =
-      BialgebraModule.tmul K (UqSl K q n) (fundVec univS) (fundOneVec b) := fun b ↦ by
-    rw [hom_hom_comp_apply, hom_hom_comp_apply, hom_hom_comp_apply]
-    erw [FiniteHopfModuleCat.whiskerLeft_tmul]
-    rw [htop_val]
-    erw [FiniteHopfModuleCat.rightUnitor_hom_tmul]
-    rw [LinearEquiv.apply_symm_apply, one_smul]
-    erw [FiniteHopfModuleCat.leftUnitor_inv_apply, FiniteHopfModuleCat.whiskerRight_tmul,
-      fundObjTopIso_inv_apply]
-    rw [← fundVec_eq_symm_basisVec]
-  have hall : ∀ (j : ℕ) (hj : j < n),
-      (fundBraid hq v n 1 n).hom.hom.hom
-        (BialgebraModule.tmul K (UqSl K q n) (fundOneVec ⟨j, hj⟩) (fundVec univS)) =
-      BialgebraModule.tmul K (UqSl K q n) (fundVec univS) (fundOneVec ⟨j, hj⟩) := by
-    intro j
-    induction j with
-    | zero =>
-      intro hn
-      have hfn : quantumFactorial q n ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq n
-      have h1 :
-          (qExtToTensor hq' n n ⊗ₘ qExtToTensor hq' n 1).hom.hom
-            ((fundBraid hq v n 1 n).hom.hom.hom
-              (BialgebraModule.tmul K (UqSl K q n) (fundOneVec ⟨0, hn⟩) (fundVec univS))) =
-          (qExtToTensor hq' n n ⊗ₘ qExtToTensor hq' n 1).hom.hom
-            (BialgebraModule.tmul K (UqSl K q n) (fundVec univS) (fundOneVec ⟨0, hn⟩)) := by
-        rw [← hom_hom_comp_apply, ← qExtToTensor_comp_ybBraid hq v n 1 n, hom_hom_comp_apply]
-        erw [FiniteHopfModuleCat.tensorHom_tmul]
-        have hyb1 : (ybBraid R 1 n).hom =
-            ((ρ_ V).hom ▷ monTensPow V n) ≫ (ybBraidOne R n).hom ≫
-              (monTensPow V n ◁ (ρ_ V).inv) := by
-          rw [ybBraid_succ, ybBraid_zero]
-          simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
-            tensorHom_id, id_tensorHom]
-          monoidal
-        rw [hyb1, qExtToTensor_one, hom_hom_comp_apply, hom_hom_comp_apply]
-        erw [FiniteHopfModuleCat.whiskerRight_tmul]
-        have hrr : (ρ_ V).hom.hom.hom ((ρ_ V).inv.hom.hom (fundOneVec ⟨0, hn⟩)) =
-            fundOneVec ⟨0, hn⟩ := by
-          rw [← hom_hom_comp_apply, Iso.inv_hom_id, hom_hom_id_apply]
-        rw [hrr, ybBraidOne_zero_qExtToTensor hq' v hn n univS]
-        have h0u : (⟨0, hn⟩ : Fin n) ∈ univS.val := mem_univ _
-        have hsc : (v⁻¹ : K) ^ n * q = 1 := by
-          rw [← hv, inv_pow, inv_mul_cancel₀ (pow_ne_zero n v.ne_zero)]
-        simp only [h0u, ↓reduceIte, hsc, one_smul]
-        erw [FiniteHopfModuleCat.whiskerLeft_tmul, FiniteHopfModuleCat.tensorHom_tmul]
-      have h2 := congrArg (tensorToQExt hq' n n ⊗ₘ tensorToQExt hq' n 1).hom.hom h1
-      rw [← hom_hom_comp_apply (f := qExtToTensor hq' n n ⊗ₘ qExtToTensor hq' n 1),
-        ← hom_hom_comp_apply (f := qExtToTensor hq' n n ⊗ₘ qExtToTensor hq' n 1),
-        MonoidalCategory.tensorHom_comp_tensorHom,
-        qExtToTensor_comp_tensorToQExt hq' n n, qExtToTensor_comp_tensorToQExt hq' n 1] at h2
-      have hf1 : quantumFactorial q 1 = 1 := by simp [quantumFactorial_def, hq']
-      rw [hf1, one_smul, smul_tensorHom, MonoidalCategory.id_tensorHom_id] at h2
-      have h2' : quantumFactorial q n •
-            (fundBraid hq v n 1 n).hom.hom.hom
-              (BialgebraModule.tmul K (UqSl K q n) (fundOneVec ⟨0, hn⟩) (fundVec univS)) =
-          quantumFactorial q n •
-            BialgebraModule.tmul K (UqSl K q n) (fundVec univS) (fundOneVec ⟨0, hn⟩) := h2
-      have h3 := congrArg ((quantumFactorial q n)⁻¹ • ·) h2'
-      erw [smul_smul, smul_smul] at h3
-      rw [inv_mul_cancel₀ hfn, one_smul, one_smul] at h3
-      exact h3
-    | succ j ih =>
-      intro hj
-      have hj' : j < n := by omega
-      have hF_step : ∀ (x : Fin n) (hx : x.val = j),
-          ckmF q (⟨j, by omega⟩ : Fin (n - 1)) • fundOneVec (hq := hq') x =
-            fundOneVec ⟨j + 1, hj⟩ := by
-        intro x hx
-        apply (fundObjEquiv hq' n 1).injective
-        rw [map_smul, fundOneVec_def, fundOneVec_def, fundObjEquiv_fundVec, fundObjEquiv_fundVec,
-          QExtMod.ckmF_smul_basisVec]
-        have hmem : (⟨j, by omega⟩ : Fin n) ∈ ({x} : Finset (Fin n)) ∧
-            (⟨j + 1, by omega⟩ : Fin n) ∉ ({x} : Finset (Fin n)) := by
-          simp [Fin.ext_iff, hx]
-        split_ifs with h
-        · congr 1; apply Subtype.ext
-          ext y
-          simp only [swapElem_mem_iff, mem_singleton, ne_eq, Fin.ext_iff]
-          constructor <;> (intro hy; omega)
-        · exact absurd hmem h
-      have hF_univ : ckmF q (⟨j, by omega⟩ : Fin (n - 1)) • fundVec (hq := hq') univS = 0 := by
-        apply (fundObjEquiv hq' n n).injective
-        rw [map_smul, map_zero, fundObjEquiv_fundVec, QExtMod.ckmF_smul_basisVec]
-        simp [univS]
-      have hKinv_univ : ckmKInv q (⟨j, by omega⟩ : Fin (n - 1)) • fundVec (hq := hq') univS =
-          fundVec (hq := hq') univS := by
-        apply (fundObjEquiv hq' n n).injective
-        rw [map_smul, fundObjEquiv_fundVec, QExtMod.ckmKInv_smul_basisVec]
-        simp [univS, qExtKWeight]
-      have hsm_L : ckmF q (⟨j, by omega⟩ : Fin (n - 1)) •
-          BialgebraModule.tmul K (UqSl K q n) (fundOneVec (hq := hq') ⟨j, hj'⟩)
-            (fundVec (hq := hq') univS) =
-          BialgebraModule.tmul K (UqSl K q n) (fundOneVec (hq := hq') ⟨j + 1, hj⟩)
-            (fundVec (hq := hq') univS) := by
-        rw [smul_tmul_of_comul_add (comul_ckmF q (⟨j, by omega⟩ : Fin (n - 1))),
-          hF_step ⟨j, hj'⟩ rfl, one_smul, hF_univ, BialgebraModule.tmul_zero, add_zero]
-      have hsm_R : ckmF q (⟨j, by omega⟩ : Fin (n - 1)) •
-          BialgebraModule.tmul K (UqSl K q n) (fundVec (hq := hq') univS)
-            (fundOneVec (hq := hq') ⟨j, hj'⟩) =
-          BialgebraModule.tmul K (UqSl K q n) (fundVec (hq := hq') univS)
-            (fundOneVec (hq := hq') ⟨j + 1, hj⟩) := by
-        rw [smul_tmul_of_comul_add (comul_ckmF q (⟨j, by omega⟩ : Fin (n - 1))),
-          hF_univ, BialgebraModule.zero_tmul, zero_add, hKinv_univ, hF_step ⟨j, hj'⟩ rfl]
-      rw [← hsm_L, (fundBraid hq v n 1 n).hom.hom.hom.map_smul, ih hj', hsm_R]
-  rw [hRHS_val a, hall a.val a.isLt]
+      (fundObj K q n 1 ◁ (fundObjTopIso q n).hom) ≫
+        (ρ_ (fundObj K q n 1)).hom ≫
+        (λ_ (fundObj K q n 1)).inv ≫
+        ((fundObjTopIso q n).inv ▷ fundObj K q n 1) := by
+  refine fundObj_tensor_ext fun S T hS hT ↦ ?_
+  obtain ⟨a, rfl⟩ := card_eq_one.mp hS
+  obtain rfl := eq_univ_of_card T (hT.trans (Fintype.card_fin n).symm)
+  rw [← fundOneVec_def, fundBraid_fundOneVec_tmul_top hq hv a.val a.isLt]
+  simp only [FiniteHopfModuleCat.comp_hom_hom_apply,
+    FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul,
+    fundObjUnitIso_hom_apply (Or.inr rfl) hT,
+    FiniteHopfModuleCat.rightUnitor_hom_hom_hom_tmul, LinearEquiv.apply_symm_apply, one_smul,
+    FiniteHopfModuleCat.leftUnitor_inv_hom_hom_apply,
+    FiniteHopfModuleCat.whiskerRight_hom_hom_tmul,
+    fundObjUnitIso_inv_apply (Or.inr rfl) hT]
 
 /-- Top-strand compatibility on the left for $l = 1$: when $v^n = q$, braiding
 $\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$ past $\mathbb{C}_q^n$ is the trivial unitor. -/
 theorem fundBraid_top_one (hq : IsGenericQuantumParameter q) {v : Kˣ} {n : ℕ}
     (hv : (v : K) ^ n = q) :
     (fundBraid hq v n n 1).hom =
-      ((fundObjTopIso hq.sub_inv_ne_zero n).hom ▷ fundObj hq.sub_inv_ne_zero n 1) ≫
-        (λ_ (fundObj hq.sub_inv_ne_zero n 1)).hom ≫
-        (ρ_ (fundObj hq.sub_inv_ne_zero n 1)).inv ≫
-        (fundObj hq.sub_inv_ne_zero n 1 ◁ (fundObjTopIso hq.sub_inv_ne_zero n).inv) := by
-  let hq' := hq.sub_inv_ne_zero
-  let V := fundObj hq' n 1
-  let univS : SubsetCard n n := ⟨univ, by rw [card_univ, Fintype.card_fin]⟩
-  have huniq : ∀ S : SubsetCard n n, S = univS := fun S ↦
-    Subtype.ext (Finset.eq_univ_of_card S.val (S.property.trans (Fintype.card_fin n).symm))
-  have htop_val : (fundObjTopIso hq' n).hom.hom.hom (fundVec univS) =
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-    rw [fundVec_eq_symm_basisVec]; exact fundObjTopIso_hom_apply hq' n univS
-  refine tensor_hom_ext_tmul fun y x ↦ ?_
-  have hy_decomp : y = (BialgebraModule.trivialEquiv K (UqSl K q n)
-      ((fundObjTopIso hq' n).hom.hom.hom y)) • fundVec univS := by
-    obtain ⟨c, hc⟩ : ∃ c : K, y = c • fundVec univS := by
-      have h1 := fundObj_basis_decomp (hq := hq') y
-      rw [sum_eq_single_of_mem univS (mem_univ _) (fun S _ hne ↦ absurd (huniq S) hne)] at h1
-      exact ⟨_, h1⟩
-    rw [hc, hom_hom_smul, htop_val, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
-  rw [hy_decomp]
-  erw [← BialgebraModule.smul_tmul', hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rw [fundObj_basis_decomp (hq := hq') x, BialgebraModule.tmul_sum, map_sum, map_sum]
-  refine sum_congr rfl fun S _ ↦ ?_
-  erw [BialgebraModule.tmul_smul, hom_hom_tensor_smul, hom_hom_tensor_smul]
-  congr 1
-  rcases subsetCard_one_eq_singleton S with ⟨a, rfl⟩
-  rw [← fundOneVec_def]
-  have hRHS_val : ∀ b : Fin n,
-      ((((fundObjTopIso hq' n).hom ▷ V) ≫ (λ_ V).hom ≫ (ρ_ V).inv ≫
-          (V ◁ (fundObjTopIso hq' n).inv)).hom.hom)
-        (BialgebraModule.tmul K (UqSl K q n) (fundVec univS) (fundOneVec b)) =
-      BialgebraModule.tmul K (UqSl K q n) (fundOneVec b) (fundVec univS) := fun b ↦ by
-    rw [hom_hom_comp_apply, hom_hom_comp_apply, hom_hom_comp_apply]
-    erw [FiniteHopfModuleCat.whiskerRight_tmul]
-    rw [htop_val]
-    erw [FiniteHopfModuleCat.leftUnitor_hom_tmul]
-    rw [LinearEquiv.apply_symm_apply, one_smul]
-    erw [FiniteHopfModuleCat.rightUnitor_inv_apply, FiniteHopfModuleCat.whiskerLeft_tmul,
-      fundObjTopIso_inv_apply]
-    rw [← fundVec_eq_symm_basisVec]
-  have hall : ∀ (d : ℕ) (hd : d < n),
-      (fundBraid hq v n n 1).hom.hom.hom
-        (BialgebraModule.tmul K (UqSl K q n) (fundVec univS)
-          (fundOneVec ⟨n - 1 - d, by omega⟩)) =
-      BialgebraModule.tmul K (UqSl K q n)
-        (fundOneVec ⟨n - 1 - d, by omega⟩) (fundVec univS) := by
-    intro d
-    induction d with
-    | zero =>
-      intro hn
-      have hfn : quantumFactorial q n ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq n
-      have h1 :
-          (qExtToTensor hq' n 1 ⊗ₘ qExtToTensor hq' n n).hom.hom
-            ((fundBraid hq v n n 1).hom.hom.hom
-              (BialgebraModule.tmul K (UqSl K q n) (fundVec univS)
-                (fundOneVec ⟨n - 1 - 0, by omega⟩))) =
-          (qExtToTensor hq' n 1 ⊗ₘ qExtToTensor hq' n n).hom.hom
-            (BialgebraModule.tmul K (UqSl K q n)
-              (fundOneVec ⟨n - 1 - 0, by omega⟩) (fundVec univS)) := by
-        rw [← hom_hom_comp_apply, ← qExtToTensor_comp_ybBraid hq v n n 1, hom_hom_comp_apply]
-        erw [FiniteHopfModuleCat.tensorHom_tmul]
-        rw [qExtToTensor_one]
-        simp only [Nat.sub_zero]
-        rw [ybBraid_last_qExtToTensor hq' v hn n univS]
-        have hlu : (⟨n - 1, by omega⟩ : Fin n) ∈ univS.val := mem_univ _
-        have hsc : (v⁻¹ : K) ^ n * q = 1 := by
-          rw [← hv, inv_pow, inv_mul_cancel₀ (pow_ne_zero n v.ne_zero)]
-        simp only [hlu, ↓reduceIte, hsc, one_smul]
-        erw [FiniteHopfModuleCat.tensorHom_tmul]
-      have h2 := congrArg (tensorToQExt hq' n 1 ⊗ₘ tensorToQExt hq' n n).hom.hom h1
-      rw [← hom_hom_comp_apply (f := qExtToTensor hq' n 1 ⊗ₘ qExtToTensor hq' n n),
-        ← hom_hom_comp_apply (f := qExtToTensor hq' n 1 ⊗ₘ qExtToTensor hq' n n),
-        MonoidalCategory.tensorHom_comp_tensorHom,
-        qExtToTensor_comp_tensorToQExt hq' n 1, qExtToTensor_comp_tensorToQExt hq' n n] at h2
-      have hf1 : quantumFactorial q 1 = 1 := by simp [quantumFactorial_def, hq']
-      rw [hf1, one_smul, tensorHom_smul, MonoidalCategory.id_tensorHom_id] at h2
-      have h2' : quantumFactorial q n •
-            (fundBraid hq v n n 1).hom.hom.hom
-              (BialgebraModule.tmul K (UqSl K q n) (fundVec univS)
-                (fundOneVec ⟨n - 1 - 0, by omega⟩)) =
-          quantumFactorial q n •
-            BialgebraModule.tmul K (UqSl K q n)
-              (fundOneVec ⟨n - 1 - 0, by omega⟩) (fundVec univS) := h2
-      have h3 := congrArg ((quantumFactorial q n)⁻¹ • ·) h2'
-      erw [smul_smul, smul_smul] at h3
-      rw [inv_mul_cancel₀ hfn, one_smul, one_smul] at h3
-      exact h3
-    | succ d ih =>
-      intro hd
-      have hd' : d < n := by omega
-      let j : ℕ := n - 1 - (d + 1)
-      have hj_lt : j < n - 1 := by omega
-      have hE_step :
-          ckmE q ⟨j, hj_lt⟩ • fundOneVec (hq := hq') (⟨n - 1 - d, by omega⟩ : Fin n) =
-            fundOneVec ⟨j, by omega⟩ := by
-        apply (fundObjEquiv hq' n 1).injective
-        rw [map_smul, fundOneVec_def, fundOneVec_def, fundObjEquiv_fundVec, fundObjEquiv_fundVec,
-          QExtMod.ckmE_smul_basisVec]
-        have hmem : (⟨j + 1, by omega⟩ : Fin n) ∈ ({⟨n - 1 - d, by omega⟩} : Finset (Fin n)) ∧
-            (⟨j, by omega⟩ : Fin n) ∉ ({⟨n - 1 - d, by omega⟩} : Finset (Fin n)) := by
-          simp only [mem_singleton, Fin.ext_iff, j]; omega
-        split_ifs with h
-        · congr 1; apply Subtype.ext
-          ext y
-          simp only [swapElem_mem_iff, mem_singleton, ne_eq, Fin.ext_iff]
-          constructor <;> (intro hy; omega)
-        · exact absurd hmem h
-      have hE_univ : ckmE q ⟨j, hj_lt⟩ • fundVec (hq := hq') univS = 0 := by
-        apply (fundObjEquiv hq' n n).injective
-        rw [map_smul, map_zero, fundObjEquiv_fundVec, QExtMod.ckmE_smul_basisVec]
-        simp [univS]
-      have hK_univ : ckmK q ⟨j, hj_lt⟩ • fundVec (hq := hq') univS =
-          fundVec (hq := hq') univS := by
-        apply (fundObjEquiv hq' n n).injective
-        rw [map_smul, fundObjEquiv_fundVec, QExtMod.ckmK_smul_basisVec]
-        simp [univS, qExtKWeight]
-      have hsm_L : ckmE q ⟨j, hj_lt⟩ •
-          BialgebraModule.tmul K (UqSl K q n) (fundVec (hq := hq') univS)
-            (fundOneVec (hq := hq') (⟨n - 1 - d, by omega⟩ : Fin n)) =
-          BialgebraModule.tmul K (UqSl K q n) (fundVec (hq := hq') univS)
-            (fundOneVec (hq := hq') (⟨j, by omega⟩ : Fin n)) := by
-        rw [smul_tmul_of_comul_add (comul_ckmE q ⟨j, hj_lt⟩),
-          hE_univ, BialgebraModule.zero_tmul, zero_add, one_smul, hE_step]
-      have hsm_R : ckmE q ⟨j, hj_lt⟩ •
-          BialgebraModule.tmul K (UqSl K q n)
-            (fundOneVec (hq := hq') (⟨n - 1 - d, by omega⟩ : Fin n))
-            (fundVec (hq := hq') univS) =
-          BialgebraModule.tmul K (UqSl K q n)
-            (fundOneVec (hq := hq') (⟨j, by omega⟩ : Fin n))
-            (fundVec (hq := hq') univS) := by
-        rw [smul_tmul_of_comul_add (comul_ckmE q ⟨j, hj_lt⟩),
-          hE_step, hK_univ, hE_univ, BialgebraModule.tmul_zero, add_zero]
-      rw [← hsm_L, (fundBraid hq v n n 1).hom.hom.hom.map_smul, ih hd', hsm_R]
-  rw [hRHS_val a]
-  have ha_eq : (⟨n - 1 - (n - 1 - a.val), by have := a.isLt; omega⟩ : Fin n) = a :=
-    Fin.ext (by have := a.isLt; dsimp; omega)
-  simpa only [ha_eq] using hall (n - 1 - a.val) (by have := a.isLt; omega)
+      ((fundObjTopIso q n).hom ▷ fundObj K q n 1) ≫
+        (λ_ (fundObj K q n 1)).hom ≫
+        (ρ_ (fundObj K q n 1)).inv ≫
+        (fundObj K q n 1 ◁ (fundObjTopIso q n).inv) := by
+  refine fundObj_tensor_ext fun T S hT hS ↦ ?_
+  obtain ⟨a, rfl⟩ := card_eq_one.mp hS
+  obtain rfl := eq_univ_of_card T (hT.trans (Fintype.card_fin n).symm)
+  have ha : (⟨n - 1 - (n - 1 - a.val), by omega⟩ : Fin n) = a := Fin.ext (by dsimp only; omega)
+  have h := fundBraid_top_tmul_fundOneVec hq hv (n - 1 - a.val) (by omega)
+  rw [ha] at h
+  rw [← fundOneVec_def, h]
+  simp only [FiniteHopfModuleCat.comp_hom_hom_apply,
+    FiniteHopfModuleCat.whiskerRight_hom_hom_tmul,
+    fundObjUnitIso_hom_apply (Or.inr rfl) hT,
+    FiniteHopfModuleCat.leftUnitor_hom_hom_hom_tmul, LinearEquiv.apply_symm_apply, one_smul,
+    FiniteHopfModuleCat.rightUnitor_inv_hom_hom_apply,
+    FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul,
+    fundObjUnitIso_inv_apply (Or.inr rfl) hT]
 
-/-- Top-strand compatibility on the left for arbitrary $l$: when $v^n = q$, braiding
-$\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$ past $\bigwedge_q^l \mathbb{C}_q^n$ is trivial. -/
-theorem fundBraid_top_left (hq : IsGenericQuantumParameter q) {v : Kˣ} {n : ℕ}
-    (hv : (v : K) ^ n = q) :
-    ∀ l : ℕ, (fundBraid hq v n n l).hom =
-      ((fundObjTopIso hq.sub_inv_ne_zero n).hom ▷ fundObj hq.sub_inv_ne_zero n l) ≫
-        (λ_ (fundObj hq.sub_inv_ne_zero n l)).hom ≫
-        (ρ_ (fundObj hq.sub_inv_ne_zero n l)).inv ≫
-        (fundObj hq.sub_inv_ne_zero n l ◁ (fundObjTopIso hq.sub_inv_ne_zero n).inv)
+/-! ### Braiding an exterior power past the top exterior power -/
+
+/-- For generic $q$ the multiplication $\bigwedge_q^1 \otimes \bigwedge_q^l \to
+\bigwedge_q^{l + 1}$ is a split epimorphism, with section a multiple of the comultiplication. -/
+private theorem isSplitEpi_qExtMerge_one (hq : IsGenericQuantumParameter q) (n l : ℕ) :
+    IsSplitEpi (qExtMerge q n 1 l (l + 1)) :=
+  IsSplitEpi.mk' ⟨(quantumBinomial q (l + 1) l)⁻¹ • qExtSplit q n (l + 1) 1 l, by
+    rw [Linear.smul_comp, qExtSplit_comp_qExtMerge hq.sub_inv_ne_zero (Nat.add_comm 1 l),
+      smul_smul, quantumBinomial_succ_self hq.sub_inv_ne_zero,
+      inv_mul_cancel₀ (quantumInteger_ne_zero hq (by omega)), one_smul]⟩
+
+/-- Braiding $\bigwedge_q^k \mathbb{C}_q^n$ past $\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$
+by a Hecke Yang–Baxter operator is trivial for every $k$ as soon as it is trivial for $k = 1$:
+the multiplication $\bigwedge_q^1 \otimes \bigwedge_q^k \to \bigwedge_q^{k + 1}$ is an
+epimorphism through which the braiding is natural. -/
+private theorem fundBraidOf_top_right (hq : IsGenericQuantumParameter q) {n : ℕ}
+    {R : fundObj K q n 1 ⊗ fundObj K q n 1 ≅
+      fundObj K q n 1 ⊗ fundObj K q n 1}
+    (hR : IsHeckeYangBaxter n R)
+    (h₁ : (fundBraidOf hq hR 1 n).hom =
+      (fundObj K q n 1 ◁ (fundObjTopIso q n).hom) ≫
+        (ρ_ (fundObj K q n 1)).hom ≫
+        (λ_ (fundObj K q n 1)).inv ≫
+        ((fundObjTopIso q n).inv ▷ fundObj K q n 1)) :
+    ∀ k : ℕ, (fundBraidOf hq hR k n).hom =
+      (fundObj K q n k ◁ (fundObjTopIso q n).hom) ≫
+        (ρ_ (fundObj K q n k)).hom ≫
+        (λ_ (fundObj K q n k)).inv ≫
+        ((fundObjTopIso q n).inv ▷ fundObj K q n k)
   | 0 => by
-    rw [fundBraid_zero_right hq v n n]
-    exact unitor_swap_of_unit_iso (fundObjTopIso hq.sub_inv_ne_zero n)
-      (fundObjZeroIso hq.sub_inv_ne_zero n)
-  | 1 => fundBraid_top_one hq hv
-  | l + 1 => by
-    let hq' := hq.sub_inv_ne_zero
-    have ih := fundBraid_top_left hq hv l
-    have h1 := fundBraid_top_one hq hv
-    have hnat := fundBraid_natural_qExtMul_right hq v n n 1 l
-    have hmul_epi : ∀ f g : fundObj hq' n n ⊗ fundObj hq' n (1 + l) ⟶
-        fundObj hq' n (1 + l) ⊗ fundObj hq' n n,
-        (fundObj hq' n n ◁ qExtMul hq' n 1 l) ≫ f =
-        (fundObj hq' n n ◁ qExtMul hq' n 1 l) ≫ g → f = g := by
-      intro f g h
-      have h2 := congrArg ((fundObj hq' n n ◁ qExtComul hq' n 1 l) ≫ ·) h
-      simp only [← Category.assoc, ← MonoidalCategory.whiskerLeft_comp,
-        qExtComul_comp_qExtMul hq' n 1 l, MonoidalLinear.whiskerLeft_smul,
-        MonoidalCategory.whiskerLeft_id, Linear.smul_comp, Category.id_comp] at h2
-      have hqb := quantumBinomial_one_add_ne_zero hq l
-      have h3 := congrArg ((quantumBinomial q (1 + l) l)⁻¹ • ·) h2
-      simpa only [smul_smul, inv_mul_cancel₀ hqb, one_smul] using h3
-    have h1l : (fundBraid hq v n n (1 + l)).hom =
-        ((fundObjTopIso hq' n).hom ▷ fundObj hq' n (1 + l)) ≫
-          (λ_ (fundObj hq' n (1 + l))).hom ≫
-          (ρ_ (fundObj hq' n (1 + l))).inv ≫
-          (fundObj hq' n (1 + l) ◁ (fundObjTopIso hq' n).inv) := by
-      apply hmul_epi
-      rw [hnat, h1, ih]
-      have hw1 := MonoidalCategory.whisker_exchange (fundObjTopIso hq' n).hom (qExtMul hq' n 1 l)
-      have hw2 := MonoidalCategory.whisker_exchange (qExtMul hq' n 1 l) (fundObjTopIso hq' n).inv
-      have hL :
-          (α_ (fundObj hq' n n) (fundObj hq' n 1) (fundObj hq' n l)).inv ≫
-            ((((fundObjTopIso hq' n).hom ▷ fundObj hq' n 1) ≫ (λ_ (fundObj hq' n 1)).hom ≫
-              (ρ_ (fundObj hq' n 1)).inv ≫
-              (fundObj hq' n 1 ◁ (fundObjTopIso hq' n).inv)) ▷ fundObj hq' n l) ≫
-            (α_ (fundObj hq' n 1) (fundObj hq' n n) (fundObj hq' n l)).hom ≫
-            (fundObj hq' n 1 ◁ (((fundObjTopIso hq' n).hom ▷ fundObj hq' n l) ≫
-              (λ_ (fundObj hq' n l)).hom ≫ (ρ_ (fundObj hq' n l)).inv ≫
-              (fundObj hq' n l ◁ (fundObjTopIso hq' n).inv))) ≫
-            (α_ (fundObj hq' n 1) (fundObj hq' n l) (fundObj hq' n n)).inv ≫
-            (qExtMul hq' n 1 l ▷ fundObj hq' n n) =
-          ((fundObjTopIso hq' n).hom ▷ (fundObj hq' n 1 ⊗ fundObj hq' n l)) ≫
-            (λ_ (fundObj hq' n 1 ⊗ fundObj hq' n l)).hom ≫
-            (ρ_ (fundObj hq' n 1 ⊗ fundObj hq' n l)).inv ≫
-            ((qExtMul hq' n 1 l ▷ 𝟙_ _) ≫
-              (fundObj hq' n (1 + l) ◁ (fundObjTopIso hq' n).inv)) := by
-        have hmid :
-            ((fundObj hq' n 1 ◁ (fundObjTopIso hq' n).inv) ▷ fundObj hq' n l) ≫
-              (α_ (fundObj hq' n 1) (fundObj hq' n n) (fundObj hq' n l)).hom ≫
-              (fundObj hq' n 1 ◁ ((fundObjTopIso hq' n).hom ▷ fundObj hq' n l)) =
-            (α_ (fundObj hq' n 1) (𝟙_ _) (fundObj hq' n l)).hom := by
-          rw [← Category.assoc, associator_naturality_middle, Category.assoc,
-            ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight,
-            Iso.inv_hom_id, MonoidalCategory.id_whiskerRight, MonoidalCategory.whiskerLeft_id,
-            Category.comp_id]
-        calc _ = (α_ (fundObj hq' n n) (fundObj hq' n 1) (fundObj hq' n l)).inv ≫
-              (((fundObjTopIso hq' n).hom ▷ fundObj hq' n 1) ▷ fundObj hq' n l) ≫
-              ((λ_ (fundObj hq' n 1)).hom ▷ fundObj hq' n l) ≫
-              ((ρ_ (fundObj hq' n 1)).inv ▷ fundObj hq' n l) ≫
-              (((fundObj hq' n 1 ◁ (fundObjTopIso hq' n).inv) ▷ fundObj hq' n l) ≫
-                (α_ (fundObj hq' n 1) (fundObj hq' n n) (fundObj hq' n l)).hom ≫
-                (fundObj hq' n 1 ◁ ((fundObjTopIso hq' n).hom ▷ fundObj hq' n l))) ≫
-              (fundObj hq' n 1 ◁ (λ_ (fundObj hq' n l)).hom) ≫
-              (fundObj hq' n 1 ◁ (ρ_ (fundObj hq' n l)).inv) ≫
-              (fundObj hq' n 1 ◁ (fundObj hq' n l ◁ (fundObjTopIso hq' n).inv)) ≫
-              (α_ (fundObj hq' n 1) (fundObj hq' n l) (fundObj hq' n n)).inv ≫
-              (qExtMul hq' n 1 l ▷ fundObj hq' n n) := by monoidal
-          _ = (α_ (fundObj hq' n n) (fundObj hq' n 1) (fundObj hq' n l)).inv ≫
-              (((fundObjTopIso hq' n).hom ▷ fundObj hq' n 1) ▷ fundObj hq' n l) ≫
-              ((λ_ (fundObj hq' n 1)).hom ▷ fundObj hq' n l) ≫
-              ((ρ_ (fundObj hq' n 1)).inv ▷ fundObj hq' n l) ≫
-              (α_ (fundObj hq' n 1) (𝟙_ _) (fundObj hq' n l)).hom ≫
-              (fundObj hq' n 1 ◁ (λ_ (fundObj hq' n l)).hom) ≫
-              (fundObj hq' n 1 ◁ (ρ_ (fundObj hq' n l)).inv) ≫
-              (α_ (fundObj hq' n 1) (fundObj hq' n l) (𝟙_ _)).inv ≫
-              (((fundObj hq' n 1 ⊗ fundObj hq' n l) ◁ (fundObjTopIso hq' n).inv) ≫
-                (qExtMul hq' n 1 l ▷ fundObj hq' n n)) := by
-                rw [hmid]; monoidal
-          _ = (α_ (fundObj hq' n n) (fundObj hq' n 1) (fundObj hq' n l)).inv ≫
-              (((fundObjTopIso hq' n).hom ▷ fundObj hq' n 1) ▷ fundObj hq' n l) ≫
-              ((λ_ (fundObj hq' n 1)).hom ▷ fundObj hq' n l) ≫
-              ((ρ_ (fundObj hq' n 1)).inv ▷ fundObj hq' n l) ≫
-              (α_ (fundObj hq' n 1) (𝟙_ _) (fundObj hq' n l)).hom ≫
-              (fundObj hq' n 1 ◁ (λ_ (fundObj hq' n l)).hom) ≫
-              (fundObj hq' n 1 ◁ (ρ_ (fundObj hq' n l)).inv) ≫
-              (α_ (fundObj hq' n 1) (fundObj hq' n l) (𝟙_ _)).inv ≫
-              ((qExtMul hq' n 1 l ▷ 𝟙_ _) ≫
-                (fundObj hq' n (1 + l) ◁ (fundObjTopIso hq' n).inv)) := by rw [hw2]
-          _ = _ := by monoidal
-      rw [hL]
-      calc ((fundObjTopIso hq' n).hom ▷ (fundObj hq' n 1 ⊗ fundObj hq' n l)) ≫
-            (λ_ (fundObj hq' n 1 ⊗ fundObj hq' n l)).hom ≫
-            (ρ_ (fundObj hq' n 1 ⊗ fundObj hq' n l)).inv ≫
-            ((qExtMul hq' n 1 l ▷ 𝟙_ _) ≫
-              (fundObj hq' n (1 + l) ◁ (fundObjTopIso hq' n).inv))
-          = (((fundObjTopIso hq' n).hom ▷ (fundObj hq' n 1 ⊗ fundObj hq' n l)) ≫
-              (𝟙_ _ ◁ qExtMul hq' n 1 l)) ≫
-            (λ_ (fundObj hq' n (1 + l))).hom ≫
-            (ρ_ (fundObj hq' n (1 + l))).inv ≫
-            (fundObj hq' n (1 + l) ◁ (fundObjTopIso hq' n).inv) := by monoidal
-        _ = ((fundObj hq' n n ◁ qExtMul hq' n 1 l) ≫
-              ((fundObjTopIso hq' n).hom ▷ fundObj hq' n (1 + l))) ≫
-            (λ_ (fundObj hq' n (1 + l))).hom ≫
-            (ρ_ (fundObj hq' n (1 + l))).inv ≫
-            (fundObj hq' n (1 + l) ◁ (fundObjTopIso hq' n).inv) := by rw [hw1]
-        _ = _ := by simp only [Category.assoc]
-    have htr : ∀ {a b : ℕ}, a = b →
-        (fundBraid hq v n n a).hom =
-          ((fundObjTopIso hq' n).hom ▷ fundObj hq' n a) ≫ (λ_ (fundObj hq' n a)).hom ≫
-            (ρ_ (fundObj hq' n a)).inv ≫ (fundObj hq' n a ◁ (fundObjTopIso hq' n).inv) →
-        (fundBraid hq v n n b).hom =
-          ((fundObjTopIso hq' n).hom ▷ fundObj hq' n b) ≫ (λ_ (fundObj hq' n b)).hom ≫
-            (ρ_ (fundObj hq' n b)).inv ≫ (fundObj hq' n b ◁ (fundObjTopIso hq' n).inv) := by
-      intro a b hab h; subst hab; exact h
-    exact htr (Nat.add_comm 1 l) h1l
+    rw [fundBraidOf_zero_left hq hR n]
+    exact (unitor_swap_of_unit_iso (fundObjZeroIso q n)
+      (fundObjTopIso q n)).symm
+  | 1 => h₁
+  | k + 1 => by
+    have := isSplitEpi_qExtMerge_one hq n k
+    have : Epi (qExtMerge q n 1 k (k + 1) ▷ fundObj K q n n) :=
+      inferInstanceAs (Epi ((tensorRight _).map _))
+    rw [← cancel_epi (qExtMerge q n 1 k (k + 1) ▷ fundObj K q n n),
+      fundBraidOf_natural_qExtMerge_left hq hR 1 k (k + 1) n, h₁,
+      fundBraidOf_top_right hq hR h₁ k]
+    exact (whiskerRight_comp_unitSwap _ _).symm
 
 /-- Top-strand compatibility on the right for arbitrary $k$: when $v^n = q$, braiding
 $\bigwedge_q^k \mathbb{C}_q^n$ past $\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$ is trivial. -/
 theorem fundBraid_top_right (hq : IsGenericQuantumParameter q) {v : Kˣ} {n : ℕ}
-    (hv : (v : K) ^ n = q) :
-    ∀ k : ℕ, (fundBraid hq v n k n).hom =
-      (fundObj hq.sub_inv_ne_zero n k ◁ (fundObjTopIso hq.sub_inv_ne_zero n).hom) ≫
-        (ρ_ (fundObj hq.sub_inv_ne_zero n k)).hom ≫
-        (λ_ (fundObj hq.sub_inv_ne_zero n k)).inv ≫
-        ((fundObjTopIso hq.sub_inv_ne_zero n).inv ▷ fundObj hq.sub_inv_ne_zero n k)
-  | 0 => by
-    rw [fundBraid_zero_left hq v n n]
-    exact (unitor_swap_of_unit_iso (fundObjZeroIso hq.sub_inv_ne_zero n)
-      (fundObjTopIso hq.sub_inv_ne_zero n)).symm
-  | 1 => fundBraid_one_top hq hv
-  | k + 1 => by
-    let hq' := hq.sub_inv_ne_zero
-    have ih := fundBraid_top_right hq hv k
-    have h1 := fundBraid_one_top hq hv
-    have hnat := fundBraid_natural_qExtMul_left hq v n 1 k n
-    have hmul_epi : ∀ f g : fundObj hq' n (1 + k) ⊗ fundObj hq' n n ⟶
-        fundObj hq' n n ⊗ fundObj hq' n (1 + k),
-        (qExtMul hq' n 1 k ▷ fundObj hq' n n) ≫ f =
-        (qExtMul hq' n 1 k ▷ fundObj hq' n n) ≫ g → f = g := by
-      intro f g h
-      have h2 := congrArg ((qExtComul hq' n 1 k ▷ fundObj hq' n n) ≫ ·) h
-      simp only [← Category.assoc, ← MonoidalCategory.comp_whiskerRight,
-        qExtComul_comp_qExtMul hq' n 1 k, MonoidalLinear.smul_whiskerRight,
-        MonoidalCategory.id_whiskerRight, Linear.smul_comp, Category.id_comp] at h2
-      have hqb := quantumBinomial_one_add_ne_zero hq k
-      have h3 := congrArg ((quantumBinomial q (1 + k) k)⁻¹ • ·) h2
-      simpa only [smul_smul, inv_mul_cancel₀ hqb, one_smul] using h3
-    have h1k : (fundBraid hq v n (1 + k) n).hom =
-        (fundObj hq' n (1 + k) ◁ (fundObjTopIso hq' n).hom) ≫
-          (ρ_ (fundObj hq' n (1 + k))).hom ≫
-          (λ_ (fundObj hq' n (1 + k))).inv ≫
-          ((fundObjTopIso hq' n).inv ▷ fundObj hq' n (1 + k)) := by
-      apply hmul_epi
-      rw [hnat, h1, ih]
-      have hw1 := MonoidalCategory.whisker_exchange (qExtMul hq' n 1 k) (fundObjTopIso hq' n).hom
-      have hw2 := MonoidalCategory.whisker_exchange (fundObjTopIso hq' n).inv (qExtMul hq' n 1 k)
-      have hmid :
-          (fundObj hq' n 1 ◁ ((fundObjTopIso hq' n).inv ▷ fundObj hq' n k)) ≫
-            (α_ (fundObj hq' n 1) (fundObj hq' n n) (fundObj hq' n k)).inv ≫
-            ((fundObj hq' n 1 ◁ (fundObjTopIso hq' n).hom) ▷ fundObj hq' n k) =
-          (α_ (fundObj hq' n 1) (𝟙_ _) (fundObj hq' n k)).inv := by
-        rw [← associator_inv_naturality_middle, ← MonoidalCategory.whiskerLeft_comp_assoc,
-          ← MonoidalCategory.comp_whiskerRight, Iso.inv_hom_id,
-          MonoidalCategory.id_whiskerRight, MonoidalCategory.whiskerLeft_id, Category.id_comp]
-      have hL :
-          (α_ (fundObj hq' n 1) (fundObj hq' n k) (fundObj hq' n n)).hom ≫
-            (fundObj hq' n 1 ◁ ((fundObj hq' n k ◁ (fundObjTopIso hq' n).hom) ≫
-              (ρ_ (fundObj hq' n k)).hom ≫ (λ_ (fundObj hq' n k)).inv ≫
-              ((fundObjTopIso hq' n).inv ▷ fundObj hq' n k))) ≫
-            (α_ (fundObj hq' n 1) (fundObj hq' n n) (fundObj hq' n k)).inv ≫
-            (((fundObj hq' n 1 ◁ (fundObjTopIso hq' n).hom) ≫ (ρ_ (fundObj hq' n 1)).hom ≫
-              (λ_ (fundObj hq' n 1)).inv ≫
-              ((fundObjTopIso hq' n).inv ▷ fundObj hq' n 1)) ▷ fundObj hq' n k) ≫
-            (α_ (fundObj hq' n n) (fundObj hq' n 1) (fundObj hq' n k)).hom ≫
-            (fundObj hq' n n ◁ qExtMul hq' n 1 k) =
-          ((fundObj hq' n 1 ⊗ fundObj hq' n k) ◁ (fundObjTopIso hq' n).hom) ≫
-            (ρ_ (fundObj hq' n 1 ⊗ fundObj hq' n k)).hom ≫
-            (λ_ (fundObj hq' n 1 ⊗ fundObj hq' n k)).inv ≫
-            ((𝟙_ _ ◁ qExtMul hq' n 1 k) ≫
-              ((fundObjTopIso hq' n).inv ▷ fundObj hq' n (1 + k))) := by
-        calc _ = (α_ (fundObj hq' n 1) (fundObj hq' n k) (fundObj hq' n n)).hom ≫
-              (fundObj hq' n 1 ◁ (fundObj hq' n k ◁ (fundObjTopIso hq' n).hom)) ≫
-              (fundObj hq' n 1 ◁ (ρ_ (fundObj hq' n k)).hom) ≫
-              (fundObj hq' n 1 ◁ (λ_ (fundObj hq' n k)).inv) ≫
-              ((fundObj hq' n 1 ◁ ((fundObjTopIso hq' n).inv ▷ fundObj hq' n k)) ≫
-                (α_ (fundObj hq' n 1) (fundObj hq' n n) (fundObj hq' n k)).inv ≫
-                ((fundObj hq' n 1 ◁ (fundObjTopIso hq' n).hom) ▷ fundObj hq' n k)) ≫
-              ((ρ_ (fundObj hq' n 1)).hom ▷ fundObj hq' n k) ≫
-              ((λ_ (fundObj hq' n 1)).inv ▷ fundObj hq' n k) ≫
-              (((fundObjTopIso hq' n).inv ▷ fundObj hq' n 1) ▷ fundObj hq' n k) ≫
-              (α_ (fundObj hq' n n) (fundObj hq' n 1) (fundObj hq' n k)).hom ≫
-              (fundObj hq' n n ◁ qExtMul hq' n 1 k) := by monoidal
-          _ = (α_ (fundObj hq' n 1) (fundObj hq' n k) (fundObj hq' n n)).hom ≫
-              (fundObj hq' n 1 ◁ (fundObj hq' n k ◁ (fundObjTopIso hq' n).hom)) ≫
-              (fundObj hq' n 1 ◁ (ρ_ (fundObj hq' n k)).hom) ≫
-              (fundObj hq' n 1 ◁ (λ_ (fundObj hq' n k)).inv) ≫
-              (α_ (fundObj hq' n 1) (𝟙_ _) (fundObj hq' n k)).inv ≫
-              ((ρ_ (fundObj hq' n 1)).hom ▷ fundObj hq' n k) ≫
-              ((λ_ (fundObj hq' n 1)).inv ▷ fundObj hq' n k) ≫
-              (α_ (𝟙_ _) (fundObj hq' n 1) (fundObj hq' n k)).hom ≫
-              (((fundObjTopIso hq' n).inv ▷ (fundObj hq' n 1 ⊗ fundObj hq' n k)) ≫
-                (fundObj hq' n n ◁ qExtMul hq' n 1 k)) := by
-                rw [hmid]; monoidal
-          _ = (α_ (fundObj hq' n 1) (fundObj hq' n k) (fundObj hq' n n)).hom ≫
-              (fundObj hq' n 1 ◁ (fundObj hq' n k ◁ (fundObjTopIso hq' n).hom)) ≫
-              (fundObj hq' n 1 ◁ (ρ_ (fundObj hq' n k)).hom) ≫
-              (fundObj hq' n 1 ◁ (λ_ (fundObj hq' n k)).inv) ≫
-              (α_ (fundObj hq' n 1) (𝟙_ _) (fundObj hq' n k)).inv ≫
-              ((ρ_ (fundObj hq' n 1)).hom ▷ fundObj hq' n k) ≫
-              ((λ_ (fundObj hq' n 1)).inv ▷ fundObj hq' n k) ≫
-              (α_ (𝟙_ _) (fundObj hq' n 1) (fundObj hq' n k)).hom ≫
-              ((𝟙_ _ ◁ qExtMul hq' n 1 k) ≫
-                ((fundObjTopIso hq' n).inv ▷ fundObj hq' n (1 + k))) := by rw [← hw2]
-          _ = _ := by monoidal
-      rw [hL]
-      calc ((fundObj hq' n 1 ⊗ fundObj hq' n k) ◁ (fundObjTopIso hq' n).hom) ≫
-            (ρ_ (fundObj hq' n 1 ⊗ fundObj hq' n k)).hom ≫
-            (λ_ (fundObj hq' n 1 ⊗ fundObj hq' n k)).inv ≫
-            ((𝟙_ _ ◁ qExtMul hq' n 1 k) ≫
-              ((fundObjTopIso hq' n).inv ▷ fundObj hq' n (1 + k)))
-          = (((fundObj hq' n 1 ⊗ fundObj hq' n k) ◁ (fundObjTopIso hq' n).hom) ≫
-              (qExtMul hq' n 1 k ▷ 𝟙_ _)) ≫
-            (ρ_ (fundObj hq' n (1 + k))).hom ≫
-            (λ_ (fundObj hq' n (1 + k))).inv ≫
-            ((fundObjTopIso hq' n).inv ▷ fundObj hq' n (1 + k)) := by monoidal
-        _ = ((qExtMul hq' n 1 k ▷ fundObj hq' n n) ≫
-              (fundObj hq' n (1 + k) ◁ (fundObjTopIso hq' n).hom)) ≫
-            (ρ_ (fundObj hq' n (1 + k))).hom ≫
-            (λ_ (fundObj hq' n (1 + k))).inv ≫
-            ((fundObjTopIso hq' n).inv ▷ fundObj hq' n (1 + k)) := by rw [← hw1]
-        _ = _ := by simp only [Category.assoc]
-    have htr : ∀ {a b : ℕ}, a = b →
-        (fundBraid hq v n a n).hom =
-          (fundObj hq' n a ◁ (fundObjTopIso hq' n).hom) ≫ (ρ_ (fundObj hq' n a)).hom ≫
-            (λ_ (fundObj hq' n a)).inv ≫ ((fundObjTopIso hq' n).inv ▷ fundObj hq' n a) →
-        (fundBraid hq v n b n).hom =
-          (fundObj hq' n b ◁ (fundObjTopIso hq' n).hom) ≫ (ρ_ (fundObj hq' n b)).hom ≫
-            (λ_ (fundObj hq' n b)).inv ≫ ((fundObjTopIso hq' n).inv ▷ fundObj hq' n b) := by
-      intro a b hab h; subst hab; exact h
-    exact htr (Nat.add_comm 1 k) h1k
+    (hv : (v : K) ^ n = q) (k : ℕ) :
+    (fundBraid hq v n k n).hom =
+      (fundObj K q n k ◁ (fundObjTopIso q n).hom) ≫
+        (ρ_ (fundObj K q n k)).hom ≫
+        (λ_ (fundObj K q n k)).inv ≫
+        ((fundObjTopIso q n).inv ▷ fundObj K q n k) := by
+  rw [fundBraid_eq_fundBraidOf]
+  refine fundBraidOf_top_right hq _ ?_ k
+  rw [← fundBraid_eq_fundBraidOf]
+  exact fundBraid_one_top hq hv
+
+/-- Top-strand compatibility on the left for arbitrary $l$: when $v^n = q$, braiding
+$\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$ past $\bigwedge_q^l \mathbb{C}_q^n$ is trivial. This
+is the statement on the right for the inverse braiding (`fundBraidOf_jimboRIso_symm`), which is
+trivial for $l = 1$ by `fundBraid_top_one`. -/
+theorem fundBraid_top_left (hq : IsGenericQuantumParameter q) {v : Kˣ} {n : ℕ}
+    (hv : (v : K) ^ n = q) (l : ℕ) :
+    (fundBraid hq v n n l).hom =
+      ((fundObjTopIso q n).hom ▷ fundObj K q n l) ≫
+        (λ_ (fundObj K q n l)).hom ≫
+        (ρ_ (fundObj K q n l)).inv ≫
+        (fundObj K q n l ◁ (fundObjTopIso q n).inv) := by
+  have h := fundBraidOf_top_right hq (isHeckeYangBaxter_jimboRIso_symm hq.ne_zero v n)
+    (by
+      rw [fundBraidOf_jimboRIso_symm, Iso.symm_hom, ← cancel_epi (fundBraid hq v n n 1).hom,
+        Iso.hom_inv_id, fundBraid_top_one hq hv]
+      simp) l
+  rw [fundBraidOf_jimboRIso_symm, Iso.symm_hom] at h
+  rw [← cancel_mono (fundBraid hq v n n l).inv, Iso.hom_inv_id, h]
+  simp
 
 end TopStrandBraiding
 

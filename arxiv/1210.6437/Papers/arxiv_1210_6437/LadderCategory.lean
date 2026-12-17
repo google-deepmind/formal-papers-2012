@@ -7,8 +7,6 @@ module
 
 public import Papers.arxiv_1210_6437.LadderCategoryDef
 
-import Mathlib.Tactic.Abel
-
 /-!
 # Equivalence $\mathrm{Lad}_m^n / \text{(5.1)–(5.5)} \simeq \dot{U}^n(\mathfrak{gl}_m)$
 
@@ -17,6 +15,12 @@ Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality* (`arXiv:1210
 constructs the inverse functor `dotNBoundedToLadderQuot` via `ZeroAdjoin`, establishes the
 equivalence `ladderQuotEquivDotNBounded : LadderQuot K q m n ≌ DotUqGlNBounded K q m n`,
 and deduces fullness (`ladderToDotNBounded_full`).
+
+The inverse sends a generator $E_i^{(r)} \mathbf{1}_{\underline{k}} : \underline{k} \to
+\underline{l}$ to the rung `LadderCat.ladderF i r` between the objects with labels
+$\underline{k}$ and $\underline{l}$ when both are $n$-bounded, and to zero otherwise. A composite
+of generators through a weight $\underline{w}$ is then sent to the sum over all middle objects
+of the composites of rungs, which is the form of the relations `LadderRel`.
 -/
 
 public noncomputable section
@@ -30,584 +34,309 @@ universe u
 
 section LadderCatSection
 
+variable {K : Type u} [Field K] {q : K} {m n : ℕ}
+
 private def dotToZeroObj (K : Type u) [Field K] (q : K) (m n : ℕ) (k : GlWeight m) :
     ZeroAdjoin (LadderQuot K q m n) :=
   if hk : IsNBounded n k then ZeroAdjoin.of ((toLadderQuot K q m n).obj (LadderCat.ofWeight k hk))
   else ZeroAdjoin.zeroObj
 
-private theorem dotToZeroObj_of {K : Type u} [Field K] {q : K} {m n : ℕ}
-    {k : GlWeight m} (hk : IsNBounded n k) :
+private theorem dotToZeroObj_of {k : GlWeight m} (hk : IsNBounded n k) :
     dotToZeroObj K q m n k =
       ZeroAdjoin.of ((toLadderQuot K q m n).obj (LadderCat.ofWeight k hk)) :=
   dite_eq_left_of_eq_true (eq_true hk)
 
-private theorem dotToZeroObj_none {K : Type u} [Field K] {q : K} {m n : ℕ}
-    {k : GlWeight m} (hk : ¬ IsNBounded n k) :
+private theorem dotToZeroObj_none {k : GlWeight m} (hk : ¬ IsNBounded n k) :
     dotToZeroObj K q m n k = ZeroAdjoin.zeroObj :=
   dite_eq_right_of_eq_false (eq_false hk)
 
-private def dotToZeroLadderQuotData (K : Type u) [Field K] (q : K) (m n : ℕ) :
-    FreeDotUqGl.LiftData K m (ZeroAdjoin (LadderQuot K q m n)) where
-  obj k := dotToZeroObj K q m n k
-  mapE i r k :=
-    if hk : IsNBounded n k then
-      if hl : IsNBounded n (k + r • simpleRoot i) then
-        eqToHom (dotToZeroObj_of hk) ≫
-        ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (LadderCat.rungF i r k hk hl)) ≫
-        eqToHom (dotToZeroObj_of hl).symm
-      else 0
-    else 0
-  mapF i r k :=
-    if hk : IsNBounded n k then
-      if hl : IsNBounded n (k - r • simpleRoot i) then
-        eqToHom (dotToZeroObj_of hk) ≫
-        ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (LadderCat.rungE i r k hk hl)) ≫
-        eqToHom (dotToZeroObj_of hl).symm
-      else 0
-    else 0
-
-private theorem dotToZeroLadderQuot_eqToHom {K : Type u} [Field K] {q : K} {m n : ℕ}
-    {k l : GlWeight m} (h : k = l) (hk : IsNBounded n k) (hl : IsNBounded n l) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-        (eqToHom (congrArg FreeDotUqGl.ofWeight h)) =
+/-- The morphism between the images of the weights `k` and `l` whose component between
+$n$-bounded weights is the entry of the family `φ` of ladders, and which is zero when `k` or `l`
+is not $n$-bounded. -/
+private def zeroHom (q : K) (φ : ∀ X Y : LadderCat K m n, X ⟶ Y) (k l : GlWeight m) :
+    dotToZeroObj K q m n k ⟶ dotToZeroObj K q m n l :=
+  if hk : IsNBounded n k then
+    if hl : IsNBounded n l then
       eqToHom (dotToZeroObj_of hk) ≫
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (eqToHom (ladder_ofWeight_eq h hk hl))) ≫
-      eqToHom (dotToZeroObj_of hl).symm := by
-  subst h
-  simp only [eqToHom_refl, CategoryTheory.Functor.map_id, ZeroAdjoin.ofHom_id, Category.id_comp,
-    eqToHom_trans]; rfl
+        ZeroAdjoin.ofHom ((toLadderQuot K q m n).map
+          (φ (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl))) ≫
+        eqToHom (dotToZeroObj_of hl).symm
+    else 0
+  else 0
 
-private theorem dotToZero_mapE_conj {K : Type u} [Field K] {q : K} {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k + r • simpleRoot i)) :
-    eqToHom (dotToZeroObj_of hk).symm ≫ (dotToZeroLadderQuotData K q m n).mapE i r k ≫
-      eqToHom (dotToZeroObj_of hl) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (LadderCat.rungF i r k hk hl)) := by
-  dsimp only [dotToZeroLadderQuotData]
-  rw [dite_eq_left_of_eq_true (eq_true hk), dite_eq_left_of_eq_true (eq_true hl)]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
-    Category.id_comp, Category.comp_id]
-
-private theorem dotToZero_mapF_conj {K : Type u} [Field K] {q : K} {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k - r • simpleRoot i)) :
-    eqToHom (dotToZeroObj_of hk).symm ≫ (dotToZeroLadderQuotData K q m n).mapF i r k ≫
-      eqToHom (dotToZeroObj_of hl) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (LadderCat.rungE i r k hk hl)) := by
-  dsimp only [dotToZeroLadderQuotData]
-  rw [dite_eq_left_of_eq_true (eq_true hk), dite_eq_left_of_eq_true (eq_true hl)]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
-    Category.id_comp, Category.comp_id]
-
-private theorem dotToZero_mapE_zero {K : Type u} [Field K] {q : K} {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) (hl : ¬ IsNBounded n (k + r • simpleRoot i)) :
-    (dotToZeroLadderQuotData K q m n).mapE i r k = 0 := by
-  dsimp only [dotToZeroLadderQuotData]; by_cases hk : IsNBounded n k
-  · rw [dite_eq_left_of_eq_true (eq_true hk), dite_eq_right_of_eq_false (eq_false hl)]; rfl
-  · rw [dite_eq_right_of_eq_false (eq_false hk)]; rfl
-
-private theorem dotToZero_mapF_zero {K : Type u} [Field K] {q : K} {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m) (hl : ¬ IsNBounded n (k - r • simpleRoot i)) :
-    (dotToZeroLadderQuotData K q m n).mapF i r k = 0 := by
-  dsimp only [dotToZeroLadderQuotData]; by_cases hk : IsNBounded n k
-  · rw [dite_eq_left_of_eq_true (eq_true hk), dite_eq_right_of_eq_false (eq_false hl)]; rfl
-  · rw [dite_eq_right_of_eq_false (eq_false hk)]; rfl
-
-private theorem dotToZero_if_comp {K : Type u} [Field K] {q : K} {m n : ℕ}
-    {k mid l : GlWeight m} {hk : IsNBounded n k} {hl : IsNBounded n l}
-    (fD : dotToZeroObj K q m n k ⟶ dotToZeroObj K q m n mid)
-    (gD : dotToZeroObj K q m n mid ⟶ dotToZeroObj K q m n l)
-    (fL : ∀ hmid : IsNBounded n mid, LadderCat.ofWeight k hk ⟶ LadderCat.ofWeight mid hmid)
-    (gL : ∀ hmid : IsNBounded n mid, LadderCat.ofWeight mid hmid ⟶ LadderCat.ofWeight l hl)
-    (hf : ∀ hmid, eqToHom (dotToZeroObj_of hk).symm ≫ fD ≫ eqToHom (dotToZeroObj_of hmid) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (fL hmid)))
-    (hg : ∀ hmid, eqToHom (dotToZeroObj_of hmid).symm ≫ gD ≫ eqToHom (dotToZeroObj_of hl) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (gL hmid)))
-    (hf0 : ¬ IsNBounded n mid → fD = 0) :
-    eqToHom (dotToZeroObj_of hk).symm ≫ (fD ≫ gD) ≫ eqToHom (dotToZeroObj_of hl) =
+private theorem conj_zeroHom (φ : ∀ X Y : LadderCat K m n, X ⟶ Y) {k l : GlWeight m}
+    (hk : IsNBounded n k) (hl : IsNBounded n l) :
+    eqToHom (dotToZeroObj_of hk).symm ≫ zeroHom q φ k l ≫ eqToHom (dotToZeroObj_of hl) =
       ZeroAdjoin.ofHom ((toLadderQuot K q m n).map
-        (if hmid : IsNBounded n mid then fL hmid ≫ gL hmid else 0)) := by
-  by_cases hmid : IsNBounded n mid
-  · rw [dite_eq_left_of_eq_true (eq_true hmid), Functor.map_comp, ZeroAdjoin.ofHom_comp,
-      ← hf hmid, ← hg hmid]
-    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  · rw [dite_eq_right_of_eq_false (eq_false hmid), Functor.map_zero, ZeroAdjoin.ofHom_zero,
-      hf0 hmid]
-    simp only [Limits.zero_comp, Limits.comp_zero]
+        (φ (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl))) := by
+  simp only [zeroHom, hk, hl, ↓reduceDIte, Category.assoc, eqToHom_trans, eqToHom_refl,
+    Category.comp_id, eqToHom_trans_assoc, Category.id_comp]
 
-private theorem dotToZero_if_comp_eq {K : Type u} [Field K] {q : K} {m n : ℕ}
-    {k mid l l' : GlWeight m} {hk : IsNBounded n k} {hl' : IsNBounded n l'} (heq : l = l')
-    (fD : dotToZeroObj K q m n k ⟶ dotToZeroObj K q m n mid)
-    (gD : dotToZeroObj K q m n mid ⟶ dotToZeroObj K q m n l)
-    (fL : ∀ hmid : IsNBounded n mid, LadderCat.ofWeight k hk ⟶ LadderCat.ofWeight mid hmid)
-    (gL : ∀ hmid : IsNBounded n mid,
-      LadderCat.ofWeight mid hmid ⟶ LadderCat.ofWeight l (by rwa [heq]))
-    (hf : ∀ hmid, eqToHom (dotToZeroObj_of hk).symm ≫ fD ≫ eqToHom (dotToZeroObj_of hmid) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (fL hmid)))
-    (hg : ∀ hmid,
-      eqToHom (dotToZeroObj_of hmid).symm ≫ gD ≫ eqToHom (dotToZeroObj_of (by rwa [heq])) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (gL hmid)))
-    (hf0 : ¬ IsNBounded n mid → fD = 0) :
-    eqToHom (dotToZeroObj_of hk).symm ≫
-      (fD ≫ gD ≫ (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-        (eqToHom (congrArg FreeDotUqGl.ofWeight heq))) ≫
-      eqToHom (dotToZeroObj_of hl') =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map
-        (if hmid : IsNBounded n mid then
-          fL hmid ≫ gL hmid ≫ eqToHom (ladder_ofWeight_eq heq (by rwa [heq]) hl')
-        else 0)) := by
-  have hl : IsNBounded n l := by rwa [heq]
-  by_cases hmid : IsNBounded n mid
-  · rw [dite_eq_left_of_eq_true (eq_true hmid), Functor.map_comp, Functor.map_comp,
-      ZeroAdjoin.ofHom_comp, ZeroAdjoin.ofHom_comp, dotToZeroLadderQuot_eqToHom heq hl hl',
-      ← hf hmid, ← hg hmid]
-    dsimp only [FreeDotUqGl.lift, FreeDotUqGl.ofWeight, dotToZeroLadderQuotData]
-    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
-      Category.id_comp, Category.comp_id]
-  · rw [dite_eq_right_of_eq_false (eq_false hmid), Functor.map_zero, ZeroAdjoin.ofHom_zero,
-      hf0 hmid]
-    simp only [Limits.zero_comp, Limits.comp_zero]
-
-private theorem zeroAdjoin_conj_sub {C : Type*} [Category* C] [Preadditive C]
-    {X Y : ZeroAdjoin C} {X' Y' : C} (hX : X = ZeroAdjoin.of X') (hY : Y = ZeroAdjoin.of Y')
-    {f g : X ⟶ Y}
-    (h : eqToHom hX.symm ≫ f ≫ eqToHom hY = eqToHom hX.symm ≫ g ≫ eqToHom hY) :
-    f - g = 0 :=
-  ZeroAdjoin.eq_zero_of_conj hX hY (by
-    rw [Preadditive.sub_comp, Preadditive.comp_sub, sub_eq_zero]; exact h)
-
-private theorem zeroAdjoin_conj_add {C : Type*} [Category* C] [Preadditive C]
-    {X Y : ZeroAdjoin C} {X' Y' : C} (hX : X = ZeroAdjoin.of X') (hY : Y = ZeroAdjoin.of Y')
-    (f g : X ⟶ Y) :
-    eqToHom hX.symm ≫ (f + g) ≫ eqToHom hY =
-      (eqToHom hX.symm ≫ f ≫ eqToHom hY) + (eqToHom hX.symm ≫ g ≫ eqToHom hY) := by
-  rw [Preadditive.add_comp, Preadditive.comp_add]
-
-private theorem dotToZero_if_comp3 {K : Type u} [Field K] {q : K} {m n : ℕ}
-    {k m1 m2 l : GlWeight m} {hk : IsNBounded n k} {hl : IsNBounded n l}
-    (fD : dotToZeroObj K q m n k ⟶ dotToZeroObj K q m n m1)
-    (gD : dotToZeroObj K q m n m1 ⟶ dotToZeroObj K q m n m2)
-    (hD : dotToZeroObj K q m n m2 ⟶ dotToZeroObj K q m n l)
-    (fL : ∀ hm1 : IsNBounded n m1, LadderCat.ofWeight k hk ⟶ LadderCat.ofWeight m1 hm1)
-    (gL : ∀ (hm1 : IsNBounded n m1) (hm2 : IsNBounded n m2),
-      LadderCat.ofWeight m1 hm1 ⟶ LadderCat.ofWeight m2 hm2)
-    (hL : ∀ hm2 : IsNBounded n m2, LadderCat.ofWeight m2 hm2 ⟶ LadderCat.ofWeight l hl)
-    (hf : ∀ hm1, eqToHom (dotToZeroObj_of hk).symm ≫ fD ≫ eqToHom (dotToZeroObj_of hm1) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (fL hm1)))
-    (hg : ∀ hm1 hm2, eqToHom (dotToZeroObj_of hm1).symm ≫ gD ≫ eqToHom (dotToZeroObj_of hm2) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (gL hm1 hm2)))
-    (hh : ∀ hm2, eqToHom (dotToZeroObj_of hm2).symm ≫ hD ≫ eqToHom (dotToZeroObj_of hl) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map (hL hm2)))
-    (hf0 : ¬ IsNBounded n m1 → fD = 0) (hg0 : ¬ IsNBounded n m2 → gD = 0) :
-    eqToHom (dotToZeroObj_of hk).symm ≫ (fD ≫ gD ≫ hD) ≫ eqToHom (dotToZeroObj_of hl) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map
-        (if h1 : IsNBounded n m1 ∧ IsNBounded n m2 then
-          fL h1.left ≫ gL h1.left h1.right ≫ hL h1.right
-        else 0)) := by
-  by_cases h1 : IsNBounded n m1 ∧ IsNBounded n m2
-  · rw [dite_eq_left_of_eq_true (eq_true h1), Functor.map_comp, Functor.map_comp,
-      ZeroAdjoin.ofHom_comp, ZeroAdjoin.ofHom_comp, ← hf h1.left, ← hg h1.left h1.right,
-      ← hh h1.right]
-    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  · rw [dite_eq_right_of_eq_false (eq_false h1), Functor.map_zero, ZeroAdjoin.ofHom_zero]
-    by_cases h1a : IsNBounded n m1
-    · rw [hg0 (fun h ↦ h1 ⟨h1a, h⟩)]; simp only [Limits.zero_comp, Limits.comp_zero]
-    · rw [hf0 h1a]; simp only [Limits.zero_comp, Limits.comp_zero]
-
-private theorem zeroAdjoin_conj_sum {C : Type*} [Category* C] [Preadditive C]
-    {X Y : ZeroAdjoin C} {X' Y' : C} (hX : X = ZeroAdjoin.of X') (hY : Y = ZeroAdjoin.of Y')
-    {ι : Type*} (s : Finset ι) (f : ι → (X ⟶ Y)) :
-    eqToHom hX.symm ≫ (∑ t ∈ s, f t) ≫ eqToHom hY =
-      ∑ t ∈ s, eqToHom hX.symm ≫ f t ≫ eqToHom hY := by
-  rw [Preadditive.sum_comp, Preadditive.comp_sum]
-
-private theorem zeroAdjoin_conj_smul {K : Type*} [Semiring K] {C : Type*} [Category* C]
-    [Preadditive C] [Linear K C]
-    {X Y : ZeroAdjoin C} {X' Y' : C} (hX : X = ZeroAdjoin.of X') (hY : Y = ZeroAdjoin.of Y')
-    (c : K) (f : X ⟶ Y) :
-    eqToHom hX.symm ≫ (c • f) ≫ eqToHom hY = c • (eqToHom hX.symm ≫ f ≫ eqToHom hY) := by
-  rw [Linear.smul_comp, Linear.comp_smul]
-
-private theorem dotToZero_comp_eq {K : Type u} [Field K] {q : K} {m n : ℕ}
-    {k l l' : GlWeight m} (hk : IsNBounded n k) (hl : IsNBounded n l) (hl' : IsNBounded n l')
-    (heq : l = l') (fD : dotToZeroObj K q m n k ⟶ dotToZeroObj K q m n l)
-    (fL : LadderCat.ofWeight k hk ⟶ LadderCat.ofWeight l hl)
-    (hf : eqToHom (dotToZeroObj_of hk).symm ≫ fD ≫ eqToHom (dotToZeroObj_of hl) =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map fL)) :
-    eqToHom (dotToZeroObj_of hk).symm ≫
-      (fD ≫ (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-        (eqToHom (congrArg FreeDotUqGl.ofWeight heq))) ≫
-      eqToHom (dotToZeroObj_of hl') =
-      ZeroAdjoin.ofHom ((toLadderQuot K q m n).map
-        (fL ≫ eqToHom (ladder_ofWeight_eq heq hl hl'))) := by
-  rw [Functor.map_comp, ZeroAdjoin.ofHom_comp, dotToZeroLadderQuot_eqToHom heq hl hl', ← hf]
-  dsimp only [FreeDotUqGl.lift, FreeDotUqGl.ofWeight, dotToZeroLadderQuotData]
-  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-
-private theorem dotToZero_vanishes_eDiv_zero (K : Type u) [Field K] (q : K) (m n : ℕ)
-    (i : Fin (m - 1)) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.eDiv i 0 k ≫ eqToHom (congrArg FreeDotUqGl.ofWeight (by simp)) -
-        𝟙 (FreeDotUqGl.ofWeight k)) = 0 := by
+private theorem zeroHom_ext {k l : GlWeight m}
+    {f g : dotToZeroObj K q m n k ⟶ dotToZeroObj K q m n l}
+    (h : ∀ (hk : IsNBounded n k) (hl : IsNBounded n l),
+      eqToHom (dotToZeroObj_of hk).symm ≫ f ≫ eqToHom (dotToZeroObj_of hl) =
+        eqToHom (dotToZeroObj_of hk).symm ≫ g ≫ eqToHom (dotToZeroObj_of hl)) : f = g := by
   by_cases hk : IsNBounded n k
-  · have hl : IsNBounded n (k + 0 • simpleRoot i) := by simpa using hk
-    rw [Functor.map_sub]
-    apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hk)
-    have hrel := sub_eq_zero.mp (by
-      simpa only [Functor.map_sub, Functor.map_comp, CategoryTheory.Functor.map_id] using
-        toLinearQuot_map_eq_zero (K := K) (LadderRelPred.rungF_zero (q := q) i k hk))
-    rw [Functor.map_comp, CategoryTheory.Functor.map_id, FreeDotUqGl.lift_map_eDiv]
-    have hL := dotToZero_comp_eq hk hl hk (by simp)
-      ((dotToZeroLadderQuotData K q m n).mapE i 0 k) (LadderCat.rungF i 0 k hk hl)
-      (dotToZero_mapE_conj i 0 k hk hl)
-    have hR : eqToHom (dotToZeroObj_of hk).symm ≫
-        𝟙 (dotToZeroObj K q m n k) ≫ eqToHom (dotToZeroObj_of hk) =
-        ZeroAdjoin.ofHom (𝟙 ((toLadderQuot K q m n).obj (LadderCat.ofWeight k hk))) := by
-      simp only [Category.id_comp, eqToHom_trans, eqToHom_refl, ZeroAdjoin.ofHom_id]
-    exact hL.trans ((congrArg ZeroAdjoin.ofHom hrel).trans hR.symm)
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+  · by_cases hl : IsNBounded n l
+    · exact (cancel_mono (eqToHom (dotToZeroObj_of hl))).mp
+        ((cancel_epi (eqToHom (dotToZeroObj_of hk).symm)).mp (h hk hl))
+    · exact (ZeroAdjoin.eq_zero_of_tgt (dotToZeroObj_none hl) f).trans
+        (ZeroAdjoin.eq_zero_of_tgt (dotToZeroObj_none hl) g).symm
+  · exact (ZeroAdjoin.eq_zero_of_src (dotToZeroObj_none hk) f).trans
+      (ZeroAdjoin.eq_zero_of_src (dotToZeroObj_none hk) g).symm
 
-private theorem dotToZero_vanishes_fDiv_zero (K : Type u) [Field K] (q : K) (m n : ℕ)
-    (i : Fin (m - 1)) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.fDiv i 0 k ≫ eqToHom (congrArg FreeDotUqGl.ofWeight (by simp)) -
-        𝟙 (FreeDotUqGl.ofWeight k)) = 0 := by
-  by_cases hk : IsNBounded n k
-  · have hl : IsNBounded n (k - 0 • simpleRoot i) := by simpa using hk
-    rw [Functor.map_sub]
-    apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hk)
-    have hrel := sub_eq_zero.mp (by
-      simpa only [Functor.map_sub, Functor.map_comp, CategoryTheory.Functor.map_id] using
-        toLinearQuot_map_eq_zero (K := K) (LadderRelPred.rungE_zero (q := q) i k hk))
-    rw [Functor.map_comp, CategoryTheory.Functor.map_id, FreeDotUqGl.lift_map_fDiv]
-    have hL := dotToZero_comp_eq hk hl hk (by simp)
-      ((dotToZeroLadderQuotData K q m n).mapF i 0 k) (LadderCat.rungE i 0 k hk hl)
-      (dotToZero_mapF_conj i 0 k hk hl)
-    have hR : eqToHom (dotToZeroObj_of hk).symm ≫
-        𝟙 (dotToZeroObj K q m n k) ≫ eqToHom (dotToZeroObj_of hk) =
-        ZeroAdjoin.ofHom (𝟙 ((toLadderQuot K q m n).obj (LadderCat.ofWeight k hk))) := by
-      simp only [Category.id_comp, eqToHom_trans, eqToHom_refl, ZeroAdjoin.ofHom_id]
-    exact hL.trans ((congrArg ZeroAdjoin.ofHom hrel).trans hR.symm)
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+private theorem zeroHom_congr (q : K) {φ ψ : ∀ X Y : LadderCat K m n, X ⟶ Y} {k l : GlWeight m}
+    (h : ∀ (hk : IsNBounded n k) (hl : IsNBounded n l),
+      (toLadderQuot K q m n).map (φ (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl)) =
+        (toLadderQuot K q m n).map (ψ (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl))) :
+    zeroHom q φ k l = zeroHom q ψ k l :=
+  zeroHom_ext fun hk hl ↦ by rw [conj_zeroHom, conj_zeroHom, h hk hl]
 
-private theorem dotToZero_vanishes_switch (K : Type u) [Field K] (q : K) (m n : ℕ)
-    (i : Fin (m - 1)) (r s : ℕ) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.fDiv i s k ≫ FreeDotUqGl.eDiv i r (k - s • simpleRoot i) -
-        ∑ t ∈ Finset.range (min r s + 1),
-          qBinom q (weightPairing k i + (r : ℤ) - (s : ℤ)) t •
-            if ht : t ≤ r ∧ t ≤ s then
-              FreeDotUqGl.eDiv i (r - t) k ≫
-              FreeDotUqGl.fDiv i (s - t) (k + (r - t) • simpleRoot i) ≫
-              eqToHom (congrArg FreeDotUqGl.ofWeight (by
-                ext j
-                simp only [Pi.add_apply, Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply,
-                  Pi.natCast_apply]
-                rw [Nat.cast_sub ht.left, Nat.cast_sub ht.right]; ring))
-            else 0) = 0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k - s • simpleRoot i + r • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub, Functor.map_sum] using
-          toLinearQuot_map_eq_zero (K := K)
-            (LadderRelPred.rel_switch (q := q) i r s k hk hl))
-      rw [Functor.map_comp, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_eDiv]
-      refine Eq.trans (dotToZero_if_comp (hk := hk) (hl := hl) _ _ _ _
-        (fun h ↦ dotToZero_mapF_conj i s k hk h) (fun h ↦ dotToZero_mapE_conj i r _ h hl)
-        (dotToZero_mapF_zero i s k)) ?_
-      rw [hrel, Functor.map_sum]
-      refine Eq.trans ?_ (zeroAdjoin_conj_sum (dotToZeroObj_of hk) (dotToZeroObj_of hl) _ _).symm
-      rw [show ZeroAdjoin.ofHom (∑ t ∈ Finset.range (min r s + 1), _) =
-          ∑ t ∈ Finset.range (min r s + 1), ZeroAdjoin.ofHom _ from by
-            induction (Finset.range (min r s + 1)) using Finset.induction_on with
-            | empty => rfl
-            | insert a s ha ih =>
-              rw [Finset.sum_insert ha, Finset.sum_insert ha, ZeroAdjoin.ofHom_add, ih]]
-      refine Finset.sum_congr rfl fun t _ ↦ ?_
-      rw [Functor.map_smul, Functor.map_smul, ZeroAdjoin.ofHom_smul]
-      refine Eq.trans ?_
-        (zeroAdjoin_conj_smul (dotToZeroObj_of hk) (dotToZeroObj_of hl) _ _).symm
-      congr 1; symm
-      by_cases ht1 : t ≤ r ∧ t ≤ s
-      · rw [dite_eq_left_of_eq_true (eq_true ht1)]
-        have heq : k + (r - t) • simpleRoot i - (s - t) • simpleRoot i =
-            k - s • simpleRoot i + r • simpleRoot i := by
-          ext j
-          simp only [Pi.add_apply, Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
-          rw [Nat.cast_sub ht1.left, Nat.cast_sub ht1.right]; ring
-        have hterm := dotToZero_if_comp_eq (hk := hk) (hl' := hl) heq
-          ((dotToZeroLadderQuotData K q m n).mapE i (r - t) k)
-          ((dotToZeroLadderQuotData K q m n).mapF i (s - t) _)
-          (fun hmid ↦ LadderCat.rungF i (r - t) k hk hmid)
-          (fun hmid ↦ LadderCat.rungE i (s - t) _ hmid (by rwa [heq]))
-          (fun hmid ↦ dotToZero_mapE_conj i (r - t) k hk hmid)
-          (fun hmid ↦ dotToZero_mapF_conj i (s - t) _ hmid (by rwa [heq]))
-          (dotToZero_mapE_zero i (r - t) k)
-        simp only [Functor.map_comp, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_fDiv]
-        refine hterm.trans ?_; congr 2
-        by_cases hmid : IsNBounded n (k + (r - t) • simpleRoot i)
-        · have ht : t ≤ r ∧ t ≤ s ∧ IsNBounded n (k + (r - t) • simpleRoot i) :=
-            ⟨ht1.left, ht1.right, hmid⟩
-          rw [dite_eq_left_of_eq_true (eq_true ht), dite_eq_left_of_eq_true (eq_true hmid)]
-        · have ht : ¬ (t ≤ r ∧ t ≤ s ∧ IsNBounded n (k + (r - t) • simpleRoot i)) :=
-            fun h ↦ hmid h.right.right
-          rw [dite_eq_right_of_eq_false (eq_false ht),
-            dite_eq_right_of_eq_false (eq_false hmid)]
-      · have ht : ¬ (t ≤ r ∧ t ≤ s ∧ IsNBounded n (k + (r - t) • simpleRoot i)) :=
-          fun h ↦ ht1 ⟨h.left, h.right.left⟩
-        rw [dite_eq_right_of_eq_false (eq_false ht), dite_eq_right_of_eq_false (eq_false ht1)]
-        simp only [Functor.map_zero, ZeroAdjoin.ofHom_zero]
-        -- Unfold `ZeroAdjoin` zero morphism between `dotToZeroObj` endpoints
-        change eqToHom _ ≫ (0 : dotToZeroObj K q m n k ⟶ _) ≫ eqToHom _ = 0
-        simp only [Limits.zero_comp, Limits.comp_zero]
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+private theorem zeroHom_zero (q : K) (k l : GlWeight m) :
+    zeroHom q (fun X Y : LadderCat K m n ↦ (0 : X ⟶ Y)) k l = 0 :=
+  zeroHom_ext fun hk hl ↦ by
+    rw [conj_zeroHom, Functor.map_zero, Limits.zero_comp, Limits.comp_zero]
+    rfl
 
-private theorem dotToZero_vanishes_comm_EF (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {i j : Fin (m - 1)} (hne : i ≠ j) (r s : ℕ) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.fDiv j s k ≫ FreeDotUqGl.eDiv i r (k - s • simpleRoot j) -
-        FreeDotUqGl.eDiv i r k ≫ FreeDotUqGl.fDiv j s (k + r • simpleRoot i) ≫
-          eqToHom (congrArg FreeDotUqGl.ofWeight (by abel))) = 0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k - s • simpleRoot j + r • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub] using
-          toLinearQuot_map_eq_zero (K := K)
-            (LadderRelPred.rel_comm_EF (q := q) hne r s k hk hl))
-      rw [Functor.map_comp, Functor.map_comp, Functor.map_comp, FreeDotUqGl.lift_map_eDiv,
-        FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv]
-      refine Eq.trans (dotToZero_if_comp (hk := hk) (hl := hl) _ _ _ _
-        (fun h ↦ dotToZero_mapF_conj j s k hk h) (fun h ↦ dotToZero_mapE_conj i r _ h hl)
-        (dotToZero_mapF_zero j s k)) ?_
-      rw [hrel]
-      exact (dotToZero_if_comp_eq (K := K) (q := q) (hk := hk) (hl' := hl)
-        (by abel) _ _ _ _ (fun h ↦ dotToZero_mapE_conj i r k hk h)
-        (fun h ↦ dotToZero_mapF_conj j s _ h _) (dotToZero_mapE_zero i r k)).symm
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+private theorem zeroHom_eq_zero (q : K) {φ : ∀ X Y : LadderCat K m n, X ⟶ Y} {k l : GlWeight m}
+    (h : ∀ (hk : IsNBounded n k) (hl : IsNBounded n l),
+      φ (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl) = 0) : zeroHom q φ k l = 0 :=
+  (zeroHom_congr q fun hk hl ↦ by rw [h hk hl]).trans (zeroHom_zero q k l)
 
-private theorem dotToZero_vanishes_serre_E (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.eDiv i 1 k ≫ FreeDotUqGl.eDiv j 1 (k + 1 • simpleRoot i) ≫
-          FreeDotUqGl.eDiv i 1 (k + 1 • simpleRoot i + 1 • simpleRoot j) -
-        (FreeDotUqGl.eDiv j 1 k ≫ FreeDotUqGl.eDiv i 2 (k + 1 • simpleRoot j) ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)) +
-          FreeDotUqGl.eDiv i 2 k ≫ FreeDotUqGl.eDiv j 1 (k + 2 • simpleRoot i) ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)))) = 0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k + 1 • simpleRoot i + 1 • simpleRoot j + 1 • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub, Functor.map_add] using
-          toLinearQuot_map_eq_zero (K := K) (LadderRelPred.rel_serre_F (q := q) hadj k hk hl))
-      rw [Functor.map_comp, Functor.map_comp, FreeDotUqGl.lift_map_eDiv,
-        FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv]
-      refine Eq.trans (dotToZero_if_comp3 (hk := hk) (hl := hl) _ _ _ _ _ _
-        (fun h ↦ dotToZero_mapE_conj i 1 k hk h)
-        (fun h1 h2 ↦ dotToZero_mapE_conj j 1 _ h1 h2)
-        (fun h ↦ dotToZero_mapE_conj i 1 _ h hl)
-        (dotToZero_mapE_zero i 1 k) (dotToZero_mapE_zero j 1 _)) ?_
-      rw [hrel, ZeroAdjoin.ofHom_add, Functor.map_add]
-      refine Eq.trans ?_
-        (zeroAdjoin_conj_add (dotToZeroObj_of hk) (dotToZeroObj_of hl) _ _).symm
-      congr 1 <;>
-        (rw [Functor.map_comp, Functor.map_comp, FreeDotUqGl.lift_map_eDiv,
-          FreeDotUqGl.lift_map_eDiv])
-      · exact (dotToZero_if_comp_eq (K := K) (q := q) (hk := hk) (hl' := hl)
-          (by abel) _ _ _ _ (fun h ↦ dotToZero_mapE_conj j 1 k hk h)
-          (fun h ↦ dotToZero_mapE_conj i 2 _ h _) (dotToZero_mapE_zero j 1 k)).symm
-      · exact (dotToZero_if_comp_eq (K := K) (q := q) (hk := hk) (hl' := hl)
-          (by abel) _ _ _ _ (fun h ↦ dotToZero_mapE_conj i 2 k hk h)
-          (fun h ↦ dotToZero_mapE_conj j 1 _ h _) (dotToZero_mapE_zero i 2 k)).symm
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+private theorem zeroHom_add (q : K) (φ ψ : ∀ X Y : LadderCat K m n, X ⟶ Y) (k l : GlWeight m) :
+    zeroHom q φ k l + zeroHom q ψ k l = zeroHom q (fun X Y ↦ φ X Y + ψ X Y) k l :=
+  zeroHom_ext fun hk hl ↦ by
+    rw [Preadditive.add_comp, Preadditive.comp_add, conj_zeroHom, conj_zeroHom, conj_zeroHom,
+      Functor.map_add]
+    rfl
 
-private theorem dotToZero_vanishes_serre_F (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.fDiv i 1 k ≫ FreeDotUqGl.fDiv j 1 (k - 1 • simpleRoot i) ≫
-          FreeDotUqGl.fDiv i 1 (k - 1 • simpleRoot i - 1 • simpleRoot j) -
-        (FreeDotUqGl.fDiv j 1 k ≫ FreeDotUqGl.fDiv i 2 (k - 1 • simpleRoot j) ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)) +
-          FreeDotUqGl.fDiv i 2 k ≫ FreeDotUqGl.fDiv j 1 (k - 2 • simpleRoot i) ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by abel)))) = 0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k - 1 • simpleRoot i - 1 • simpleRoot j - 1 • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub, Functor.map_add] using
-          toLinearQuot_map_eq_zero (K := K) (LadderRelPred.rel_serre_E (q := q) hadj k hk hl))
-      rw [Functor.map_comp, Functor.map_comp, FreeDotUqGl.lift_map_fDiv,
-        FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv]
-      refine Eq.trans (dotToZero_if_comp3 (hk := hk) (hl := hl) _ _ _ _ _ _
-        (fun h ↦ dotToZero_mapF_conj i 1 k hk h)
-        (fun h1 h2 ↦ dotToZero_mapF_conj j 1 _ h1 h2)
-        (fun h ↦ dotToZero_mapF_conj i 1 _ h hl)
-        (dotToZero_mapF_zero i 1 k) (dotToZero_mapF_zero j 1 _)) ?_
-      rw [hrel, ZeroAdjoin.ofHom_add, Functor.map_add]
-      refine Eq.trans ?_
-        (zeroAdjoin_conj_add (dotToZeroObj_of hk) (dotToZeroObj_of hl) _ _).symm
-      congr 1 <;>
-        (rw [Functor.map_comp, Functor.map_comp, FreeDotUqGl.lift_map_fDiv,
-          FreeDotUqGl.lift_map_fDiv])
-      · exact (dotToZero_if_comp_eq (K := K) (q := q) (hk := hk) (hl' := hl)
-          (by abel) _ _ _ _ (fun h ↦ dotToZero_mapF_conj j 1 k hk h)
-          (fun h ↦ dotToZero_mapF_conj i 2 _ h _) (dotToZero_mapF_zero j 1 k)).symm
-      · exact (dotToZero_if_comp_eq (K := K) (q := q) (hk := hk) (hl' := hl)
-          (by abel) _ _ _ _ (fun h ↦ dotToZero_mapF_conj i 2 k hk h)
-          (fun h ↦ dotToZero_mapF_conj j 1 _ h _) (dotToZero_mapF_zero i 2 k)).symm
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+private theorem zeroHom_smul (q : K) (c : K) (φ : ∀ X Y : LadderCat K m n, X ⟶ Y)
+    (k l : GlWeight m) : c • zeroHom q φ k l = zeroHom q (fun X Y ↦ c • φ X Y) k l :=
+  zeroHom_ext fun hk hl ↦ by
+    rw [Linear.smul_comp, Linear.comp_smul, conj_zeroHom, conj_zeroHom, Functor.map_smul]
+    rfl
 
-private theorem dotToZero_vanishes_comm_E (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) (r s : ℕ) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.eDiv j s k ≫ FreeDotUqGl.eDiv i r (k + s • simpleRoot j) -
-        FreeDotUqGl.eDiv i r k ≫ FreeDotUqGl.eDiv j s (k + r • simpleRoot i) ≫
-          eqToHom (congrArg FreeDotUqGl.ofWeight (by abel))) = 0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k + s • simpleRoot j + r • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub] using
-          toLinearQuot_map_eq_zero (K := K)
-            (LadderRelPred.rel_comm_F (q := q) hfar r s k hk hl))
-      rw [Functor.map_comp, Functor.map_comp, Functor.map_comp, FreeDotUqGl.lift_map_eDiv,
-        FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv]
-      refine Eq.trans (dotToZero_if_comp (hk := hk) (hl := hl) _ _ _ _
-        (fun h ↦ dotToZero_mapE_conj j s k hk h) (fun h ↦ dotToZero_mapE_conj i r _ h hl)
-        (dotToZero_mapE_zero j s k)) ?_
-      rw [hrel]
-      exact (dotToZero_if_comp_eq (K := K) (q := q) (hk := hk) (hl' := hl)
-        (by abel) _ _ _ _ (fun h ↦ dotToZero_mapE_conj i r k hk h)
-        (fun h ↦ dotToZero_mapE_conj j s _ h _) (dotToZero_mapE_zero i r k)).symm
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+private theorem zeroHom_sum (q : K) {ι : Type*} (s : Finset ι)
+    (φ : ι → ∀ X Y : LadderCat K m n, X ⟶ Y) (k l : GlWeight m) :
+    ∑ t ∈ s, zeroHom q (φ t) k l = zeroHom q (fun X Y ↦ ∑ t ∈ s, φ t X Y) k l := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty]; exact (zeroHom_zero q k l).symm
+  | insert a s ha ih => simp only [Finset.sum_insert ha]; rw [ih, zeroHom_add]
 
-private theorem dotToZero_vanishes_comm_F (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) (r s : ℕ) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.fDiv j s k ≫ FreeDotUqGl.fDiv i r (k - s • simpleRoot j) -
-        FreeDotUqGl.fDiv i r k ≫ FreeDotUqGl.fDiv j s (k - r • simpleRoot i) ≫
-          eqToHom (congrArg FreeDotUqGl.ofWeight (by abel))) = 0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k - s • simpleRoot j - r • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub] using
-          toLinearQuot_map_eq_zero (K := K)
-            (LadderRelPred.rel_comm_E (q := q) hfar r s k hk hl))
-      rw [Functor.map_comp, Functor.map_comp, Functor.map_comp, FreeDotUqGl.lift_map_fDiv,
-        FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv]
-      refine Eq.trans (dotToZero_if_comp (hk := hk) (hl := hl) _ _ _ _
-        (fun h ↦ dotToZero_mapF_conj j s k hk h) (fun h ↦ dotToZero_mapF_conj i r _ h hl)
-        (dotToZero_mapF_zero j s k)) ?_
-      rw [hrel]
-      exact (dotToZero_if_comp_eq (K := K) (q := q) (hk := hk) (hl' := hl)
-        (by abel) _ _ _ _ (fun h ↦ dotToZero_mapF_conj i r k hk h)
-        (fun h ↦ dotToZero_mapF_conj j s _ h _) (dotToZero_mapF_zero i r k)).symm
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+private theorem zeroHom_id (q : K) {φ : ∀ X Y : LadderCat K m n, X ⟶ Y} {k : GlWeight m}
+    (h : ∀ hk : IsNBounded n k, (toLadderQuot K q m n).map
+      (φ (LadderCat.ofWeight k hk) (LadderCat.ofWeight k hk)) = 𝟙 _) :
+    zeroHom q φ k k = 𝟙 _ :=
+  zeroHom_ext fun hk _ ↦ by
+    rw [conj_zeroHom, h hk, ZeroAdjoin.ofHom_id, Category.id_comp, eqToHom_trans, eqToHom_refl]
 
-private theorem dotToZero_vanishes_div_E (K : Type u) [Field K] (q : K) (m n : ℕ)
-    (i : Fin (m - 1)) (r s : ℕ) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.eDiv i r k ≫ FreeDotUqGl.eDiv i s (k + r • simpleRoot i) -
-        qBinom q ((r + s : ℕ) : ℤ) r •
-          (FreeDotUqGl.eDiv i (r + s) k ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by rw [add_nsmul, add_assoc])))) = 0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k + r • simpleRoot i + s • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub, Functor.map_smul] using
-          toLinearQuot_map_eq_zero (K := K) (LadderRelPred.rel_div_F (q := q) i r s k hk hl))
-      rw [Functor.map_comp, FreeDotUqGl.lift_map_eDiv, FreeDotUqGl.lift_map_eDiv]
-      refine Eq.trans (dotToZero_if_comp (hk := hk) (hl := hl) _ _ _ _
-        (fun h ↦ dotToZero_mapE_conj i r k hk h) (fun h ↦ dotToZero_mapE_conj i s _ h hl)
-        (dotToZero_mapE_zero i r k)) ?_
-      rw [hrel, ZeroAdjoin.ofHom_smul, Functor.map_smul]
-      refine Eq.trans ?_
-        (zeroAdjoin_conj_smul (dotToZeroObj_of hk) (dotToZeroObj_of hl) _ _).symm
-      congr 1; symm
-      have heq : k + (r + s) • simpleRoot i =
-          k + r • simpleRoot i + s • simpleRoot i := by rw [add_nsmul, add_assoc]
-      have hl' : IsNBounded n (k + (r + s) • simpleRoot i) := by rwa [heq]
-      rw [Functor.map_comp, FreeDotUqGl.lift_map_eDiv]
-      exact dotToZero_comp_eq hk hl' hl heq
-        ((dotToZeroLadderQuotData K q m n).mapE i (r + s) k)
-        (LadderCat.rungF i (r + s) k hk hl') (dotToZero_mapE_conj i (r + s) k hk hl')
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+/-- A composite through the weight `w` is the family of two-rung ladders through objects at `w`,
+provided the first family vanishes unless its target has labels `w`. -/
+private theorem zeroHom_comp (q : K) {φ : ∀ X Y : LadderCat K m n, X ⟶ Y}
+    {ψ : ∀ X Y : LadderCat K m n, X ⟶ Y} {k l : GlWeight m} (w : GlWeight m)
+    (hφ : ∀ (hk : IsNBounded n k) (A : LadderCat K m n), A.weight ≠ w →
+      φ (LadderCat.ofWeight k hk) A = 0) :
+    zeroHom q φ k w ≫ zeroHom q ψ w l =
+      zeroHom q (fun X Y ↦ φ X (X.atWeight w) ≫ ψ (X.atWeight w) Y) k l :=
+  zeroHom_ext fun hk hl ↦ by
+    rw [conj_zeroHom]
+    have hA := (LadderCat.ofWeight k hk : LadderCat K m n).isAt_atWeight w
+    generalize (LadderCat.ofWeight k hk : LadderCat K m n).atWeight w = A at hA
+    by_cases hw : IsNBounded n w
+    · obtain rfl : A = LadderCat.ofWeight w hw := LadderCat.ext_weight (hA.weight_eq hw)
+      rw [Functor.map_comp, ZeroAdjoin.ofHom_comp, ← conj_zeroHom φ hk hw, ← conj_zeroHom ψ hw hl]
+      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    · rw [ZeroAdjoin.eq_zero_of_tgt (dotToZeroObj_none hw) (zeroHom q φ k w),
+        hφ hk A fun h ↦ hw (h ▸ A.isNBounded), Limits.zero_comp (f := ψ A _),
+        Functor.map_zero, Limits.zero_comp, Limits.zero_comp, Limits.comp_zero]
+      rfl
 
-private theorem dotToZero_vanishes_div_F (K : Type u) [Field K] (q : K) (m n : ℕ)
-    (i : Fin (m - 1)) (r s : ℕ) (k : GlWeight m) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map
-      (FreeDotUqGl.fDiv i r k ≫ FreeDotUqGl.fDiv i s (k - r • simpleRoot i) -
-        qBinom q ((r + s : ℕ) : ℤ) r •
-          (FreeDotUqGl.fDiv i (r + s) k ≫
-            eqToHom (congrArg FreeDotUqGl.ofWeight (by rw [add_nsmul, sub_add_eq_sub_sub])))) =
-      0 := by
-  by_cases hk : IsNBounded n k
-  · by_cases hl : IsNBounded n (k - r • simpleRoot i - s • simpleRoot i)
-    · rw [Functor.map_sub]
-      apply zeroAdjoin_conj_sub (dotToZeroObj_of hk) (dotToZeroObj_of hl)
-      have hrel := sub_eq_zero.mp (by
-        simpa only [Functor.map_sub, Functor.map_smul] using
-          toLinearQuot_map_eq_zero (K := K) (LadderRelPred.rel_div_E (q := q) i r s k hk hl))
-      rw [Functor.map_comp, FreeDotUqGl.lift_map_fDiv, FreeDotUqGl.lift_map_fDiv]
-      refine Eq.trans (dotToZero_if_comp (hk := hk) (hl := hl) _ _ _ _
-        (fun h ↦ dotToZero_mapF_conj i r k hk h) (fun h ↦ dotToZero_mapF_conj i s _ h hl)
-        (dotToZero_mapF_zero i r k)) ?_
-      rw [hrel, ZeroAdjoin.ofHom_smul, Functor.map_smul]
-      refine Eq.trans ?_
-        (zeroAdjoin_conj_smul (dotToZeroObj_of hk) (dotToZeroObj_of hl) _ _).symm
-      congr 1; symm
-      have heq : k - (r + s) • simpleRoot i =
-          k - r • simpleRoot i - s • simpleRoot i := by rw [add_nsmul, sub_add_eq_sub_sub]
-      have hl' : IsNBounded n (k - (r + s) • simpleRoot i) := by rwa [heq]
-      rw [Functor.map_comp, FreeDotUqGl.lift_map_fDiv]
-      exact dotToZero_comp_eq hk hl' hl heq
-        ((dotToZeroLadderQuotData K q m n).mapF i (r + s) k)
-        (LadderCat.rungE i (r + s) k hk hl') (dotToZero_mapF_conj i (r + s) k hk hl')
-    · exact ZeroAdjoin.hom_eq_zero_of_none_right (dotToZeroObj_none hl) _
-  · exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+/-- The images of the generators of $\dot{U}(\mathfrak{gl}_m)$ in the quotient of the ladder
+category with a zero object adjoined. -/
+private def dotToZeroData (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    DotGeneratorData m (ZeroAdjoin (LadderQuot K q m n)) where
+  obj := dotToZeroObj K q m n
+  mapE i r := zeroHom q (LadderCat.ladderF i r)
+  mapF i r := zeroHom q (LadderCat.ladderE i r)
 
-private theorem dotToZeroLadderQuot_vanishes (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {X Y : FreeDotUqGl K m} {f : X ⟶ Y} (h : DotRelPred K q m f) :
-    (FreeDotUqGl.lift (dotToZeroLadderQuotData K q m n)).map f = 0 := by
+private theorem dotToZero_map_divE (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m) :
+    ((dotToZeroData K q m n).freeFunctor K).map (FreeDotUqGl.divE i r k l) =
+      zeroHom q (LadderCat.ladderF i r) k l := by
+  by_cases h : l = k + r • simpleRoot i
+  · exact (dotToZeroData K q m n).freeFunctor_map_divE K i r h
+  · rw [FreeDotUqGl.divE_eq_zero i r h, Functor.map_zero]
+    exact (zeroHom_eq_zero q fun _ _ ↦ LadderCat.ladderF_eq_zero i r h).symm
+
+private theorem dotToZero_map_divF (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m) :
+    ((dotToZeroData K q m n).freeFunctor K).map (FreeDotUqGl.divF i r k l) =
+      zeroHom q (LadderCat.ladderE i r) k l := by
+  by_cases h : l = k - r • simpleRoot i
+  · exact (dotToZeroData K q m n).freeFunctor_map_divF K i r h
+  · rw [FreeDotUqGl.divF_eq_zero i r h, Functor.map_zero]
+    exact (zeroHom_eq_zero q fun _ _ ↦ LadderCat.ladderE_eq_zero i r h).symm
+
+section
+
+variable {k l : GlWeight m}
+
+private theorem dotToZero_map_comp {φ ψ : ∀ X Y : LadderCat K m n, X ⟶ Y} (w : GlWeight m)
+    {f : (FreeDotUqGl.ofWeight k : FreeDotUqGl K m) ⟶ FreeDotUqGl.ofWeight w}
+    {g : (FreeDotUqGl.ofWeight w : FreeDotUqGl K m) ⟶ FreeDotUqGl.ofWeight l}
+    (hf : ((dotToZeroData K q m n).freeFunctor K).map f = zeroHom q φ k w)
+    (hg : ((dotToZeroData K q m n).freeFunctor K).map g = zeroHom q ψ w l)
+    (hφ : ∀ (hk : IsNBounded n k) (A : LadderCat K m n), A.weight ≠ w →
+      φ (LadderCat.ofWeight k hk) A = 0) :
+    ((dotToZeroData K q m n).freeFunctor K).map (f ≫ g) =
+      zeroHom q (fun X Y ↦ φ X (X.atWeight w) ≫ ψ (X.atWeight w) Y) k l := by
+  rw [Functor.map_comp, hf, hg]
+  exact zeroHom_comp q w hφ
+
+private theorem dotToZero_map_add {φ ψ : ∀ X Y : LadderCat K m n, X ⟶ Y}
+    {f g : (FreeDotUqGl.ofWeight k : FreeDotUqGl K m) ⟶ FreeDotUqGl.ofWeight l}
+    (hf : ((dotToZeroData K q m n).freeFunctor K).map f = zeroHom q φ k l)
+    (hg : ((dotToZeroData K q m n).freeFunctor K).map g = zeroHom q ψ k l) :
+    ((dotToZeroData K q m n).freeFunctor K).map (f + g) =
+      zeroHom q (fun X Y ↦ φ X Y + ψ X Y) k l := by
+  rw [Functor.map_add, hf, hg]
+  exact zeroHom_add q φ ψ k l
+
+private theorem dotToZero_map_smul {φ : ∀ X Y : LadderCat K m n, X ⟶ Y} (c : K)
+    {f : (FreeDotUqGl.ofWeight k : FreeDotUqGl K m) ⟶ FreeDotUqGl.ofWeight l}
+    (hf : ((dotToZeroData K q m n).freeFunctor K).map f = zeroHom q φ k l) :
+    ((dotToZeroData K q m n).freeFunctor K).map (c • f) =
+      zeroHom q (fun X Y ↦ c • φ X Y) k l := by
+  rw [Functor.map_smul, hf]
+  exact zeroHom_smul q c φ k l
+
+private theorem dotToZero_map_sum {ι : Type*} (s : Finset ι)
+    {φ : ι → ∀ X Y : LadderCat K m n, X ⟶ Y}
+    {f : ι → ((FreeDotUqGl.ofWeight k : FreeDotUqGl K m) ⟶ FreeDotUqGl.ofWeight l)}
+    (hf : ∀ t ∈ s, ((dotToZeroData K q m n).freeFunctor K).map (f t) = zeroHom q (φ t) k l) :
+    ((dotToZeroData K q m n).freeFunctor K).map (∑ t ∈ s, f t) =
+      zeroHom q (fun X Y ↦ ∑ t ∈ s, φ t X Y) k l := by
+  rw [Functor.map_sum, Finset.sum_congr rfl hf]
+  exact zeroHom_sum q s φ k l
+
+end
+
+open LadderCat in
+private theorem dotToZero_map_eq {X Y : FreeDotUqGl K m} {f g : X ⟶ Y}
+    (h : DotRel K q m f g) :
+    ((dotToZeroData K q m n).freeFunctor K).map f =
+      ((dotToZeroData K q m n).freeFunctor K).map g := by
   cases h with
-  | eDiv_zero i k => exact dotToZero_vanishes_eDiv_zero K q m n i k
-  | fDiv_zero i k => exact dotToZero_vanishes_fDiv_zero K q m n i k
-  | rel_switch i r s k => exact dotToZero_vanishes_switch K q m n i r s k
-  | rel_comm_EF hne r s k => exact dotToZero_vanishes_comm_EF K q m n hne r s k
-  | rel_serre_E hadj k => exact dotToZero_vanishes_serre_E K q m n hadj k
-  | rel_serre_F hadj k => exact dotToZero_vanishes_serre_F K q m n hadj k
-  | rel_comm_E hfar r s k => exact dotToZero_vanishes_comm_E K q m n hfar r s k
-  | rel_comm_F hfar r s k => exact dotToZero_vanishes_comm_F K q m n hfar r s k
-  | rel_div_E i r s k => exact dotToZero_vanishes_div_E K q m n i r s k
-  | rel_div_F i r s k => exact dotToZero_vanishes_div_F K q m n i r s k
+  | zero_E i k =>
+    rw [dotToZero_map_divE, CategoryTheory.Functor.map_id]
+    exact zeroHom_id q fun hk ↦ (toLinearRelQuot_map_eq (LadderRel.zero_F i _)).trans
+      (CategoryTheory.Functor.map_id _ _)
+  | zero_F i k =>
+    rw [dotToZero_map_divF, CategoryTheory.Functor.map_id]
+    exact zeroHom_id q fun hk ↦ (toLinearRelQuot_map_eq (LadderRel.zero_E i _)).trans
+      (CategoryTheory.Functor.map_id _ _)
+  | @switch i r s k l p hl hp =>
+    subst hl hp
+    exact (dotToZero_map_comp _ (dotToZero_map_divF i s _ _) (dotToZero_map_divE i r _ _)
+      fun _ A hA ↦ ladderE_eq_zero i s hA).trans ((zeroHom_congr q fun hk hp ↦
+        toLinearRelQuot_map_eq (LadderRel.switch i r s (X := ofWeight k hk) (Y := ofWeight _ hp)
+          _ (isAt_atWeight _ _) (fun _ ↦ isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_sum _ fun t _ ↦
+          dotToZero_map_smul _ (dotToZero_map_comp _ (dotToZero_map_divE i (r - t) _ _)
+            (dotToZero_map_divF i (s - t) _ _)
+            fun _ A hA ↦ ladderF_eq_zero i (r - t) hA)).symm)
+  | @comm_EF i j hij r s k l l' p hl hl' hp =>
+    subst hl hl' hp
+    exact (dotToZero_map_comp _ (dotToZero_map_divF j s _ _) (dotToZero_map_divE i r _ _)
+      fun _ A hA ↦ ladderE_eq_zero j s hA).trans ((zeroHom_congr q fun hk hp ↦
+        toLinearRelQuot_map_eq (LadderRel.comm_EF hij r s (X := ofWeight k hk)
+          (Y := ofWeight _ hp) (isAt_atWeight _ _) (isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_comp _ (dotToZero_map_divE i r _ _) (dotToZero_map_divF j s _ _)
+          fun _ A hA ↦ ladderF_eq_zero i r hA).symm)
+  | @serre_E i j hadj k a b c d p ha hb hp hc hd =>
+    subst ha hb hp hc hd
+    exact (dotToZero_map_comp _ (dotToZero_map_divE i 1 _ _)
+      (dotToZero_map_comp _ (dotToZero_map_divE j 1 _ _) (dotToZero_map_divE i 1 _ _)
+        fun _ A hA ↦ ladderF_eq_zero j 1 (by rwa [one_nsmul]))
+      fun _ A hA ↦ ladderF_eq_zero i 1 (by rwa [one_nsmul])).trans
+      ((zeroHom_congr q fun hk hp ↦ toLinearRelQuot_map_eq
+        (LadderRel.serre_F hadj (X := ofWeight k hk) (Y := ofWeight _ hp) (isAt_atWeight _ _)
+          (isAt_atWeight _ _) (isAt_atWeight _ _) (isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_add
+          (dotToZero_map_comp _ (dotToZero_map_divE j 1 _ _) (dotToZero_map_divE i 2 _ _)
+            fun _ A hA ↦ ladderF_eq_zero j 1 (by rwa [one_nsmul]))
+          (dotToZero_map_comp _ (dotToZero_map_divE i 2 _ _) (dotToZero_map_divE j 1 _ _)
+            fun _ A hA ↦ ladderF_eq_zero i 2 hA)).symm)
+  | @serre_F i j hadj k a b c d p ha hb hp hc hd =>
+    subst ha hb hp hc hd
+    exact (dotToZero_map_comp _ (dotToZero_map_divF i 1 _ _)
+      (dotToZero_map_comp _ (dotToZero_map_divF j 1 _ _) (dotToZero_map_divF i 1 _ _)
+        fun _ A hA ↦ ladderE_eq_zero j 1 (by rwa [one_nsmul]))
+      fun _ A hA ↦ ladderE_eq_zero i 1 (by rwa [one_nsmul])).trans
+      ((zeroHom_congr q fun hk hp ↦ toLinearRelQuot_map_eq
+        (LadderRel.serre_E hadj (X := ofWeight k hk) (Y := ofWeight _ hp) (isAt_atWeight _ _)
+          (isAt_atWeight _ _) (isAt_atWeight _ _) (isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_add
+          (dotToZero_map_comp _ (dotToZero_map_divF j 1 _ _) (dotToZero_map_divF i 2 _ _)
+            fun _ A hA ↦ ladderE_eq_zero j 1 (by rwa [one_nsmul]))
+          (dotToZero_map_comp _ (dotToZero_map_divF i 2 _ _) (dotToZero_map_divF j 1 _ _)
+            fun _ A hA ↦ ladderE_eq_zero i 2 hA)).symm)
+  | @comm_E i j hfar r s k l l' p hl hl' hp =>
+    subst hl hl' hp
+    exact (dotToZero_map_comp _ (dotToZero_map_divE j s _ _) (dotToZero_map_divE i r _ _)
+      fun _ A hA ↦ ladderF_eq_zero j s hA).trans ((zeroHom_congr q fun hk hp ↦
+        toLinearRelQuot_map_eq (LadderRel.comm_F hfar r s (X := ofWeight k hk)
+          (Y := ofWeight _ hp) (isAt_atWeight _ _) (isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_comp _ (dotToZero_map_divE i r _ _) (dotToZero_map_divE j s _ _)
+          fun _ A hA ↦ ladderF_eq_zero i r hA).symm)
+  | @comm_F i j hfar r s k l l' p hl hl' hp =>
+    subst hl hl' hp
+    exact (dotToZero_map_comp _ (dotToZero_map_divF j s _ _) (dotToZero_map_divF i r _ _)
+      fun _ A hA ↦ ladderE_eq_zero j s hA).trans ((zeroHom_congr q fun hk hp ↦
+        toLinearRelQuot_map_eq (LadderRel.comm_E hfar r s (X := ofWeight k hk)
+          (Y := ofWeight _ hp) (isAt_atWeight _ _) (isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_comp _ (dotToZero_map_divF i r _ _) (dotToZero_map_divF j s _ _)
+          fun _ A hA ↦ ladderE_eq_zero i r hA).symm)
+  | @div_E i r s k l p hl hp =>
+    subst hl hp
+    exact (dotToZero_map_comp _ (dotToZero_map_divE i r _ _) (dotToZero_map_divE i s _ _)
+      fun _ A hA ↦ ladderF_eq_zero i r hA).trans ((zeroHom_congr q fun hk hp ↦
+        toLinearRelQuot_map_eq (LadderRel.div_F i r s (X := ofWeight k hk)
+          (Y := ofWeight _ hp) (isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_smul _ (dotToZero_map_divE i (r + s) _ _)).symm)
+  | @div_F i r s k l p hl hp =>
+    subst hl hp
+    exact (dotToZero_map_comp _ (dotToZero_map_divF i r _ _) (dotToZero_map_divF i s _ _)
+      fun _ A hA ↦ ladderE_eq_zero i r hA).trans ((zeroHom_congr q fun hk hp ↦
+        toLinearRelQuot_map_eq (LadderRel.div_E i r s (X := ofWeight k hk)
+          (Y := ofWeight _ hp) (isAt_atWeight _ _) rfl)).trans
+        (dotToZero_map_smul _ (dotToZero_map_divF i (r + s) _ _)).symm)
+
+/-- The functor from $\dot{U}(\mathfrak{gl}_m)$ to the quotient of the ladder category with a
+zero object adjoined. -/
+private abbrev dotToZeroFunctor (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    DotUqGl K q m ⥤ ZeroAdjoin (LadderQuot K q m n) :=
+  (dotToZeroData K q m n).functor fun _ _ _ _ h ↦ dotToZero_map_eq h
+
+private theorem dotToZeroFunctor_map_divE (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m) :
+    (dotToZeroFunctor K q m n).map (DotUqGl.divE i r k l) =
+      zeroHom q (LadderCat.ladderF i r) k l := by
+  rw [← DotUqGl.toDotUqGl_map_divE]
+  exact dotToZero_map_divE i r k l
+
+private theorem dotToZeroFunctor_map_divF (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m) :
+    (dotToZeroFunctor K q m n).map (DotUqGl.divF i r k l) =
+      zeroHom q (LadderCat.ladderE i r) k l := by
+  rw [← DotUqGl.toDotUqGl_map_divF]
+  exact dotToZero_map_divF i r k l
 
 /-- Inverse functor `DotUqGlNBounded K q m n ⥤ LadderQuot K q m n`. -/
 def dotNBoundedToLadderQuot (K : Type u) [Field K] (q : K) (m n : ℕ) :
     DotUqGlNBounded K q m n ⥤ LadderQuot K q m n :=
-  let Fdot : DotUqGl K q m ⥤ ZeroAdjoin (LadderQuot K q m n) :=
-    DotUqGl.lift (dotToZeroLadderQuotData K q m n) (dotToZeroLadderQuot_vanishes K q m n)
   let Ftrunc : DotUqGlTrunc K q m n ⥤ ZeroAdjoin (LadderQuot K q m n) :=
-    DotUqGlSubQuot.lift (IsNBounded n) Fdot fun k hk ↦ by
-      rw [Fdot.map_id]
-      exact ZeroAdjoin.hom_eq_zero_of_none_left (dotToZeroObj_none hk) _
+    DotUqGlSubQuot.lift (IsNBounded n) (dotToZeroFunctor K q m n) fun k hk ↦ by
+      rw [(dotToZeroFunctor K q m n).map_id]
+      exact ZeroAdjoin.eq_zero_of_src (dotToZeroObj_none hk) _
   ZeroAdjoin.restrictFull Ftrunc (isNBoundedObjProp K q m n)
     (fun X ↦ (toLadderQuot K q m n).obj (LadderCat.ofWeight (dotTruncWeight X.obj) X.property))
     (fun X ↦ dotToZeroObj_of X.property)
@@ -617,223 +346,114 @@ instance dotNBoundedToLadderQuot_additive (K : Type u) [Field K] (q : K) (m n : 
 instance dotNBoundedToLadderQuot_linear (K : Type u) [Field K] (q : K) (m n : ℕ) :
     (dotNBoundedToLadderQuot K q m n).Linear K := ZeroAdjoin.restrictFull_linear (K := K) _ _ _ _
 instance ladderQuotToDotNBounded_additive (K : Type u) [Field K] (q : K) (m n : ℕ) :
-    (ladderQuotToDotNBounded K q m n).Additive := LinearIdealQuot.lift_additive (K := K) _ _ _
+    (ladderQuotToDotNBounded K q m n).Additive := by
+  unfold ladderQuotToDotNBounded
+  infer_instance
 instance ladderQuotToDotNBounded_linear (K : Type u) [Field K] (q : K) (m n : ℕ) :
-    (ladderQuotToDotNBounded K q m n).Linear K := LinearIdealQuot.lift_linear (K := K) _ _ _
+    (ladderQuotToDotNBounded K q m n).Linear K := by
+  unfold ladderQuotToDotNBounded
+  infer_instance
 
-private theorem dotNBoundedToLadderQuot_map_eDiv {K : Type u} [Field K] {q : K} {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k + r • simpleRoot i)) :
-    (dotNBoundedToLadderQuot K q m n).map
-      (ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-        ((toDotUqGl K q m).map (FreeDotUqGl.eDiv i r k))) :
-        DotUqGlNBounded.ofWeight k hk ⟶ DotUqGlNBounded.ofWeight (k + r • simpleRoot i) hl) =
-      (toLadderQuot K q m n).map (LadderCat.rungF i r k hk hl) := by
-  dsimp only [dotNBoundedToLadderQuot, ZeroAdjoin.restrictFull, DotUqGlSubQuot.lift]
-  -- Unfold quotient lift and fold `DotUqGl.eDiv`
+/-- The inverse functor sends $E_i^{(r)} \mathbf{1}_{\underline{k}}$ to a rung to the left. -/
+private theorem dotNBoundedToLadderQuot_map_divE (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m)
+    (hk : IsNBounded n k) (hl : IsNBounded n l) :
+    (dotNBoundedToLadderQuot K q m n).map (DotUqGlNBounded.divE i r k l hk hl) =
+      (toLadderQuot K q m n).map
+        (LadderCat.ladderF i r (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl)) := by
+  -- Unfold `ZeroAdjoin.restrictFull` and the lift from the weight-killing quotient.
   change ZeroAdjoin.unofHom (eqToHom (dotToZeroObj_of hk).symm ≫
-    (DotUqGl.lift (dotToZeroLadderQuotData K q m n) (dotToZeroLadderQuot_vanishes K q m n)).map
-      (DotUqGl.eDiv i r k) ≫ eqToHom (dotToZeroObj_of hl)) = _
-  rw [DotUqGl.lift_map_eDiv]
-  exact congrArg ZeroAdjoin.unofHom (dotToZero_mapE_conj i r k hk hl)
+    (dotToZeroFunctor K q m n).map (DotUqGl.divE i r k l) ≫ eqToHom (dotToZeroObj_of hl)) = _
+  rw [dotToZeroFunctor_map_divE]
+  exact congrArg ZeroAdjoin.unofHom (conj_zeroHom _ hk hl)
 
-private theorem dotNBoundedToLadderQuot_map_fDiv {K : Type u} [Field K] {q : K} {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k - r • simpleRoot i)) :
-    (dotNBoundedToLadderQuot K q m n).map
-      (ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-        ((toDotUqGl K q m).map (FreeDotUqGl.fDiv i r k))) :
-        DotUqGlNBounded.ofWeight k hk ⟶ DotUqGlNBounded.ofWeight (k - r • simpleRoot i) hl) =
-      (toLadderQuot K q m n).map (LadderCat.rungE i r k hk hl) := by
-  dsimp only [dotNBoundedToLadderQuot, ZeroAdjoin.restrictFull, DotUqGlSubQuot.lift]
-  -- Unfold quotient lift and fold `DotUqGl.fDiv`
+/-- The inverse functor sends $F_i^{(r)} \mathbf{1}_{\underline{k}}$ to a rung to the right. -/
+private theorem dotNBoundedToLadderQuot_map_divF (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m)
+    (hk : IsNBounded n k) (hl : IsNBounded n l) :
+    (dotNBoundedToLadderQuot K q m n).map (DotUqGlNBounded.divF i r k l hk hl) =
+      (toLadderQuot K q m n).map
+        (LadderCat.ladderE i r (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl)) := by
+  -- Unfold `ZeroAdjoin.restrictFull` and the lift from the weight-killing quotient.
   change ZeroAdjoin.unofHom (eqToHom (dotToZeroObj_of hk).symm ≫
-    (DotUqGl.lift (dotToZeroLadderQuotData K q m n) (dotToZeroLadderQuot_vanishes K q m n)).map
-      (DotUqGl.fDiv i r k) ≫ eqToHom (dotToZeroObj_of hl)) = _
-  rw [DotUqGl.lift_map_fDiv]
-  exact congrArg ZeroAdjoin.unofHom (dotToZero_mapF_conj i r k hk hl)
+    (dotToZeroFunctor K q m n).map (DotUqGl.divF i r k l) ≫ eqToHom (dotToZeroObj_of hl)) = _
+  rw [dotToZeroFunctor_map_divF]
+  exact congrArg ZeroAdjoin.unofHom (conj_zeroHom _ hk hl)
 
-private theorem ladderQuotEquiv_unit_naturality (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {X Y : LadderQuot K q m n} (f : X ⟶ Y) :
-    f ≫ (eqToIso (by rcases Y with ⟨⟨⟨k, hk⟩⟩⟩; rfl) :
-        Y ≅ (ladderQuotToDotNBounded K q m n ⋙ dotNBoundedToLadderQuot K q m n).obj Y).hom =
-      (eqToIso (by rcases X with ⟨⟨⟨k, hk⟩⟩⟩; rfl) :
-        X ≅ (ladderQuotToDotNBounded K q m n ⋙ dotNBoundedToLadderQuot K q m n).obj X).hom ≫
-      (ladderQuotToDotNBounded K q m n ⋙ dotNBoundedToLadderQuot K q m n).map f := by
-  obtain ⟨f0, rfl⟩ := (toLadderQuot K q m n).map_surjective f
-  rcases X with ⟨⟨⟨kX, hkX⟩⟩⟩; rcases Y with ⟨⟨⟨kY, hkY⟩⟩⟩
-  let toH : (Quiver.Path (⟨kX, hkX⟩ : LadderVertex m n) ⟨kY, hkY⟩ →₀ K) →
-      (LadderCat.ofWeight kX hkX ⟶ (LadderCat.ofWeight kY hkY : LadderCat K m n)) := fun g ↦ g
-  suffices h : ∀ g, (toLadderQuot K q m n).map (toH g) =
-      (dotNBoundedToLadderQuot K q m n).map ((ladderToDotNBounded K q m n).map (toH g)) by
-    exact (Category.comp_id _).trans ((h f0).trans (Category.id_comp _).symm)
-  intro g
-  induction g using Finsupp.induction_linear with
-  | zero =>
-    have hz : toH 0 = 0 := rfl
-    rw [hz, Functor.map_zero, Functor.map_zero, Functor.map_zero]; rfl
-  | add f₁ f₂ h1 h2 =>
-    have hadd : toH (f₁ + f₂) = toH f₁ + toH f₂ := rfl
-    rw [hadd, Functor.map_add, Functor.map_add, Functor.map_add, h1, h2]; rfl
-  | single p c =>
-    have hsc : toH (Finsupp.single p c) = c • toH (Finsupp.single p 1) := by
-      -- Unfold `toH` and `LadderCat` morphism smul as `Finsupp` smul
-      change Finsupp.single p c = c • (Finsupp.single p (1 : K))
-      rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [hsc, Functor.map_smul, Functor.map_smul, Functor.map_smul]; congr 1
-    -- Fold `toH (Finsupp.single p 1)` into `LadderCat.ofPath p`
-    change (toLadderQuot K q m n).map (LadderCat.ofPath p) =
-      (dotNBoundedToLadderQuot K q m n).map
-        ((ladderToDotNBounded K q m n).map (LadderCat.ofPath p))
-    clear c hsc toH f0
-    have hp_all : ∀ (Z : LadderVertex m n)
-        (q' : Quiver.Path (⟨kX, hkX⟩ : LadderVertex m n) Z),
-        (toLadderQuot K q m n).map (LadderCat.ofPath q') =
-          (dotNBoundedToLadderQuot K q m n).map
-            ((ladderToDotNBounded K q m n).map (LadderCat.ofPath q')) := by
-      intro Z q'
-      induction q' with
-      | nil =>
-        have h1 : LadderCat.ofPath (K := K)
-            (Quiver.Path.nil : Quiver.Path (⟨kX, hkX⟩ : LadderVertex m n) ⟨kX, hkX⟩) =
-            𝟙 (⟨⟨kX, hkX⟩⟩ : LadderCat K m n) := rfl
-        rw [h1, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
-          CategoryTheory.Functor.map_id]
-        rfl
-      | cons q' a ih =>
-        have hcomp : LadderCat.ofPath (K := K) (q'.cons a) =
-            LadderCat.ofPath (K := K) q' ≫ LadderCat.ofPath (K := K) (Quiver.Hom.toPath a) := by
-          -- Unfold `LadderCat.ofPath` and composition in `LadderCat`
-          change Finsupp.single (q'.cons a) 1 = ladderPathComp (Finsupp.single q' 1)
-            (Finsupp.single (Quiver.Hom.toPath a) 1)
-          rw [ladderPathComp_single, one_mul]; rfl
-        rw [hcomp, Functor.map_comp, Functor.map_comp, Functor.map_comp, ih]
-        congr 1
-        cases a with
-        | rungF i r k hk hl =>
-          have h2 : (ladderToDotNBounded K q m n).map
-              (LadderCat.ofPath (Quiver.Hom.toPath (LadderArrow.rungF i r k hk hl))) =
-              ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-                ((toDotUqGl K q m).map (FreeDotUqGl.eDiv i r k))) :=
-            ObjectProperty.hom_ext _ (ladderToDot_rungF_hom i r k hk hl)
-          rw [h2]; exact (dotNBoundedToLadderQuot_map_eDiv i r k hk hl).symm
-        | rungE i r k hk hl =>
-          have h2 : (ladderToDotNBounded K q m n).map
-              (LadderCat.ofPath (Quiver.Hom.toPath (LadderArrow.rungE i r k hk hl))) =
-              ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-                ((toDotUqGl K q m).map (FreeDotUqGl.fDiv i r k))) :=
-            ObjectProperty.hom_ext _ (ladderToDot_rungE_hom i r k hk hl)
-          rw [h2]; exact (dotNBoundedToLadderQuot_map_fDiv i r k hk hl).symm
-    exact hp_all ⟨kY, hkY⟩ p
+/-- The composite `Lad → U̇ⁿ → Lad / relations` is the quotient functor. -/
+private theorem dotNBoundedToLadderQuot_map_ladderToDotNBounded {X Y : LadderCat K m n}
+    (f : X ⟶ Y) :
+    (dotNBoundedToLadderQuot K q m n).map ((ladderToDotNBounded K q m n).map f) =
+      (toLadderQuot K q m n).map f := by
+  refine LadderCat.hom_induction (P := fun {X Y} f ↦
+    (dotNBoundedToLadderQuot K q m n).map ((ladderToDotNBounded K q m n).map f) =
+      (toLadderQuot K q m n).map f) ?_ ?_ ?_ ?_ ?_ ?_ f
+  · intro X Y
+    rw [Functor.map_zero, Functor.map_zero, Functor.map_zero]
+    rfl
+  · intro X Y f g hf hg
+    rw [Functor.map_add, Functor.map_add, Functor.map_add, hf, hg]
+    rfl
+  · intro X Y c f hf
+    rw [Functor.map_smul, Functor.map_smul, Functor.map_smul, hf]
+    rfl
+  · intro X
+    rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
+      CategoryTheory.Functor.map_id]
+    rfl
+  · intro X i r A B f hf
+    rw [Functor.map_comp, Functor.map_comp, Functor.map_comp, hf,
+      ladderToDotNBounded_map_ladderF]
+    exact congrArg _ (dotNBoundedToLadderQuot_map_divE i r _ _ _ _)
+  · intro X i r A B f hf
+    rw [Functor.map_comp, Functor.map_comp, Functor.map_comp, hf,
+      ladderToDotNBounded_map_ladderE]
+    exact congrArg _ (dotNBoundedToLadderQuot_map_divF i r _ _ _ _)
 
-private theorem ladderQuotEquiv_counit_naturality (K : Type u) [Field K] (q : K) (m n : ℕ)
-    {X Y : DotUqGlNBounded K q m n} (f : X ⟶ Y) :
-    (dotNBoundedToLadderQuot K q m n ⋙ ladderQuotToDotNBounded K q m n).map f ≫
-        (eqToIso (by rcases Y with ⟨⟨⟨⟨⟨k⟩⟩⟩⟩, hk⟩; rfl) :
-          (dotNBoundedToLadderQuot K q m n ⋙ ladderQuotToDotNBounded K q m n).obj Y ≅ Y).hom =
-      (eqToIso (by rcases X with ⟨⟨⟨⟨⟨k⟩⟩⟩⟩, hk⟩; rfl) :
-        (dotNBoundedToLadderQuot K q m n ⋙ ladderQuotToDotNBounded K q m n).obj X ≅ X).hom ≫
-      f := by
-  rcases X with ⟨⟨⟨⟨⟨kX⟩⟩⟩⟩, hkX⟩
-  rcases Y with ⟨⟨⟨⟨⟨kY⟩⟩⟩⟩, hkY⟩
-  dsimp only [isNBoundedObjProp, dotTruncWeight] at hkX hkY
-  obtain ⟨f1, hf1⟩ := (toDotSubQuot K q m (IsNBounded n)).map_surjective f.hom
-  obtain ⟨f0, rfl⟩ := (toDotUqGl K q m).map_surjective f1
-  have hf : f = ObjectProperty.homMk
-      ((toDotSubQuot K q m (IsNBounded n)).map ((toDotUqGl K q m).map f0)) :=
-    ObjectProperty.hom_ext _ hf1.symm
-  rw [hf]
-  let toD : (Quiver.Path (⟨kX⟩ : DotVertex m) ⟨kY⟩ →₀ K) →
-      (DotUqGlNBounded.ofWeight kX hkX ⟶
-        (DotUqGlNBounded.ofWeight kY hkY : DotUqGlNBounded K q m n)) := fun g ↦
-    ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-      ((toDotUqGl K q m).map (g : FreeDotUqGl.ofWeight kX ⟶ FreeDotUqGl.ofWeight kY)))
-  suffices h : ∀ g, (ladderQuotToDotNBounded K q m n).map
-      ((dotNBoundedToLadderQuot K q m n).map (toD g)) = toD g by
-    exact (Category.comp_id _).trans ((h f0).trans (Category.id_comp _).symm)
-  clear f hf hf1 f0
-  intro g
-  induction g using Finsupp.induction_linear with
-  | zero =>
-    have hz : toD 0 = 0 := ObjectProperty.hom_ext _ (by simp only [toD, Functor.map_zero]; rfl)
-    rw [hz, Functor.map_zero, Functor.map_zero]; rfl
-  | add f₁ f₂ h1 h2 =>
-    have hmk : toD (f₁ + f₂) = toD f₁ + toD f₂ := ObjectProperty.hom_ext _ (by
-      dsimp only [toD, ObjectProperty.homMk]
-      rw [Functor.map_add, Functor.map_add]; rfl)
-    rw [hmk, Functor.map_add, Functor.map_add, h1, h2]; rfl
-  | single p c =>
-    have hmk : toD (Finsupp.single p c) = c • toD (FreeDotUqGl.ofPath p) :=
-      ObjectProperty.hom_ext _ (by
-        have hsc : (Finsupp.single p c : FreeDotUqGl.ofWeight kX ⟶ FreeDotUqGl.ofWeight kY) =
-            c • FreeDotUqGl.ofPath p := by
-          -- Unfold `FreeDotUqGl.ofPath` and morphism smul as `Finsupp` smul
-          change Finsupp.single p c = c • Finsupp.single p 1; simp
-        dsimp only [toD, ObjectProperty.homMk]
-        rw [hsc, Functor.map_smul, Functor.map_smul]; rfl)
-    rw [hmk, Functor.map_smul, Functor.map_smul]; congr 1
-    clear c hmk
-    let mkP : ∀ {Z : DotVertex m} (hZ : IsNBounded n Z.weight),
-        Quiver.Path (⟨kX⟩ : DotVertex m) Z →
-          (DotUqGlNBounded.ofWeight kX hkX ⟶
-            (DotUqGlNBounded.ofWeight Z.weight hZ : DotUqGlNBounded K q m n)) :=
-      fun hZ q' ↦ ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-        ((toDotUqGl K q m).map (FreeDotUqGl.ofPath q')))
-    have hp_all : ∀ (Z : DotVertex m) (hZ : IsNBounded n Z.weight)
-        (q' : Quiver.Path (⟨kX⟩ : DotVertex m) Z),
-        (ladderQuotToDotNBounded K q m n).map
-          ((dotNBoundedToLadderQuot K q m n).map (mkP hZ q')) = mkP hZ q' := by
-      intro Z hZ q'
-      induction q' with
-      | nil =>
-        have h1 : mkP hkX Quiver.Path.nil = 𝟙 _ := ObjectProperty.hom_ext _ (by
-          -- Unfold `mkP` and identify `FreeDotUqGl.ofPath .nil` with `𝟙 _`
-          change (toDotSubQuot K q m (IsNBounded n)).map ((toDotUqGl K q m).map (𝟙 _)) = 𝟙 _
-          simp)
-        rw [h1, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]; exact h1.symm
-      | cons q' a ih =>
-        rename_i mid Z'
-        have hcomp : FreeDotUqGl.ofPath (K := K) (q'.cons a) =
-            FreeDotUqGl.ofPath q' ≫ FreeDotUqGl.ofPath (Quiver.Hom.toPath a) := by
-          -- Unfold `FreeDotUqGl.ofPath` and composition in `FreeDotUqGl`
-          change Finsupp.single (q'.cons a) 1 = pathCompFinsupp (Finsupp.single q' 1)
-            (Finsupp.single (Quiver.Hom.toPath a) 1)
-          rw [pathCompFinsupp_single, one_mul]; rfl
-        by_cases hmid : IsNBounded n mid.weight
-        · have hstep : mkP hZ (q'.cons a) = mkP hmid q' ≫
-              (ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-                ((toDotUqGl K q m).map (FreeDotUqGl.ofPath (Quiver.Hom.toPath a)))) :
-                DotUqGlNBounded.ofWeight mid.weight hmid ⟶
-                  DotUqGlNBounded.ofWeight Z'.weight hZ) := ObjectProperty.hom_ext _ (by
-            dsimp only [mkP, ObjectProperty.homMk]
-            rw [hcomp, Functor.map_comp, Functor.map_comp]; rfl)
-          rw [hstep, Functor.map_comp, Functor.map_comp, ih hmid]; congr 1
-          have harrow : ∀ {A B : DotVertex m} (e : A ⟶ B)
-              (hA : IsNBounded n A.weight) (hB : IsNBounded n B.weight),
-              (ladderQuotToDotNBounded K q m n).map ((dotNBoundedToLadderQuot K q m n).map
-                (ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-                  ((toDotUqGl K q m).map (FreeDotUqGl.ofPath (Quiver.Hom.toPath e)))) :
-                  DotUqGlNBounded.ofWeight A.weight hA ⟶
-                    DotUqGlNBounded.ofWeight B.weight hB)) =
-                ObjectProperty.homMk ((toDotSubQuot K q m (IsNBounded n)).map
-                  ((toDotUqGl K q m).map (FreeDotUqGl.ofPath (Quiver.Hom.toPath e)))) := by
-            intro A B e hA hB; rcases A with ⟨kA⟩; rcases B with ⟨kB⟩
-            cases e with
-            | genE i r =>
-              exact (congrArg (ladderQuotToDotNBounded K q m n).map
-                (dotNBoundedToLadderQuot_map_eDiv i r kA hA hB)).trans
-                (ObjectProperty.hom_ext _ (ladderToDot_rungF_hom i r kA hA hB))
-            | genF i r =>
-              exact (congrArg (ladderQuotToDotNBounded K q m n).map
-                (dotNBoundedToLadderQuot_map_fDiv i r kA hA hB)).trans
-                (ObjectProperty.hom_ext _ (ladderToDot_rungE_hom i r kA hA hB))
-          exact harrow a hmid hZ
-        · have hz : mkP hZ (q'.cons a) = 0 := ObjectProperty.hom_ext _ (by
-            dsimp only [mkP, ObjectProperty.homMk]
-            rw [hcomp, Functor.map_comp, Functor.map_comp]
-            exact toDotSubQuot_comp_eq_zero_of_not_isNBounded hmid _ _)
-          rw [hz, Functor.map_zero, Functor.map_zero]; rfl
-    exact hp_all ⟨kY⟩ hkY p
+private theorem ladderQuotToDotNBounded_map_inverse {X Y : FreeDotUqGl K m} (f : X ⟶ Y) :
+    ∀ (hX : IsNBounded n X.weight) (hY : IsNBounded n Y.weight),
+      (ladderQuotToDotNBounded K q m n).map ((dotNBoundedToLadderQuot K q m n).map
+        (DotUqGlNBounded.ofHom (k := X.weight) (l := Y.weight)
+          ((toDotUqGl K q m).map f) hX hY)) =
+      DotUqGlNBounded.ofHom ((toDotUqGl K q m).map f) hX hY := by
+  refine FreeDotUqGl.hom_induction (P := fun {X Y} f ↦
+    ∀ (hX : IsNBounded n X.weight) (hY : IsNBounded n Y.weight),
+      (ladderQuotToDotNBounded K q m n).map ((dotNBoundedToLadderQuot K q m n).map
+        (DotUqGlNBounded.ofHom (k := X.weight) (l := Y.weight)
+          ((toDotUqGl K q m).map f) hX hY)) =
+      DotUqGlNBounded.ofHom (k := X.weight) (l := Y.weight)
+        ((toDotUqGl K q m).map f) hX hY) ?_ ?_ ?_ ?_ ?_ ?_ f
+  · intro X Y hX hY
+    rw [Functor.map_zero, DotUqGlNBounded.ofHom_zero, Functor.map_zero, Functor.map_zero]
+    rfl
+  · intro X Y f g hf hg hX hY
+    rw [Functor.map_add, DotUqGlNBounded.ofHom_add, Functor.map_add, Functor.map_add,
+      hf hX hY, hg hX hY]
+    rfl
+  · intro X Y c f hf hX hY
+    rw [Functor.map_smul, DotUqGlNBounded.ofHom_smul, Functor.map_smul, Functor.map_smul,
+      hf hX hY]
+    rfl
+  · intro k hX hY
+    rw [CategoryTheory.Functor.map_id, DotUqGlNBounded.ofHom_id, CategoryTheory.Functor.map_id,
+      CategoryTheory.Functor.map_id]
+    rfl
+  · intro X i r k l f hf hX hl
+    rw [Functor.map_comp, DotUqGl.toDotUqGl_map_divE]
+    by_cases hk : IsNBounded n k
+    · rw [← DotUqGlNBounded.ofHom_comp hX hl hk, Functor.map_comp, Functor.map_comp, hf hX hk]
+      exact congrArg _ ((congrArg (ladderQuotToDotNBounded K q m n).map
+        (dotNBoundedToLadderQuot_map_divE i r k l hk hl)).trans
+        (ladderToDotNBounded_map_ladderF i r _ _))
+    · rw [DotUqGlNBounded.ofHom_comp_eq_zero hX hl hk, Functor.map_zero, Functor.map_zero]
+      rfl
+  · intro X i r k l f hf hX hl
+    rw [Functor.map_comp, DotUqGl.toDotUqGl_map_divF]
+    by_cases hk : IsNBounded n k
+    · rw [← DotUqGlNBounded.ofHom_comp hX hl hk, Functor.map_comp, Functor.map_comp, hf hX hk]
+      exact congrArg _ ((congrArg (ladderQuotToDotNBounded K q m n).map
+        (dotNBoundedToLadderQuot_map_divF i r k l hk hl)).trans
+        (ladderToDotNBounded_map_ladderE i r _ _))
+    · rw [DotUqGlNBounded.ofHom_comp_eq_zero hX hl hk, Functor.map_zero, Functor.map_zero]
+      rfl
 
 /-- **Proposition 5.1.2 (`prop:LaddertoU`)**: the quotient of the ladder category $\mathrm{Lad}_m^n$
 by relations (5.1)–(5.5) (together with mirrors and distant-rung isotopy) is equivalent to
@@ -842,17 +462,34 @@ def ladderQuotEquivDotNBounded (K : Type u) [Field K] (q : K) (m n : ℕ) :
     LadderQuot K q m n ≌ DotUqGlNBounded K q m n where
   functor := ladderQuotToDotNBounded K q m n
   inverse := dotNBoundedToLadderQuot K q m n
-  unitIso := NatIso.ofComponents
-    (fun X ↦ eqToIso (by rcases X with ⟨⟨⟨k, hk⟩⟩⟩; rfl))
-    (fun f ↦ ladderQuotEquiv_unit_naturality K q m n f)
-  counitIso := NatIso.ofComponents
-    (fun X ↦ eqToIso (by rcases X with ⟨⟨⟨⟨⟨k⟩⟩⟩⟩, hk⟩; rfl))
-    (fun f ↦ ladderQuotEquiv_counit_naturality K q m n f)
+  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
+    obtain ⟨f0, rfl⟩ := (toLadderQuot K q m n).map_surjective f
+    exact (Category.comp_id _).trans
+      ((dotNBoundedToLadderQuot_map_ladderToDotNBounded f0).symm.trans (Category.id_comp _).symm)
+  counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
+    induction X using DotUqGlNBounded.ind with | _ kX hkX
+    induction Y using DotUqGlNBounded.ind with | _ kY hkY
+    obtain ⟨g, rfl⟩ := DotUqGlNBounded.ofHom_surjective hkX hkY f
+    obtain ⟨g0, rfl⟩ := (toDotUqGl K q m).map_surjective g
+    exact (Category.comp_id _).trans
+      ((ladderQuotToDotNBounded_map_inverse g0 hkX hkY).trans (Category.id_comp _).symm)
   functor_unitIso_comp X := by
-    rcases X with ⟨⟨⟨k, hk⟩⟩⟩
-    -- Reduce `eqToIso` components on matching weight objects to identity morphisms
+    -- Both components are identities.
     change (ladderQuotToDotNBounded K q m n).map (𝟙 _) ≫ 𝟙 _ = 𝟙 _
-    simp
+    rw [CategoryTheory.Functor.map_id, Category.comp_id]
+
+/-- The functor of the equivalence of Proposition 5.1.2 is `ladderQuotToDotNBounded`. -/
+@[simp]
+theorem ladderQuotEquivDotNBounded_functor (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    (ladderQuotEquivDotNBounded K q m n).functor = ladderQuotToDotNBounded K q m n := by
+  rw [ladderQuotEquivDotNBounded]
+
+/-- The inverse of the equivalence of Proposition 5.1.2 is `dotNBoundedToLadderQuot`. -/
+@[simp]
+theorem ladderQuotEquivDotNBounded_inverse (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    (ladderQuotEquivDotNBounded K q m n).inverse = dotNBoundedToLadderQuot K q m n := by
+  rw [ladderQuotEquivDotNBounded]
+
 /-- **Proposition 5.1.2 (`prop:LaddertoU`, fullness)**: the functor
 `ladderToDotNBounded : LadderCat K m n ⥤ DotUqGlNBounded K q m n` is full. -/
 theorem ladderToDotNBounded_full (K : Type u) [Field K] (q : K) (m n : ℕ) :
@@ -860,11 +497,130 @@ theorem ladderToDotNBounded_full (K : Type u) [Field K] (q : K) (m n : ℕ) :
   map_surjective f := by
     obtain ⟨g, hg⟩ := (ladderQuotEquivDotNBounded K q m n).functor.map_surjective f
     obtain ⟨g0, rfl⟩ := (toLadderQuot K q m n).map_surjective g; exact ⟨g0, hg⟩
+
 /-- Canonical natural isomorphism `ladderToDotNBounded ⋙ dotNBoundedToLadderQuot ≅ toLadderQuot`. -/
 def ladderToDotNBoundedCompInverseIso (K : Type u) [Field K] (q : K) (m n : ℕ) :
     ladderToDotNBounded K q m n ⋙ dotNBoundedToLadderQuot K q m n ≅ toLadderQuot K q m n :=
   NatIso.ofComponents (fun _ ↦ (ladderQuotEquivDotNBounded K q m n).unitIso.symm.app _)
     (fun f ↦ (ladderQuotEquivDotNBounded K q m n).unitIso.symm.hom.naturality
       ((toLadderQuot K q m n).map f))
+
+open LadderCat in
+/-- Eq. (5.3) (`eq:EE`) in the quotient of the ladder category, for an arbitrary top
+object: rungs $r$ and $s$ to the right between the same uprights merge into
+$\begin{bmatrix} r + s \\ r \end{bmatrix}_q$ times a rung $r + s$. Both sides are zero when the
+labels of `Y` are not those forced by the rungs. -/
+theorem toLadderQuot_map_ladderE_comp_ladderE (i : Fin (m - 1)) (r s : ℕ)
+    {X A Y : LadderCat K m n} (hA : A.IsAt (X.weight - r • simpleRoot i)) :
+    (toLadderQuot K q m n).map (ladderE i r X A ≫ ladderE i s A Y) =
+      qBinom q ((r + s : ℕ) : ℤ) r • (toLadderQuot K q m n).map (ladderE i (r + s) X Y) := by
+  have hw : X.weight - r • simpleRoot i - s • simpleRoot i =
+      X.weight - (r + s) • simpleRoot i := by
+    rw [add_smul, sub_sub]
+  by_cases hY : Y.weight = X.weight - (r + s) • simpleRoot i
+  · rw [← Functor.map_smul]
+    exact toLinearRelQuot_map_eq (LadderRel.div_E i r s hA (hY.trans hw.symm))
+  · rw [ladderE_eq_zero i (r + s) hY, Functor.map_zero, smul_zero]
+    by_cases hA' : A.weight = X.weight - r • simpleRoot i
+    · rw [ladderE_eq_zero i s (Y := Y) (by rwa [hA', hw]), Limits.comp_zero, Functor.map_zero]
+    · rw [ladderE_eq_zero i r hA', Limits.zero_comp, Functor.map_zero]
+
+open LadderCat in
+/-- Eq. (5.5) (`eq:serre1`) of Proposition 5.1.2 in the form printed, with rungs
+labelled $1$ only and the coefficient $[2]_q$, here `qBinom q 2 1`: for rungs to the right
+between two adjacent pairs $i$, $j$ of uprights, the ladders with rungs $i, i, j$ and $j, i, i$
+(read from bottom to top) add up to $[2]_q$ times the ladder with rungs $i, j, i$. It follows
+from the divided-power form `LadderRel.serre_E` imposed in `LadderRel` and the relation
+`LadderRel.div_E`. A ladder through a middle object whose labels would lie outside
+$\{0, \ldots, n\}$ is zero. -/
+theorem toLadderQuot_map_serre_E {i j : Fin (m - 1)}
+    (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) {X A B C C₂ D Y : LadderCat K m n}
+    (hA : A.IsAt (X.weight - simpleRoot i))
+    (hB : B.IsAt (X.weight - simpleRoot i - simpleRoot j))
+    (hC : C.IsAt (X.weight - simpleRoot j))
+    (hC₂ : C₂.IsAt (X.weight - simpleRoot j - simpleRoot i))
+    (hD : D.IsAt (X.weight - 2 • simpleRoot i))
+    (hY : Y.weight = X.weight - simpleRoot i - simpleRoot j - simpleRoot i) :
+    (toLadderQuot K q m n).map (ladderE i 1 X A ≫ ladderE i 1 A D ≫ ladderE j 1 D Y) +
+        (toLadderQuot K q m n).map (ladderE j 1 X C ≫ ladderE i 1 C C₂ ≫ ladderE i 1 C₂ Y) =
+      qBinom q 2 1 •
+        (toLadderQuot K q m n).map (ladderE i 1 X A ≫ ladderE j 1 A B ≫ ladderE i 1 B Y) := by
+  have h₁ : (toLadderQuot K q m n).map (ladderE i 1 X A ≫ ladderE i 1 A D ≫ ladderE j 1 D Y) =
+      qBinom q 2 1 • (toLadderQuot K q m n).map (ladderE i 2 X D ≫ ladderE j 1 D Y) := by
+    rw [← Category.assoc, Functor.map_comp,
+      toLadderQuot_map_ladderE_comp_ladderE i 1 1 (by rwa [one_smul]), Functor.map_comp,
+      Linear.smul_comp]
+    rfl
+  have h₂ : (toLadderQuot K q m n).map
+        (ladderE j 1 X C ≫ ladderE i 1 C C₂ ≫ ladderE i 1 C₂ Y) =
+      qBinom q 2 1 • (toLadderQuot K q m n).map (ladderE j 1 X C ≫ ladderE i 2 C Y) := by
+    by_cases hC' : C.weight = X.weight - simpleRoot j
+    · rw [Functor.map_comp, toLadderQuot_map_ladderE_comp_ladderE i 1 1
+        (by rwa [one_smul, hC']), Functor.map_comp, Linear.comp_smul]
+      rfl
+    · rw [ladderE_eq_zero j 1 (by rwa [one_smul]), Limits.zero_comp, Limits.zero_comp,
+        Functor.map_zero, smul_zero]
+  rw [h₁, h₂, ← smul_add, ← Functor.map_add, add_comm,
+    ← toLinearRelQuot_map_eq (LadderRel.serre_E hadj hA hB hC hD hY)]
+
+open LadderCat in
+/-- The mirror reflection of Eq. (5.3) (`eq:EE`) in the quotient of the ladder category, for an
+arbitrary top object: rungs $r$ and $s$ to the left between the same uprights merge into
+$\begin{bmatrix} r + s \\ r \end{bmatrix}_q$ times a rung $r + s$. Both sides are zero when the
+labels of `Y` are not those forced by the rungs. -/
+theorem toLadderQuot_map_ladderF_comp_ladderF (i : Fin (m - 1)) (r s : ℕ)
+    {X A Y : LadderCat K m n} (hA : A.IsAt (X.weight + r • simpleRoot i)) :
+    (toLadderQuot K q m n).map (ladderF i r X A ≫ ladderF i s A Y) =
+      qBinom q ((r + s : ℕ) : ℤ) r • (toLadderQuot K q m n).map (ladderF i (r + s) X Y) := by
+  have hw : X.weight + r • simpleRoot i + s • simpleRoot i =
+      X.weight + (r + s) • simpleRoot i := by
+    rw [add_smul, add_assoc]
+  by_cases hY : Y.weight = X.weight + (r + s) • simpleRoot i
+  · rw [← Functor.map_smul]
+    exact toLinearRelQuot_map_eq (LadderRel.div_F i r s hA (hY.trans hw.symm))
+  · rw [ladderF_eq_zero i (r + s) hY, Functor.map_zero, smul_zero]
+    by_cases hA' : A.weight = X.weight + r • simpleRoot i
+    · rw [ladderF_eq_zero i s (Y := Y) (by rwa [hA', hw]), Limits.comp_zero, Functor.map_zero]
+    · rw [ladderF_eq_zero i r hA', Limits.zero_comp, Functor.map_zero]
+
+open LadderCat in
+/-- The mirror reflection of Eq. (5.5) (`eq:serre1`) of Proposition 5.1.2 in the form printed,
+with rungs labelled $1$ only and the coefficient $[2]_q$, here `qBinom q 2 1`: for rungs to the left
+between two adjacent pairs $i$, $j$ of uprights, the ladders with rungs $i, i, j$ and $j, i, i$
+(read from bottom to top) add up to $[2]_q$ times the ladder with rungs $i, j, i$. It follows
+from the divided-power form `LadderRel.serre_F` imposed in `LadderRel` and the relation
+`LadderRel.div_F`. A ladder through a middle object whose labels would lie outside
+$\{0, \ldots, n\}$ is zero. -/
+theorem toLadderQuot_map_serre_F {i j : Fin (m - 1)}
+    (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) {X A B C C₂ D Y : LadderCat K m n}
+    (hA : A.IsAt (X.weight + simpleRoot i))
+    (hB : B.IsAt (X.weight + simpleRoot i + simpleRoot j))
+    (hC : C.IsAt (X.weight + simpleRoot j))
+    (hC₂ : C₂.IsAt (X.weight + simpleRoot j + simpleRoot i))
+    (hD : D.IsAt (X.weight + 2 • simpleRoot i))
+    (hY : Y.weight = X.weight + simpleRoot i + simpleRoot j + simpleRoot i) :
+    (toLadderQuot K q m n).map (ladderF i 1 X A ≫ ladderF i 1 A D ≫ ladderF j 1 D Y) +
+        (toLadderQuot K q m n).map (ladderF j 1 X C ≫ ladderF i 1 C C₂ ≫ ladderF i 1 C₂ Y) =
+      qBinom q 2 1 •
+        (toLadderQuot K q m n).map (ladderF i 1 X A ≫ ladderF j 1 A B ≫ ladderF i 1 B Y) := by
+  have h₁ : (toLadderQuot K q m n).map (ladderF i 1 X A ≫ ladderF i 1 A D ≫ ladderF j 1 D Y) =
+      qBinom q 2 1 • (toLadderQuot K q m n).map (ladderF i 2 X D ≫ ladderF j 1 D Y) := by
+    rw [← Category.assoc, Functor.map_comp,
+      toLadderQuot_map_ladderF_comp_ladderF i 1 1 (by rwa [one_smul]), Functor.map_comp,
+      Linear.smul_comp]
+    rfl
+  have h₂ : (toLadderQuot K q m n).map
+        (ladderF j 1 X C ≫ ladderF i 1 C C₂ ≫ ladderF i 1 C₂ Y) =
+      qBinom q 2 1 • (toLadderQuot K q m n).map (ladderF j 1 X C ≫ ladderF i 2 C Y) := by
+    by_cases hC' : C.weight = X.weight + simpleRoot j
+    · rw [Functor.map_comp, toLadderQuot_map_ladderF_comp_ladderF i 1 1
+        (by rwa [one_smul, hC']), Functor.map_comp, Linear.comp_smul]
+      rfl
+    · rw [ladderF_eq_zero j 1 (by rwa [one_smul]), Limits.zero_comp, Limits.zero_comp,
+        Functor.map_zero, smul_zero]
+  rw [h₁, h₂, ← smul_add, ← Functor.map_add, add_comm,
+    ← toLinearRelQuot_map_eq (LadderRel.serre_F hadj hA hB hC hD hY)]
+
 end LadderCatSection
+
 end Papers.arxiv_1210_6437

@@ -7,1048 +7,402 @@ module
 
 public import Papers.arxiv_1210_6437.SpiderPadding
 
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
 /-!
-# Ladderable Morphisms and Closure Properties
+# Ladderable Webs
 
-Defines `IsLadderable K q n k l f` for morphisms
-`f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l` in `Spider K q n`, meaning `f` is either
-`0` or becomes a linear combination of ladders (`(ladderToSpider K q M n).map E`) after padding on
-the left by `0`-strands and `n`-strands via `padIso`.
+Supporting material for **Theorem 5.3.1 (`thm:laddering`)** of Cautis–Kamnitzer–Morrison,
+*Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`, §5.3).
 
-Proves closure of `IsLadderable` under `0`, scalar multiplication, negation, identity,
-`IsLadderIso`, padding by `0`- and `n`-strands, addition, composition, and monoidal tensor product
-(`whiskerRight` and `whiskerLeft`). Used in `Laddering.lean` to prove Theorem 5.3.1
-(`thm:laddering`) of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`, §5.3).
+A morphism `f` between tensor products of upward strands is *ladderable*
+(`IsLadderable K q n k l f`) if it becomes a ladder web (`IsLadderWeb`) after strands labelled
+$0$ and $n$ are put in front of its source and its target. Ladderable webs are closed under
+linear combinations, composition, and tensor products.
 -/
 
 public noncomputable section
 
 open scoped BigOperators
-open CategoryTheory MonoidalCategory ExactPairing Finset TauCeti
+open CategoryTheory MonoidalCategory Finset TauCeti
 
 namespace Papers.arxiv_1210_6437
 
 universe u
 
-section Laddering
+/-! ### Conjugation identities -/
 
-variable {K : Type u} [Field K] {q : K}
+section Generic
 
-/-! ### 1. Private categorical transport helpers -/
+variable {C : Type*} [Category* C]
 
-private theorem comp_assoc_sand {C : Type*} [Category* C] {A B D E F G : C}
-    (a : A ⟶ B) (b : B ⟶ D) (c : D ⟶ E) (d : E ⟶ F) (e : F ⟶ G) :
-    a ≫ (b ≫ c ≫ d) ≫ e = (a ≫ b) ≫ c ≫ (d ≫ e) := by
+/-- Conjugating by identities does nothing. -/
+theorem eq_conj_of_eq_id {X Y : C} {a : X ⟶ X} {b : Y ⟶ Y} (ha : a = 𝟙 X) (hb : b = 𝟙 Y)
+    (f : X ⟶ Y) : f = a ≫ f ≫ b := by
+  subst ha hb
+  simp
+
+/-- Conjugating by composite isomorphisms, one factor at a time. -/
+theorem conj_of_factor₃ {A B D E A' B' D' E' : C} {τ₁ : A ≅ B} {e₁ : B ≅ D} {p₁ : D ≅ E}
+    {P₁ : A ≅ E} {τ₂ : A' ≅ B'} {e₂ : B' ≅ D'} {p₂ : D' ≅ E'} {P₂ : A' ≅ E'}
+    (h₁ : τ₁.hom ≫ e₁.hom ≫ p₁.hom = P₁.hom) (h₂ : τ₂.hom ≫ e₂.hom ≫ p₂.hom = P₂.hom)
+    {f : E ⟶ E'} {w : B ⟶ B'} (hw : e₁.hom ≫ (p₁.hom ≫ f ≫ p₂.inv) ≫ e₂.inv = w) :
+    τ₁.hom ≫ w ≫ τ₂.inv = P₁.hom ≫ f ≫ P₂.inv := by
+  obtain rfl : P₁ = τ₁ ≪≫ e₁ ≪≫ p₁ := Iso.ext h₁.symm
+  obtain rfl : P₂ = τ₂ ≪≫ e₂ ≪≫ p₂ := Iso.ext h₂.symm
+  subst hw
+  simp
+
+/-- Conjugating by a composite of four morphisms, one factor at a time. -/
+theorem conj_of_factor₂ {A B D E A' B' D' E' : C} {e : A ⟶ B} {a : B ⟶ D} {b : D ⟶ E}
+    {f : E ⟶ E'} {c : E' ⟶ D'} {d : D' ⟶ B'} {e' : B' ⟶ A'} {w : A ⟶ A'}
+    (hw : e ≫ ((a ≫ b) ≫ f ≫ (c ≫ d)) ≫ e' = w) :
+    w = ((e ≫ a) ≫ b) ≫ f ≫ (c ≫ d ≫ e') := by
+  subst hw
   simp only [Category.assoc]
 
-private theorem comp_assoc_top {C : Type*} [Category* C] {A B D E F G H I : C}
-    (s1 : A ⟶ B) (e1 : B ⟶ D) (w : D ⟶ E) (e2 : E ⟶ F) (e3 : F ⟶ G)
-    (s2 : G ⟶ H) (e4 : H ⟶ I) {J : C} (e5 : I ⟶ J)
-    (s1' : A ⟶ D) (w' : E ⟶ G) (s2' : G ⟶ J)
-    (h1 : s1 ≫ e1 = s1') (h2 : e2 ≫ e3 = w') (h3 : s2 ≫ e4 ≫ e5 = s2') :
-    (s1 ≫ (e1 ≫ w ≫ e2) ≫ (e3 ≫ s2 ≫ e4)) ≫ e5 = s1' ≫ (w ≫ w') ≫ s2' := by
-  subst h1 h2 h3; simp only [Category.assoc]
+variable [MonoidalCategory C]
 
-/-- Transport a ladder morphism along an equality of lengths `M₁ = M₂` and pointwise equalities of
-source and target `ℕ`-tuples. -/
-private theorem pad0n_eq_of_eq {n m a₁ a₂ b₁ b₂ : ℕ} (k : Fin m → ℕ)
-    (ha : a₁ = a₂) (hb : b₁ = b₂) (i : Fin ((m + b₁) + a₁)) :
-    pad0n n a₁ b₁ k i = pad0n n a₂ b₂ k ⟨i.val, by omega⟩ := by
-  subst ha hb; rfl
+/-- A morphism is its left whiskering by the unit conjugated by left unitors. -/
+theorem eq_leftUnitor_conj {X Y : C} (f : X ⟶ Y) :
+    f = (λ_ X).inv ≫ 𝟙_ C ◁ f ≫ (λ_ Y).hom := by
+  simp
 
-theorem ladderToSpider_cast {n M₁ M₂ : ℕ} (hM : M₁ = M₂)
-    {k₁ l₁ : Fin M₁ → ℕ} {k₂ l₂ : Fin M₂ → ℕ}
-    (hk_eq : ∀ i : Fin M₁, k₁ i = k₂ ⟨i.val, hM ▸ i.isLt⟩)
-    (hl_eq : ∀ i : Fin M₁, l₁ i = l₂ ⟨i.val, hM ▸ i.isLt⟩)
-    {hk₁ : IsNBounded n (natToGlWeight k₁)} {hl₁ : IsNBounded n (natToGlWeight l₁)}
-    (E : LadderCat.ofWeight (natToGlWeight k₁) hk₁ ⟶
-      (LadderCat.ofWeight (natToGlWeight l₁) hl₁ : LadderCat K M₁ n)) :
-    ∃ (hk₂ : IsNBounded n (natToGlWeight k₂)) (hl₂ : IsNBounded n (natToGlWeight l₂))
-      (E' : LadderCat.ofWeight (natToGlWeight k₂) hk₂ ⟶
-        (LadderCat.ofWeight (natToGlWeight l₂) hl₂ : LadderCat K M₂ n)),
-      (ladderToSpider K q M₂ n).map E' =
-        (eqToIso (spiderUpTensorCast hM k₁ k₂ hk_eq)).inv ≫
-        (ladderToSpider K q M₁ n).map E ≫
-        (eqToIso (spiderUpTensorCast hM l₁ l₂ hl_eq)).hom := by
-  subst hM
-  have hk' : k₁ = k₂ := funext hk_eq
-  have hl' : l₁ = l₂ := funext hl_eq
-  subst hk' hl'
-  refine ⟨hk₁, hl₁, E, ?_⟩
-  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+/-- Conjugating a left whiskering by isomorphisms compatible with the whiskered factor. -/
+theorem whiskerLeft_conj_of_factor {X A D E A' D' E' : C} {τ₁ : A ≅ X ⊗ D} {p₁ : D ≅ E}
+    {P₁ : A ≅ X ⊗ E} {τ₂ : A' ≅ X ⊗ D'} {p₂ : D' ≅ E'} {P₂ : A' ≅ X ⊗ E'}
+    (h₁ : τ₁.hom ≫ X ◁ p₁.hom = P₁.hom) (h₂ : τ₂.hom ≫ X ◁ p₂.hom = P₂.hom) (f : E ⟶ E') :
+    τ₁.hom ≫ X ◁ (p₁.hom ≫ f ≫ p₂.inv) ≫ τ₂.inv = P₁.hom ≫ X ◁ f ≫ P₂.inv := by
+  obtain rfl : P₁ = τ₁ ≪≫ whiskerLeftIso X p₁ := Iso.ext h₁.symm
+  obtain rfl : P₂ = τ₂ ≪≫ whiskerLeftIso X p₂ := Iso.ext h₂.symm
+  simp
 
-/-- Transport a ladder morphism with general endpoints `X Y : LadderCat K M₁ n` along `M₁ = M₂`. -/
-theorem ladderToSpider_cast_obj {n M₁ M₂ : ℕ} (hM : M₁ = M₂)
-    {X Y : LadderCat K M₁ n} {k₂ l₂ : Fin M₂ → ℕ}
-    (hk_eq : ∀ i : Fin M₁, (X.vertex.weight i).toNat = k₂ ⟨i.val, hM ▸ i.isLt⟩)
-    (hl_eq : ∀ i : Fin M₁, (Y.vertex.weight i).toNat = l₂ ⟨i.val, hM ▸ i.isLt⟩)
-    (E : X ⟶ Y) :
-    ∃ (hk₂ : IsNBounded n (natToGlWeight k₂)) (hl₂ : IsNBounded n (natToGlWeight l₂))
-      (E' : LadderCat.ofWeight (natToGlWeight k₂) hk₂ ⟶
-        (LadderCat.ofWeight (natToGlWeight l₂) hl₂ : LadderCat K M₂ n)),
-      (ladderToSpider K q M₂ n).map E' =
-        (eqToIso ((ladderToSpider_obj_eq K (q := q) X).trans
-          (spiderUpTensorCast hM (fun i ↦ (X.vertex.weight i).toNat) k₂ hk_eq))).inv ≫
-        (ladderToSpider K q M₁ n).map E ≫
-        (eqToIso ((ladderToSpider_obj_eq K (q := q) Y).trans
-          (spiderUpTensorCast hM (fun i ↦ (Y.vertex.weight i).toNat) l₂ hl_eq))).hom := by
-  subst hM
-  have hXk : X.vertex.weight = natToGlWeight k₂ := by
-    funext i
-    have hnn : 0 ≤ X.vertex.weight i := (X.vertex.isNBounded i).left
-    have h1 := hk_eq i
-    exact (Int.toNat_of_nonneg hnn).symm.trans (congrArg (fun x : ℕ ↦ (x : ℤ)) h1)
-  have hYl : Y.vertex.weight = natToGlWeight l₂ := by
-    funext i
-    have hnn : 0 ≤ Y.vertex.weight i := (Y.vertex.isNBounded i).left
-    have h1 := hl_eq i
-    exact (Int.toNat_of_nonneg hnn).symm.trans (congrArg (fun x : ℕ ↦ (x : ℤ)) h1)
-  have hk₂ : IsNBounded n (natToGlWeight k₂) := hXk ▸ X.vertex.isNBounded
-  have hl₂ : IsNBounded n (natToGlWeight l₂) := hYl ▸ Y.vertex.isNBounded
-  have hXeq : X = LadderCat.ofWeight (natToGlWeight k₂) hk₂ := by
-    cases X with
-    | mk v =>
-      cases v with
-      | mk w hb =>
-        dsimp only at hXk
-        subst hXk; rfl
-  have hYeq : Y = LadderCat.ofWeight (natToGlWeight l₂) hl₂ := by
-    cases Y with
-    | mk v =>
-      cases v with
-      | mk w hb =>
-        dsimp only at hYl
-        subst hYl; rfl
-  subst hXeq hYeq
-  refine ⟨hk₂, hl₂, E, ?_⟩
-  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+/-- Conjugating a right whiskering by isomorphisms compatible with the whiskered factor. -/
+theorem whiskerRight_conj_of_factor {Y A B D E F A' B' D' E' F' : C} {ψ₁ : A ≅ B}
+    {P₁ : B ≅ D} {r₁ : D ≅ E ⊗ Y} {R₁ : A ≅ F ⊗ Y} {p₁ : F ≅ E} {ψ₂ : A' ≅ B'} {P₂ : B' ≅ D'}
+    {r₂ : D' ≅ E' ⊗ Y} {R₂ : A' ≅ F' ⊗ Y} {p₂ : F' ≅ E'}
+    (h₁ : ψ₁.hom ≫ P₁.hom ≫ r₁.hom = R₁.hom ≫ p₁.hom ▷ Y)
+    (h₂ : ψ₂.hom ≫ P₂.hom ≫ r₂.hom = R₂.hom ≫ p₂.hom ▷ Y) (f : E ⟶ E') :
+    ψ₁.inv ≫ (R₁.hom ≫ (p₁.hom ≫ f ≫ p₂.inv) ▷ Y ≫ R₂.inv) ≫ ψ₂.hom =
+      P₁.hom ≫ (r₁.hom ≫ f ▷ Y ≫ r₂.inv) ≫ P₂.inv := by
+  obtain rfl : P₁ = ψ₁.symm ≪≫ R₁ ≪≫ whiskerRightIso p₁ Y ≪≫ r₁.symm := by
+    ext
+    rw [show P₁.hom = ψ₁.inv ≫ (ψ₁.hom ≫ P₁.hom ≫ r₁.hom) ≫ r₁.inv by simp, h₁]
+    simp
+  obtain rfl : P₂ = ψ₂.symm ≪≫ R₂ ≪≫ whiskerRightIso p₂ Y ≪≫ r₂.symm := by
+    ext
+    rw [show P₂.hom = ψ₂.inv ≫ (ψ₂.hom ≫ P₂.hom ≫ r₂.hom) ≫ r₂.inv by simp, h₂]
+    simp
+  simp
 
-/-! ### 2. `IsLadderable` predicate and closure properties -/
+/-- Left whiskering by a tensor product, one factor at a time. -/
+theorem whiskerLeft_tensor_conj {A B P Q P' Q' : C} (r : P ⟶ B ⊗ Q) (f : Q ⟶ Q')
+    (r' : B ⊗ Q' ⟶ P') :
+    (A ◁ r ≫ (α_ A B Q).inv) ≫ (A ⊗ B) ◁ f ≫ ((α_ A B Q').hom ≫ A ◁ r') =
+      A ◁ (r ≫ B ◁ f ≫ r') := by
+  simp
 
-/-- A morphism `f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l` in `Spider K q n` is
-*ladderable* if either `f = 0` or `f` can be padded on the left with `0`- and `n`-strands to
-equal length and equal total weight so that the padded morphism lies in the image of
-`ladderToSpider`. -/
-@[expose]
-def IsLadderable (K : Type u) [Field K] (q : K) (n : ℕ) {m₁ m₂ : ℕ}
-    (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ)
-    (f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l) : Prop :=
-  f = 0 ∨
-  ∃ (a₁ b₁ a₂ b₂ : ℕ) (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂),
-    b₁ * n + ∑ i : Fin m₁, k i = b₂ * n + ∑ j : Fin m₂, l j ∧
-    (n = 0 → b₁ = 0 ∧ b₂ = 0) ∧
-    let k' := pad0n n a₁ b₁ k
-    let l' : Fin ((m₁ + b₁) + a₁) → ℕ := fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩
-    ∃ (hk' : IsNBounded n (natToGlWeight k')) (hl' : IsNBounded n (natToGlWeight l'))
-      (E : LadderCat.ofWeight (natToGlWeight k') hk' ⟶
-        (LadderCat.ofWeight (natToGlWeight l') hl' : LadderCat K ((m₁ + b₁) + a₁) n)),
-      f = (padIso K q n a₁ b₁ k).inv ≫
-          (ladderToSpider K q ((m₁ + b₁) + a₁) n).map E ≫
-          (eqToIso (spiderUpTensorCast hM l' (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n a₂ b₂ l).hom
+end Generic
 
-theorem IsLadderable.zero {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ} :
-    IsLadderable K q n k l (0 : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l) :=
-  Or.inl rfl
+variable {K : Type u} [Field K] {q : K} {n : ℕ}
 
-theorem IsLadderable.smul {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
-    (c : K) (hf : IsLadderable K q n k l f) :
-    IsLadderable K q n k l (c • f) := by
-  rcases hf with rfl | ⟨a₁, b₁, a₂, b₂, hM, hsum, hn0, hk', hl', E, hf⟩
-  · exact Or.inl (smul_zero c)
-  · refine Or.inr ⟨a₁, b₁, a₂, b₂, hM, hsum, hn0, hk', hl', c • E, ?_⟩
-    have hmap : (ladderToSpider K q ((m₁ + b₁) + a₁) n).map (c • E) =
-        c • (ladderToSpider K q ((m₁ + b₁) + a₁) n).map E :=
-      (ladderToSpider K q ((m₁ + b₁) + a₁) n).map_smul c E
-    have hgen : ∀ (M : spiderUpTensor K q n (pad0n n a₁ b₁ k) ⟶
-        spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)),
-        c • ((padIso K q n a₁ b₁ k).inv ≫ M ≫
-          (eqToIso (spiderUpTensorCast hM _ (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n a₂ b₂ l).hom) =
-        (padIso K q n a₁ b₁ k).inv ≫ (c • M) ≫
-          (eqToIso (spiderUpTensorCast hM _ (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n a₂ b₂ l).hom := fun M ↦ by
-      rw [Linear.smul_comp, Linear.comp_smul]
-    exact (congrArg (c • ·) hf).trans ((hgen _).trans (congrArg (fun x ↦
-      (padIso K q n a₁ b₁ k).inv ≫ x ≫
-      (eqToIso (spiderUpTensorCast hM _ (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n a₂ b₂ l).hom) hmap.symm))
+/-! ### Enlarging the padding -/
 
-theorem IsLadderable.neg {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
-    (hf : IsLadderable K q n k l f) :
-    IsLadderable K q n k l (-f) := by
-  simpa using hf.smul (-1 : K)
-
-private theorem padIso_zero_zero_hom {n m : ℕ} (k : Fin m → ℕ) :
+/-- Deleting an empty padding is the identity. -/
+theorem padIso_zero_zero_hom {m : ℕ} (k : Fin m → ℕ) :
     (padIso K q n 0 0 k).hom = 𝟙 (spiderUpTensor K q n k) :=
-  Category.id_comp _
+  Category.comp_id _
 
-private theorem padIso_zero_zero_inv {n m : ℕ} (k : Fin m → ℕ) :
+/-- Inserting an empty padding is the identity. -/
+theorem padIso_zero_zero_inv {m : ℕ} (k : Fin m → ℕ) :
     (padIso K q n 0 0 k).inv = 𝟙 (spiderUpTensor K q n k) :=
-  Category.id_comp _
+  Category.comp_id _
 
-theorem IsLadderable.id {n m : ℕ} {k : Fin m → ℕ} (hk : ∀ i, k i ≤ n) :
-    IsLadderable K q n k k (𝟙 (spiderUpTensor K q n k)) := by
-  refine Or.inr ⟨0, 0, 0, 0, rfl, rfl, fun _ ↦ ⟨rfl, rfl⟩,
-    isNBounded_natToGlWeight hk, isNBounded_natToGlWeight hk, 𝟙 _, ?_⟩
-  have hmap : (ladderToSpider K q ((m + 0) + 0) n).map
-      (𝟙 (LadderCat.ofWeight (natToGlWeight (pad0n n 0 0 k)) (isNBounded_natToGlWeight hk))) =
-      𝟙 (spiderUpTensor K q n k) :=
-    (ladderToSpider K q ((m + 0) + 0) n).map_id _
-  have hgen : ∀ (M : spiderUpTensor K q n k ⟶ spiderUpTensor K q n k),
-      M = 𝟙 _ →
-      𝟙 (spiderUpTensor K q n k) =
-      (padIso K q n 0 0 k).inv ≫ M ≫
-        (eqToIso (spiderUpTensorCast (K := K) (q := q) (n := n) rfl k k (fun _ ↦ rfl))).hom ≫
-        (padIso K q n 0 0 k).hom := fun M hM ↦ by
-    rw [hM, padIso_zero_zero_inv, padIso_zero_zero_hom]
-    exact ((Category.id_comp _).trans ((Category.id_comp _).trans (Category.comp_id _))).symm
-  exact hgen _ hmap
+private theorem padMore_top {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} {a₁ b₁ a₂ b₂ : ℕ}
+    (h : IsLadderWeb K q n (pad0n n a₁ b₁ k) (pad0n n a₂ b₂ l)
+      ((padIso K q n a₁ b₁ k).hom ≫ f ≫ (padIso K q n a₂ b₂ l).inv)) :
+    ∀ d : ℕ, IsLadderWeb K q n (pad0n n a₁ (b₁ + d) k) (pad0n n a₂ (b₂ + d) l)
+      ((padIso K q n a₁ (b₁ + d) k).hom ≫ f ≫ (padIso K q n a₂ (b₂ + d) l).inv)
+  | 0 => h
+  | d + 1 => by
+    have hk := le_of_pad0n_le a₁ b₁ h.le_left
+    have hl := le_of_pad0n_le a₂ b₂ h.le_right
+    obtain ⟨τ₁, hτ₁, c₁⟩ := exists_padTopSucc (K := K) (q := q) a₁ (b₁ + d) hk
+    obtain ⟨τ₂, hτ₂, c₂⟩ := exists_padTopSucc (K := K) (q := q) a₂ (b₂ + d) hl
+    exact (hτ₁.conj hτ₂ ((padMore_top h d).whiskerLeft le_rfl)).of_eq
+      (conj_of_factor₃ c₁ c₂ (elimTopIso_conj _))
 
-/-- An `IsLadderIso` preserving weight sums is `IsLadderable` in the forward direction. -/
-theorem IsLadderIso.toLadderable {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    {e : spiderUpTensor K q n k ≅ spiderUpTensor K q n l}
-    (he : IsLadderIso K q n k l e)
-    (hsum : ∑ i : Fin m₁, k i = ∑ j : Fin m₂, l j) :
-    IsLadderable K q n k l e.hom := by
-  rcases he with ⟨hm, hk, hl', E₁, _, h1, _⟩
-  refine Or.inr ⟨0, 0, 0, 0, hm, by simpa using hsum, fun _ ↦ ⟨rfl, rfl⟩, hk, hl', E₁, ?_⟩
-  have hgen : ∀ (M : spiderUpTensor K q n k ⟶
-      spiderUpTensor K q n (fun i : Fin m₁ ↦ l ⟨i.val, hm ▸ i.isLt⟩)),
-      M ≫ (eqToIso (spiderUpTensorCast hm _ l (fun _ ↦ rfl))).hom = e.hom →
-      e.hom = (padIso K q n 0 0 k).inv ≫ M ≫
-        (eqToIso (spiderUpTensorCast hm _ l (fun _ ↦ rfl))).hom ≫
-        (padIso K q n 0 0 l).hom := fun M hM ↦ by
-    rw [padIso_zero_zero_inv, padIso_zero_zero_hom]
-    exact hM.symm.trans ((Category.id_comp _).symm.trans
-      (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (Category.comp_id _).symm)))
-  exact hgen _ h1
+private theorem padMore_zero {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} {a₁ b₁ a₂ b₂ : ℕ}
+    (h : IsLadderWeb K q n (pad0n n a₁ b₁ k) (pad0n n a₂ b₂ l)
+      ((padIso K q n a₁ b₁ k).hom ≫ f ≫ (padIso K q n a₂ b₂ l).inv)) :
+    ∀ c : ℕ, IsLadderWeb K q n (pad0n n (a₁ + c) b₁ k) (pad0n n (a₂ + c) b₂ l)
+      ((padIso K q n (a₁ + c) b₁ k).hom ≫ f ≫ (padIso K q n (a₂ + c) b₂ l).inv)
+  | 0 => h
+  | c + 1 =>
+    ((padMore_zero h c).whiskerLeft (Nat.zero_le n)).of_eq
+      (conj_of_factor₂ (elimZeroIso_conj _))
 
-private theorem padOneZero_map_cons {n m₁ m₂ a₁ b₁ a₂ b₂ : ℕ}
-    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂)
-    (hM' : (m₁ + b₁) + (a₁ + 1) = (m₂ + b₂) + (a₂ + 1))
-    {hk' : IsNBounded n (natToGlWeight (pad0n n a₁ b₁ k))}
-    {hl' : IsNBounded n (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-      pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))}
-    (E : LadderCat.ofWeight (natToGlWeight (pad0n n a₁ b₁ k)) hk' ⟶
-      (LadderCat.ofWeight (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-        pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)) hl' : LadderCat K ((m₁ + b₁) + a₁) n))
-    (hk'' : IsNBounded n (natToGlWeight (pad0n n (a₁ + 1) b₁ k)))
-    (hl'' : IsNBounded n (natToGlWeight (fun i : Fin ((m₁ + b₁) + (a₁ + 1)) ↦
-      pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩)))
-    (hl''_eq : (fun i : Fin ((m₁ + b₁) + (a₁ + 1)) ↦
-        pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩) =
-      finCons 0 (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))
-    (hl''_tensor : Spider.strandObj K q n 0 .up ⊗
-        spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + a₁) ↦
-          pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩) =
-      spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + (a₁ + 1)) ↦
-        pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩)) :
-    let k0 := pad0n n a₁ b₁ k
-    let l0 : Fin ((m₁ + b₁) + a₁) → ℕ := fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩
-    let E' : LadderCat.ofWeight (natToGlWeight (pad0n n (a₁ + 1) b₁ k)) hk'' ⟶
-        (LadderCat.ofWeight (natToGlWeight (fun i : Fin ((m₁ + b₁) + (a₁ + 1)) ↦
-          pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩)) hl'' :
-          LadderCat K ((m₁ + b₁) + (a₁ + 1)) n) :=
-      eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons 0 k0) hk'' _) ≫
-        (ladderCons K 0 (Nat.zero_le n)).map E ≫
-        eqToHom (ladder_ofWeight_eq
-          ((natToGlWeight_finCons 0 l0).symm.trans (congrArg natToGlWeight hl''_eq.symm)) _ hl'')
-    (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map E' =
-      (Spider.strandObj K q n 0 .up ◁ (ladderToSpider K q ((m₁ + b₁) + a₁) n).map E) ≫
-      (eqToIso hl''_tensor).hom := by
-  intro k0 l0 E'
-  have hnat := ladderToSpider_map_cons K (q := q) 0 (Nat.zero_le n) E
-  have hm1 : (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map
-      (eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons 0 k0) hk'' _)) =
-      (eqToIso (ladderToSpider_cons_obj K (q := q) 0 (Nat.zero_le n)
-        (LadderCat.ofWeight (natToGlWeight k0) hk')).symm).hom :=
-    eqToHom_map (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n) _
-  have hm2 : (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map
-      (eqToHom (ladder_ofWeight_eq
-        ((natToGlWeight_finCons 0 l0).symm.trans (congrArg natToGlWeight hl''_eq.symm)) _ hl'')) =
-      (eqToIso ((ladderToSpider_cons_obj K (q := q) 0 (Nat.zero_le n)
-        (LadderCat.ofWeight (natToGlWeight l0) hl')).trans hl''_tensor)).hom :=
-    eqToHom_map (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n) _
-  have hgen : ∀ {A B C D : Spider K q n} (hA : B = A) (hC : C = D)
-      (g : B ⟶ C) (f : A ⟶ C),
-      g = (eqToIso hA).hom ≫ f →
-      (eqToIso hA.symm).hom ≫ g ≫ (eqToIso hC).hom = f ≫ (eqToIso hC).hom := by
-    intro A B C D hA hC g f hgf; subst hA hC hgf
-    simp only [eqToIso_refl, Iso.refl_hom, Category.id_comp]
-  have hc : (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map E' =
-      (eqToIso (ladderToSpider_cons_obj K (q := q) 0 (Nat.zero_le n)
-        (LadderCat.ofWeight (natToGlWeight k0) hk')).symm).hom ≫
-      (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map
-        ((ladderCons K 0 (Nat.zero_le n)).map E) ≫
-      (eqToIso ((ladderToSpider_cons_obj K (q := q) 0 (Nat.zero_le n)
-        (LadderCat.ofWeight (natToGlWeight l0) hl')).trans hl''_tensor)).hom :=
-    ((ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map_comp _ _).trans
-      ((congrArg (fun f ↦ f ≫ _) hm1).trans
-        (congrArg (_ ≫ ·) (((ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map_comp _ _).trans
-          (congrArg (_ ≫ ·) hm2))))
-  have hsplit := (eqToHom_trans (ladderToSpider_cons_obj K (q := q) 0 (Nat.zero_le n)
-    (LadderCat.ofWeight (natToGlWeight l0) hl')) hl''_tensor).symm
-  have hc2 := hc.trans (congrArg (fun x ↦
-    (eqToIso (ladderToSpider_cons_obj K (q := q) 0 (Nat.zero_le n)
-      (LadderCat.ofWeight (natToGlWeight k0) hk')).symm).hom ≫
-    (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map
-      ((ladderCons K 0 (Nat.zero_le n)).map E) ≫ x) hsplit)
-  exact (hc2.trans (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm)).trans
-    (hgen _ hl''_tensor _ _ hnat)
+/-- **Enlarging the padding** (`arXiv:1210.6437v4`, §5.3): a web that is a ladder web after
+padding its source and target stays one after adding the same number of further $0$-strands
+and of further $n$-strands to both paddings. -/
+theorem IsLadderWeb.padMore {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} {a₁ b₁ a₂ b₂ : ℕ}
+    (h : IsLadderWeb K q n (pad0n n a₁ b₁ k) (pad0n n a₂ b₂ l)
+      ((padIso K q n a₁ b₁ k).hom ≫ f ≫ (padIso K q n a₂ b₂ l).inv))
+    (c d : ℕ) {A₁ B₁ A₂ B₂ : ℕ} (hA₁ : A₁ = a₁ + c) (hB₁ : B₁ = b₁ + d) (hA₂ : A₂ = a₂ + c)
+    (hB₂ : B₂ = b₂ + d) :
+    IsLadderWeb K q n (pad0n n A₁ B₁ k) (pad0n n A₂ B₂ l)
+      ((padIso K q n A₁ B₁ k).hom ≫ f ≫ (padIso K q n A₂ B₂ l).inv) := by
+  subst hA₁ hB₁ hA₂ hB₂
+  exact padMore_zero (padMore_top h d) c
 
-private theorem padOneZero_padIso_eq {n m₁ m₂ a₁ b₁ a₂ b₂ : ℕ}
-    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂)
-    (hM' : (m₁ + b₁) + (a₁ + 1) = (m₂ + b₂) + (a₂ + 1))
-    (hl''_tensor : Spider.strandObj K q n 0 .up ⊗
-        spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + a₁) ↦
-          pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩) =
-      spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + (a₁ + 1)) ↦
-        pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩))
-    (M : spiderUpTensor K q n (pad0n n a₁ b₁ k) ⟶
-      spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))
-    (M' : spiderUpTensor K q n (finCons 0 (pad0n n a₁ b₁ k)) ⟶
-      spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + (a₁ + 1)) ↦
-        pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩))
-    (hM'eq : M' = (Spider.strandObj K q n 0 .up ◁ M) ≫ (eqToIso hl''_tensor).hom) :
-    (padIso K q n a₁ b₁ k).inv ≫ M ≫
-      (eqToIso (spiderUpTensorCast hM (fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-        (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n a₂ b₂ l).hom =
-    (padIso K q n (a₁ + 1) b₁ k).inv ≫ M' ≫
-      (eqToIso (spiderUpTensorCast hM' (fun i ↦ pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩)
-        (pad0n n (a₂ + 1) b₂ l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n (a₂ + 1) b₂ l).hom := by
-  let k0 := pad0n n a₁ b₁ k
-  let l0 : Fin ((m₁ + b₁) + a₁) → ℕ := fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩
-  let l'' : Fin ((m₁ + b₁) + (a₁ + 1)) → ℕ :=
-    fun i ↦ pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩
-  have hcast_eq : (eqToIso hl''_tensor).hom ≫
-      (eqToIso (spiderUpTensorCast hM' l'' (pad0n n (a₂ + 1) b₂ l) (fun _ ↦ rfl))).hom =
-      Spider.strandObj K q n 0 .up ◁
-        (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom := by
-    rw [eqToIso.hom, eqToIso.hom, eqToHom_trans, whiskerLeft_eqToIso_hom]; rfl
-  have hpad1 : (padIso K q n (a₁ + 1) b₁ k).inv =
-      (padIso K q n a₁ b₁ k).inv ≫ (elimZeroIso K q n k0).inv :=
-    (Category.assoc _ _ _).symm
-  have hpad2 : (padIso K q n (a₂ + 1) b₂ l).hom =
-      (elimZeroIso K q n (pad0n n a₂ b₂ l)).hom ≫ (padIso K q n a₂ b₂ l).hom :=
-    Category.assoc _ _ _
-  have hnatM := elimZeroIso_natural (K := K) (q := q) (n := n)
-    (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)
-  have hstep1 :
-      ((Spider.strandObj K q n 0 .up ◁ M) ≫ (eqToIso hl''_tensor).hom) ≫
-        (eqToIso (spiderUpTensorCast hM' l'' (pad0n n (a₂ + 1) b₂ l) (fun _ ↦ rfl))).hom ≫
-        (elimZeroIso K q n (pad0n n a₂ b₂ l)).hom ≫ (padIso K q n a₂ b₂ l).hom =
-      ((Spider.strandObj K q n 0 .up ◁
-        (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) ≫
-        (elimZeroIso K q n (pad0n n a₂ b₂ l)).hom) ≫ (padIso K q n a₂ b₂ l).hom := by
-    rw [Category.assoc, ← Category.assoc (eqToIso hl''_tensor).hom, hcast_eq,
-      MonoidalCategory.whiskerLeft_comp]
-    exact (Category.assoc _ _ _).symm.trans (Category.assoc _ _ _).symm
-  have hstep2 : (elimZeroIso K q n k0).inv ≫
-      ((Spider.strandObj K q n 0 .up ◁
-        (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) ≫
-        (elimZeroIso K q n (pad0n n a₂ b₂ l)).hom) ≫ (padIso K q n a₂ b₂ l).hom =
-      M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-        (padIso K q n a₂ b₂ l).hom := by
-    have q1 : (elimZeroIso K q n k0).inv ≫
-        ((elimZeroIso K q n k0).hom ≫
-          (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) =
-        M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom :=
-      (Category.assoc _ _ _).symm.trans
-        ((congrArg (fun x ↦ x ≫ _) (elimZeroIso K q n k0).inv_hom_id).trans (Category.id_comp _))
-    exact (congrArg ((elimZeroIso K q n k0).inv ≫ ·)
-      (congrArg (fun x ↦ x ≫ (padIso K q n a₂ b₂ l).hom) hnatM)).trans
-      ((Category.assoc _ _ _).symm.trans
-        ((congrArg (fun x ↦ x ≫ (padIso K q n a₂ b₂ l).hom) q1).trans (Category.assoc _ _ _)))
-  rw [hpad1, hpad2, hM'eq]
-  exact ((Category.assoc _ _ _).trans (congrArg ((padIso K q n a₁ b₁ k).inv ≫ ·)
-    ((congrArg ((elimZeroIso K q n k0).inv ≫ ·) hstep1).trans hstep2))).symm
+/-! ### Ladderable webs -/
 
-/-- Pad an explicit ladder representation by one additional leading `0`-strand on both sides. -/
-private theorem padOneZero_aux {n m₁ m₂ a₁ b₁ a₂ b₂ : ℕ}
-    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂)
-    {hk' : IsNBounded n (natToGlWeight (pad0n n a₁ b₁ k))}
-    {hl' : IsNBounded n (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-      pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))}
-    (E : LadderCat.ofWeight (natToGlWeight (pad0n n a₁ b₁ k)) hk' ⟶
-      (LadderCat.ofWeight (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-        pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)) hl' : LadderCat K ((m₁ + b₁) + a₁) n)) :
-    let hM' : (m₁ + b₁) + (a₁ + 1) = (m₂ + b₂) + (a₂ + 1) := by omega
-    let l'' : Fin ((m₁ + b₁) + (a₁ + 1)) → ℕ :=
-      fun i ↦ pad0n n (a₂ + 1) b₂ l ⟨i.val, hM' ▸ i.isLt⟩
-    ∃ (hk'' : IsNBounded n (natToGlWeight (pad0n n (a₁ + 1) b₁ k)))
-      (hl'' : IsNBounded n (natToGlWeight l''))
-      (E' : LadderCat.ofWeight (natToGlWeight (pad0n n (a₁ + 1) b₁ k)) hk'' ⟶
-        (LadderCat.ofWeight (natToGlWeight l'') hl'' : LadderCat K ((m₁ + b₁) + (a₁ + 1)) n)),
-      (padIso K q n a₁ b₁ k).inv ≫
-        (ladderToSpider K q ((m₁ + b₁) + a₁) n).map E ≫
-        (eqToIso (spiderUpTensorCast hM (fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-          (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-        (padIso K q n a₂ b₂ l).hom =
-      (padIso K q n (a₁ + 1) b₁ k).inv ≫
-        (ladderToSpider K q ((m₁ + b₁) + (a₁ + 1)) n).map E' ≫
-        (eqToIso (spiderUpTensorCast hM' l'' (pad0n n (a₂ + 1) b₂ l) (fun _ ↦ rfl))).hom ≫
-        (padIso K q n (a₂ + 1) b₂ l).hom := by
-  intro hM' l''
-  let k0 := pad0n n a₁ b₁ k
-  let l0 : Fin ((m₁ + b₁) + a₁) → ℕ := fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩
-  have hl''_eq : l'' = finCons 0 l0 := by
-    ext ⟨j, hj⟩
-    cases j with
-    | zero => rfl
-    | succ j' => rfl
-  have hk'' : IsNBounded n (natToGlWeight (finCons 0 k0)) :=
-    natToGlWeight_finCons 0 k0 ▸ isNBounded_glCons ⟨le_rfl, Int.ofNat_le.mpr (Nat.zero_le n)⟩ hk'
-  have hl''0 : IsNBounded n (natToGlWeight (finCons 0 l0)) :=
-    natToGlWeight_finCons 0 l0 ▸ isNBounded_glCons ⟨le_rfl, Int.ofNat_le.mpr (Nat.zero_le n)⟩ hl'
-  have hl'' : IsNBounded n (natToGlWeight l'') := hl''_eq.symm ▸ hl''0
-  let E' : LadderCat.ofWeight (natToGlWeight (pad0n n (a₁ + 1) b₁ k)) hk'' ⟶
-      (LadderCat.ofWeight (natToGlWeight l'') hl'' : LadderCat K ((m₁ + b₁) + (a₁ + 1)) n) :=
-    eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons 0 k0) hk'' _) ≫
-      (ladderCons K 0 (Nat.zero_le n)).map E ≫
-      eqToHom (ladder_ofWeight_eq
-        ((natToGlWeight_finCons 0 l0).symm.trans (congrArg natToGlWeight hl''_eq.symm)) _ hl'')
-  have hl''_tensor : Spider.strandObj K q n 0 .up ⊗ spiderUpTensor K q n l0 =
-      spiderUpTensor K q n l'' := by
-    rw [hl''_eq]; rfl
-  refine ⟨hk'', hl'', E', padOneZero_padIso_eq hM hM' hl''_tensor _ _
-    (padOneZero_map_cons hM hM' E hk'' hl'' hl''_eq hl''_tensor)⟩
+/-- A morphism between tensor products of upward strands is *ladderable* if it becomes a
+ladder web after putting `a₁` strands labelled $0$ and `b₁` strands labelled $n$ in front of
+its source and `a₂` strands labelled $0$ and `b₂` strands labelled $n$ in front of its target
+(`arXiv:1210.6437v4`, §5.3). For $n = 0$ the labels $0$ and $n$ agree and only the first kind
+of padding is used. -/
+def IsLadderable (K : Type u) [Field K] (q : K) (n : ℕ) {m₁ m₂ : ℕ} (k : Fin m₁ → ℕ)
+    (l : Fin m₂ → ℕ) (f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l) : Prop :=
+  ∃ a₁ b₁ a₂ b₂ : ℕ, (n = 0 → b₁ = 0 ∧ b₂ = 0) ∧
+    IsLadderWeb K q n (pad0n n a₁ b₁ k) (pad0n n a₂ b₂ l)
+      ((padIso K q n a₁ b₁ k).hom ≫ f ≫ (padIso K q n a₂ b₂ l).inv)
 
-private theorem ladderToSpider_map_cons_top {n M : ℕ} {k0 l0 : Fin M → ℕ}
-    {hk' : IsNBounded n (natToGlWeight k0)} {hl' : IsNBounded n (natToGlWeight l0)}
-    (E : LadderCat.ofWeight (natToGlWeight k0) hk' ⟶
-      (LadderCat.ofWeight (natToGlWeight l0) hl' : LadderCat K M n))
-    (hk_mid : IsNBounded n (natToGlWeight (finCons n k0)))
-    (hl_mid : IsNBounded n (natToGlWeight (finCons n l0))) :
-    let EMid : LadderCat.ofWeight (natToGlWeight (finCons n k0)) hk_mid ⟶
-        (LadderCat.ofWeight (natToGlWeight (finCons n l0)) hl_mid : LadderCat K (M + 1) n) :=
-      eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons n k0) hk_mid _) ≫
-        (ladderCons K n le_rfl).map E ≫
-        eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons n l0).symm _ hl_mid)
-    (ladderToSpider K q (M + 1) n).map EMid =
-      Spider.strandObj K q n n .up ◁ (ladderToSpider K q M n).map E := by
-  intro EMid
-  have hnat := ladderToSpider_map_cons K (q := q) n le_rfl E
-  have hm1' : (ladderToSpider K q (M + 1) n).map
-      (eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons n k0) hk_mid _)) =
-      (eqToIso (ladderToSpider_cons_obj K (q := q) n le_rfl
-        (LadderCat.ofWeight (natToGlWeight k0) hk')).symm).hom :=
-    eqToHom_map (ladderToSpider K q (M + 1) n) _
-  have hm2' : (ladderToSpider K q (M + 1) n).map
-      (eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons n l0).symm _ hl_mid)) =
-      (eqToIso (ladderToSpider_cons_obj K (q := q) n le_rfl
-        (LadderCat.ofWeight (natToGlWeight l0) hl'))).hom :=
-    eqToHom_map (ladderToSpider K q (M + 1) n) _
-  have hc : (ladderToSpider K q (M + 1) n).map EMid =
-      (eqToIso (ladderToSpider_cons_obj K (q := q) n le_rfl
-        (LadderCat.ofWeight (natToGlWeight k0) hk')).symm).hom ≫
-      (ladderToSpider K q (M + 1) n).map ((ladderCons K n le_rfl).map E) ≫
-      (eqToIso (ladderToSpider_cons_obj K (q := q) n le_rfl
-        (LadderCat.ofWeight (natToGlWeight l0) hl'))).hom :=
-    ((ladderToSpider K q (M + 1) n).map_comp _ _).trans
-      ((congrArg (fun f ↦ f ≫ _) hm1').trans
-        (congrArg (_ ≫ ·) (((ladderToSpider K q (M + 1) n).map_comp _ _).trans
-          (congrArg (_ ≫ ·) hm2'))))
-  have hgen : ∀ {A B C : Spider K q n} (hA : B = A) (g : B ⟶ C) (f : A ⟶ C),
-      g = (eqToIso hA).hom ≫ f → (eqToIso hA.symm).hom ≫ g = f := by
-    intro A B C hA g f hgf; subst hA hgf
-    simp only [eqToIso_refl, Iso.refl_hom, Category.id_comp]
-  exact hc.trans (hgen _ _ _ hnat)
+/-- A ladder web is ladderable. -/
+theorem IsLadderWeb.isLadderable {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} (h : IsLadderWeb K q n k l f) :
+    IsLadderable K q n k l f :=
+  ⟨0, 0, 0, 0, fun _ ↦ ⟨rfl, rfl⟩,
+    h.of_eq (eq_conj_of_eq_id (padIso_zero_zero_hom k) (padIso_zero_zero_inv l) f)⟩
 
-/-- Functoriality of `ladderToSpider` on a triple composition separated by `eqToHom rfl`. -/
-theorem ladderToSpider_map_comp_three_refl {n M : ℕ}
-    {w₁ w₂ w₃ w₄ : GlWeight M}
-    {h₁ : IsNBounded n w₁} {h₂ h₂' : IsNBounded n w₂}
-    {h₃ h₃' : IsNBounded n w₃} {h₄ : IsNBounded n w₄}
-    (E₁ : LadderCat.ofWeight w₁ h₁ ⟶ (LadderCat.ofWeight w₂ h₂ : LadderCat K M n))
-    (E₂ : LadderCat.ofWeight w₂ h₂' ⟶ (LadderCat.ofWeight w₃ h₃ : LadderCat K M n))
-    (E₃ : LadderCat.ofWeight w₃ h₃' ⟶ (LadderCat.ofWeight w₄ h₄ : LadderCat K M n)) :
-    (ladderToSpider K q M n).map
-      (E₁ ≫ eqToHom (by rfl) ≫ E₂ ≫ eqToHom (by rfl) ≫ E₃) =
-      (ladderToSpider K q M n).map E₁ ≫
-      (ladderToSpider K q M n).map E₂ ≫
-      (ladderToSpider K q M n).map E₃ := by
-  have h1 := (ladderToSpider K q M n).map_comp E₁ (eqToHom (by rfl) ≫ E₂ ≫ eqToHom (by rfl) ≫ E₃)
-  have h2 := (ladderToSpider K q M n).map_comp
-    (eqToHom (by rfl) : LadderCat.ofWeight w₂ h₂ ⟶ LadderCat.ofWeight w₂ h₂')
-    (E₂ ≫ eqToHom (by rfl) ≫ E₃)
-  have h3 := (ladderToSpider K q M n).map_comp E₂ (eqToHom (by rfl) ≫ E₃)
-  have h4 := (ladderToSpider K q M n).map_comp
-    (eqToHom (by rfl) : LadderCat.ofWeight w₃ h₃ ⟶ LadderCat.ofWeight w₃ h₃') E₃
-  have hid1 : (ladderToSpider K q M n).map
-      (eqToHom (by rfl) : LadderCat.ofWeight w₂ h₂ ⟶ LadderCat.ofWeight w₂ h₂') = 𝟙 _ :=
-    (ladderToSpider K q M n).map_id _
-  have hid2 : (ladderToSpider K q M n).map
-      (eqToHom (by rfl) : LadderCat.ofWeight w₃ h₃ ⟶ LadderCat.ofWeight w₃ h₃') = 𝟙 _ :=
-    (ladderToSpider K q M n).map_id _
-  exact h1.trans (congrArg (_ ≫ ·) (h2.trans ((congrArg (fun x ↦ x ≫ _) hid1).trans
-    ((Category.id_comp _).trans (h3.trans (congrArg (_ ≫ ·) (h4.trans
-      ((congrArg (fun x ↦ x ≫ _) hid2).trans (Category.id_comp _)))))))))
+namespace IsLadderable
 
-private theorem padIso_slideTopLeftPastZeros_coh1 {n m : ℕ} (a b : ℕ) (k : Fin m → ℕ) :
-    (padIso K q n a (b + 1) k).inv ≫ (slideTopLeftPastZerosIso K q n a (padTop n b k)).hom =
-      (padIso K q n a b k).inv ≫ (elimTopIso K q n (pad0n n a b k)).inv := by
-  have helim := slideTopLeftPastZerosIso_elim (K := K) (q := q) (n := n) a (padTop n b k)
-  have h1 : (slideTopLeftPastZerosIso K q n a (padTop n b k)).hom ≫
-      (elimTopIso K q n (pad0n n a b k)).hom ≫ (padIso K q n a b k).hom =
-      (padIso K q n a (b + 1) k).hom :=
-    ((Category.assoc _ _ _).symm.trans ((Category.assoc _ _ _).symm.trans
-      (congrArg (fun x ↦ x ≫ (padTopIso K q n b k).hom)
-        ((Category.assoc _ _ _).trans helim)))).trans (Category.assoc _ _ _)
-  have h2 := congrArg ((padIso K q n a (b + 1) k).inv ≫ · ≫
-    (padIso K q n a b k).inv ≫ (elimTopIso K q n (pad0n n a b k)).inv) h1.symm
-  have hL2 : (padIso K q n a (b + 1) k).inv ≫ (padIso K q n a (b + 1) k).hom ≫
-      (padIso K q n a b k).inv ≫ (elimTopIso K q n (pad0n n a b k)).inv =
-      (padIso K q n a b k).inv ≫ (elimTopIso K q n (pad0n n a b k)).inv :=
-    (Category.assoc _ _ _).symm.trans ((congrArg (fun x ↦ x ≫ _)
-      (padIso K q n a (b + 1) k).inv_hom_id).trans (Category.id_comp _))
-  have hR2 : (padIso K q n a (b + 1) k).inv ≫
-      ((slideTopLeftPastZerosIso K q n a (padTop n b k)).hom ≫
-        (elimTopIso K q n (pad0n n a b k)).hom ≫ (padIso K q n a b k).hom) ≫
-      (padIso K q n a b k).inv ≫ (elimTopIso K q n (pad0n n a b k)).inv =
-      (padIso K q n a (b + 1) k).inv ≫ (slideTopLeftPastZerosIso K q n a (padTop n b k)).hom := by
-    have hc : ((elimTopIso K q n (pad0n n a b k)).hom ≫ (padIso K q n a b k).hom) ≫
-        (padIso K q n a b k).inv ≫ (elimTopIso K q n (pad0n n a b k)).inv = 𝟙 _ := by
-      simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id]
-    exact congrArg ((padIso K q n a (b + 1) k).inv ≫ ·)
-      ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hc).trans (Category.comp_id _)))
-  exact hR2.symm.trans (h2.symm.trans hL2)
+/-- A morphism equal to a ladderable web is ladderable. -/
+theorem of_eq {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f g : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} (h : IsLadderable K q n k l f)
+    (e : f = g) : IsLadderable K q n k l g := by
+  subst e
+  exact h
 
-private theorem padIso_slideTopLeftPastZeros_coh2 {n m : ℕ} (a b : ℕ) (l : Fin m → ℕ) :
-    (slideTopLeftPastZerosIso K q n a (padTop n b l)).inv ≫ (padIso K q n a (b + 1) l).hom =
-      (elimTopIso K q n (pad0n n a b l)).hom ≫ (padIso K q n a b l).hom := by
-  have helim := slideTopLeftPastZerosIso_elim (K := K) (q := q) (n := n) a (padTop n b l)
-  have h1 : (slideTopLeftPastZerosIso K q n a (padTop n b l)).hom ≫
-      (elimTopIso K q n (pad0n n a b l)).hom ≫ (padIso K q n a b l).hom =
-      (padIso K q n a (b + 1) l).hom :=
-    ((Category.assoc _ _ _).symm.trans ((Category.assoc _ _ _).symm.trans
-      (congrArg (fun x ↦ x ≫ (padTopIso K q n b l).hom)
-        ((Category.assoc _ _ _).trans helim)))).trans (Category.assoc _ _ _)
-  exact (congrArg ((slideTopLeftPastZerosIso K q n a (padTop n b l)).inv ≫ ·) h1.symm).trans
-    ((Category.assoc _ _ _).symm.trans ((congrArg (fun x ↦ x ≫ _)
-      (slideTopLeftPastZerosIso K q n a (padTop n b l)).inv_hom_id).trans (Category.id_comp _)))
+/-- The labels of the source of a ladderable web lie in $[0, n]$. -/
+theorem le_left {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} (h : IsLadderable K q n k l f) :
+    ∀ j, k j ≤ n := by
+  obtain ⟨a₁, b₁, a₂, b₂, -, h⟩ := h
+  exact le_of_pad0n_le a₁ b₁ h.le_left
 
-private theorem padOneTop_map_all_eq {n m₁ m₂ a₁ b₁ a₂ b₂ : ℕ}
-    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂)
-    (hM' : (m₁ + (b₁ + 1)) + a₁ = (m₂ + (b₂ + 1)) + a₂)
-    (hm1 : (m₁ + (b₁ + 1)) + a₁ = ((m₁ + b₁) + a₁) + 1)
-    (hm2 : ((m₂ + b₂) + a₂) + 1 = (m₂ + (b₂ + 1)) + a₂)
-    (hM1 : ((m₁ + b₁) + a₁) + 1 = (m₁ + (b₁ + 1)) + a₁)
-    (hM2 : ((m₂ + b₂) + a₂) + 1 = (m₁ + (b₁ + 1)) + a₁)
-    (M : spiderUpTensor K q n (pad0n n a₁ b₁ k) ⟶
-      spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))
-    (S1 : spiderUpTensor K q n (pad0n n a₁ (b₁ + 1) k) ⟶
-      spiderUpTensor K q n (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦
-        finCons n (pad0n n a₁ b₁ k) ⟨i.val, hm1 ▸ i.isLt⟩))
-    (S2 : spiderUpTensor K q n (finCons n (pad0n n a₂ b₂ l)) ⟶
-      spiderUpTensor K q n (fun i : Fin (((m₂ + b₂) + a₂) + 1) ↦
-        pad0n n a₂ (b₂ + 1) l ⟨i.val, hm2 ▸ i.isLt⟩))
-    (M_all : spiderUpTensor K q n (pad0n n a₁ (b₁ + 1) k) ⟶
-      spiderUpTensor K q n (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦
-        pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩))
-    (hS1' : S1 ≫ (eqToIso (spiderUpTensorCast hm1 _ (finCons n (pad0n n a₁ b₁ k))
-        (fun _ ↦ rfl))).hom = (slideTopLeftPastZerosIso K q n a₁ (padTop n b₁ k)).hom)
-    (hS2' : S2 ≫ (eqToIso (spiderUpTensorCast hm2 _ (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom =
-      (slideTopLeftPastZerosIso K q n a₂ (padTop n b₂ l)).inv)
-    (hMall : M_all = S1 ≫
-      ((eqToIso (spiderUpTensorCast hM1 (finCons n (pad0n n a₁ b₁ k))
-          (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦
-            finCons n (pad0n n a₁ b₁ k) ⟨i.val, hm1 ▸ i.isLt⟩) (fun _ ↦ rfl))).inv ≫
-        (Spider.strandObj K q n n .up ◁ M) ≫
-        (eqToIso (spiderUpTensorCast hM1
-          (finCons n (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))
-          (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦
-            finCons n (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-              ⟨i.val, by omega⟩) (fun _ ↦ rfl))).hom) ≫
-      ((eqToIso (spiderUpTensorCast hM2 (finCons n (pad0n n a₂ b₂ l))
-          (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦
-            finCons n (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-              ⟨i.val, by omega⟩) (fun ⟨j, hj⟩ ↦ by cases j <;> rfl))).inv ≫
-        S2 ≫ (eqToIso (spiderUpTensorCast hM2
-          (fun i : Fin (((m₂ + b₂) + a₂) + 1) ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hm2 ▸ i.isLt⟩)
-          (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦
-            pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩) (fun _ ↦ rfl))).hom)) :
-    let l0 : Fin ((m₁ + b₁) + a₁) → ℕ := fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩
-    let l'' : Fin ((m₁ + (b₁ + 1)) + a₁) → ℕ :=
-      fun i ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩
-    M_all ≫ (eqToIso (spiderUpTensorCast hM' l'' (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom =
-      (slideTopLeftPastZerosIso K q n a₁ (padTop n b₁ k)).hom ≫
-      (Spider.strandObj K q n n .up ◁
-        (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) ≫
-      (slideTopLeftPastZerosIso K q n a₂ (padTop n b₂ l)).inv := by
-  intro l0 l''
-  have hL : (eqToIso (spiderUpTensorCast hM1 (finCons n l0)
-        (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦ finCons n l0 ⟨i.val, by omega⟩)
-        (fun _ ↦ rfl))).hom ≫
-      (eqToIso (spiderUpTensorCast hM2 (finCons n (pad0n n a₂ b₂ l))
-        (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦ finCons n l0 ⟨i.val, by omega⟩)
-        (fun ⟨j, hj⟩ ↦ by cases j <;> rfl))).inv =
-      Spider.strandObj K q n n .up ◁
-        (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom := by
-    rw [eqToIso.hom, eqToIso.inv, eqToHom_trans]
-    exact (whiskerLeft_eqToIso_hom _ _).symm
-  have hR : (eqToIso (spiderUpTensorCast (K := K) (q := q) (n := n) hM2
-        (fun i : Fin (((m₂ + b₂) + a₂) + 1) ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hm2 ▸ i.isLt⟩)
-        l'' (fun _ ↦ rfl))).hom ≫
-      (eqToIso (spiderUpTensorCast (K := K) (q := q) (n := n) hM' l''
-        (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom =
-      (eqToIso (spiderUpTensorCast (K := K) (q := q) (n := n) hm2
-        (fun i : Fin (((m₂ + b₂) + a₂) + 1) ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hm2 ▸ i.isLt⟩)
-        (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom := by
-    rw [eqToIso.hom, eqToIso.hom, eqToHom_trans]; rfl
-  have hS1_eq : S1 ≫ (eqToIso (spiderUpTensorCast hM1 (finCons n (pad0n n a₁ b₁ k)) _
-      (fun _ ↦ rfl))).inv = (slideTopLeftPastZerosIso K q n a₁ (padTop n b₁ k)).hom := by
-    simpa only [eqToIso.inv, eqToIso.hom] using hS1'
-  have hS2'' : S2 ≫
-      (eqToIso (spiderUpTensorCast hM2
-        (fun i : Fin (((m₂ + b₂) + a₂) + 1) ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hm2 ▸ i.isLt⟩)
-        l'' (fun _ ↦ rfl))).hom ≫
-      (eqToIso (spiderUpTensorCast hM' l'' (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom =
-      (slideTopLeftPastZerosIso K q n a₂ (padTop n b₂ l)).inv :=
-    (congrArg (S2 ≫ ·) hR).trans hS2'
-  exact (congrArg (fun x ↦ x ≫
-      (eqToIso (spiderUpTensorCast hM' l'' (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom)
-      hMall).trans ((comp_assoc_top S1 _ (Spider.strandObj K q n n .up ◁ M) _ _ S2 _ _
-      _ _ _ hS1_eq hL hS2'').trans (congrArg ((slideTopLeftPastZerosIso K q n a₁
-      (padTop n b₁ k)).hom ≫ ·) (congrArg (fun x ↦ x ≫
-        (slideTopLeftPastZerosIso K q n a₂ (padTop n b₂ l)).inv)
-        (MonoidalCategory.whiskerLeft_comp (Spider.strandObj K q n n .up) M
-          (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom).symm)))
+/-- The labels of the target of a ladderable web lie in $[0, n]$. -/
+theorem le_right {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} (h : IsLadderable K q n k l f) :
+    ∀ j, l j ≤ n := by
+  obtain ⟨a₁, b₁, a₂, b₂, -, h⟩ := h
+  exact le_of_pad0n_le a₂ b₂ h.le_right
 
-private theorem padOneTop_padIso_eq {n m₁ m₂ a₁ b₁ a₂ b₂ : ℕ}
-    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂)
-    (hM' : (m₁ + (b₁ + 1)) + a₁ = (m₂ + (b₂ + 1)) + a₂)
-    (M : spiderUpTensor K q n (pad0n n a₁ b₁ k) ⟶
-      spiderUpTensor K q n (fun i : Fin ((m₁ + b₁) + a₁) ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))
-    (M_all : spiderUpTensor K q n (pad0n n a₁ (b₁ + 1) k) ⟶
-      spiderUpTensor K q n (fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦
-        pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩))
-    (hmapE' : M_all ≫
-      (eqToIso (spiderUpTensorCast hM' (fun i ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩)
-        (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom =
-      (slideTopLeftPastZerosIso K q n a₁ (padTop n b₁ k)).hom ≫
-      (Spider.strandObj K q n n .up ◁
-        (M ≫ (eqToIso (spiderUpTensorCast hM (fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-          (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) ≫
-      (slideTopLeftPastZerosIso K q n a₂ (padTop n b₂ l)).inv) :
-    (padIso K q n a₁ b₁ k).inv ≫ M ≫
-      (eqToIso (spiderUpTensorCast hM (fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-        (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n a₂ b₂ l).hom =
-    (padIso K q n a₁ (b₁ + 1) k).inv ≫ M_all ≫
-      (eqToIso (spiderUpTensorCast hM' (fun i ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩)
-        (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n a₂ (b₂ + 1) l).hom := by
-  let l0 : Fin ((m₁ + b₁) + a₁) → ℕ := fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩
-  let l'' : Fin ((m₁ + (b₁ + 1)) + a₁) → ℕ :=
-    fun i ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩
-  have hcoh1 := padIso_slideTopLeftPastZeros_coh1 (K := K) (q := q) (n := n) a₁ b₁ k
-  have hcoh2 := padIso_slideTopLeftPastZeros_coh2 (K := K) (q := q) (n := n) a₂ b₂ l
-  have hnatM := elimTopIso_natural (K := K) (q := q) (n := n)
-    (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)
-  have hstep1 : (padIso K q n a₁ (b₁ + 1) k).inv ≫ M_all ≫
-      (eqToIso (spiderUpTensorCast hM' l'' (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n a₂ (b₂ + 1) l).hom =
-      ((padIso K q n a₁ (b₁ + 1) k).inv ≫
-        (slideTopLeftPastZerosIso K q n a₁ (padTop n b₁ k)).hom) ≫
-      (Spider.strandObj K q n n .up ◁
-        (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) ≫
-      ((slideTopLeftPastZerosIso K q n a₂ (padTop n b₂ l)).inv ≫
-        (padIso K q n a₂ (b₂ + 1) l).hom) :=
-    (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans
-      ((congrArg (fun x ↦ (padIso K q n a₁ (b₁ + 1) k).inv ≫ x ≫
-        (padIso K q n a₂ (b₂ + 1) l).hom) hmapE').trans (comp_assoc_sand _ _ _ _ _))
-  have hstep2 := hstep1.trans ((congrArg (fun x ↦ x ≫ _ ≫ _) hcoh1).trans
-    (congrArg (fun x ↦ _ ≫ _ ≫ x) hcoh2))
-  have q1 : (elimTopIso K q n (pad0n n a₁ b₁ k)).inv ≫
-      ((Spider.strandObj K q n n .up ◁
-        (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) ≫
-        (elimTopIso K q n (pad0n n a₂ b₂ l)).hom) =
-      M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom :=
-    (congrArg (_ ≫ ·) hnatM).trans ((Category.assoc _ _ _).symm.trans
-      ((congrArg (fun x ↦ x ≫ _) (elimTopIso K q n (pad0n n a₁ b₁ k)).inv_hom_id).trans
-        (Category.id_comp _)))
-  have hstep3 : ((padIso K q n a₁ b₁ k).inv ≫ (elimTopIso K q n (pad0n n a₁ b₁ k)).inv) ≫
-      (Spider.strandObj K q n n .up ◁
-        (M ≫ (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom)) ≫
-      ((elimTopIso K q n (pad0n n a₂ b₂ l)).hom ≫ (padIso K q n a₂ b₂ l).hom) =
-      (padIso K q n a₁ b₁ k).inv ≫ M ≫
-      (eqToIso (spiderUpTensorCast hM l0 (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n a₂ b₂ l).hom :=
-    (Category.assoc _ _ _).trans (congrArg ((padIso K q n a₁ b₁ k).inv ≫ ·)
-      (((congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans (Category.assoc _ _ _).symm).trans
-        ((congrArg (fun x ↦ x ≫ (padIso K q n a₂ b₂ l).hom) q1).trans (Category.assoc _ _ _))))
-  exact (hstep2.trans hstep3).symm
+/-- The identity of a tensor product of upward strands with labels in $[0, n]$ is
+ladderable. -/
+theorem id {m : ℕ} {k : Fin m → ℕ} (hk : ∀ j, k j ≤ n) : IsLadderable K q n k k (𝟙 _) :=
+  (IsLadderWeb.id k hk).isLadderable
 
-/-- Pad an explicit ladder representation by one additional `n`-strand on both sides (without
-requiring `hq`, using `slideTopLeftPastZerosIso`). -/
-private theorem padOneTop_aux {n m₁ m₂ a₁ b₁ a₂ b₂ : ℕ}
-    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hk : ∀ i, k i ≤ n) (hl : ∀ j, l j ≤ n)
-    (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂)
-    {hk' : IsNBounded n (natToGlWeight (pad0n n a₁ b₁ k))}
-    {hl' : IsNBounded n (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-      pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))}
-    (E : LadderCat.ofWeight (natToGlWeight (pad0n n a₁ b₁ k)) hk' ⟶
-      (LadderCat.ofWeight (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-        pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)) hl' : LadderCat K ((m₁ + b₁) + a₁) n)) :
-    let hM' : (m₁ + (b₁ + 1)) + a₁ = (m₂ + (b₂ + 1)) + a₂ := by omega
-    let l'' : Fin ((m₁ + (b₁ + 1)) + a₁) → ℕ :=
-      fun i ↦ pad0n n a₂ (b₂ + 1) l ⟨i.val, hM' ▸ i.isLt⟩
-    ∃ (hk'' : IsNBounded n (natToGlWeight (pad0n n a₁ (b₁ + 1) k)))
-      (hl'' : IsNBounded n (natToGlWeight l''))
-      (E' : LadderCat.ofWeight (natToGlWeight (pad0n n a₁ (b₁ + 1) k)) hk'' ⟶
-        (LadderCat.ofWeight (natToGlWeight l'') hl'' : LadderCat K ((m₁ + (b₁ + 1)) + a₁) n)),
-      (padIso K q n a₁ b₁ k).inv ≫
-        (ladderToSpider K q ((m₁ + b₁) + a₁) n).map E ≫
-        (eqToIso (spiderUpTensorCast hM (fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-          (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-        (padIso K q n a₂ b₂ l).hom =
-      (padIso K q n a₁ (b₁ + 1) k).inv ≫
-        (ladderToSpider K q ((m₁ + (b₁ + 1)) + a₁) n).map E' ≫
-        (eqToIso (spiderUpTensorCast hM' l'' (pad0n n a₂ (b₂ + 1) l) (fun _ ↦ rfl))).hom ≫
-        (padIso K q n a₂ (b₂ + 1) l).hom := by
-  intro hM' l''
-  let k0 := pad0n n a₁ b₁ k
-  let l0 : Fin ((m₁ + b₁) + a₁) → ℕ := fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩
-  rcases isLadderIso_slideTopLeftPastZeros (K := K) (q := q) (n := n)
-      a₁ (padTop n b₁ k) (padTop_le b₁ hk) with ⟨hm1, hkS1, hnkS1, ES1, _, hES1, _⟩
-  rcases (isLadderIso_slideTopLeftPastZeros (K := K) (q := q) (n := n)
-      a₂ (padTop n b₂ l) (padTop_le b₂ hl)).symm with ⟨hm2, hnlS2, hlS2, ES2, _, hES2, _⟩
-  have hM2 : ((m₂ + b₂) + a₂) + 1 = (m₁ + (b₁ + 1)) + a₁ := by omega
-  rcases ladderToSpider_cast (K := K) (q := q) hM2
-      (k₂ := fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦ finCons n l0 ⟨i.val, by omega⟩)
-      (l₂ := l'') (fun ⟨j, hj⟩ ↦ by cases j <;> rfl) (fun _ ↦ rfl) ES2 with
-    ⟨hnl2, hl'', ES2', hES2'⟩
-  have hk_mid : IsNBounded n (natToGlWeight (finCons n k0)) :=
-    natToGlWeight_finCons n k0 ▸ isNBounded_glCons ⟨Int.natCast_nonneg n, le_rfl⟩ hk'
-  have hl_mid : IsNBounded n (natToGlWeight (finCons n l0)) :=
-    natToGlWeight_finCons n l0 ▸ isNBounded_glCons ⟨Int.natCast_nonneg n, le_rfl⟩ hl'
-  let EMid : LadderCat.ofWeight (natToGlWeight (finCons n k0)) hk_mid ⟶
-      (LadderCat.ofWeight (natToGlWeight (finCons n l0)) hl_mid :
-        LadderCat K (((m₁ + b₁) + a₁) + 1) n) :=
-    eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons n k0) hk_mid _) ≫
-      (ladderCons K n le_rfl).map E ≫
-      eqToHom (ladder_ofWeight_eq (natToGlWeight_finCons n l0).symm _ hl_mid)
-  have hmapEMid := ladderToSpider_map_cons_top (K := K) (q := q) E hk_mid hl_mid
-  have hM1 : ((m₁ + b₁) + a₁) + 1 = (m₁ + (b₁ + 1)) + a₁ := by omega
-  rcases ladderToSpider_cast (K := K) (q := q) hM1
-      (k₂ := fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦ finCons n k0 ⟨i.val, hm1 ▸ i.isLt⟩)
-      (l₂ := fun i : Fin ((m₁ + (b₁ + 1)) + a₁) ↦ finCons n l0 ⟨i.val, by omega⟩)
-      (fun _ ↦ rfl) (fun _ ↦ rfl) EMid with ⟨hnk1', hnl2', EMid', hEMid'⟩
-  let E' : LadderCat.ofWeight (natToGlWeight (pad0n n a₁ (b₁ + 1) k)) hkS1 ⟶
-      (LadderCat.ofWeight (natToGlWeight l'') hl'' : LadderCat K ((m₁ + (b₁ + 1)) + a₁) n) :=
-    ES1 ≫ eqToHom (by rfl) ≫ EMid' ≫ eqToHom (by rfl) ≫ ES2'
-  refine ⟨hkS1, hl'', E', ?_⟩
-  have hcomp := ladderToSpider_map_comp_three_refl (K := K) (q := q) ES1 EMid' ES2'
-  have hMall := hcomp.trans (congrArg (_ ≫ ·) (congrArg₂ (· ≫ ·)
-    (hEMid'.trans (congrArg (fun x ↦ _ ≫ x ≫ _) hmapEMid)) hES2'))
-  exact padOneTop_padIso_eq hM hM' _ _
-    (padOneTop_map_all_eq hM hM' hm1 hm2 hM1 hM2 _ _ _ _ hES1 hES2 hMall)
+/-- The zero morphism between tensor products of upward strands with labels in $[0, n]$ is
+ladderable. -/
+theorem zero {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ} (hk : ∀ j, k j ≤ n)
+    (hl : ∀ j, l j ≤ n) : IsLadderable K q n k l 0 :=
+  ⟨m₂, 0, m₁, 0, fun _ ↦ ⟨rfl, rfl⟩,
+    (IsLadderWeb.zero _ _ (by omega) (pad0n_le m₂ 0 hk) (pad0n_le m₁ 0 hl)).of_eq (by simp)⟩
 
-/-- Pad an explicit ladder representation by `dA` zeros and `dB` top strands on both sides. -/
-private theorem padMore_aux {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hk : ∀ i, k i ≤ n) (hl : ∀ j, l j ≤ n) :
-    ∀ (dA dB : ℕ) {a₁ b₁ a₂ b₂ : ℕ} (hM : (m₁ + b₁) + a₁ = (m₂ + b₂) + a₂)
-      {hk' : IsNBounded n (natToGlWeight (pad0n n a₁ b₁ k))}
-      {hl' : IsNBounded n (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-        pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩))}
-      (E : LadderCat.ofWeight (natToGlWeight (pad0n n a₁ b₁ k)) hk' ⟶
-        (LadderCat.ofWeight (natToGlWeight (fun i : Fin ((m₁ + b₁) + a₁) ↦
-          pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)) hl' : LadderCat K ((m₁ + b₁) + a₁) n)),
-      let hM' : (m₁ + (b₁ + dB)) + (a₁ + dA) = (m₂ + (b₂ + dB)) + (a₂ + dA) := by omega
-      let l'' : Fin ((m₁ + (b₁ + dB)) + (a₁ + dA)) → ℕ :=
-        fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM' ▸ i.isLt⟩
-      ∃ (hk'' : IsNBounded n (natToGlWeight (pad0n n (a₁ + dA) (b₁ + dB) k)))
-        (hl'' : IsNBounded n (natToGlWeight l''))
-        (E' : LadderCat.ofWeight (natToGlWeight (pad0n n (a₁ + dA) (b₁ + dB) k)) hk'' ⟶
-          (LadderCat.ofWeight (natToGlWeight l'') hl'' :
-            LadderCat K ((m₁ + (b₁ + dB)) + (a₁ + dA)) n)),
-        (padIso K q n a₁ b₁ k).inv ≫
-          (ladderToSpider K q ((m₁ + b₁) + a₁) n).map E ≫
-          (eqToIso (spiderUpTensorCast hM (fun i ↦ pad0n n a₂ b₂ l ⟨i.val, hM ▸ i.isLt⟩)
-            (pad0n n a₂ b₂ l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n a₂ b₂ l).hom =
-        (padIso K q n (a₁ + dA) (b₁ + dB) k).inv ≫
-          (ladderToSpider K q ((m₁ + (b₁ + dB)) + (a₁ + dA)) n).map E' ≫
-          (eqToIso (spiderUpTensorCast hM' l'' (pad0n n (a₂ + dA) (b₂ + dB) l)
-            (fun _ ↦ rfl))).hom ≫
-          (padIso K q n (a₂ + dA) (b₂ + dB) l).hom
-  | 0, 0, _, _, _, _, _, hk', hl', E => ⟨hk', hl', E, rfl⟩
-  | dA + 1, dB, a₁, b₁, a₂, b₂, hM, _, _, E => by
-    obtain ⟨hk1, hl1, E1, h1⟩ := padMore_aux hk hl dA dB hM E
-    obtain ⟨hk2, hl2, E2, h2⟩ := padOneZero_aux (K := K) (q := q) (by omega) E1
-    exact ⟨hk2, hl2, E2, h1.trans h2⟩
-  | 0, dB + 1, a₁, b₁, a₂, b₂, hM, _, _, E => by
-    obtain ⟨hk1, hl1, E1, h1⟩ := padMore_aux hk hl 0 dB hM E
-    obtain ⟨hk2, hl2, E2, h2⟩ := padOneTop_aux (K := K) (q := q) hk hl (by omega) E1
-    exact ⟨hk2, hl2, E2, h1.trans h2⟩
+/-- Scalar multiples of ladderable webs are ladderable. -/
+theorem smul {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} (c : K)
+    (h : IsLadderable K q n k l f) : IsLadderable K q n k l (c • f) := by
+  obtain ⟨a₁, b₁, a₂, b₂, hn, h⟩ := h
+  exact ⟨a₁, b₁, a₂, b₂, hn, (h.smul c).of_eq (by simp)⟩
 
-theorem IsLadderable.add {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
-    (hk : ∀ i, k i ≤ n) (hl : ∀ j, l j ≤ n)
+/-- The negative of a ladderable web is ladderable. -/
+theorem neg {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
+    (h : IsLadderable K q n k l f) : IsLadderable K q n k l (-f) :=
+  (h.smul (-1)).of_eq (by simp)
+
+/-- **Composites of ladderable webs are ladderable** (`arXiv:1210.6437v4`, §5.3). -/
+theorem comp {m₁ m₂ m₃ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ} {t : Fin m₃ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
+    {g : spiderUpTensor K q n l ⟶ spiderUpTensor K q n t}
+    (hf : IsLadderable K q n k l f) (hg : IsLadderable K q n l t g) :
+    IsLadderable K q n k t (f ≫ g) := by
+  obtain ⟨a₁, b₁, a₂, b₂, hn, h⟩ := hf
+  obtain ⟨a₂', b₂', a₃, b₃, hn', h'⟩ := hg
+  have H := h.padMore (max a₂ a₂' - a₂) (max b₂ b₂' - b₂) rfl rfl
+    (A₂ := max a₂ a₂') (B₂ := max b₂ b₂') (by omega) (by omega)
+  have H' := h'.padMore (max a₂ a₂' - a₂') (max b₂ b₂' - b₂') (A₁ := max a₂ a₂')
+    (B₁ := max b₂ b₂') (by omega) (by omega) rfl rfl
+  exact ⟨_, _, _, _, fun h0 ↦ by
+    obtain ⟨h1, h2⟩ := hn h0
+    obtain ⟨h3, h4⟩ := hn' h0
+    omega, (H.comp H').of_eq (by simp)⟩
+
+/-- **Sums of ladderable webs are ladderable** (`arXiv:1210.6437v4`, §5.3). -/
+theorem add {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
     {f g : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
     (hf : IsLadderable K q n k l f) (hg : IsLadderable K q n k l g) :
     IsLadderable K q n k l (f + g) := by
-  rcases hf with rfl | ⟨a₁, b₁, a₂, b₂, hM1, hsum1, hn01, hk1, hl1, E1, hf⟩
-  · simpa using hg
-  rcases hg with rfl | ⟨a₁', b₁', a₂', b₂', hM2, hsum2, hn02, hk2, hl2, E2, hg⟩
-  · rw [add_zero]
-    exact Or.inr ⟨a₁, b₁, a₂, b₂, hM1, hsum1, hn01, hk1, hl1, E1, hf⟩
-  -- Deduce `b₁ + b₂' = b₂ + b₁'` and `a₁ + a₂' = a₂ + a₁'`.
-  have hb_eq : b₁ + b₂' = b₂ + b₁' := by
-    by_cases hn : n = 0
-    · obtain ⟨rfl, rfl⟩ := hn01 hn
-      obtain ⟨rfl, rfl⟩ := hn02 hn
-      rfl
-    · have hn' : 0 < n := Nat.pos_of_ne_zero hn
-      have hmul : (b₁ + b₂') * n = (b₂ + b₁') * n := by
-        have h1 : b₁ * n + b₂' * n + (∑ i : Fin m₁, k i + ∑ j : Fin m₂, l j) =
-            b₂ * n + b₁' * n + (∑ i : Fin m₁, k i + ∑ j : Fin m₂, l j) := by omega
-        have h2 : b₁ * n + b₂' * n = b₂ * n + b₁' * n := Nat.add_right_cancel h1
-        simpa [Nat.add_mul] using h2
-      exact Nat.eq_of_mul_eq_mul_right hn' hmul
-  have ha_eq : a₁ + a₂' = a₂ + a₁' := by omega
-  let A₁ := max a₁ a₁'
-  let B₁ := max b₁ b₁'
-  let dA := A₁ - a₁
-  let dB := B₁ - b₁
-  let dA' := A₁ - a₁'
-  let dB' := B₁ - b₁'
-  have hA1 : a₁ + dA = A₁ := Nat.add_sub_cancel' (le_max_left a₁ a₁')
-  have hA1' : a₁' + dA' = A₁ := Nat.add_sub_cancel' (le_max_right a₁ a₁')
-  have hB1 : b₁ + dB = B₁ := Nat.add_sub_cancel' (le_max_left b₁ b₁')
-  have hB1' : b₁' + dB' = B₁ := Nat.add_sub_cancel' (le_max_right b₁ b₁')
-  have hA2 : a₂ + dA = a₂' + dA' := by omega
-  have hB2 : b₂ + dB = b₂' + dB' := by omega
-  obtain ⟨hk1', hl1', E1', hE1'⟩ := padMore_aux (K := K) (q := q) hk hl dA dB hM1 E1
-  obtain ⟨hk2', hl2', E2', hE2'⟩ := padMore_aux (K := K) (q := q) hk hl dA' dB' hM2 E2
-  -- Transport `E2'` to the exact same padding `(a₁ + dA, b₁ + dB, a₂ + dA, b₂ + dB)`
-  have hM_eq : (m₁ + (b₁' + dB')) + (a₁' + dA') = (m₁ + (b₁ + dB)) + (a₁ + dA) := by omega
-  have hM_out : (m₁ + (b₁ + dB)) + (a₁ + dA) = (m₂ + (b₂ + dB)) + (a₂ + dA) := by omega
-  have hE2_cast := ladderToSpider_cast (K := K) (q := q) hM_eq
-    (k₂ := pad0n n (a₁ + dA) (b₁ + dB) k)
-    (l₂ := fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)
-    (fun i ↦ pad0n_eq_of_eq k (by omega) (by omega) i)
-    (fun i ↦ pad0n_eq_of_eq l (by omega) (by omega) ⟨i.val, _⟩) E2'
-  rcases hE2_cast with ⟨hk2'', hl2'', E2'', hE2''⟩
-  have hE2_final : g = (padIso K q n (a₁ + dA) (b₁ + dB) k).inv ≫
-      (ladderToSpider K q ((m₁ + (b₁ + dB)) + (a₁ + dA)) n).map E2'' ≫
-      (eqToIso (spiderUpTensorCast hM_out
-        (fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)
-        (pad0n n (a₂ + dA) (b₂ + dB) l) (fun _ ↦ rfl))).hom ≫
-      (padIso K q n (a₂ + dA) (b₂ + dB) l).hom := by
-    have ha1 : a₁' + dA' = a₁ + dA := by omega
-    have hb1 : b₁' + dB' = b₁ + dB := by omega
-    have ha2 : a₂' + dA' = a₂ + dA := by omega
-    have hb2 : b₂' + dB' = b₂ + dB := by omega
-    have hgen : ∀ {x₁ y₁ x₂ y₂ x₁' y₁' x₂' y₂' : ℕ}
-        (hx1 : x₁' = x₁) (hy1 : y₁' = y₁) (hx2 : x₂' = x₂) (hy2 : y₂' = y₂)
-        (hM1' : (m₁ + y₁') + x₁' = (m₂ + y₂') + x₂')
-        (hM2' : (m₁ + y₁) + x₁ = (m₂ + y₂) + x₂)
-        (hMeq' : (m₁ + y₁') + x₁' = (m₁ + y₁) + x₁)
-        (E : spiderUpTensor K q n (pad0n n x₁' y₁' k) ⟶
-          spiderUpTensor K q n (fun i : Fin ((m₁ + y₁') + x₁') ↦
-            pad0n n x₂' y₂' l ⟨i.val, hM1' ▸ i.isLt⟩)),
-        (padIso K q n x₁' y₁' k).inv ≫ E ≫
-          (eqToIso (spiderUpTensorCast hM1' _ (pad0n n x₂' y₂' l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n x₂' y₂' l).hom =
-        (padIso K q n x₁ y₁ k).inv ≫
-          ((eqToIso (spiderUpTensorCast hMeq' (pad0n n x₁' y₁' k) (pad0n n x₁ y₁ k)
-            (fun i ↦ pad0n_eq_of_eq k hx1 hy1 i))).inv ≫
-            E ≫
-            (eqToIso (spiderUpTensorCast hMeq'
-              (fun i ↦ pad0n n x₂' y₂' l ⟨i.val, hM1' ▸ i.isLt⟩)
-              (fun i ↦ pad0n n x₂ y₂ l ⟨i.val, hM2' ▸ i.isLt⟩)
-              (fun i ↦ pad0n_eq_of_eq l hx2 hy2 ⟨i.val, _⟩))).hom) ≫
-          (eqToIso (spiderUpTensorCast hM2' _ (pad0n n x₂ y₂ l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n x₂ y₂ l).hom := by
-      intro x₁ y₁ x₂ y₂ x₁' y₁' x₂' y₂' hx1 hy1 hx2 hy2
-      subst hx1 hy1 hx2 hy2
-      intro _ _ _ E
-      simp only [eqToIso_refl, Iso.refl_inv, Iso.refl_hom, Category.id_comp, Category.comp_id]
-    have hM2' : (m₁ + (b₁' + dB')) + (a₁' + dA') = (m₂ + (b₂' + dB')) + (a₂' + dA') := by omega
-    exact (hg.trans hE2').trans ((hgen ha1 hb1 ha2 hb2 hM2' hM_out hM_eq
-      ((ladderToSpider K q _ n).map E2')).trans (congrArg (fun x ↦
-        (padIso K q n (a₁ + dA) (b₁ + dB) k).inv ≫ x ≫
-        (eqToIso (spiderUpTensorCast hM_out
-          (fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)
-          (pad0n n (a₂ + dA) (b₂ + dB) l) (fun _ ↦ rfl))).hom ≫
-        (padIso K q n (a₂ + dA) (b₂ + dB) l).hom) hE2''.symm))
-  refine Or.inr ⟨a₁ + dA, b₁ + dB, a₂ + dA, b₂ + dB, hM_out, ?_, ?_, hk1', hl1',
-    E1' + E2'', ?_⟩
-  · have : (b₁ + dB) * n = b₁ * n + dB * n := Nat.add_mul _ _ _
-    have : (b₂ + dB) * n = b₂ * n + dB * n := Nat.add_mul _ _ _
-    omega
-  · intro hn
-    obtain ⟨rfl, rfl⟩ := hn01 hn
-    obtain ⟨rfl, rfl⟩ := hn02 hn
-    exact ⟨by omega, by omega⟩
-  · have hmap : (ladderToSpider K q ((m₁ + (b₁ + dB)) + (a₁ + dA)) n).map (E1' + E2'') =
-        (ladderToSpider K q ((m₁ + (b₁ + dB)) + (a₁ + dA)) n).map E1' +
-        (ladderToSpider K q ((m₁ + (b₁ + dB)) + (a₁ + dA)) n).map E2'' :=
-      (ladderToSpider K q ((m₁ + (b₁ + dB)) + (a₁ + dA)) n).map_add
-    have hdist : ∀ (M1 M2 : spiderUpTensor K q n (pad0n n (a₁ + dA) (b₁ + dB) k) ⟶
-        spiderUpTensor K q n (fun i : Fin ((m₁ + (b₁ + dB)) + (a₁ + dA)) ↦
-          pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)),
-        (padIso K q n (a₁ + dA) (b₁ + dB) k).inv ≫ (M1 + M2) ≫
-          (eqToIso (spiderUpTensorCast hM_out
-            (fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)
-            (pad0n n (a₂ + dA) (b₂ + dB) l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n (a₂ + dA) (b₂ + dB) l).hom =
-        ((padIso K q n (a₁ + dA) (b₁ + dB) k).inv ≫ M1 ≫
-          (eqToIso (spiderUpTensorCast hM_out
-            (fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)
-            (pad0n n (a₂ + dA) (b₂ + dB) l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n (a₂ + dA) (b₂ + dB) l).hom) +
-        ((padIso K q n (a₁ + dA) (b₁ + dB) k).inv ≫ M2 ≫
-          (eqToIso (spiderUpTensorCast hM_out
-            (fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)
-            (pad0n n (a₂ + dA) (b₂ + dB) l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n (a₂ + dA) (b₂ + dB) l).hom) := fun M1 M2 ↦ by
-      rw [Preadditive.add_comp, Preadditive.comp_add]
-    exact (congrArg₂ (· + ·) (hf.trans hE1') hE2_final).trans
-      ((hdist _ _).symm.trans (congrArg (fun x ↦
-        (padIso K q n (a₁ + dA) (b₁ + dB) k).inv ≫ x ≫
-        (eqToIso (spiderUpTensorCast hM_out
-          (fun i ↦ pad0n n (a₂ + dA) (b₂ + dB) l ⟨i.val, hM_out ▸ i.isLt⟩)
-          (pad0n n (a₂ + dA) (b₂ + dB) l) (fun _ ↦ rfl))).hom ≫
-        (padIso K q n (a₂ + dA) (b₂ + dB) l).hom) hmap.symm))
+  by_cases hf0 : f = 0
+  · exact hg.of_eq (by rw [hf0, zero_add])
+  by_cases hg0 : g = 0
+  · exact hf.of_eq (by rw [hg0, add_zero])
+  obtain ⟨a₁, b₁, a₂, b₂, hn, h⟩ := hf
+  obtain ⟨a₁', b₁', a₂', b₂', hn', h'⟩ := hg
+  have hlen := h.length_eq
+  have hlen' := h'.length_eq
+  have hsum : b₁ * n + ∑ j, k j = b₂ * n + ∑ j, l j := by
+    rcases h.eq_zero_or_sum_eq with h0 | hs
+    · refine absurd ?_ hf0
+      rw [← cancel_epi (padIso K q n a₁ b₁ k).hom, ← cancel_mono (padIso K q n a₂ b₂ l).inv]
+      simpa using h0
+    · rwa [sum_pad0n, sum_pad0n] at hs
+  have hsum' : b₁' * n + ∑ j, k j = b₂' * n + ∑ j, l j := by
+    rcases h'.eq_zero_or_sum_eq with h0 | hs
+    · refine absurd ?_ hg0
+      rw [← cancel_epi (padIso K q n a₁' b₁' k).hom, ← cancel_mono (padIso K q n a₂' b₂' l).inv]
+      simpa using h0
+    · rwa [sum_pad0n, sum_pad0n] at hs
+  have hb : b₁ + b₂' = b₁' + b₂ := by
+    rcases Nat.eq_zero_or_pos n with h0 | hpos
+    · obtain ⟨h1, h2⟩ := hn h0
+      obtain ⟨h3, h4⟩ := hn' h0
+      omega
+    · refine Nat.eq_of_mul_eq_mul_right hpos ?_
+      rw [Nat.add_mul, Nat.add_mul]
+      omega
+  have H := h.padMore (max a₁ a₁' - a₁) (max b₁ b₁' - b₁) (A₁ := max a₁ a₁')
+    (B₁ := max b₁ b₁') (by omega) (by omega) rfl rfl
+  have H' := h'.padMore (max a₁ a₁' - a₁') (max b₁ b₁' - b₁') (A₁ := max a₁ a₁')
+    (B₁ := max b₁ b₁') (A₂ := a₂ + (max a₁ a₁' - a₁)) (B₂ := b₂ + (max b₁ b₁' - b₁))
+    (by omega) (by omega) (by omega) (by omega)
+  exact ⟨_, _, _, _, fun h0 ↦ by
+    obtain ⟨h1, h2⟩ := hn h0
+    obtain ⟨h3, h4⟩ := hn' h0
+    omega, (H.add H').of_eq (by simp)⟩
 
-theorem IsLadderable.comp {n m₁ m₂ m₃ : ℕ}
-    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ} {r : Fin m₃ → ℕ}
-    (hk : ∀ i, k i ≤ n) (hl : ∀ j, l j ≤ n) (hr : ∀ j, r j ≤ n)
+/-- **Tensoring a ladderable web on the left with a strand** (`arXiv:1210.6437v4`, §5.3). -/
+theorem whiskerLeft {x : ℕ} (hx : x ≤ n) {m₁ m₂ : ℕ}
+    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ} {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
+    (hf : IsLadderable K q n k l f) :
+    IsLadderable K q n (finCons x k) (finCons x l) (Spider.strandObj K q n x ◁ f) := by
+  have hk := hf.le_left
+  have hl := hf.le_right
+  obtain ⟨a₁, b₁, a₂, b₂, hn, h⟩ := hf
+  obtain ⟨τ₁, hτ₁, c₁⟩ := exists_padSlide (K := K) (q := q) a₁ b₁ hx hk
+  obtain ⟨τ₂, hτ₂, c₂⟩ := exists_padSlide (K := K) (q := q) a₂ b₂ hx hl
+  exact ⟨a₁, b₁, a₂, b₂, hn, (hτ₁.conj hτ₂ (h.whiskerLeft hx)).of_eq
+    (whiskerLeft_conj_of_factor c₁ c₂ f)⟩
+
+/-- **Tensoring a ladderable web on the right with upward strands** (`arXiv:1210.6437v4`,
+§5.3). -/
+theorem whiskerRight {m : ℕ} {c : Fin m → ℕ} (hc : ∀ j, c j ≤ n) {m₁ m₂ : ℕ}
+    {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ} {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
+    (hf : IsLadderable K q n k l f) :
+    IsLadderable K q n (finPrepend k c) (finPrepend l c)
+      ((spiderUpTensorPrependIso K q n k c).hom ≫ f ▷ spiderUpTensor K q n c ≫
+        (spiderUpTensorPrependIso K q n l c).inv) := by
+  have hk := hf.le_left
+  have hl := hf.le_right
+  obtain ⟨a₁, b₁, a₂, b₂, hn, h⟩ := hf
+  obtain ⟨ψ₁, hψ₁, c₁⟩ := exists_padPrepend (K := K) (q := q) a₁ b₁ hk hc
+  obtain ⟨ψ₂, hψ₂, c₂⟩ := exists_padPrepend (K := K) (q := q) a₂ b₂ hl hc
+  exact ⟨a₁, b₁, a₂, b₂, hn, (hψ₁.symm.conj hψ₂.symm (h.whiskerRight hc)).of_eq
+    (whiskerRight_conj_of_factor c₁ c₂ f)⟩
+
+/-- **Tensoring a ladderable web on the left with upward strands** (`arXiv:1210.6437v4`,
+§5.3). -/
+theorem whiskerLeft_tensor {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ}
+    {l : Fin m₂ → ℕ} {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
+    (hf : IsLadderable K q n k l f) :
+    ∀ {m : ℕ} {c : Fin m → ℕ} (_hc : ∀ j, c j ≤ n),
+      IsLadderable K q n (finPrepend c k) (finPrepend c l)
+        ((spiderUpTensorPrependIso K q n c k).hom ≫ spiderUpTensor K q n c ◁ f ≫
+          (spiderUpTensorPrependIso K q n c l).inv)
+  | 0, _, _ => hf.of_eq (eq_leftUnitor_conj f)
+  | _ + 1, c, hc =>
+    ((whiskerLeft_tensor hf (c := fun j ↦ c j.succ) fun j ↦ hc j.succ).whiskerLeft
+      (hc 0)).of_eq ((whiskerLeft_tensor_conj _ f _).symm.trans
+        (congrArg₂ (fun a b ↦ a ≫ _ ≫ b) (spiderUpTensorPrependIso_succ_hom c k).symm
+          (spiderUpTensorPrependIso_succ_inv c l).symm))
+
+/-- **Tensor products of ladderable webs are ladderable** (`arXiv:1210.6437v4`, §5.3). -/
+theorem tensor {m₁ m₂ m₃ m₄ : ℕ} {k₁ : Fin m₁ → ℕ}
+    {l₁ : Fin m₂ → ℕ} {k₂ : Fin m₃ → ℕ} {l₂ : Fin m₄ → ℕ}
+    {f : spiderUpTensor K q n k₁ ⟶ spiderUpTensor K q n l₁}
+    {g : spiderUpTensor K q n k₂ ⟶ spiderUpTensor K q n l₂}
+    (hf : IsLadderable K q n k₁ l₁ f) (hg : IsLadderable K q n k₂ l₂ g) :
+    IsLadderable K q n (finPrepend k₁ k₂) (finPrepend l₁ l₂)
+      ((spiderUpTensorPrependIso K q n k₁ k₂).hom ≫ (f ⊗ₘ g) ≫
+        (spiderUpTensorPrependIso K q n l₁ l₂).inv) :=
+  ((hf.whiskerRight hg.le_left).comp (hg.whiskerLeft_tensor hf.le_right)).of_eq (by
+    simp [tensorHom_def])
+
+end IsLadderable
+
+/-- Deleting the padding is ladderable (`arXiv:1210.6437v4`, §5.3). -/
+theorem isLadderable_padIso_hom (a b : ℕ) (hb : n = 0 → b = 0) {m : ℕ} {k : Fin m → ℕ}
+    (hk : ∀ j, k j ≤ n) :
+    IsLadderable K q n (pad0n n a b k) k (padIso K q n a b k).hom :=
+  ⟨0, 0, a, b, fun h0 ↦ ⟨rfl, hb h0⟩, (IsLadderWeb.id _ (pad0n_le a b hk)).of_eq
+    ((congrArg₂ (· ≫ ·) (padIso_zero_zero_hom _) (Iso.hom_inv_id _)).trans
+      (Category.comp_id _)).symm⟩
+
+/-- Inserting the padding is ladderable (`arXiv:1210.6437v4`, §5.3). -/
+theorem isLadderable_padIso_inv (a b : ℕ) (hb : n = 0 → b = 0) {m : ℕ} {k : Fin m → ℕ}
+    (hk : ∀ j, k j ≤ n) :
+    IsLadderable K q n k (pad0n n a b k) (padIso K q n a b k).inv :=
+  ⟨a, b, 0, 0, fun h0 ↦ ⟨hb h0, rfl⟩, (IsLadderWeb.id _ (pad0n_le a b hk)).of_eq
+    ((congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (padIso_zero_zero_inv _)).trans
+      (Category.comp_id _))).trans (Iso.hom_inv_id _)).symm⟩
+
+/-- The isomorphism between the tensor products labelled by two tuples with the same entries
+is ladderable. -/
+theorem isLadderable_congr_hom {m m' : ℕ} {k : Fin m → ℕ} {k' : Fin m' → ℕ}
+    (h : List.ofFn k = List.ofFn k') (hk : ∀ j, k j ≤ n) :
+    IsLadderable K q n k k' (spiderUpTensorCongr h).hom :=
+  (IsLadderWeb.congr_hom h hk).isLadderable
+
+/-- A web is ladderable if it is ladderable after inserting a padding of its target
+(`arXiv:1210.6437v4`, §5.3). -/
+theorem IsLadderable.of_comp_padIso_inv {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} {a b : ℕ} (hb : n = 0 → b = 0)
+    (hf : IsLadderable K q n k (pad0n n a b l) (f ≫ (padIso K q n a b l).inv)) :
+    IsLadderable K q n k l f :=
+  (hf.comp (isLadderable_padIso_hom a b hb (le_of_pad0n_le a b hf.le_right))).of_eq (by simp)
+
+/-- A web is ladderable if it is ladderable after deleting a padding of its source
+(`arXiv:1210.6437v4`, §5.3). -/
+theorem IsLadderable.of_padIso_hom_comp {m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
+    {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l} {a b : ℕ} (hb : n = 0 → b = 0)
+    (hf : IsLadderable K q n (pad0n n a b k) l ((padIso K q n a b k).hom ≫ f)) :
+    IsLadderable K q n k l f :=
+  ((isLadderable_padIso_inv a b hb (le_of_pad0n_le a b hf.le_left)).comp hf).of_eq (by simp)
+
+/-! ### Ladders -/
+
+/-- A morphism `f : k₁⁺ ⊗ ⋯ ⊗ k_{m₁}⁺ ⟶ l₁⁺ ⊗ ⋯ ⊗ l_{m₂}⁺` of `Spider K q n` *is a ladder* if,
+after `a₁` strands labelled $0$ and `b₁` strands labelled $n$ are put in front of its source and
+`a₂` strands labelled $0$ and `b₂` strands labelled $n$ in front of its target (`padIso`), it is
+the image under `ladderToSpider` of a morphism of the ladder category (`IsLadderImage`). This is
+the conclusion of Theorem 5.3.1 of `arXiv:1210.6437v4`. -/
+@[expose] def IsLadder (K : Type u) [Field K] (q : K) (n : ℕ) {m₁ m₂ : ℕ}
+    (k : Fin m₁ → ℕ) (l : Fin m₂ → ℕ)
+    (f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l) : Prop :=
+  ∃ a₁ b₁ a₂ b₂ : ℕ, IsLadderImage K q n (pad0n n a₁ b₁ k) (pad0n n a₂ b₂ l)
+    ((padIso K q n a₁ b₁ k).hom ≫ f ≫ (padIso K q n a₂ b₂ l).inv)
+
+/-- A ladderable morphism is a ladder (`arXiv:1210.6437v4`, Theorem 5.3.1). -/
+theorem IsLadderable.isLadder {n m₁ m₂ : ℕ} {k : Fin m₁ → ℕ} {l : Fin m₂ → ℕ}
     {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
-    {g : spiderUpTensor K q n l ⟶ spiderUpTensor K q n r}
-    (hf : IsLadderable K q n k l f) (hg : IsLadderable K q n l r g) :
-    IsLadderable K q n k r (f ≫ g) := by
-  rcases hf with rfl | ⟨a₁, b₁, a₂, b₂, hM1, hsum1, hn01, hk1, hl1, E1, hf⟩
-  · exact Or.inl (by simp)
-  rcases hg with rfl | ⟨c₁, d₁, c₂, d₂, hM2, hsum2, hn02, hl2, hr2, E2, hg⟩
-  · exact Or.inl (by simp)
-  let Amid := max a₂ c₁
-  let Bmid := max b₂ d₁
-  let da1 := Amid - a₂
-  let db1 := Bmid - b₂
-  let da2 := Amid - c₁
-  let db2 := Bmid - d₁
-  have hA1 : a₂ + da1 = Amid := Nat.add_sub_cancel' (le_max_left a₂ c₁)
-  have hA2 : c₁ + da2 = Amid := Nat.add_sub_cancel' (le_max_right a₂ c₁)
-  have hB1 : b₂ + db1 = Bmid := Nat.add_sub_cancel' (le_max_left b₂ d₁)
-  have hB2 : d₁ + db2 = Bmid := Nat.add_sub_cancel' (le_max_right b₂ d₁)
-  obtain ⟨hk1', hl1', E1', hE1'⟩ := padMore_aux (K := K) (q := q) hk hl da1 db1 hM1 E1
-  obtain ⟨hl2', hr2', E2', hE2'⟩ := padMore_aux (K := K) (q := q) hl hr da2 db2 hM2 E2
-  have hM_eq : (m₂ + (d₁ + db2)) + (c₁ + da2) = (m₁ + (b₁ + db1)) + (a₁ + da1) := by omega
-  have hM_out : (m₁ + (b₁ + db1)) + (a₁ + da1) = (m₃ + (d₂ + db2)) + (c₂ + da2) := by omega
-  have hM_mid : (m₁ + (b₁ + db1)) + (a₁ + da1) = (m₂ + (b₂ + db1)) + (a₂ + da1) := by omega
-  have hE2_cast := ladderToSpider_cast (K := K) (q := q) hM_eq
-    (k₂ := fun i : Fin ((m₁ + (b₁ + db1)) + (a₁ + da1)) ↦
-      pad0n n (a₂ + da1) (b₂ + db1) l ⟨i.val, hM_mid ▸ i.isLt⟩)
-    (l₂ := fun i : Fin ((m₁ + (b₁ + db1)) + (a₁ + da1)) ↦
-      pad0n n (c₂ + da2) (d₂ + db2) r ⟨i.val, hM_out ▸ i.isLt⟩)
-    (fun i ↦ pad0n_eq_of_eq l (by omega) (by omega) i)
-    (fun _ ↦ rfl) E2'
-  rcases hE2_cast with ⟨hl2'', hr2'', E2'', hE2''⟩
-  refine Or.inr ⟨a₁ + da1, b₁ + db1, c₂ + da2, d₂ + db2, hM_out, ?_, ?_,
-    hk1', hr2'', E1' ≫ E2'', ?_⟩
-  · have : (b₁ + db1) * n = b₁ * n + db1 * n := Nat.add_mul _ _ _
-    have : (b₂ + db1) * n = b₂ * n + db1 * n := Nat.add_mul _ _ _
-    have : (d₁ + db2) * n = d₁ * n + db2 * n := Nat.add_mul _ _ _
-    have : (d₂ + db2) * n = d₂ * n + db2 * n := Nat.add_mul _ _ _
-    have hbn : (b₂ + db1) * n = (d₁ + db2) * n := congrArg (· * n) (by omega)
-    omega
-  · intro hn
-    obtain ⟨rfl, rfl⟩ := hn01 hn
-    obtain ⟨rfl, rfl⟩ := hn02 hn
-    exact ⟨by omega, by omega⟩
-  · have ha : c₁ + da2 = a₂ + da1 := by omega
-    have hb : d₁ + db2 = b₂ + db1 := by omega
-    have hcomp_map : (ladderToSpider K q ((m₁ + (b₁ + db1)) + (a₁ + da1)) n).map (E1' ≫ E2'') =
-        (ladderToSpider K q ((m₁ + (b₁ + db1)) + (a₁ + da1)) n).map E1' ≫
-        (ladderToSpider K q ((m₁ + (b₁ + db1)) + (a₁ + da1)) n).map E2'' :=
-      (ladderToSpider K q ((m₁ + (b₁ + db1)) + (a₁ + da1)) n).map_comp E1' E2''
-    have hgen_comp :
-        ∀ (M1 : spiderUpTensor K q n (pad0n n (a₁ + da1) (b₁ + db1) k) ⟶
-            spiderUpTensor K q n (fun i : Fin ((m₁ + (b₁ + db1)) + (a₁ + da1)) ↦
-              pad0n n (a₂ + da1) (b₂ + db1) l ⟨i.val, hM_mid ▸ i.isLt⟩))
-          (M2' : spiderUpTensor K q n (pad0n n (c₁ + da2) (d₁ + db2) l) ⟶
-            spiderUpTensor K q n (fun i : Fin ((m₂ + (d₁ + db2)) + (c₁ + da2)) ↦
-              pad0n n (c₂ + da2) (d₂ + db2) r ⟨i.val, (by omega : (m₂ + (d₁ + db2)) + (c₁ + da2) =
-                (m₃ + (d₂ + db2)) + (c₂ + da2)) ▸ i.isLt⟩))
-          (M2'' : spiderUpTensor K q n (fun i : Fin ((m₁ + (b₁ + db1)) + (a₁ + da1)) ↦
-              pad0n n (a₂ + da1) (b₂ + db1) l ⟨i.val, hM_mid ▸ i.isLt⟩) ⟶
-            spiderUpTensor K q n (fun i : Fin ((m₁ + (b₁ + db1)) + (a₁ + da1)) ↦
-              pad0n n (c₂ + da2) (d₂ + db2) r ⟨i.val, hM_out ▸ i.isLt⟩)),
-          f = (padIso K q n (a₁ + da1) (b₁ + db1) k).inv ≫ M1 ≫
-            (eqToIso (spiderUpTensorCast hM_mid _ (pad0n n (a₂ + da1) (b₂ + db1) l)
-              (fun _ ↦ rfl))).hom ≫
-            (padIso K q n (a₂ + da1) (b₂ + db1) l).hom →
-          g = (padIso K q n (c₁ + da2) (d₁ + db2) l).inv ≫ M2' ≫
-            (eqToIso (spiderUpTensorCast (by omega) _ (pad0n n (c₂ + da2) (d₂ + db2) r)
-              (fun _ ↦ rfl))).hom ≫
-            (padIso K q n (c₂ + da2) (d₂ + db2) r).hom →
-          M2'' = (eqToIso (spiderUpTensorCast hM_eq (pad0n n (c₁ + da2) (d₁ + db2) l)
-              (fun i ↦ pad0n n (a₂ + da1) (b₂ + db1) l ⟨i.val, hM_mid ▸ i.isLt⟩)
-              (fun i ↦ pad0n_eq_of_eq l ha hb i))).inv ≫ M2' ≫
-            (eqToIso (spiderUpTensorCast hM_eq
-              (fun i : Fin ((m₂ + (d₁ + db2)) + (c₁ + da2)) ↦
-                pad0n n (c₂ + da2) (d₂ + db2) r ⟨i.val, (by omega : (m₂ + (d₁ + db2)) + (c₁ + da2) =
-                  (m₃ + (d₂ + db2)) + (c₂ + da2)) ▸ i.isLt⟩)
-              (fun i : Fin ((m₁ + (b₁ + db1)) + (a₁ + da1)) ↦
-                pad0n n (c₂ + da2) (d₂ + db2) r ⟨i.val, hM_out ▸ i.isLt⟩)
-              (fun _ ↦ rfl))).hom →
-          f ≫ g = (padIso K q n (a₁ + da1) (b₁ + db1) k).inv ≫ (M1 ≫ M2'') ≫
-            (eqToIso (spiderUpTensorCast hM_out _ (pad0n n (c₂ + da2) (d₂ + db2) r)
-              (fun _ ↦ rfl))).hom ≫
-            (padIso K q n (c₂ + da2) (d₂ + db2) r).hom := by
-      intro M1 M2' M2'' hf' hg' hM2''
-      have hmid_gen : ∀ {x₁ y₁ x₂ y₂ : ℕ} (hx : x₁ = x₂) (hy : y₁ = y₂)
-          (hM_eq' : (m₂ + y₁) + x₁ = (m₁ + (b₁ + db1)) + (a₁ + da1))
-          (hM_mid' : (m₁ + (b₁ + db1)) + (a₁ + da1) = (m₂ + y₂) + x₂),
-          (eqToIso (spiderUpTensorCast hM_mid'
-            (fun i ↦ pad0n n x₂ y₂ l ⟨i.val, hM_mid' ▸ i.isLt⟩)
-            (pad0n n x₂ y₂ l) (fun _ ↦ rfl))).hom ≫
-          (padIso K q n x₂ y₂ l).hom ≫
-          (padIso K q n x₁ y₁ l).inv ≫
-          (eqToIso (spiderUpTensorCast hM_eq' (pad0n n x₁ y₁ l)
-            (fun i ↦ pad0n n x₂ y₂ l ⟨i.val, hM_mid' ▸ i.isLt⟩)
-            (fun i ↦ pad0n_eq_of_eq l hx hy i))).hom =
-          𝟙 _ := by
-        intro x₁ y₁ x₂ y₂ hx hy; subst hx hy; intro hM_eq' hM_mid'
-        simp only [Iso.hom_inv_id_assoc, eqToIso.hom, eqToHom_trans, eqToHom_refl]
-      have hmid_cancel := hmid_gen ha hb hM_eq hM_mid
-      rw [hf', hg', hM2'']
-      simp only [Category.assoc, eqToIso.hom, eqToHom_trans_assoc]
-      rw [← Category.assoc (eqToHom (spiderUpTensorCast hM_mid
-            (fun i ↦ pad0n n (a₂ + da1) (b₂ + db1) l ⟨i.val, hM_mid ▸ i.isLt⟩)
-            (pad0n n (a₂ + da1) (b₂ + db1) l) (fun _ ↦ rfl))),
-        ← Category.assoc _ (padIso K q n (c₁ + da2) (d₁ + db2) l).inv]
-      have hmid2 :
-          ((eqToHom (spiderUpTensorCast hM_mid
-              (fun i ↦ pad0n n (a₂ + da1) (b₂ + db1) l ⟨i.val, hM_mid ▸ i.isLt⟩)
-              (pad0n n (a₂ + da1) (b₂ + db1) l) (fun _ ↦ rfl)) ≫
-            (padIso K q n (a₂ + da1) (b₂ + db1) l).hom) ≫
-            (padIso K q n (c₁ + da2) (d₁ + db2) l).inv) =
-          (eqToIso (spiderUpTensorCast hM_eq (pad0n n (c₁ + da2) (d₁ + db2) l)
-            (fun i ↦ pad0n n (a₂ + da1) (b₂ + db1) l ⟨i.val, hM_mid ▸ i.isLt⟩)
-            (fun i ↦ pad0n_eq_of_eq l ha hb i))).inv := by
-        rw [← Category.id_comp (eqToIso _).inv, Iso.eq_comp_inv]
-        simpa only [Category.assoc, eqToIso.hom] using hmid_cancel
-      rw [hmid2]
-    exact (hgen_comp _ _ _ (hf.trans hE1') (hg.trans hE2') hE2'').trans
-      (congrArg (fun x ↦ (padIso K q n (a₁ + da1) (b₁ + db1) k).inv ≫ x ≫
-        (eqToIso (spiderUpTensorCast hM_out _ (pad0n n (c₂ + da2) (d₂ + db2) r)
-          (fun _ ↦ rfl))).hom ≫
-        (padIso K q n (c₂ + da2) (d₂ + db2) r).hom) hcomp_map.symm)
-
-end Laddering
+    (hf : IsLadderable K q n k l f) : IsLadder K q n k l f := by
+  obtain ⟨a₁, b₁, a₂, b₂, -, h⟩ := hf
+  exact ⟨a₁, b₁, a₂, b₂, h.isLadderImage⟩
 
 end Papers.arxiv_1210_6437

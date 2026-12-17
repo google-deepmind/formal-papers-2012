@@ -14,16 +14,28 @@ import Mathlib.Tactic.Ring
 # Braiding on Fundamental Representations $\bigwedge_q^k \mathbb{C}_q^n$
 
 Constructs the fundamental braiding isomorphism
-`fundBraid hq v n k l : fundObj n k ⊗ fundObj n l ≅ fundObj n l ⊗ fundObj n k`
-from `ybBraid (jimboRIso hq v n)` via the split embeddings `qExtToTensor` and projections
-`tensorToQExt`, and proves:
+`fundBraid hq v n k l : fundObj K q n k ⊗ fundObj K q n l ≅ fundObj K q n l ⊗ fundObj K q n k`,
+for `hq : IsGenericQuantumParameter q`, from `ybBraid (jimboRIso hq.ne_zero v n)` via the split
+embeddings `qExtToTensor` and projections `tensorToQExt`, and proves:
 
 1. `qExtToTensor_comp_ybBraid` and `ybBraid_comp_tensorToQExt` (intertwining with $\iota_k, \pi_k$).
-2. `fundBraid_one_one`: `(fundBraid hq v n 1 1).hom = jimboR hq.sub_inv_ne_zero v n`.
-3. Naturality with respect to `qExtComul` and `qExtMul` on both sides
-   (`fundBraid_natural_qExtComul_left`, `fundBraid_natural_qExtComul_right`,
-   `fundBraid_natural_qExtMul_left`, `fundBraid_natural_qExtMul_right`).
+2. `fundBraid_one_one`: `(fundBraid hq v n 1 1).hom = jimboR q v n`.
+3. Naturality with respect to `qExtSplit` and `qExtMerge` on both sides, for all labels
+   (`fundBraid_natural_qExtSplit_left`, `fundBraid_natural_qExtSplit_right`,
+   `fundBraid_natural_qExtMerge_left`, `fundBraid_natural_qExtMerge_right`).
 4. Zero-strand compatibility (`fundBraid_zero_left`, `fundBraid_zero_right`).
+
+The construction and the naturality statements are carried out once, for the isomorphism
+`fundBraidOf` induced by an arbitrary operator satisfying `IsHeckeYangBaxter`
+(`fundBraidOf_natural_qExtSplit_left`, `fundBraidOf_natural_qExtMerge_left`,
+`fundBraidOf_zero_left`). `fundBraid` is `fundBraidOf` at the normalized $R$-matrix, and
+`fundBraidOf` at the inverse $R$-matrix is the inverse of `fundBraid` with the two labels exchanged
+(`fundBraidOf_jimboRIso_symm`), so each statement with the moving strand on the right is the
+statement with it on the left for the inverse operator, inverted.
+
+In the proof of Theorem 6.2.1 this file provides the braiding on pairs of generating objects of
+$\mathcal{R}ep(\mathrm{SL}_n)$ and its naturality with respect to the generating morphisms;
+`BraidingTop`, `BraidingTensor` and `BraidingLadderNat` extend both to tensor products.
 -/
 
 public noncomputable section
@@ -34,845 +46,404 @@ open PaperLib.DrinfeldJimbo PaperLib.DrinfeldJimbo.TypeA
 
 namespace Papers.arxiv_1210_6437
 
+open scoped FiniteHopfModuleCat
+
 universe u
 
 section FundamentalBraiding
 
 variable {K : Type u} [Field K] {q : K}
 
-/-- Scalar multiplication pulls out of the left factor of `⊗ₘ` in `FiniteHopfModuleCat`. -/
-theorem smul_tensorHom {n : ℕ}
-    {X Y Z W : FiniteHopfModuleCat K (UqSl K q n)} (c : K) (f : X ⟶ Y) (g : Z ⟶ W) :
-    (c • f) ⊗ₘ g = c • (f ⊗ₘ g) := by
-  rw [tensorHom_def, MonoidalLinear.smul_whiskerRight, Linear.smul_comp, ← tensorHom_def]
+attribute [local instance] isSplitEpi_tensorHom isSplitMono_tensorHom
 
-/-- Scalar multiplication pulls out of the right factor of `⊗ₘ` in `FiniteHopfModuleCat`. -/
-theorem tensorHom_smul {n : ℕ}
-    {X Y Z W : FiniteHopfModuleCat K (UqSl K q n)} (f : X ⟶ Y) (c : K) (g : Z ⟶ W) :
-    f ⊗ₘ (c • g) = c • (f ⊗ₘ g) := by
-  rw [tensorHom_def, MonoidalLinear.whiskerLeft_smul, Linear.comp_smul, ← tensorHom_def]
+/-- For generic `q` the projection `tensorToQExt` is a split epimorphism: `qExtToTensor` divided
+by the quantum factorial `[k]!` is a section. -/
+private theorem isSplitEpi_tensorToQExt (hq : IsGenericQuantumParameter q)
+    (n k : ℕ) : IsSplitEpi (tensorToQExt q n k) :=
+  ⟨⟨⟨(quantumFactorial q k)⁻¹ • qExtToTensor q n k, by
+    rw [Linear.smul_comp, qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero, smul_smul,
+      inv_mul_cancel₀ (forall_quantumFactorial_ne_zero_iff.mpr hq k), one_smul]⟩⟩⟩
 
-/-! ### 1. Fundamental Representation Braiding `fundBraid` -/
+/-- For generic `q` the embedding `qExtToTensor` is a split monomorphism: `tensorToQExt` divided
+by the quantum factorial `[k]!` is a retraction. -/
+private theorem isSplitMono_qExtToTensor (hq : IsGenericQuantumParameter q)
+    (n k : ℕ) : IsSplitMono (qExtToTensor q n k) :=
+  ⟨⟨⟨(quantumFactorial q k)⁻¹ • tensorToQExt q n k, by
+    rw [Linear.comp_smul, qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero, smul_smul,
+      inv_mul_cancel₀ (forall_quantumFactorial_ne_zero_iff.mpr hq k), one_smul]⟩⟩⟩
 
-/-- The braiding isomorphism $\beta_{\bigwedge_q^k, \bigwedge_q^l} : \bigwedge_q^k \mathbb{C}_q^n
-\otimes \bigwedge_q^l \mathbb{C}_q^n \xrightarrow{\sim} \bigwedge_q^l \mathbb{C}_q^n \otimes
-\bigwedge_q^k \mathbb{C}_q^n$ induced by the Jimbo $R$-matrix `jimboRIso hq v n`. -/
-def fundBraid (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k l : ℕ) :
-    fundObj hq.sub_inv_ne_zero n k ⊗ fundObj hq.sub_inv_ne_zero n l ≅
-      fundObj hq.sub_inv_ne_zero n l ⊗ fundObj hq.sub_inv_ne_zero n k :=
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
-  let fk := quantumFactorial q k
-  let fl := quantumFactorial q l
-  have hfk : fk ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k
-  have hfl : fl ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
-  have hcomm_hom :
-      (heckeAntisym hq' n k ⊗ₘ heckeAntisym hq' n l) ≫ (ybBraid R k l).hom =
-        (ybBraid R k l).hom ≫ (heckeAntisym hq' n l ⊗ₘ heckeAntisym hq' n k) := by
-    rw [tensorHom_def, Category.assoc, heckeAntisym_comm_braidRight hq' v n l k,
-      ← Category.assoc, heckeAntisym_comm_braidLeft hq' v n k l, Category.assoc,
-      ← tensorHom_def']
-  have hcomm_inv :
-      (heckeAntisym hq' n l ⊗ₘ heckeAntisym hq' n k) ≫ (ybBraid R k l).inv =
-        (ybBraid R k l).inv ≫ (heckeAntisym hq' n k ⊗ₘ heckeAntisym hq' n l) := by
-    have h := congrArg (fun f ↦ (ybBraid R k l).inv ≫ f ≫ (ybBraid R k l).inv) hcomm_hom
-    simpa only [Category.assoc, Iso.hom_inv_id, Category.comp_id, Iso.inv_hom_id_assoc] using h.symm
-  { hom := (fk * fl)⁻¹ • ((qExtToTensor hq' n k ⊗ₘ qExtToTensor hq' n l) ≫
-      (ybBraid R k l).hom ≫ (tensorToQExt hq' n l ⊗ₘ tensorToQExt hq' n k))
-    inv := (fl * fk)⁻¹ • ((qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n k) ≫
-      (ybBraid R k l).inv ≫ (tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n l))
-    hom_inv_id := by
-      simp only [Linear.smul_comp, Linear.comp_smul, smul_smul, Category.assoc]
-      have hmid :
-          (tensorToQExt hq' n l ⊗ₘ tensorToQExt hq' n k) ≫
-            (qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n k) =
-          heckeAntisym hq' n l ⊗ₘ heckeAntisym hq' n k := by
-        rw [MonoidalCategory.tensorHom_comp_tensorHom,
-          tensorToQExt_comp_qExtToTensor hq n l, tensorToQExt_comp_qExtToTensor hq n k]
-      rw [← Category.assoc (tensorToQExt hq' n l ⊗ₘ _), hmid,
-        ← Category.assoc (heckeAntisym hq' n l ⊗ₘ _), hcomm_inv,
-        ← Category.assoc (ybBraid R k l).hom, Iso.hom_inv_id_assoc]
-      have hmid2 :
-          (qExtToTensor hq' n k ⊗ₘ qExtToTensor hq' n l) ≫
-            (heckeAntisym hq' n k ⊗ₘ heckeAntisym hq' n l) ≫
-            (tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n l) =
-          ((fk * fl) * (fk * fl)) • 𝟙 _ := by
-        rw [← tensorToQExt_comp_qExtToTensor hq n k, ← tensorToQExt_comp_qExtToTensor hq n l,
-          ← MonoidalCategory.tensorHom_comp_tensorHom, Category.assoc,
-          MonoidalCategory.tensorHom_comp_tensorHom,
-          qExtToTensor_comp_tensorToQExt hq' n k, qExtToTensor_comp_tensorToQExt hq' n l,
-          ← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom,
-          qExtToTensor_comp_tensorToQExt hq' n k, qExtToTensor_comp_tensorToQExt hq' n l]
-        simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
-          Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul]
-        congr 1; ring
-      rw [hmid2, smul_smul]
-      have hsc : (fl * fk)⁻¹ * (fk * fl)⁻¹ * (fk * fl * (fk * fl)) = 1 := by
-        field_simp [hfk, hfl]
-      rw [hsc, one_smul]
-    inv_hom_id := by
-      simp only [Linear.smul_comp, Linear.comp_smul, smul_smul, Category.assoc]
-      have hmid :
-          (tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n l) ≫
-            (qExtToTensor hq' n k ⊗ₘ qExtToTensor hq' n l) =
-          heckeAntisym hq' n k ⊗ₘ heckeAntisym hq' n l := by
-        rw [MonoidalCategory.tensorHom_comp_tensorHom,
-          tensorToQExt_comp_qExtToTensor hq n k, tensorToQExt_comp_qExtToTensor hq n l]
-      rw [← Category.assoc (tensorToQExt hq' n k ⊗ₘ _), hmid,
-        ← Category.assoc (heckeAntisym hq' n k ⊗ₘ _), hcomm_hom,
-        ← Category.assoc (ybBraid R k l).inv, Iso.inv_hom_id_assoc]
-      have hmid2 :
-          (qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n k) ≫
-            (heckeAntisym hq' n l ⊗ₘ heckeAntisym hq' n k) ≫
-            (tensorToQExt hq' n l ⊗ₘ tensorToQExt hq' n k) =
-          ((fl * fk) * (fl * fk)) • 𝟙 _ := by
-        rw [← tensorToQExt_comp_qExtToTensor hq n l, ← tensorToQExt_comp_qExtToTensor hq n k,
-          ← MonoidalCategory.tensorHom_comp_tensorHom, Category.assoc,
-          MonoidalCategory.tensorHom_comp_tensorHom,
-          qExtToTensor_comp_tensorToQExt hq' n l, qExtToTensor_comp_tensorToQExt hq' n k,
-          ← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom,
-          qExtToTensor_comp_tensorToQExt hq' n l, qExtToTensor_comp_tensorToQExt hq' n k]
-        simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
-          Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul]
-        congr 1; ring
-      rw [hmid2, smul_smul]
-      have hsc : (fk * fl)⁻¹ * (fl * fk)⁻¹ * (fl * fk * (fl * fk)) = 1 := by
-        field_simp [hfk, hfl]
-      rw [hsc, one_smul] }
+/-! ### The braiding of fundamental representations from a Hecke Yang–Baxter operator -/
 
-/-- Intertwining of `fundBraid` with `qExtToTensor`:
-$(\iota_k \otimes \iota_l) \gg \beta^{\mathrm{tens}}_{k,l} = \beta^{\mathrm{fund}}_{k,l} \gg
-(\iota_l \otimes \iota_k)$. -/
-theorem qExtToTensor_comp_ybBraid (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k l : ℕ) :
-    (qExtToTensor hq.sub_inv_ne_zero n k ⊗ₘ qExtToTensor hq.sub_inv_ne_zero n l) ≫
-        (ybBraid (jimboRIso hq.sub_inv_ne_zero v n) k l).hom =
-      (fundBraid hq v n k l).hom ≫
-        (qExtToTensor hq.sub_inv_ne_zero n l ⊗ₘ qExtToTensor hq.sub_inv_ne_zero n k) := by
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
+section Of
+
+variable {n : ℕ}
+
+/-- A morphism `b` between tensor powers that commutes with the antisymmetrizers restricts to the
+exterior powers: its compression by $\iota$ and $\pi$ is intertwined with `b` by $\iota$. -/
+private theorem qExtToTensor_comp_eq (hq : IsGenericQuantumParameter q) {k l : ℕ}
+    {b : tensorPow (fundObj K q n 1) k ⊗ tensorPow (fundObj K q n 1) l ⟶
+      tensorPow (fundObj K q n 1) l ⊗ tensorPow (fundObj K q n 1) k}
+    (hb : (heckeAntisym q n k ⊗ₘ heckeAntisym q n l) ≫ b =
+      b ≫ (heckeAntisym q n l ⊗ₘ heckeAntisym q n k)) :
+    (qExtToTensor q n k ⊗ₘ qExtToTensor q n l) ≫ b =
+      ((quantumFactorial q k * quantumFactorial q l)⁻¹ •
+        ((qExtToTensor q n k ⊗ₘ qExtToTensor q n l) ≫ b ≫
+          (tensorToQExt q n l ⊗ₘ tensorToQExt q n k))) ≫
+        (qExtToTensor q n l ⊗ₘ qExtToTensor q n k) := by
   have hfk : quantumFactorial q k ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k
   have hfl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
-  have hcomm :
-      (heckeAntisym hq' n k ⊗ₘ heckeAntisym hq' n l) ≫ (ybBraid R k l).hom =
-        (ybBraid R k l).hom ≫ (heckeAntisym hq' n l ⊗ₘ heckeAntisym hq' n k) := by
-    rw [tensorHom_def, Category.assoc, heckeAntisym_comm_braidRight hq' v n l k,
-      ← Category.assoc, heckeAntisym_comm_braidLeft hq' v n k l, Category.assoc,
-      ← tensorHom_def']
-  dsimp only [fundBraid]
   rw [Linear.smul_comp, Category.assoc, Category.assoc,
     MonoidalCategory.tensorHom_comp_tensorHom,
     tensorToQExt_comp_qExtToTensor hq n l, tensorToQExt_comp_qExtToTensor hq n k,
-    ← hcomm, ← Category.assoc, ← tensorToQExt_comp_qExtToTensor hq n k,
+    ← hb, ← Category.assoc, ← tensorToQExt_comp_qExtToTensor hq n k,
     ← tensorToQExt_comp_qExtToTensor hq n l, ← MonoidalCategory.tensorHom_comp_tensorHom,
-    ← Category.assoc (qExtToTensor hq' n k ⊗ₘ _),
+    ← Category.assoc (qExtToTensor q n k ⊗ₘ _),
     MonoidalCategory.tensorHom_comp_tensorHom,
-    qExtToTensor_comp_tensorToQExt hq' n k, qExtToTensor_comp_tensorToQExt hq' n l]
+    qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero n k,
+    qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero n l]
   simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
     Linear.smul_comp, Category.id_comp, smul_smul]
   rw [show (quantumFactorial q k * quantumFactorial q l)⁻¹ *
     (quantumFactorial q l * quantumFactorial q k) = 1 by field_simp [hfk, hfl], one_smul]
 
-/-- Intertwining of `fundBraid` with `tensorToQExt`:
-$\beta^{\mathrm{tens}}_{k,l} \gg (\pi_l \otimes \pi_k) = (\pi_k \otimes \pi_l) \gg
-\beta^{\mathrm{fund}}_{k,l}$. -/
-theorem ybBraid_comp_tensorToQExt (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k l : ℕ) :
-    (ybBraid (jimboRIso hq.sub_inv_ne_zero v n) k l).hom ≫
-        (tensorToQExt hq.sub_inv_ne_zero n l ⊗ₘ tensorToQExt hq.sub_inv_ne_zero n k) =
-      (tensorToQExt hq.sub_inv_ne_zero n k ⊗ₘ tensorToQExt hq.sub_inv_ne_zero n l) ≫
-        (fundBraid hq v n k l).hom := by
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
+/-- A morphism `b` between tensor powers that commutes with the antisymmetrizers restricts to the
+exterior powers: its compression by $\iota$ and $\pi$ is intertwined with `b` by $\pi$. -/
+private theorem comp_tensorToQExt_eq (hq : IsGenericQuantumParameter q) {k l : ℕ}
+    {b : tensorPow (fundObj K q n 1) k ⊗ tensorPow (fundObj K q n 1) l ⟶
+      tensorPow (fundObj K q n 1) l ⊗ tensorPow (fundObj K q n 1) k}
+    (hb : (heckeAntisym q n k ⊗ₘ heckeAntisym q n l) ≫ b =
+      b ≫ (heckeAntisym q n l ⊗ₘ heckeAntisym q n k)) :
+    b ≫ (tensorToQExt q n l ⊗ₘ tensorToQExt q n k) =
+      (tensorToQExt q n k ⊗ₘ tensorToQExt q n l) ≫
+        ((quantumFactorial q k * quantumFactorial q l)⁻¹ •
+          ((qExtToTensor q n k ⊗ₘ qExtToTensor q n l) ≫ b ≫
+            (tensorToQExt q n l ⊗ₘ tensorToQExt q n k))) := by
   have hfk : quantumFactorial q k ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k
   have hfl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
-  have hcomm :
-      (heckeAntisym hq' n k ⊗ₘ heckeAntisym hq' n l) ≫ (ybBraid R k l).hom =
-        (ybBraid R k l).hom ≫ (heckeAntisym hq' n l ⊗ₘ heckeAntisym hq' n k) := by
-    rw [tensorHom_def, Category.assoc, heckeAntisym_comm_braidRight hq' v n l k,
-      ← Category.assoc, heckeAntisym_comm_braidLeft hq' v n k l, Category.assoc,
-      ← tensorHom_def']
-  dsimp only [fundBraid]
   rw [Linear.comp_smul, ← Category.assoc, ← Category.assoc,
     MonoidalCategory.tensorHom_comp_tensorHom,
     tensorToQExt_comp_qExtToTensor hq n k, tensorToQExt_comp_qExtToTensor hq n l,
-    hcomm, Category.assoc, ← tensorToQExt_comp_qExtToTensor hq n l,
+    hb, Category.assoc, ← tensorToQExt_comp_qExtToTensor hq n l,
     ← tensorToQExt_comp_qExtToTensor hq n k, ← MonoidalCategory.tensorHom_comp_tensorHom,
     Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom,
-    qExtToTensor_comp_tensorToQExt hq' n l, qExtToTensor_comp_tensorToQExt hq' n k]
+    qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero n l,
+    qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero n k]
   simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
     Linear.comp_smul, Category.comp_id, smul_smul]
   rw [show (quantumFactorial q k * quantumFactorial q l)⁻¹ *
     (quantumFactorial q k * quantumFactorial q l) = 1 by field_simp [hfk, hfl], one_smul]
 
+variable {R : fundObj K q n 1 ⊗ fundObj K q n 1 ≅ fundObj K q n 1 ⊗ fundObj K q n 1}
+
+/-- The inverse of the braiding of tensor powers commutes with the antisymmetrizers. -/
+private theorem heckeAntisym_tensorHom_comp_ybBraid_inv (hR : IsHeckeYangBaxter n R)
+    (k l : ℕ) :
+    (heckeAntisym q n l ⊗ₘ heckeAntisym q n k) ≫ (ybBraid R k l).inv =
+      (ybBraid R k l).inv ≫ (heckeAntisym q n k ⊗ₘ heckeAntisym q n l) := by
+  rw [Iso.comp_inv_eq, Category.assoc, heckeAntisym_tensorHom_comp_ybBraid hR,
+    Iso.inv_hom_id_assoc]
+
+/-- The isomorphism $\bigwedge_q^k \mathbb{C}_q^n \otimes \bigwedge_q^l \mathbb{C}_q^n
+\xrightarrow{\sim} \bigwedge_q^l \mathbb{C}_q^n \otimes \bigwedge_q^k \mathbb{C}_q^n$ induced by a
+Hecke Yang–Baxter operator `R` on $\mathbb{C}_q^n \otimes \mathbb{C}_q^n$: the braiding
+`ybBraid R k l` of tensor powers, restricted along the embeddings `qExtToTensor` and projections
+`tensorToQExt`. For `R` the normalized $R$-matrix this is the braiding `fundBraid` of §6.2, and for
+its inverse it is the inverse braiding. -/
+def fundBraidOf (hq : IsGenericQuantumParameter q) (hR : IsHeckeYangBaxter n R) (k l : ℕ) :
+    fundObj K q n k ⊗ fundObj K q n l ≅ fundObj K q n l ⊗ fundObj K q n k where
+  hom := (quantumFactorial q k * quantumFactorial q l)⁻¹ •
+    ((qExtToTensor q n k ⊗ₘ qExtToTensor q n l) ≫
+      (ybBraid R k l).hom ≫ (tensorToQExt q n l ⊗ₘ tensorToQExt q n k))
+  inv := (quantumFactorial q l * quantumFactorial q k)⁻¹ •
+    ((qExtToTensor q n l ⊗ₘ qExtToTensor q n k) ≫
+      (ybBraid R k l).inv ≫ (tensorToQExt q n k ⊗ₘ tensorToQExt q n l))
+  hom_inv_id := by
+    have := isSplitMono_qExtToTensor hq n k
+    have := isSplitMono_qExtToTensor hq n l
+    rw [← cancel_mono (qExtToTensor q n k ⊗ₘ qExtToTensor q n l), Category.assoc,
+      ← qExtToTensor_comp_eq hq (heckeAntisym_tensorHom_comp_ybBraid_inv hR k l),
+      ← reassoc_of% qExtToTensor_comp_eq hq (heckeAntisym_tensorHom_comp_ybBraid hR k l),
+      Iso.hom_inv_id, Category.comp_id, Category.id_comp]
+  inv_hom_id := by
+    have := isSplitMono_qExtToTensor hq n k
+    have := isSplitMono_qExtToTensor hq n l
+    rw [← cancel_mono (qExtToTensor q n l ⊗ₘ qExtToTensor q n k), Category.assoc,
+      ← qExtToTensor_comp_eq hq (heckeAntisym_tensorHom_comp_ybBraid hR k l),
+      ← reassoc_of% qExtToTensor_comp_eq hq (heckeAntisym_tensorHom_comp_ybBraid_inv hR k l),
+      Iso.inv_hom_id, Category.comp_id, Category.id_comp]
+
+/-- The braiding induced by the inverse Yang–Baxter operator is the inverse braiding. -/
+theorem fundBraidOf_symm (hq : IsGenericQuantumParameter q) (hR : IsHeckeYangBaxter n R)
+    (hR' : IsHeckeYangBaxter n R.symm) (k l : ℕ) :
+    fundBraidOf hq hR' l k = (fundBraidOf hq hR k l).symm := by
+  ext
+  simp only [fundBraidOf, ybBraid_symm, Iso.symm_hom]
+
+/-- Intertwining of `fundBraidOf` with `qExtToTensor`:
+$(\iota_k \otimes \iota_l) \gg \beta^{\mathrm{tens}}_{k,l} = \beta^{\mathrm{fund}}_{k,l} \gg
+(\iota_l \otimes \iota_k)$. -/
+theorem qExtToTensor_comp_ybBraid (hq : IsGenericQuantumParameter q)
+    (hR : IsHeckeYangBaxter n R) (k l : ℕ) :
+    (qExtToTensor q n k ⊗ₘ qExtToTensor q n l) ≫ (ybBraid R k l).hom =
+      (fundBraidOf hq hR k l).hom ≫ (qExtToTensor q n l ⊗ₘ qExtToTensor q n k) :=
+  qExtToTensor_comp_eq hq (heckeAntisym_tensorHom_comp_ybBraid hR k l)
+
+/-- Intertwining of `fundBraidOf` with `tensorToQExt`:
+$\beta^{\mathrm{tens}}_{k,l} \gg (\pi_l \otimes \pi_k) = (\pi_k \otimes \pi_l) \gg
+\beta^{\mathrm{fund}}_{k,l}$. -/
+theorem ybBraid_comp_tensorToQExt (hq : IsGenericQuantumParameter q)
+    (hR : IsHeckeYangBaxter n R) (k l : ℕ) :
+    (ybBraid R k l).hom ≫ (tensorToQExt q n l ⊗ₘ tensorToQExt q n k) =
+      (tensorToQExt q n k ⊗ₘ tensorToQExt q n l) ≫ (fundBraidOf hq hR k l).hom :=
+  comp_tensorToQExt_eq hq (heckeAntisym_tensorHom_comp_ybBraid hR k l)
+
+/-- Naturality of `fundBraidOf` with respect to `qExtSplit` in the first variable, for all labels:
+moving $\bigwedge_q^m$ past $\bigwedge_q^l$ and splitting is splitting and moving the two parts
+one after the other. Applied to the inverse Yang–Baxter operator this is naturality of the
+braiding in the second variable. -/
+theorem fundBraidOf_natural_qExtSplit_left (hq : IsGenericQuantumParameter q)
+    (hR : IsHeckeYangBaxter n R) (m k₁ k₂ l : ℕ) :
+    (qExtSplit q n m k₁ k₂ ▷ fundObj K q n l) ≫
+      (α_ (fundObj K q n k₁) (fundObj K q n k₂) (fundObj K q n l)).hom ≫
+      (fundObj K q n k₁ ◁ (fundBraidOf hq hR k₂ l).hom) ≫
+      (α_ (fundObj K q n k₁) (fundObj K q n l) (fundObj K q n k₂)).inv ≫
+      ((fundBraidOf hq hR k₁ l).hom ▷ fundObj K q n k₂) ≫
+      (α_ (fundObj K q n l) (fundObj K q n k₁) (fundObj K q n k₂)).hom =
+    (fundBraidOf hq hR m l).hom ≫ (fundObj K q n l ◁ qExtSplit q n m k₁ k₂) := by
+  by_cases h : k₁ + k₂ = m
+  swap
+  · rw [qExtSplit_eq_zero h, MonoidalPreadditive.zero_whiskerRight,
+      MonoidalPreadditive.whiskerLeft_zero, Limits.zero_comp, Limits.comp_zero]
+  obtain rfl : m = k₂ + k₁ := by omega
+  have := isSplitMono_qExtToTensor hq n l
+  have := isSplitMono_qExtToTensor hq n k₁
+  have := isSplitMono_qExtToTensor hq n k₂
+  have hι : (fundObj K q n l ◁ qExtSplit q n (k₂ + k₁) k₁ k₂) ≫
+      (qExtToTensor q n l ⊗ₘ (qExtToTensor q n k₁ ⊗ₘ qExtToTensor q n k₂)) ≫
+      (tensorPow (fundObj K q n 1) l ◁ (tensorPowAddIso (fundObj K q n 1) k₁ k₂).hom) =
+      qExtToTensor q n l ⊗ₘ qExtToTensor q n (k₂ + k₁) := by
+    rw [← qExtToTensor_add hq.sub_inv_ne_zero n k₁ k₂]
+    simp only [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom,
+      Category.id_comp, Category.comp_id]
+  rw [← cancel_mono ((qExtToTensor q n l ⊗ₘ (qExtToTensor q n k₁ ⊗ₘ qExtToTensor q n k₂)) ≫
+    (tensorPow (fundObj K q n 1) l ◁ (tensorPowAddIso (fundObj K q n 1) k₁ k₂).hom))]
+  simp only [Category.assoc]
+  rw [hι, ← qExtToTensor_comp_ybBraid hq hR (k₂ + k₁) l,
+    ← qExtToTensor_add hq.sub_inv_ne_zero n k₁ k₂,
+    ← reassoc_of% tensorHom_comp_whiskerLeft_comp_whiskerRight
+      (qExtToTensor_comp_ybBraid hq hR k₁ l) (qExtToTensor_comp_ybBraid hq hR k₂ l),
+    ← ybBraid_add_left R k₁ k₂ l]
+  simp only [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom_assoc, Category.id_comp,
+    Category.comp_id]
+
+/-- Naturality of `fundBraidOf` with respect to `qExtMerge` in the first variable, for all labels:
+merging and moving $\bigwedge_q^m$ past $\bigwedge_q^l$ is moving the two parts one after the
+other and merging. Applied to the inverse Yang–Baxter operator this is naturality of the braiding
+in the second variable. -/
+theorem fundBraidOf_natural_qExtMerge_left (hq : IsGenericQuantumParameter q)
+    (hR : IsHeckeYangBaxter n R) (k₁ k₂ m l : ℕ) :
+    (qExtMerge q n k₁ k₂ m ▷ fundObj K q n l) ≫ (fundBraidOf hq hR m l).hom =
+    (α_ (fundObj K q n k₁) (fundObj K q n k₂) (fundObj K q n l)).hom ≫
+      (fundObj K q n k₁ ◁ (fundBraidOf hq hR k₂ l).hom) ≫
+      (α_ (fundObj K q n k₁) (fundObj K q n l) (fundObj K q n k₂)).inv ≫
+      ((fundBraidOf hq hR k₁ l).hom ▷ fundObj K q n k₂) ≫
+      (α_ (fundObj K q n l) (fundObj K q n k₁) (fundObj K q n k₂)).hom ≫
+      (fundObj K q n l ◁ qExtMerge q n k₁ k₂ m) := by
+  by_cases h : k₁ + k₂ = m
+  swap
+  · simp only [qExtMerge_eq_zero h, MonoidalPreadditive.zero_whiskerRight,
+      MonoidalPreadditive.whiskerLeft_zero, Limits.zero_comp, Limits.comp_zero]
+  obtain rfl : m = k₂ + k₁ := by omega
+  have := isSplitEpi_tensorToQExt hq n k₁
+  have := isSplitEpi_tensorToQExt hq n k₂
+  have := isSplitEpi_tensorToQExt hq n l
+  have hπ : (tensorToQExt q n k₁ ⊗ₘ tensorToQExt q n k₂) ≫ qExtMerge q n k₁ k₂ (k₂ + k₁) =
+      (tensorPowAddIso (fundObj K q n 1) k₁ k₂).hom ≫ tensorToQExt q n (k₂ + k₁) := by
+    rw [← tensorToQExt_add n k₁ k₂, Iso.hom_inv_id_assoc]
+  have hπ₁ : ((tensorToQExt q n k₁ ⊗ₘ tensorToQExt q n k₂) ⊗ₘ tensorToQExt q n l) ≫
+      (qExtMerge q n k₁ k₂ (k₂ + k₁) ▷ fundObj K q n l) =
+      ((tensorPowAddIso (fundObj K q n 1) k₁ k₂).hom ▷ tensorPow (fundObj K q n 1) l) ≫
+        (tensorToQExt q n (k₂ + k₁) ⊗ₘ tensorToQExt q n l) := by
+    rw [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, hπ, Category.comp_id,
+      ← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, Category.id_comp]
+  have hπ₂ : (tensorToQExt q n l ⊗ₘ (tensorToQExt q n k₁ ⊗ₘ tensorToQExt q n k₂)) ≫
+      (fundObj K q n l ◁ qExtMerge q n k₁ k₂ (k₂ + k₁)) =
+      (tensorPow (fundObj K q n 1) l ◁ (tensorPowAddIso (fundObj K q n 1) k₁ k₂).hom) ≫
+        (tensorToQExt q n l ⊗ₘ tensorToQExt q n (k₂ + k₁)) := by
+    rw [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, hπ, Category.comp_id,
+      ← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, Category.id_comp]
+  rw [← cancel_epi ((tensorToQExt q n k₁ ⊗ₘ tensorToQExt q n k₂) ⊗ₘ tensorToQExt q n l),
+    reassoc_of% tensorHom_comp_whiskerLeft_comp_whiskerRight
+      (ybBraid_comp_tensorToQExt hq hR k₁ l).symm (ybBraid_comp_tensorToQExt hq hR k₂ l).symm,
+    reassoc_of% hπ₁, ← ybBraid_comp_tensorToQExt hq hR (k₂ + k₁) l,
+    reassoc_of% ybBraid_add_left R k₁ k₂ l, hπ₂]
+
+/-- The isomorphism `fundBraidOf` for $k = 0$ is the composite of unitors, under the
+identification of $\bigwedge_q^0$ with the unit object. -/
+theorem fundBraidOf_zero_left (hq : IsGenericQuantumParameter q)
+    (hR : IsHeckeYangBaxter n R) (l : ℕ) :
+    (fundBraidOf hq hR 0 l).hom =
+      ((fundObjZeroIso q n).hom ▷ fundObj K q n l) ≫ (λ_ (fundObj K q n l)).hom ≫
+        (ρ_ (fundObj K q n l)).inv ≫ (fundObj K q n l ◁ (fundObjZeroIso q n).inv) := by
+  have hfl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
+  have hf0 : quantumFactorial q 0 = 1 := by simp [quantumFactorial_def]
+  dsimp only [fundBraidOf]
+  rw [hf0, one_mul, qExtToTensor_zero, tensorToQExt_zero, ybBraid_zero]
+  simp only [Iso.trans_hom, Iso.symm_hom]
+  have hnat :
+      ((fundObjZeroIso q n).hom ⊗ₘ qExtToTensor q n l) ≫
+        ((λ_ (tensorPow (fundObj K q n 1) l)).hom ≫
+          (ρ_ (tensorPow (fundObj K q n 1) l)).inv) ≫
+        (tensorToQExt q n l ⊗ₘ (fundObjZeroIso q n).inv) =
+      ((fundObjZeroIso q n).hom ▷ fundObj K q n l) ≫
+        (λ_ (fundObj K q n l)).hom ≫
+        (qExtToTensor q n l ≫ tensorToQExt q n l) ≫
+        (ρ_ (fundObj K q n l)).inv ≫
+        (fundObj K q n l ◁ (fundObjZeroIso q n).inv) := by
+    rw [tensorHom_def, tensorHom_def, Category.assoc, Category.assoc, Category.assoc,
+      leftUnitor_naturality_assoc, ← rightUnitor_inv_naturality_assoc]
+  rw [hnat, qExtToTensor_comp_tensorToQExt hq.sub_inv_ne_zero n l]
+  simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul,
+    inv_mul_cancel₀ hfl, one_smul]
+
+end Of
+
+/-! ### The braiding `fundBraid` -/
+
+/-- The braiding isomorphism $\beta_{\bigwedge_q^k, \bigwedge_q^l} : \bigwedge_q^k \mathbb{C}_q^n
+\otimes \bigwedge_q^l \mathbb{C}_q^n \xrightarrow{\sim} \bigwedge_q^l \mathbb{C}_q^n \otimes
+\bigwedge_q^k \mathbb{C}_q^n$ induced by the Jimbo $R$-matrix `jimboRIso hq.ne_zero v n`. -/
+def fundBraid (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k l : ℕ) :
+    fundObj K q n k ⊗ fundObj K q n l ≅
+      fundObj K q n l ⊗ fundObj K q n k :=
+  fundBraidOf hq (isHeckeYangBaxter_jimboRIso hq.ne_zero v n) k l
+
+/-- The braiding `fundBraid` is `fundBraidOf` for the normalized $R$-matrix. -/
+theorem fundBraid_eq_fundBraidOf (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k l : ℕ) :
+    fundBraid hq v n k l =
+      fundBraidOf hq (isHeckeYangBaxter_jimboRIso hq.ne_zero v n) k l := by
+  rfl
+
+/-- The inverse braiding is `fundBraidOf` for the inverse of the normalized $R$-matrix. -/
+theorem fundBraidOf_jimboRIso_symm (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k l : ℕ) :
+    fundBraidOf hq (isHeckeYangBaxter_jimboRIso_symm hq.ne_zero v n) l k =
+      (fundBraid hq v n k l).symm :=
+  fundBraidOf_symm hq _ _ k l
+
 /-- `fundBraid` on $\mathbb{C}_q^n \otimes \mathbb{C}_q^n$ equals the Jimbo $R$-matrix `jimboR`. -/
 theorem fundBraid_one_one (hq : IsGenericQuantumParameter q) (v : Kˣ) (n : ℕ) :
-    (fundBraid hq v n 1 1).hom = jimboR hq.sub_inv_ne_zero v n := by
+    (fundBraid hq v n 1 1).hom = jimboR q v n := by
   let hq' := hq.sub_inv_ne_zero
   have h1 : quantumFactorial q 1 = 1 := by simp [quantumFactorial_def, hq']
-  dsimp only [fundBraid]
+  dsimp only [fundBraid, fundBraidOf]
   rw [h1, mul_one, inv_one, one_smul, qExtToTensor_one, tensorToQExt_one]
   rw [ybBraid_succ, ybBraid_zero, ybBraidOne_succ, ybBraidOne_zero]
   simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom, jimboRIso_hom,
     tensorHom_id, id_tensorHom]
   monoidal
 
-/-! ### 2. Naturality with Respect to `qExtComul` and `qExtMul` -/
+/-! ### Naturality with Respect to `qExtSplit` and `qExtMerge` -/
 
-/-- Naturality of `fundBraid` with respect to `qExtComul` on the left. -/
-theorem fundBraid_natural_qExtComul_left (hq : IsGenericQuantumParameter q) (v : Kˣ)
-    (n k₁ k₂ l : ℕ) :
-    (qExtComul hq.sub_inv_ne_zero n k₁ k₂ ▷ fundObj hq.sub_inv_ne_zero n l) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n k₁) (fundObj hq.sub_inv_ne_zero n k₂)
-        (fundObj hq.sub_inv_ne_zero n l)).hom ≫
-      (fundObj hq.sub_inv_ne_zero n k₁ ◁ (fundBraid hq v n k₂ l).hom) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n k₁) (fundObj hq.sub_inv_ne_zero n l)
-        (fundObj hq.sub_inv_ne_zero n k₂)).inv ≫
-      ((fundBraid hq v n k₁ l).hom ▷ fundObj hq.sub_inv_ne_zero n k₂) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n l) (fundObj hq.sub_inv_ne_zero n k₁)
-        (fundObj hq.sub_inv_ne_zero n k₂)).hom =
-    (fundBraid hq v n (k₁ + k₂) l).hom ≫
-      (fundObj hq.sub_inv_ne_zero n l ◁ qExtComul hq.sub_inv_ne_zero n k₁ k₂) := by
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
-  have hcancel : ∀ f g : fundObj hq' n (k₁ + k₂) ⊗ fundObj hq' n l ⟶
-      fundObj hq' n l ⊗ (fundObj hq' n k₁ ⊗ fundObj hq' n k₂),
-      f ≫ (qExtToTensor hq' n l ⊗ₘ (qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂)) =
-      g ≫ (qExtToTensor hq' n l ⊗ₘ (qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂)) →
-      f = g := by
-    intro f g h
-    have hfl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
-    have hfk₁ : quantumFactorial q k₁ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k₁
-    have hfk₂ : quantumFactorial q k₂ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k₂
-    have h2 := congrArg
-      (· ≫ (tensorToQExt hq' n l ⊗ₘ (tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂))) h
-    simp only [Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom,
-      qExtToTensor_comp_tensorToQExt] at h2
-    simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
-      Linear.comp_smul, Category.comp_id, smul_smul] at h2
-    have hsc : (quantumFactorial q k₂ * quantumFactorial q k₁ * quantumFactorial q l) ≠ 0 :=
-      mul_ne_zero (mul_ne_zero hfk₂ hfk₁) hfl
-    have h3 := congrArg ((quantumFactorial q k₂ * quantumFactorial q k₁ *
-      quantumFactorial q l)⁻¹ • ·) h2
-    simpa only [smul_smul, inv_mul_cancel₀ hsc, one_smul] using h3
-  apply hcancel
-  suffices
-      ((qExtComul hq' n k₁ k₂ ▷ fundObj hq' n l) ≫
-        (α_ (fundObj hq' n k₁) (fundObj hq' n k₂) (fundObj hq' n l)).hom ≫
-        (fundObj hq' n k₁ ◁ (fundBraid hq v n k₂ l).hom) ≫
-        (α_ (fundObj hq' n k₁) (fundObj hq' n l) (fundObj hq' n k₂)).inv ≫
-        ((fundBraid hq v n k₁ l).hom ▷ fundObj hq' n k₂) ≫
-        (α_ (fundObj hq' n l) (fundObj hq' n k₁) (fundObj hq' n k₂)).hom) ≫
-        (qExtToTensor hq' n l ⊗ₘ (qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂)) ≫
-        (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).hom) =
-      ((fundBraid hq v n (k₁ + k₂) l).hom ≫
-        (fundObj hq' n l ◁ qExtComul hq' n k₁ k₂)) ≫
-        (qExtToTensor hq' n l ⊗ₘ (qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂)) ≫
-        (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).hom) by
-    have h := congrArg
-      (· ≫ (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv)) this
-    simpa only [Category.assoc, ← MonoidalCategory.whiskerLeft_comp, Iso.hom_inv_id,
-      MonoidalCategory.whiskerLeft_id, Category.comp_id] using h
-  have hRHS :
-      ((fundBraid hq v n (k₁ + k₂) l).hom ≫
-        (fundObj hq' n l ◁ qExtComul hq' n k₁ k₂)) ≫
-        (qExtToTensor hq' n l ⊗ₘ (qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂)) ≫
-        (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).hom) =
-      (qExtComul hq' n k₁ k₂ ▷ fundObj hq' n l) ≫
-        ((qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂) ⊗ₘ qExtToTensor hq' n l) ≫
-        ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).hom ▷ monTensPow (fundObj hq' n 1) l) ≫
-        (ybBraid R (k₁ + k₂) l).hom := by
-    have h1 :
-        (fundObj hq' n l ◁ qExtComul hq' n k₁ k₂) ≫
-          (qExtToTensor hq' n l ⊗ₘ (qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂)) ≫
-          (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).hom) =
-        qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n (k₁ + k₂) := by
-      rw [← qExtToTensor_add hq' n k₁ k₂]
-      simp only [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom,
-        Category.id_comp, Category.comp_id]
-    rw [Category.assoc, h1, ← qExtToTensor_comp_ybBraid hq v n (k₁ + k₂) l,
-      ← qExtToTensor_add hq' n k₁ k₂]
-    simp only [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom_assoc,
-      Category.id_comp, Category.comp_id]
-    rfl
-  rw [hRHS, ybBraid_append_left R k₁ k₂ l]
-  let V := fundObj hq' n 1
-  have hB₁ := qExtToTensor_comp_ybBraid hq v n k₁ l
-  have hB₂ := qExtToTensor_comp_ybBraid hq v n k₂ l
-  have hstep1 :
-      (α_ (fundObj hq' n l) (fundObj hq' n k₁) (fundObj hq' n k₂)).hom ≫
-        (qExtToTensor hq' n l ⊗ₘ (qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂)) =
-      ((qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n k₁) ⊗ₘ qExtToTensor hq' n k₂) ≫
-        (α_ (monTensPow V l) (monTensPow V k₁) (monTensPow V k₂)).hom :=
-    (associator_naturality (qExtToTensor hq' n l) (qExtToTensor hq' n k₁)
-      (qExtToTensor hq' n k₂)).symm
-  have hstep2 :
-      ((fundBraid hq v n k₁ l).hom ▷ fundObj hq' n k₂) ≫
-        ((qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n k₁) ⊗ₘ qExtToTensor hq' n k₂) =
-      ((qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n l) ⊗ₘ qExtToTensor hq' n k₂) ≫
-        ((ybBraid R k₁ l).hom ▷ monTensPow V k₂) := by
-    rw [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, ← hB₁, Category.id_comp,
-      ← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep3 :
-      (α_ (fundObj hq' n k₁) (fundObj hq' n l) (fundObj hq' n k₂)).inv ≫
-        ((qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n l) ⊗ₘ qExtToTensor hq' n k₂) =
-      (qExtToTensor hq' n k₁ ⊗ₘ (qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n k₂)) ≫
-        (α_ (monTensPow V k₁) (monTensPow V l) (monTensPow V k₂)).inv :=
-    (associator_inv_naturality (qExtToTensor hq' n k₁) (qExtToTensor hq' n l)
-      (qExtToTensor hq' n k₂)).symm
-  have hstep4 :
-      (fundObj hq' n k₁ ◁ (fundBraid hq v n k₂ l).hom) ≫
-        (qExtToTensor hq' n k₁ ⊗ₘ (qExtToTensor hq' n l ⊗ₘ qExtToTensor hq' n k₂)) =
-      (qExtToTensor hq' n k₁ ⊗ₘ (qExtToTensor hq' n k₂ ⊗ₘ qExtToTensor hq' n l)) ≫
-        (monTensPow V k₁ ◁ (ybBraid R k₂ l).hom) := by
-    rw [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, ← hB₂, Category.id_comp,
-      ← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep5 :
-      (α_ (fundObj hq' n k₁) (fundObj hq' n k₂) (fundObj hq' n l)).hom ≫
-        (qExtToTensor hq' n k₁ ⊗ₘ (qExtToTensor hq' n k₂ ⊗ₘ qExtToTensor hq' n l)) =
-      ((qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂) ⊗ₘ qExtToTensor hq' n l) ≫
-        (α_ (monTensPow V k₁) (monTensPow V k₂) (monTensPow V l)).hom :=
-    (associator_naturality (qExtToTensor hq' n k₁) (qExtToTensor hq' n k₂)
-      (qExtToTensor hq' n l)).symm
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (fundObj hq' n l) _ _).hom, hstep1]
-  simp only [Category.assoc]
-  rw [← Category.assoc ((fundBraid hq v n k₁ l).hom ▷ _), hstep2]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (fundObj hq' n k₁) (fundObj hq' n l) _).inv, hstep3]
-  simp only [Category.assoc]
-  rw [← Category.assoc (fundObj hq' n k₁ ◁ _), hstep4]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (fundObj hq' n k₁) (fundObj hq' n k₂) _).hom, hstep5]
-  simp only [Category.assoc]
-  rfl
+/-- Naturality of `fundBraid` with respect to `qExtSplit` on the left, for all labels. -/
+theorem fundBraid_natural_qExtSplit_left (hq : IsGenericQuantumParameter q) (v : Kˣ)
+    (n m k₁ k₂ l : ℕ) :
+    (qExtSplit q n m k₁ k₂ ▷ fundObj K q n l) ≫
+      (α_ (fundObj K q n k₁) (fundObj K q n k₂)
+        (fundObj K q n l)).hom ≫
+      (fundObj K q n k₁ ◁ (fundBraid hq v n k₂ l).hom) ≫
+      (α_ (fundObj K q n k₁) (fundObj K q n l)
+        (fundObj K q n k₂)).inv ≫
+      ((fundBraid hq v n k₁ l).hom ▷ fundObj K q n k₂) ≫
+      (α_ (fundObj K q n l) (fundObj K q n k₁)
+        (fundObj K q n k₂)).hom =
+    (fundBraid hq v n m l).hom ≫
+      (fundObj K q n l ◁ qExtSplit q n m k₁ k₂) :=
+  fundBraidOf_natural_qExtSplit_left hq _ m k₁ k₂ l
 
-/-- Naturality of `fundBraid` with respect to `qExtComul` on the right. -/
-theorem fundBraid_natural_qExtComul_right (hq : IsGenericQuantumParameter q) (v : Kˣ)
-    (n k l₁ l₂ : ℕ) :
-    (fundObj hq.sub_inv_ne_zero n k ◁ qExtComul hq.sub_inv_ne_zero n l₁ l₂) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n k) (fundObj hq.sub_inv_ne_zero n l₁)
-        (fundObj hq.sub_inv_ne_zero n l₂)).inv ≫
-      ((fundBraid hq v n k l₁).hom ▷ fundObj hq.sub_inv_ne_zero n l₂) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n l₁) (fundObj hq.sub_inv_ne_zero n k)
-        (fundObj hq.sub_inv_ne_zero n l₂)).hom ≫
-      (fundObj hq.sub_inv_ne_zero n l₁ ◁ (fundBraid hq v n k l₂).hom) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n l₁) (fundObj hq.sub_inv_ne_zero n l₂)
-        (fundObj hq.sub_inv_ne_zero n k)).inv =
-    (fundBraid hq v n k (l₁ + l₂)).hom ≫
-      (qExtComul hq.sub_inv_ne_zero n l₁ l₂ ▷ fundObj hq.sub_inv_ne_zero n k) := by
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
-  have hcancel : ∀ f g : fundObj hq' n k ⊗ fundObj hq' n (l₁ + l₂) ⟶
-      (fundObj hq' n l₁ ⊗ fundObj hq' n l₂) ⊗ fundObj hq' n k,
-      f ≫ ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂) ⊗ₘ qExtToTensor hq' n k) =
-      g ≫ ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂) ⊗ₘ qExtToTensor hq' n k) →
-      f = g := by
-    intro f g h
-    have hfk : quantumFactorial q k ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k
-    have hfl₁ : quantumFactorial q l₁ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l₁
-    have hfl₂ : quantumFactorial q l₂ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l₂
-    have h2 := congrArg
-      (· ≫ ((tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂) ⊗ₘ tensorToQExt hq' n k)) h
-    simp only [Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom,
-      qExtToTensor_comp_tensorToQExt] at h2
-    simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
-      Linear.comp_smul, Category.comp_id, smul_smul] at h2
-    have hsc : quantumFactorial q k * (quantumFactorial q l₂ * quantumFactorial q l₁) ≠ 0 :=
-      mul_ne_zero hfk (mul_ne_zero hfl₂ hfl₁)
-    have h3 := congrArg ((quantumFactorial q k *
-      (quantumFactorial q l₂ * quantumFactorial q l₁))⁻¹ • ·) h2
-    simpa only [smul_smul, inv_mul_cancel₀ hsc, one_smul] using h3
-  apply hcancel
-  suffices
-      ((fundObj hq' n k ◁ qExtComul hq' n l₁ l₂) ≫
-        (α_ (fundObj hq' n k) (fundObj hq' n l₁) (fundObj hq' n l₂)).inv ≫
-        ((fundBraid hq v n k l₁).hom ▷ fundObj hq' n l₂) ≫
-        (α_ (fundObj hq' n l₁) (fundObj hq' n k) (fundObj hq' n l₂)).hom ≫
-        (fundObj hq' n l₁ ◁ (fundBraid hq v n k l₂).hom) ≫
-        (α_ (fundObj hq' n l₁) (fundObj hq' n l₂) (fundObj hq' n k)).inv) ≫
-        ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂) ⊗ₘ qExtToTensor hq' n k) ≫
-        ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).hom ▷ monTensPow (fundObj hq' n 1) k) =
-      ((fundBraid hq v n k (l₁ + l₂)).hom ≫
-        (qExtComul hq' n l₁ l₂ ▷ fundObj hq' n k)) ≫
-        ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂) ⊗ₘ qExtToTensor hq' n k) ≫
-        ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).hom ▷ monTensPow (fundObj hq' n 1) k) by
-    have h := congrArg
-      (· ≫ ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv ▷ monTensPow (fundObj hq' n 1) k)) this
-    simpa only [Category.assoc, ← MonoidalCategory.comp_whiskerRight, Iso.hom_inv_id,
-      MonoidalCategory.id_whiskerRight, Category.comp_id] using h
-  have hRHS :
-      ((fundBraid hq v n k (l₁ + l₂)).hom ≫
-        (qExtComul hq' n l₁ l₂ ▷ fundObj hq' n k)) ≫
-        ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂) ⊗ₘ qExtToTensor hq' n k) ≫
-        ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).hom ▷ monTensPow (fundObj hq' n 1) k) =
-      (fundObj hq' n k ◁ qExtComul hq' n l₁ l₂) ≫
-        (qExtToTensor hq' n k ⊗ₘ (qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂)) ≫
-        (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).hom) ≫
-        (ybBraid R k (l₁ + l₂)).hom := by
-    have h1 :
-        (qExtComul hq' n l₁ l₂ ▷ fundObj hq' n k) ≫
-          ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂) ⊗ₘ qExtToTensor hq' n k) ≫
-          ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).hom ▷ monTensPow (fundObj hq' n 1) k) =
-        qExtToTensor hq' n (l₁ + l₂) ⊗ₘ qExtToTensor hq' n k := by
-      rw [← qExtToTensor_add hq' n l₁ l₂]
-      simp only [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom,
-        Category.id_comp, Category.comp_id]
-    rw [Category.assoc, h1, ← qExtToTensor_comp_ybBraid hq v n k (l₁ + l₂),
-      ← qExtToTensor_add hq' n l₁ l₂]
-    simp only [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom_assoc,
-      Category.id_comp, Category.comp_id]
-    rfl
-  rw [hRHS, ybBraid_append_right R k l₁ l₂]
-  let V := fundObj hq' n 1
-  have hB₁ := qExtToTensor_comp_ybBraid hq v n k l₁
-  have hB₂ := qExtToTensor_comp_ybBraid hq v n k l₂
-  have hstep1 :
-      (α_ (fundObj hq' n l₁) (fundObj hq' n l₂) (fundObj hq' n k)).inv ≫
-        ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂) ⊗ₘ qExtToTensor hq' n k) =
-      (qExtToTensor hq' n l₁ ⊗ₘ (qExtToTensor hq' n l₂ ⊗ₘ qExtToTensor hq' n k)) ≫
-        (α_ (monTensPow V l₁) (monTensPow V l₂) (monTensPow V k)).inv :=
-    (associator_inv_naturality (qExtToTensor hq' n l₁) (qExtToTensor hq' n l₂)
-      (qExtToTensor hq' n k)).symm
-  have hstep2 :
-      (fundObj hq' n l₁ ◁ (fundBraid hq v n k l₂).hom) ≫
-        (qExtToTensor hq' n l₁ ⊗ₘ (qExtToTensor hq' n l₂ ⊗ₘ qExtToTensor hq' n k)) =
-      (qExtToTensor hq' n l₁ ⊗ₘ (qExtToTensor hq' n k ⊗ₘ qExtToTensor hq' n l₂)) ≫
-        (monTensPow V l₁ ◁ (ybBraid R k l₂).hom) := by
-    rw [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, ← hB₂, Category.id_comp,
-      ← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep3 :
-      (α_ (fundObj hq' n l₁) (fundObj hq' n k) (fundObj hq' n l₂)).hom ≫
-        (qExtToTensor hq' n l₁ ⊗ₘ (qExtToTensor hq' n k ⊗ₘ qExtToTensor hq' n l₂)) =
-      ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n k) ⊗ₘ qExtToTensor hq' n l₂) ≫
-        (α_ (monTensPow V l₁) (monTensPow V k) (monTensPow V l₂)).hom :=
-    (associator_naturality (qExtToTensor hq' n l₁) (qExtToTensor hq' n k)
-      (qExtToTensor hq' n l₂)).symm
-  have hstep4 :
-      ((fundBraid hq v n k l₁).hom ▷ fundObj hq' n l₂) ≫
-        ((qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n k) ⊗ₘ qExtToTensor hq' n l₂) =
-      ((qExtToTensor hq' n k ⊗ₘ qExtToTensor hq' n l₁) ⊗ₘ qExtToTensor hq' n l₂) ≫
-        ((ybBraid R k l₁).hom ▷ monTensPow V l₂) := by
-    rw [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, ← hB₁, Category.id_comp,
-      ← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep5 :
-      (α_ (fundObj hq' n k) (fundObj hq' n l₁) (fundObj hq' n l₂)).inv ≫
-        ((qExtToTensor hq' n k ⊗ₘ qExtToTensor hq' n l₁) ⊗ₘ qExtToTensor hq' n l₂) =
-      (qExtToTensor hq' n k ⊗ₘ (qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂)) ≫
-        (α_ (monTensPow V k) (monTensPow V l₁) (monTensPow V l₂)).inv :=
-    (associator_inv_naturality (qExtToTensor hq' n k) (qExtToTensor hq' n l₁)
-      (qExtToTensor hq' n l₂)).symm
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (fundObj hq' n l₁) (fundObj hq' n l₂) _).inv, hstep1]
-  simp only [Category.assoc]
-  rw [← Category.assoc (fundObj hq' n l₁ ◁ _), hstep2]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (fundObj hq' n l₁) (fundObj hq' n k) _).hom, hstep3]
-  simp only [Category.assoc]
-  rw [← Category.assoc ((fundBraid hq v n k l₁).hom ▷ _), hstep4]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (fundObj hq' n k) (fundObj hq' n l₁) _).inv, hstep5]
-  simp only [Category.assoc]
-  rfl
+/-- Naturality of `fundBraid` with respect to `qExtSplit` on the right, for all labels. This is
+naturality on the left of the inverse braiding. -/
+theorem fundBraid_natural_qExtSplit_right (hq : IsGenericQuantumParameter q) (v : Kˣ)
+    (n k m l₁ l₂ : ℕ) :
+    (fundObj K q n k ◁ qExtSplit q n m l₁ l₂) ≫
+      (α_ (fundObj K q n k) (fundObj K q n l₁)
+        (fundObj K q n l₂)).inv ≫
+      ((fundBraid hq v n k l₁).hom ▷ fundObj K q n l₂) ≫
+      (α_ (fundObj K q n l₁) (fundObj K q n k)
+        (fundObj K q n l₂)).hom ≫
+      (fundObj K q n l₁ ◁ (fundBraid hq v n k l₂).hom) ≫
+      (α_ (fundObj K q n l₁) (fundObj K q n l₂)
+        (fundObj K q n k)).inv =
+    (fundBraid hq v n k m).hom ≫
+      (qExtSplit q n m l₁ l₂ ▷ fundObj K q n k) := by
+  have h := fundBraidOf_natural_qExtSplit_left hq
+    (isHeckeYangBaxter_jimboRIso_symm hq.ne_zero v n) m l₁ l₂ k
+  simp only [fundBraidOf_jimboRIso_symm, Iso.symm_hom] at h
+  rw [← Iso.inv_comp_eq, ← reassoc_of% h]
+  simp
 
-/-- Naturality of `fundBraid` with respect to `qExtMul` on the left. -/
-theorem fundBraid_natural_qExtMul_left (hq : IsGenericQuantumParameter q) (v : Kˣ)
-    (n k₁ k₂ l : ℕ) :
-    (qExtMul hq.sub_inv_ne_zero n k₁ k₂ ▷ fundObj hq.sub_inv_ne_zero n l) ≫
-      (fundBraid hq v n (k₁ + k₂) l).hom =
-    (α_ (fundObj hq.sub_inv_ne_zero n k₁) (fundObj hq.sub_inv_ne_zero n k₂)
-      (fundObj hq.sub_inv_ne_zero n l)).hom ≫
-      (fundObj hq.sub_inv_ne_zero n k₁ ◁ (fundBraid hq v n k₂ l).hom) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n k₁) (fundObj hq.sub_inv_ne_zero n l)
-        (fundObj hq.sub_inv_ne_zero n k₂)).inv ≫
-      ((fundBraid hq v n k₁ l).hom ▷ fundObj hq.sub_inv_ne_zero n k₂) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n l) (fundObj hq.sub_inv_ne_zero n k₁)
-        (fundObj hq.sub_inv_ne_zero n k₂)).hom ≫
-      (fundObj hq.sub_inv_ne_zero n l ◁ qExtMul hq.sub_inv_ne_zero n k₁ k₂) := by
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
-  have hcancel : ∀ f g : (fundObj hq' n k₁ ⊗ fundObj hq' n k₂) ⊗ fundObj hq' n l ⟶
-      fundObj hq' n l ⊗ fundObj hq' n (k₁ + k₂),
-      ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫ f =
-      ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫ g →
-      f = g := by
-    intro f g h
-    have hfk₁ : quantumFactorial q k₁ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k₁
-    have hfk₂ : quantumFactorial q k₂ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k₂
-    have hfl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
-    have h2 := congrArg
-      (((qExtToTensor hq' n k₁ ⊗ₘ qExtToTensor hq' n k₂) ⊗ₘ qExtToTensor hq' n l) ≫ ·) h
-    simp only [← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom,
-      qExtToTensor_comp_tensorToQExt] at h2
-    simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
-      Linear.smul_comp, Category.id_comp, smul_smul] at h2
-    have hsc : quantumFactorial q l * (quantumFactorial q k₂ * quantumFactorial q k₁) ≠ 0 :=
-      mul_ne_zero hfl (mul_ne_zero hfk₂ hfk₁)
-    have h3 := congrArg ((quantumFactorial q l *
-      (quantumFactorial q k₂ * quantumFactorial q k₁))⁻¹ • ·) h2
-    simpa only [smul_smul, inv_mul_cancel₀ hsc, one_smul] using h3
-  apply hcancel
-  suffices
-      ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv ▷ monTensPow (fundObj hq' n 1) l) ≫
-        ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫
-        (qExtMul hq' n k₁ k₂ ▷ fundObj hq' n l) ≫ (fundBraid hq v n (k₁ + k₂) l).hom =
-      ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv ▷ monTensPow (fundObj hq' n 1) l) ≫
-        ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫
-        (α_ (fundObj hq' n k₁) (fundObj hq' n k₂) (fundObj hq' n l)).hom ≫
-        (fundObj hq' n k₁ ◁ (fundBraid hq v n k₂ l).hom) ≫
-        (α_ (fundObj hq' n k₁) (fundObj hq' n l) (fundObj hq' n k₂)).inv ≫
-        ((fundBraid hq v n k₁ l).hom ▷ fundObj hq' n k₂) ≫
-        (α_ (fundObj hq' n l) (fundObj hq' n k₁) (fundObj hq' n k₂)).hom ≫
-        (fundObj hq' n l ◁ qExtMul hq' n k₁ k₂) by
-    have h := congrArg
-      (((monTensPowAppend (fundObj hq' n 1) k₁ k₂).hom ▷ monTensPow (fundObj hq' n 1) l) ≫ ·) this
-    simpa only [← MonoidalCategory.comp_whiskerRight_assoc, Iso.hom_inv_id,
-      MonoidalCategory.id_whiskerRight, Category.id_comp] using h
-  have hLHS :
-      ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv ▷ monTensPow (fundObj hq' n 1) l) ≫
-        ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫
-        (qExtMul hq' n k₁ k₂ ▷ fundObj hq' n l) ≫ (fundBraid hq v n (k₁ + k₂) l).hom =
-      (ybBraid R (k₁ + k₂) l).hom ≫
-        (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv) ≫
-        (tensorToQExt hq' n l ⊗ₘ (tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂)) ≫
-        (fundObj hq' n l ◁ qExtMul hq' n k₁ k₂) := by
-    have h1 :
-        ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv ▷ monTensPow (fundObj hq' n 1) l) ≫
-          ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫
-          (qExtMul hq' n k₁ k₂ ▷ fundObj hq' n l) =
-        tensorToQExt hq' n (k₁ + k₂) ⊗ₘ tensorToQExt hq' n l := by
-      rw [← tensorToQExt_add hq' n k₁ k₂]
-      simp only [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom,
-        Category.id_comp, Category.comp_id]
-    have h1' :
-        ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv ▷ monTensPow (fundObj hq' n 1) l) ≫
-          ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫
-          (qExtMul hq' n k₁ k₂ ▷ fundObj hq' n l) ≫ (fundBraid hq v n (k₁ + k₂) l).hom =
-        (tensorToQExt hq' n (k₁ + k₂) ⊗ₘ tensorToQExt hq' n l) ≫
-          (fundBraid hq v n (k₁ + k₂) l).hom := by
-      rw [← h1]; simp only [Category.assoc]
-    rw [h1', ← ybBraid_comp_tensorToQExt hq v n (k₁ + k₂) l, ← tensorToQExt_add hq' n k₁ k₂]
-    simp only [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom,
-      Category.id_comp, Category.comp_id]
-    rfl
-  rw [hLHS]
-  have hyb :
-      (ybBraid R (k₁ + k₂) l).hom ≫
-        (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv) =
-      ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv ▷ monTensPow (fundObj hq' n 1) l) ≫
-        (α_ (monTensPow (fundObj hq' n 1) k₁) (monTensPow (fundObj hq' n 1) k₂)
-          (monTensPow (fundObj hq' n 1) l)).hom ≫
-        (monTensPow (fundObj hq' n 1) k₁ ◁ (ybBraid R k₂ l).hom) ≫
-        (α_ (monTensPow (fundObj hq' n 1) k₁) (monTensPow (fundObj hq' n 1) l)
-          (monTensPow (fundObj hq' n 1) k₂)).inv ≫
-        ((ybBraid R k₁ l).hom ▷ monTensPow (fundObj hq' n 1) k₂) ≫
-        (α_ (monTensPow (fundObj hq' n 1) l) (monTensPow (fundObj hq' n 1) k₁)
-          (monTensPow (fundObj hq' n 1) k₂)).hom := by
-    have h := congrArg (fun f ↦
-      ((monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv ▷ monTensPow (fundObj hq' n 1) l) ≫ f ≫
-      (monTensPow (fundObj hq' n 1) l ◁ (monTensPowAppend (fundObj hq' n 1) k₁ k₂).inv))
-      (ybBraid_append_left R k₁ k₂ l)
-    simpa only [Category.assoc, ← MonoidalCategory.comp_whiskerRight_assoc, Iso.inv_hom_id,
-      MonoidalCategory.id_whiskerRight, Category.id_comp, ← MonoidalCategory.whiskerLeft_comp,
-      Iso.hom_inv_id, MonoidalCategory.whiskerLeft_id, Category.comp_id] using h
-  rw [← Category.assoc (ybBraid R (k₁ + k₂) l).hom, hyb]
-  let V := fundObj hq' n 1
-  have hB₁ := ybBraid_comp_tensorToQExt hq v n k₁ l
-  have hB₂ := ybBraid_comp_tensorToQExt hq v n k₂ l
-  have hstep1 :
-      (α_ (monTensPow V l) (monTensPow V k₁) (monTensPow V k₂)).hom ≫
-        (tensorToQExt hq' n l ⊗ₘ (tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂)) =
-      ((tensorToQExt hq' n l ⊗ₘ tensorToQExt hq' n k₁) ⊗ₘ tensorToQExt hq' n k₂) ≫
-        (α_ (fundObj hq' n l) (fundObj hq' n k₁) (fundObj hq' n k₂)).hom :=
-    (associator_naturality (tensorToQExt hq' n l) (tensorToQExt hq' n k₁)
-      (tensorToQExt hq' n k₂)).symm
-  have hstep2 :
-      ((ybBraid R k₁ l).hom ▷ monTensPow V k₂) ≫
-        ((tensorToQExt hq' n l ⊗ₘ tensorToQExt hq' n k₁) ⊗ₘ tensorToQExt hq' n k₂) =
-      ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n l) ⊗ₘ tensorToQExt hq' n k₂) ≫
-        ((fundBraid hq v n k₁ l).hom ▷ fundObj hq' n k₂) := by
-    rw [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, hB₁, Category.id_comp,
-      ← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep3 :
-      (α_ (monTensPow V k₁) (monTensPow V l) (monTensPow V k₂)).inv ≫
-        ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n l) ⊗ₘ tensorToQExt hq' n k₂) =
-      (tensorToQExt hq' n k₁ ⊗ₘ (tensorToQExt hq' n l ⊗ₘ tensorToQExt hq' n k₂)) ≫
-        (α_ (fundObj hq' n k₁) (fundObj hq' n l) (fundObj hq' n k₂)).inv :=
-    (associator_inv_naturality (tensorToQExt hq' n k₁) (tensorToQExt hq' n l)
-      (tensorToQExt hq' n k₂)).symm
-  have hstep4 :
-      (monTensPow V k₁ ◁ (ybBraid R k₂ l).hom) ≫
-        (tensorToQExt hq' n k₁ ⊗ₘ (tensorToQExt hq' n l ⊗ₘ tensorToQExt hq' n k₂)) =
-      (tensorToQExt hq' n k₁ ⊗ₘ (tensorToQExt hq' n k₂ ⊗ₘ tensorToQExt hq' n l)) ≫
-        (fundObj hq' n k₁ ◁ (fundBraid hq v n k₂ l).hom) := by
-    rw [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, hB₂, Category.id_comp,
-      ← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep5 :
-      (α_ (monTensPow V k₁) (monTensPow V k₂) (monTensPow V l)).hom ≫
-        (tensorToQExt hq' n k₁ ⊗ₘ (tensorToQExt hq' n k₂ ⊗ₘ tensorToQExt hq' n l)) =
-      ((tensorToQExt hq' n k₁ ⊗ₘ tensorToQExt hq' n k₂) ⊗ₘ tensorToQExt hq' n l) ≫
-        (α_ (fundObj hq' n k₁) (fundObj hq' n k₂) (fundObj hq' n l)).hom :=
-    (associator_naturality (tensorToQExt hq' n k₁) (tensorToQExt hq' n k₂)
-      (tensorToQExt hq' n l)).symm
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (monTensPow V l) _ _).hom, hstep1]
-  simp only [Category.assoc]
-  rw [← Category.assoc ((ybBraid R k₁ l).hom ▷ _), hstep2]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (monTensPow V k₁) (monTensPow V l) _).inv, hstep3]
-  simp only [Category.assoc]
-  rw [← Category.assoc (monTensPow V k₁ ◁ _), hstep4]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (monTensPow V k₁) (monTensPow V k₂) _).hom, hstep5]
-  simp only [Category.assoc]
+/-- Naturality of `fundBraid` with respect to `qExtMerge` on the left, for all labels. -/
+theorem fundBraid_natural_qExtMerge_left (hq : IsGenericQuantumParameter q) (v : Kˣ)
+    (n k₁ k₂ m l : ℕ) :
+    (qExtMerge q n k₁ k₂ m ▷ fundObj K q n l) ≫
+      (fundBraid hq v n m l).hom =
+    (α_ (fundObj K q n k₁) (fundObj K q n k₂)
+      (fundObj K q n l)).hom ≫
+      (fundObj K q n k₁ ◁ (fundBraid hq v n k₂ l).hom) ≫
+      (α_ (fundObj K q n k₁) (fundObj K q n l)
+        (fundObj K q n k₂)).inv ≫
+      ((fundBraid hq v n k₁ l).hom ▷ fundObj K q n k₂) ≫
+      (α_ (fundObj K q n l) (fundObj K q n k₁)
+        (fundObj K q n k₂)).hom ≫
+      (fundObj K q n l ◁ qExtMerge q n k₁ k₂ m) :=
+  fundBraidOf_natural_qExtMerge_left hq _ k₁ k₂ m l
 
-/-- Naturality of `fundBraid` with respect to `qExtMul` on the right. -/
-theorem fundBraid_natural_qExtMul_right (hq : IsGenericQuantumParameter q) (v : Kˣ)
-    (n k l₁ l₂ : ℕ) :
-    (fundObj hq.sub_inv_ne_zero n k ◁ qExtMul hq.sub_inv_ne_zero n l₁ l₂) ≫
-      (fundBraid hq v n k (l₁ + l₂)).hom =
-    (α_ (fundObj hq.sub_inv_ne_zero n k) (fundObj hq.sub_inv_ne_zero n l₁)
-      (fundObj hq.sub_inv_ne_zero n l₂)).inv ≫
-      ((fundBraid hq v n k l₁).hom ▷ fundObj hq.sub_inv_ne_zero n l₂) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n l₁) (fundObj hq.sub_inv_ne_zero n k)
-        (fundObj hq.sub_inv_ne_zero n l₂)).hom ≫
-      (fundObj hq.sub_inv_ne_zero n l₁ ◁ (fundBraid hq v n k l₂).hom) ≫
-      (α_ (fundObj hq.sub_inv_ne_zero n l₁) (fundObj hq.sub_inv_ne_zero n l₂)
-        (fundObj hq.sub_inv_ne_zero n k)).inv ≫
-      (qExtMul hq.sub_inv_ne_zero n l₁ l₂ ▷ fundObj hq.sub_inv_ne_zero n k) := by
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
-  have hcancel : ∀ f g : fundObj hq' n k ⊗ (fundObj hq' n l₁ ⊗ fundObj hq' n l₂) ⟶
-      fundObj hq' n (l₁ + l₂) ⊗ fundObj hq' n k,
-      (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫ f =
-      (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫ g →
-      f = g := by
-    intro f g h
-    have hfk : quantumFactorial q k ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k
-    have hfl₁ : quantumFactorial q l₁ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l₁
-    have hfl₂ : quantumFactorial q l₂ ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l₂
-    have h2 := congrArg
-      ((qExtToTensor hq' n k ⊗ₘ (qExtToTensor hq' n l₁ ⊗ₘ qExtToTensor hq' n l₂)) ≫ ·) h
-    simp only [← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom,
-      qExtToTensor_comp_tensorToQExt] at h2
-    simp only [smul_tensorHom, tensorHom_smul, MonoidalCategory.id_tensorHom_id,
-      Linear.smul_comp, Category.id_comp, smul_smul] at h2
-    have hsc : (quantumFactorial q l₂ * quantumFactorial q l₁) * quantumFactorial q k ≠ 0 :=
-      mul_ne_zero (mul_ne_zero hfl₂ hfl₁) hfk
-    have h3 := congrArg (((quantumFactorial q l₂ * quantumFactorial q l₁) *
-      quantumFactorial q k)⁻¹ • ·) h2
-    simpa only [smul_smul, inv_mul_cancel₀ hsc, one_smul] using h3
-  apply hcancel
-  suffices
-      (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv) ≫
-        (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫
-        (fundObj hq' n k ◁ qExtMul hq' n l₁ l₂) ≫ (fundBraid hq v n k (l₁ + l₂)).hom =
-      (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv) ≫
-        (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫
-        (α_ (fundObj hq' n k) (fundObj hq' n l₁) (fundObj hq' n l₂)).inv ≫
-        ((fundBraid hq v n k l₁).hom ▷ fundObj hq' n l₂) ≫
-        (α_ (fundObj hq' n l₁) (fundObj hq' n k) (fundObj hq' n l₂)).hom ≫
-        (fundObj hq' n l₁ ◁ (fundBraid hq v n k l₂).hom) ≫
-        (α_ (fundObj hq' n l₁) (fundObj hq' n l₂) (fundObj hq' n k)).inv ≫
-        (qExtMul hq' n l₁ l₂ ▷ fundObj hq' n k) by
-    have h := congrArg
-      ((monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).hom) ≫ ·) this
-    simpa only [← MonoidalCategory.whiskerLeft_comp_assoc, Iso.hom_inv_id,
-      MonoidalCategory.whiskerLeft_id, Category.id_comp] using h
-  have hLHS :
-      (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv) ≫
-        (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫
-        (fundObj hq' n k ◁ qExtMul hq' n l₁ l₂) ≫ (fundBraid hq v n k (l₁ + l₂)).hom =
-      (ybBraid R k (l₁ + l₂)).hom ≫
-        ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv ▷ monTensPow (fundObj hq' n 1) k) ≫
-        ((tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂) ⊗ₘ tensorToQExt hq' n k) ≫
-        (qExtMul hq' n l₁ l₂ ▷ fundObj hq' n k) := by
-    have h1 :
-        (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv) ≫
-          (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫
-          (fundObj hq' n k ◁ qExtMul hq' n l₁ l₂) =
-        tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n (l₁ + l₂) := by
-      rw [← tensorToQExt_add hq' n l₁ l₂]
-      simp only [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom,
-        Category.id_comp, Category.comp_id]
-    have h1' :
-        (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv) ≫
-          (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫
-          (fundObj hq' n k ◁ qExtMul hq' n l₁ l₂) ≫ (fundBraid hq v n k (l₁ + l₂)).hom =
-        (tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n (l₁ + l₂)) ≫
-          (fundBraid hq v n k (l₁ + l₂)).hom := by
-      rw [← h1]; simp only [Category.assoc]
-    rw [h1', ← ybBraid_comp_tensorToQExt hq v n k (l₁ + l₂), ← tensorToQExt_add hq' n l₁ l₂]
-    simp only [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom,
-      Category.id_comp, Category.comp_id]
-    rfl
-  rw [hLHS]
-  have hyb :
-      (ybBraid R k (l₁ + l₂)).hom ≫
-        ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv ▷ monTensPow (fundObj hq' n 1) k) =
-      (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv) ≫
-        (α_ (monTensPow (fundObj hq' n 1) k) (monTensPow (fundObj hq' n 1) l₁)
-          (monTensPow (fundObj hq' n 1) l₂)).inv ≫
-        ((ybBraid R k l₁).hom ▷ monTensPow (fundObj hq' n 1) l₂) ≫
-        (α_ (monTensPow (fundObj hq' n 1) l₁) (monTensPow (fundObj hq' n 1) k)
-          (monTensPow (fundObj hq' n 1) l₂)).hom ≫
-        (monTensPow (fundObj hq' n 1) l₁ ◁ (ybBraid R k l₂).hom) ≫
-        (α_ (monTensPow (fundObj hq' n 1) l₁) (monTensPow (fundObj hq' n 1) l₂)
-          (monTensPow (fundObj hq' n 1) k)).inv := by
-    have h := congrArg (fun f ↦
-      (monTensPow (fundObj hq' n 1) k ◁ (monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv) ≫ f ≫
-      ((monTensPowAppend (fundObj hq' n 1) l₁ l₂).inv ▷ monTensPow (fundObj hq' n 1) k))
-      (ybBraid_append_right R k l₁ l₂)
-    simpa only [Category.assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, Iso.inv_hom_id,
-      MonoidalCategory.whiskerLeft_id, Category.id_comp, ← MonoidalCategory.comp_whiskerRight,
-      Iso.hom_inv_id, MonoidalCategory.id_whiskerRight, Category.comp_id] using h
-  rw [← Category.assoc (ybBraid R k (l₁ + l₂)).hom, hyb]
-  let V := fundObj hq' n 1
-  have hB₁ := ybBraid_comp_tensorToQExt hq v n k l₁
-  have hB₂ := ybBraid_comp_tensorToQExt hq v n k l₂
-  have hstep1 :
-      (α_ (monTensPow V l₁) (monTensPow V l₂) (monTensPow V k)).inv ≫
-        ((tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂) ⊗ₘ tensorToQExt hq' n k) =
-      (tensorToQExt hq' n l₁ ⊗ₘ (tensorToQExt hq' n l₂ ⊗ₘ tensorToQExt hq' n k)) ≫
-        (α_ (fundObj hq' n l₁) (fundObj hq' n l₂) (fundObj hq' n k)).inv :=
-    (associator_inv_naturality (tensorToQExt hq' n l₁) (tensorToQExt hq' n l₂)
-      (tensorToQExt hq' n k)).symm
-  have hstep2 :
-      (monTensPow V l₁ ◁ (ybBraid R k l₂).hom) ≫
-        (tensorToQExt hq' n l₁ ⊗ₘ (tensorToQExt hq' n l₂ ⊗ₘ tensorToQExt hq' n k)) =
-      (tensorToQExt hq' n l₁ ⊗ₘ (tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n l₂)) ≫
-        (fundObj hq' n l₁ ◁ (fundBraid hq v n k l₂).hom) := by
-    rw [← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, hB₂, Category.id_comp,
-      ← id_tensorHom, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep3 :
-      (α_ (monTensPow V l₁) (monTensPow V k) (monTensPow V l₂)).hom ≫
-        (tensorToQExt hq' n l₁ ⊗ₘ (tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n l₂)) =
-      ((tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n k) ⊗ₘ tensorToQExt hq' n l₂) ≫
-        (α_ (fundObj hq' n l₁) (fundObj hq' n k) (fundObj hq' n l₂)).hom :=
-    (associator_naturality (tensorToQExt hq' n l₁) (tensorToQExt hq' n k)
-      (tensorToQExt hq' n l₂)).symm
-  have hstep4 :
-      ((ybBraid R k l₁).hom ▷ monTensPow V l₂) ≫
-        ((tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n k) ⊗ₘ tensorToQExt hq' n l₂) =
-      ((tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n l₁) ⊗ₘ tensorToQExt hq' n l₂) ≫
-        ((fundBraid hq v n k l₁).hom ▷ fundObj hq' n l₂) := by
-    rw [← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, hB₁, Category.id_comp,
-      ← tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id]
-  have hstep5 :
-      (α_ (monTensPow V k) (monTensPow V l₁) (monTensPow V l₂)).inv ≫
-        ((tensorToQExt hq' n k ⊗ₘ tensorToQExt hq' n l₁) ⊗ₘ tensorToQExt hq' n l₂) =
-      (tensorToQExt hq' n k ⊗ₘ (tensorToQExt hq' n l₁ ⊗ₘ tensorToQExt hq' n l₂)) ≫
-        (α_ (fundObj hq' n k) (fundObj hq' n l₁) (fundObj hq' n l₂)).inv :=
-    (associator_inv_naturality (tensorToQExt hq' n k) (tensorToQExt hq' n l₁)
-      (tensorToQExt hq' n l₂)).symm
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (monTensPow V l₁) (monTensPow V l₂) _).inv, hstep1]
-  simp only [Category.assoc]
-  rw [← Category.assoc (monTensPow V l₁ ◁ _), hstep2]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (monTensPow V l₁) (monTensPow V k) _).hom, hstep3]
-  simp only [Category.assoc]
-  rw [← Category.assoc ((ybBraid R k l₁).hom ▷ _), hstep4]
-  simp only [Category.assoc]
-  rw [← Category.assoc (α_ (monTensPow V k) (monTensPow V l₁) _).inv, hstep5]
-  simp only [Category.assoc]
+/-- Naturality of `fundBraid` with respect to `qExtMerge` on the right, for all labels. This is
+naturality on the left of the inverse braiding. -/
+theorem fundBraid_natural_qExtMerge_right (hq : IsGenericQuantumParameter q) (v : Kˣ)
+    (n k l₁ l₂ m : ℕ) :
+    (fundObj K q n k ◁ qExtMerge q n l₁ l₂ m) ≫
+      (fundBraid hq v n k m).hom =
+    (α_ (fundObj K q n k) (fundObj K q n l₁)
+      (fundObj K q n l₂)).inv ≫
+      ((fundBraid hq v n k l₁).hom ▷ fundObj K q n l₂) ≫
+      (α_ (fundObj K q n l₁) (fundObj K q n k)
+        (fundObj K q n l₂)).hom ≫
+      (fundObj K q n l₁ ◁ (fundBraid hq v n k l₂).hom) ≫
+      (α_ (fundObj K q n l₁) (fundObj K q n l₂)
+        (fundObj K q n k)).inv ≫
+      (qExtMerge q n l₁ l₂ m ▷ fundObj K q n k) := by
+  have h := fundBraidOf_natural_qExtMerge_left hq
+    (isHeckeYangBaxter_jimboRIso_symm hq.ne_zero v n) l₁ l₂ m k
+  simp only [fundBraidOf_jimboRIso_symm, Iso.symm_hom] at h
+  rw [← Iso.eq_comp_inv]
+  simp only [Category.assoc, h]
+  simp
 
-/-! ### 3. Zero-Strand ($k = 0$) Compatibility -/
+/-! ### Zero-Strand ($k = 0$) Compatibility -/
 
+/-- The braiding of $\bigwedge_q^0$ with $\bigwedge_q^l$ is the composite of unitors, under the
+identification of $\bigwedge_q^0$ with the unit object. -/
 theorem fundBraid_zero_left (hq : IsGenericQuantumParameter q) (v : Kˣ) (n l : ℕ) :
     (fundBraid hq v n 0 l).hom =
-      ((fundObjZeroIso hq.sub_inv_ne_zero n).hom ▷ fundObj hq.sub_inv_ne_zero n l) ≫
-        (λ_ (fundObj hq.sub_inv_ne_zero n l)).hom ≫
-        (ρ_ (fundObj hq.sub_inv_ne_zero n l)).inv ≫
-        (fundObj hq.sub_inv_ne_zero n l ◁ (fundObjZeroIso hq.sub_inv_ne_zero n).inv) := by
-  let hq' := hq.sub_inv_ne_zero
-  have hfl : quantumFactorial q l ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq l
-  have hf0 : quantumFactorial q 0 = 1 := by simp [quantumFactorial_def]
-  dsimp only [fundBraid]
-  rw [hf0, one_mul, qExtToTensor_zero, tensorToQExt_zero, ybBraid_zero]
-  simp only [Iso.trans_hom, Iso.symm_hom]
-  have hnat :
-      ((fundObjZeroIso hq' n).hom ⊗ₘ qExtToTensor hq' n l) ≫
-        ((λ_ (monTensPow (fundObj hq' n 1) l)).hom ≫
-          (ρ_ (monTensPow (fundObj hq' n 1) l)).inv) ≫
-        (tensorToQExt hq' n l ⊗ₘ (fundObjZeroIso hq' n).inv) =
-      ((fundObjZeroIso hq' n).hom ▷ fundObj hq' n l) ≫
-        (λ_ (fundObj hq' n l)).hom ≫
-        (qExtToTensor hq' n l ≫ tensorToQExt hq' n l) ≫
-        (ρ_ (fundObj hq' n l)).inv ≫
-        (fundObj hq' n l ◁ (fundObjZeroIso hq' n).inv) := by
-    have hL :
-        ((fundObjZeroIso hq' n).hom ⊗ₘ qExtToTensor hq' n l) ≫
-          (λ_ (monTensPow (fundObj hq' n 1) l)).hom =
-        ((fundObjZeroIso hq' n).hom ▷ fundObj hq' n l) ≫
-          (λ_ (fundObj hq' n l)).hom ≫ qExtToTensor hq' n l := by
-      rw [tensorHom_def, Category.assoc, ← leftUnitor_naturality]
-    have hR :
-        (ρ_ (monTensPow (fundObj hq' n 1) l)).inv ≫
-          (tensorToQExt hq' n l ⊗ₘ (fundObjZeroIso hq' n).inv) =
-        tensorToQExt hq' n l ≫ (ρ_ (fundObj hq' n l)).inv ≫
-          (fundObj hq' n l ◁ (fundObjZeroIso hq' n).inv) := by
-      rw [tensorHom_def, ← Category.assoc, ← rightUnitor_inv_naturality, Category.assoc]
-    rw [← Category.assoc ((fundObjZeroIso hq' n).hom ⊗ₘ _),
-      ← Category.assoc ((fundObjZeroIso hq' n).hom ⊗ₘ _), hL, Category.assoc, Category.assoc,
-      hR]
-    simp only [Category.assoc]
-  rw [hnat, qExtToTensor_comp_tensorToQExt hq' n l]
-  simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul,
-    inv_mul_cancel₀ hfl, one_smul]
+      ((fundObjZeroIso q n).hom ▷ fundObj K q n l) ≫
+        (λ_ (fundObj K q n l)).hom ≫
+        (ρ_ (fundObj K q n l)).inv ≫
+        (fundObj K q n l ◁ (fundObjZeroIso q n).inv) :=
+  fundBraidOf_zero_left hq _ l
 
+/-- The braiding of $\bigwedge_q^k$ with $\bigwedge_q^0$ is the composite of unitors, under the
+identification of $\bigwedge_q^0$ with the unit object. -/
 theorem fundBraid_zero_right (hq : IsGenericQuantumParameter q) (v : Kˣ) (n k : ℕ) :
     (fundBraid hq v n k 0).hom =
-      (fundObj hq.sub_inv_ne_zero n k ◁ (fundObjZeroIso hq.sub_inv_ne_zero n).hom) ≫
-        (ρ_ (fundObj hq.sub_inv_ne_zero n k)).hom ≫
-        (λ_ (fundObj hq.sub_inv_ne_zero n k)).inv ≫
-        ((fundObjZeroIso hq.sub_inv_ne_zero n).inv ▷ fundObj hq.sub_inv_ne_zero n k) := by
-  let hq' := hq.sub_inv_ne_zero
-  let R := jimboRIso hq' v n
-  have hfk : quantumFactorial q k ≠ 0 := forall_quantumFactorial_ne_zero_iff.mpr hq k
-  have hf0 : quantumFactorial q 0 = 1 := by simp [quantumFactorial_def]
-  have hyb0 : ∀ m : ℕ,
-      (ybBraid R m 0).hom =
-        (ρ_ (monTensPow (fundObj hq' n 1) m)).hom ≫
-          (λ_ (monTensPow (fundObj hq' n 1) m)).inv := by
-    intro m
-    induction m with
-    | zero =>
-      rw [ybBraid_zero]; simp only [Iso.trans_hom, Iso.symm_hom]; monoidal
-    | succ m ih =>
-      rw [ybBraid_succ, ybBraidOne_zero]
-      simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
-        tensorHom_id, id_tensorHom]
-      rw [ih]
-      monoidal
-  dsimp only [fundBraid]
-  rw [hf0, mul_one, hyb0 k, qExtToTensor_zero, tensorToQExt_zero]
-  have hnat :
-      (qExtToTensor hq' n k ⊗ₘ (fundObjZeroIso hq' n).hom) ≫
-        ((ρ_ (monTensPow (fundObj hq' n 1) k)).hom ≫
-          (λ_ (monTensPow (fundObj hq' n 1) k)).inv) ≫
-        ((fundObjZeroIso hq' n).inv ⊗ₘ tensorToQExt hq' n k) =
-      (fundObj hq' n k ◁ (fundObjZeroIso hq' n).hom) ≫
-        (ρ_ (fundObj hq' n k)).hom ≫
-        (qExtToTensor hq' n k ≫ tensorToQExt hq' n k) ≫
-        (λ_ (fundObj hq' n k)).inv ≫
-        ((fundObjZeroIso hq' n).inv ▷ fundObj hq' n k) := by
-    have hL :
-        (qExtToTensor hq' n k ⊗ₘ (fundObjZeroIso hq' n).hom) ≫
-          (ρ_ (monTensPow (fundObj hq' n 1) k)).hom =
-        (fundObj hq' n k ◁ (fundObjZeroIso hq' n).hom) ≫
-          (ρ_ (fundObj hq' n k)).hom ≫ qExtToTensor hq' n k := by
-      rw [tensorHom_def', Category.assoc, ← rightUnitor_naturality]
-    have hR :
-        (λ_ (monTensPow (fundObj hq' n 1) k)).inv ≫
-          ((fundObjZeroIso hq' n).inv ⊗ₘ tensorToQExt hq' n k) =
-        tensorToQExt hq' n k ≫ (λ_ (fundObj hq' n k)).inv ≫
-          ((fundObjZeroIso hq' n).inv ▷ fundObj hq' n k) := by
-      rw [tensorHom_def', ← Category.assoc, ← leftUnitor_inv_naturality, Category.assoc]
-    rw [← Category.assoc (qExtToTensor hq' n k ⊗ₘ _), ← Category.assoc (qExtToTensor hq' n k ⊗ₘ _),
-      hL, Category.assoc, Category.assoc, hR]
-    simp only [Category.assoc]
-  rw [hnat, qExtToTensor_comp_tensorToQExt hq' n k]
-  simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul,
-    inv_mul_cancel₀ hfk, one_smul]
+      (fundObj K q n k ◁ (fundObjZeroIso q n).hom) ≫
+        (ρ_ (fundObj K q n k)).hom ≫
+        (λ_ (fundObj K q n k)).inv ≫
+        ((fundObjZeroIso q n).inv ▷ fundObj K q n k) := by
+  have h := fundBraidOf_zero_left hq (isHeckeYangBaxter_jimboRIso_symm hq.ne_zero v n) k
+  rw [fundBraidOf_jimboRIso_symm, Iso.symm_hom] at h
+  refine ((Iso.comp_inv_eq_id _).mp ?_).symm
+  rw [h]
+  simp
 
 end FundamentalBraiding
 

@@ -21,6 +21,10 @@ structure (`spiderBraidedCategory`) making $\Gamma_n$ a braided strong monoidal 
 (`gammaFunctorBraided`), and proves **Corollary 6.2.3** (`spider_braiding_eq_ladder_sum`)
 expressing the crossing $\beta_{k^+, l^+}$ of upward strands as a single explicit sum of
 $E^{(b)} F^{(a)}$-ladders in $\mathcal{S}p(\mathrm{SL}_n)$.
+
+This is the last step of §6.2: Theorem 6.2.1 (`BraidingDot`) and the single-sum formula for
+$\Phi_m^n(T_i)$ (`BraidingDotSingleSum`) give the formula of Corollary 6.2.3 in
+$\mathcal{R}ep(\mathrm{SL}_n)$, which is transported to the spider along $\Gamma_n$.
 -/
 
 public noncomputable section
@@ -38,14 +42,14 @@ section SpiderBraiding
 
 variable {K : Type u} [Field K]
 
-/-! ### 1. Braided Monoidal Structure on $\mathcal{S}p(\mathrm{SL}_n)$ -/
+/-! ### Braided Monoidal Structure on $\mathcal{S}p(\mathrm{SL}_n)$ -/
 
 /-- The braiding isomorphism $\beta_{X, Y} : X \otimes Y \xrightarrow{\sim} Y \otimes X$ on
 $\mathcal{S}p(\mathrm{SL}_n)$ induced by transporting the Jimbo $R$-matrix braiding on
 $\mathcal{R}ep(\mathrm{SL}_n)$ across the fully faithful strong monoidal functor $\Gamma_n$. -/
-def spiderBraiding [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K))
-    {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K))
-    (X Y : Spider K (u : K) n) : X ⊗ Y ≅ Y ⊗ X :=
+def spiderBraiding [CharZero K] {q : K} (hq : Transcendental ℚ q)
+    {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q)
+    (X Y : Spider K q n) : X ⊗ Y ≅ Y ⊗ X :=
   let hqg := isGenericQuantumParameter_of_transcendental hq
   letI := repSLnBraidedCategory hq hv
   letI := gammaFunctor_faithful hq n
@@ -56,9 +60,9 @@ def spiderBraiding [CharZero K] {u : Kˣ} (hq : Transcendental ℚ (u : K))
 
 /-- `gammaFunctor` transports `spiderBraiding` to the $R$-matrix braiding on
 $\mathcal{R}ep(\mathrm{SL}_n)$. -/
-theorem gammaFunctor_map_spiderBraiding [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K))
-    (X Y : Spider K (u : K) n) :
+theorem gammaFunctor_map_spiderBraiding [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q)
+    (X Y : Spider K q n) :
     let hqg := isGenericQuantumParameter_of_transcendental hq
     letI := repSLnBraidedCategory hq hv
     Functor.LaxMonoidal.μ (gammaFunctor hqg n) X Y ≫
@@ -86,18 +90,18 @@ theorem gammaFunctor_map_spiderBraiding [CharZero K] {u : Kˣ}
 /-- Braided monoidal category structure on $\mathcal{S}p(\mathrm{SL}_n)$ induced by `spiderBraiding`
 (`arXiv:1210.6437v4`, §6.2). -/
 @[instance_reducible]
-def spiderBraidedCategory [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K)) :
-    BraidedCategory (Spider K (u : K) n) :=
+def spiderBraidedCategory [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q) :
+    BraidedCategory (Spider K q n) :=
   letI := repSLnBraidedCategory hq hv
   letI := gammaFunctor_faithful hq n
   BraidedCategory.ofFaithful (gammaFunctor (isGenericQuantumParameter_of_transcendental hq) n)
     (spiderBraiding hq hv) (gammaFunctor_map_spiderBraiding hq hv)
 
 /-- The braiding isomorphism of `spiderBraidedCategory` is `spiderBraiding`. -/
-theorem spiderBraidedCategory_braiding [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K))
-    (X Y : Spider K (u : K) n) :
+theorem spiderBraidedCategory_braiding [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q)
+    (X Y : Spider K q n) :
     letI := spiderBraidedCategory hq hv
     (β_ X Y) = spiderBraiding hq hv X Y := by
   rfl
@@ -105,8 +109,8 @@ theorem spiderBraidedCategory_braiding [CharZero K] {u : Kˣ}
 /-- $\Gamma_n : \mathcal{S}p(\mathrm{SL}_n) \to \mathcal{R}ep(\mathrm{SL}_n)$ is a braided
 strong monoidal functor (`arXiv:1210.6437v4`, §6.2). -/
 @[instance_reducible]
-def gammaFunctorBraided [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K)) :
+def gammaFunctorBraided [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q) :
     letI := spiderBraidedCategory hq hv
     letI := repSLnBraidedCategory hq hv
     (gammaFunctor (isGenericQuantumParameter_of_transcendental hq) n).Braided :=
@@ -114,261 +118,123 @@ def gammaFunctorBraided [CharZero K] {u : Kˣ}
   letI := repSLnBraidedCategory hq hv
   { braided := fun X Y ↦ gammaFunctor_map_spiderBraiding hq hv X Y }
 
-/-! ### 2. Corollary 6.2.3: Explicit Ladder-Web Formula for $\beta_{k^+, l^+}$ -/
+/-! ### Corollary 6.2.3: Explicit Ladder-Web Formula for $\beta_{k^+, l^+}$ -/
 
-private theorem monoidal_strand_braid_coh {C : Type*} [Category* C] [MonoidalCategory C]
-    {A B : C} (b : A ⊗ B ⟶ B ⊗ A) :
-    ((ρ_ A).inv ⊗ₘ (ρ_ B).inv) ≫
-      ((α_ A (𝟙_ C) (B ⊗ 𝟙_ C)).hom ≫
-        (A ◁ ((λ_ (B ⊗ 𝟙_ C)).hom ≫ (ρ_ (B ⊗ 𝟙_ C)).inv)) ≫
-        (α_ A (B ⊗ 𝟙_ C) (𝟙_ C)).inv ≫
-        (((α_ A B (𝟙_ C)).inv ≫
-          (b ▷ 𝟙_ C) ≫
-          (α_ B A (𝟙_ C)).hom ≫
-          (B ◁ ((ρ_ A).hom ≫ (λ_ A).inv)) ≫
-          (α_ B (𝟙_ C) A).inv) ▷ 𝟙_ C) ≫
-        (α_ (B ⊗ 𝟙_ C) A (𝟙_ C)).hom) ≫
-      ((ρ_ B).hom ⊗ₘ (ρ_ A).hom) = b := by
-  simp only [whiskerLeft_comp, comp_whiskerRight, Category.assoc]
-  have hL : ((ρ_ A).inv ⊗ₘ (ρ_ B).inv) ≫ (α_ A (𝟙_ C) (B ⊗ 𝟙_ C)).hom ≫
-      (A ◁ (λ_ (B ⊗ 𝟙_ C)).hom) ≫ (A ◁ (ρ_ (B ⊗ 𝟙_ C)).inv) ≫
-      (α_ A (B ⊗ 𝟙_ C) (𝟙_ C)).inv ≫ ((α_ A B (𝟙_ C)).inv ▷ 𝟙_ C) =
-      (ρ_ (A ⊗ B)).inv ≫ (ρ_ ((A ⊗ B) ⊗ 𝟙_ C)).inv := by
-    monoidal_coherence
-  have hR : ((α_ B A (𝟙_ C)).hom ▷ 𝟙_ C) ≫ ((B ◁ (ρ_ A).hom) ▷ 𝟙_ C) ≫
-      ((B ◁ (λ_ A).inv) ▷ 𝟙_ C) ≫ ((α_ B (𝟙_ C) A).inv ▷ 𝟙_ C) ≫
-      (α_ (B ⊗ 𝟙_ C) A (𝟙_ C)).hom ≫ ((ρ_ B).hom ⊗ₘ (ρ_ A).hom) =
-      (ρ_ ((B ⊗ A) ⊗ 𝟙_ C)).hom ≫ (ρ_ (B ⊗ A)).hom := by
-    monoidal_coherence
-  calc _ = ((ρ_ (A ⊗ B)).inv ≫ (ρ_ ((A ⊗ B) ⊗ 𝟙_ C)).inv) ≫
-        ((b ▷ 𝟙_ C) ▷ 𝟙_ C) ≫ ((ρ_ ((B ⊗ A) ⊗ 𝟙_ C)).hom ≫ (ρ_ (B ⊗ A)).hom) := by
-          rw [← hL, ← hR]; simp only [Category.assoc]
-    _ = b := by
-          simp only [Category.assoc, rightUnitor_naturality_assoc, Iso.inv_hom_id_assoc]
-          rw [rightUnitor_naturality, Iso.inv_hom_id_assoc]
+/-- Conjugating by composite isomorphisms is conjugating twice. -/
+private theorem conj_trans_tensorHom {C : Type*} [Category* C] [MonoidalCategory C]
+    {A A' A'' B B' B'' : C} (a : A ≅ A') (b : B ≅ B') (a' : A' ≅ A'') (b' : B' ≅ B'')
+    {f : A'' ⊗ B'' ⟶ B'' ⊗ A''} {g : A' ⊗ B' ⟶ B' ⊗ A'}
+    (h : (a'.hom ⊗ₘ b'.hom) ≫ f ≫ (b'.inv ⊗ₘ a'.inv) = g) :
+    ((a ≪≫ a').hom ⊗ₘ (b ≪≫ b').hom) ≫ f ≫ ((b ≪≫ b').inv ⊗ₘ (a ≪≫ a').inv) =
+      (a.hom ⊗ₘ b.hom) ≫ g ≫ (b.inv ⊗ₘ a.inv) := by
+  rw [← h]
+  simp only [Iso.trans_hom, Iso.trans_inv, Category.assoc, tensorHom_comp_tensorHom,
+    tensorHom_comp_tensorHom_assoc]
 
-private theorem repSLnBraiding_gammaStrand [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K))
+private theorem repSLnBraiding_gammaStrand [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q)
     {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) :
     let hqg := isGenericQuantumParameter_of_transcendental hq
     let F := gammaFunctor hqg n
     (repSLnBraiding hqg v n
-        (F.obj (Spider.strandObj K (u : K) n k .up))
-        (F.obj (Spider.strandObj K (u : K) n l .up))).hom.hom =
+        (F.obj (Spider.strandObj K q n k))
+        (F.obj (Spider.strandObj K q n l))).hom.hom =
       ((gammaStrandIso hqg n k hk).hom ⊗ₘ (gammaStrandIso hqg n l hl).hom) ≫
       (fundBraid hqg v n k l).hom ≫
       ((gammaStrandIso hqg n l hl).inv ⊗ₘ (gammaStrandIso hqg n k hk).inv) := by
   dsimp only
   let hqg := isGenericQuantumParameter_of_transcendental hq
   let hq' := hqg.sub_inv_ne_zero
-  let eK : ((gammaFunctor hqg n).obj (Spider.strandObj K (u : K) n k .up)).obj ≅
-      fundTensorObj hq' n ![k] :=
-    gammaStrandIso hqg n k hk ≪≫ (ρ_ (fundObj hq' n k)).symm
-  let eL : ((gammaFunctor hqg n).obj (Spider.strandObj K (u : K) n l .up)).obj ≅
-      fundTensorObj hq' n ![l] :=
-    gammaStrandIso hqg n l hl ≪≫ (ρ_ (fundObj hq' n l)).symm
+  let eK : ((gammaFunctor hqg n).obj (Spider.strandObj K q n k)).obj ≅
+      fundTensorObj K q n ![k] :=
+    gammaStrandIso hqg n k hk ≪≫ (ρ_ (fundObj K q n k)).symm
+  let eL : ((gammaFunctor hqg n).obj (Spider.strandObj K q n l)).obj ≅
+      fundTensorObj K q n ![l] :=
+    gammaStrandIso hqg n l hl ≪≫ (ρ_ (fundObj K q n l)).symm
   have hk1 : ∀ i : Fin 1, (![k] : Fin 1 → ℕ) i ≤ n := fun i ↦ by fin_cases i; exact hk
   have hl1 : ∀ j : Fin 1, (![l] : Fin 1 → ℕ) j ≤ n := fun j ↦ by fin_cases j; exact hl
   have h := repSLnBraiding_eq_of_iso hq hv hk1 hl1 eK eL
-  rw [h, fundTensorBraid_succ_hom, fundTensorBraid_zero_hom, fundTensorBraidOne_succ_hom,
-    fundTensorBraidOne_zero_hom]
-  have hmid := monoidal_strand_braid_coh (fundBraid hqg v n k l).hom
-  have he : (((gammaStrandIso hqg n k hk).hom ≫ (ρ_ (fundObj hq' n k)).inv) ⊗ₘ
-        ((gammaStrandIso hqg n l hl).hom ≫ (ρ_ (fundObj hq' n l)).inv)) ≫
-      ((α_ (fundObj hq' n k) (𝟙_ _) (fundObj hq' n l ⊗ 𝟙_ _)).hom ≫
-        (fundObj hq' n k ◁ ((λ_ (fundObj hq' n l ⊗ 𝟙_ _)).hom ≫
-          (ρ_ (fundObj hq' n l ⊗ 𝟙_ _)).inv)) ≫
-        (α_ (fundObj hq' n k) (fundObj hq' n l ⊗ 𝟙_ _) (𝟙_ _)).inv ≫
-        (((α_ (fundObj hq' n k) (fundObj hq' n l) (𝟙_ _)).inv ≫
-          ((fundBraid hqg v n k l).hom ▷ 𝟙_ _) ≫
-          (α_ (fundObj hq' n l) (fundObj hq' n k) (𝟙_ _)).hom ≫
-          (fundObj hq' n l ◁ ((ρ_ (fundObj hq' n k)).hom ≫ (λ_ (fundObj hq' n k)).inv)) ≫
-          (α_ (fundObj hq' n l) (𝟙_ _) (fundObj hq' n k)).inv) ▷ 𝟙_ _) ≫
-        (α_ (fundObj hq' n l ⊗ 𝟙_ _) (fundObj hq' n k) (𝟙_ _)).hom) ≫
-      (((ρ_ (fundObj hq' n l)).hom ≫ (gammaStrandIso hqg n l hl).inv) ⊗ₘ
-        ((ρ_ (fundObj hq' n k)).hom ≫ (gammaStrandIso hqg n k hk).inv)) =
-      ((gammaStrandIso hqg n k hk).hom ⊗ₘ (gammaStrandIso hqg n l hl).hom) ≫
-        (fundBraid hqg v n k l).hom ≫
-        ((gammaStrandIso hqg n l hl).inv ⊗ₘ (gammaStrandIso hqg n k hk).inv) := by
-    rw [← tensorHom_comp_tensorHom, ← tensorHom_comp_tensorHom]
-    simp only [Category.assoc]
-    rw [reassoc_of% hmid]
-  exact he
+  rw [h]
+  exact conj_trans_tensorHom _ _ _ _ (fundTensorBraid_single_hom hqg v n k l)
 
-private theorem gammaFunctor_map_eqToIso_tensor {q : K}
-    (hq : IsGenericQuantumParameter q) {n k₁ k₂ l₁ l₂ : ℕ}
-    (hk₁ : k₁ ≤ n) (hk₂ : k₂ ≤ n) (hl₁ : l₁ ≤ n) (hl₂ : l₂ ≤ n)
-    (h1 : k₁ = l₁) (h2 : k₂ = l₂) :
-    let hq' := hq.sub_inv_ne_zero
-    let F := gammaFunctor hq n
-    ((gammaStrandIso hq n k₁ hk₁).inv ⊗ₘ (gammaStrandIso hq n k₂ hk₂).inv) ≫
-      (μ F (Spider.strandObj K q n k₁ .up) (Spider.strandObj K q n k₂ .up)).hom ≫
-      (F.map ((eqToIso (congrArg (fun x ↦ Spider.strandObj K q n x .up) h1)).hom ⊗ₘ
-        (eqToIso (congrArg (fun x ↦ Spider.strandObj K q n x .up) h2)).hom)).hom ≫
-      (δ F (Spider.strandObj K q n l₁ .up) (Spider.strandObj K q n l₂ .up)).hom ≫
-      ((gammaStrandIso hq n l₁ hl₁).hom ⊗ₘ (gammaStrandIso hq n l₂ hl₂).hom) =
-    (eqToIso (congrArg (fundObj hq' n) h1)).hom ⊗ₘ
-      (eqToIso (congrArg (fundObj hq' n) h2)).hom := by
-  subst h1; subst h2
-  dsimp only
-  let F := gammaFunctor hq n
-  have hμδ : (μ F (Spider.strandObj K q n k₁ .up) (Spider.strandObj K q n k₂ .up)).hom ≫
-      (δ F (Spider.strandObj K q n k₁ .up) (Spider.strandObj K q n k₂ .up)).hom = 𝟙 _ :=
-    congrArg (fun u ↦ u.hom)
-      (Functor.Monoidal.μ_δ F (Spider.strandObj K q n k₁ .up) (Spider.strandObj K q n k₂ .up))
-  simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, id_whiskerRight,
-    CategoryTheory.Functor.map_id]
-  have hid : (𝟙 (F.obj (Spider.strandObj K q n k₁ .up ⊗ Spider.strandObj K q n k₂ .up)) :
-      F.obj (Spider.strandObj K q n k₁ .up ⊗ Spider.strandObj K q n k₂ .up) ⟶
-      F.obj (Spider.strandObj K q n k₁ .up ⊗ Spider.strandObj K q n k₂ .up)).hom =
-      𝟙 _ := rfl
-  rw [hid, Category.id_comp, reassoc_of% hμδ, tensorHom_comp_tensorHom,
-    Iso.inv_hom_id, Iso.inv_hom_id, tensorHom_id, id_whiskerRight]
-
-private theorem gammaFunctor_map_spiderLadderE_comp_F {q : K}
-    (hq : IsGenericQuantumParameter q) {n k l a b : ℕ}
-    (hk : k ≤ n) (hl : l ≤ n) (hb : b ≤ k)
-    (h1 : k - b + a = l) (h2 : l + b - a = k) :
-    let hq' := hq.sub_inv_ne_zero
+/-- $\Gamma_n$ sends a rung $E^{(s)}$ followed by a rung $F^{(r)}$ ending on the strands
+$l^+ \otimes k^+$ to the corresponding composite of rungs of the quantum exterior algebra, for
+any labels of the middle strands. -/
+private theorem gammaFunctor_map_rungE_comp_rungF {q : K}
+    (hq : IsGenericQuantumParameter q) {n k l a b r s : ℕ} (hk : k ≤ n) (hl : l ≤ n) :
     let F := gammaFunctor hq n
     ((gammaStrandIso hq n k hk).inv ⊗ₘ (gammaStrandIso hq n l hl).inv) ≫
-      (μ F (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up)).hom ≫
-      (F.map (Spider.ladderE K q n k l b ≫
-        Spider.ladderF K q n (k - b) (l + b) a ≫
-        ((eqToIso (congrArg (fun x ↦ Spider.strandObj K q n x .up) h1)).hom ⊗ₘ
-          (eqToIso (congrArg (fun x ↦ Spider.strandObj K q n x .up) h2)).hom))).hom ≫
-      (δ F (Spider.strandObj K q n l .up) (Spider.strandObj K q n k .up)).hom ≫
+      (μ F (Spider.strandObj K q n k) (Spider.strandObj K q n l)).hom ≫
+      (F.map (Spider.rungE K q n s k l a b ≫ Spider.rungF K q n r a b l k)).hom ≫
+      (δ F (Spider.strandObj K q n l) (Spider.strandObj K q n k)).hom ≫
       ((gammaStrandIso hq n l hl).hom ⊗ₘ (gammaStrandIso hq n k hk).hom) =
-    repLadderE hq' n k l b ≫
-      repLadderF hq' n (k - b) (l + b) a ≫
-      ((eqToIso (congrArg (fundObj hq' n) h1)).hom ⊗ₘ
-        (eqToIso (congrArg (fundObj hq' n) h2)).hom) := by
+    qExtRungE q n s k l a b ≫ qExtRungF q n r a b l k := by
   dsimp only
   let hq' := hq.sub_inv_ne_zero
   let F := gammaFunctor hq n
-  by_cases hlb : l + b ≤ n
-  · have hE : ((gammaStrandIso hq n k hk).inv ⊗ₘ (gammaStrandIso hq n l hl).inv) ≫
-        (μ F (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up)).hom ≫
-        (F.map (Spider.ladderE K q n k l b)).hom ≫
-        (δ F (Spider.strandObj K q n (k - b) .up) (Spider.strandObj K q n (l + b) .up)).hom ≫
-        ((gammaStrandIso hq n (k - b) (by omega)).hom ⊗ₘ
-          (gammaStrandIso hq n (l + b) hlb).hom) =
-        repLadderE hq' n k l b := by
-      have hgm : (F.map (Spider.ladderE K q n k l b)).hom =
-          ((gammaFree hq' n).map (FreeSpider.ladderE K n k l b)).hom :=
-        congrArg (fun g ↦ g.hom) (gammaFunctor_map_toSpider hq n (FreeSpider.ladderE K n k l b))
-      exact (congrArg (fun x ↦
-        ((gammaStrandIso hq n k hk).inv ⊗ₘ (gammaStrandIso hq n l hl).inv) ≫
-          (μ F _ _).hom ≫ x ≫ (δ F _ _).hom ≫
-          ((gammaStrandIso hq n (k - b) (by omega)).hom ⊗ₘ
-            (gammaStrandIso hq n (l + b) hlb).hom)) hgm).trans
-        (gammaFree_map_ladderE hq' hk hl hb hlb)
-    have ha_le : a ≤ l + b := by omega
-    have hkr_le : k - b + a ≤ n := by omega
-    have hF : ((gammaStrandIso hq n (k - b) (by omega)).inv ⊗ₘ
-          (gammaStrandIso hq n (l + b) hlb).inv) ≫
-        (μ F (Spider.strandObj K q n (k - b) .up) (Spider.strandObj K q n (l + b) .up)).hom ≫
-        (F.map (Spider.ladderF K q n (k - b) (l + b) a)).hom ≫
-        (δ F (Spider.strandObj K q n (k - b + a) .up)
-          (Spider.strandObj K q n (l + b - a) .up)).hom ≫
-        ((gammaStrandIso hq n (k - b + a) hkr_le).hom ⊗ₘ
-          (gammaStrandIso hq n (l + b - a) (by omega)).hom) =
-        repLadderF hq' n (k - b) (l + b) a := by
-      have hgm : (F.map (Spider.ladderF K q n (k - b) (l + b) a)).hom =
-          ((gammaFree hq' n).map (FreeSpider.ladderF K n (k - b) (l + b) a)).hom :=
-        congrArg (fun g ↦ g.hom)
-          (gammaFunctor_map_toSpider hq n (FreeSpider.ladderF K n (k - b) (l + b) a))
-      exact (congrArg (fun x ↦
-        ((gammaStrandIso hq n (k - b) (by omega)).inv ⊗ₘ
-            (gammaStrandIso hq n (l + b) hlb).inv) ≫
-          (μ F _ _).hom ≫ x ≫ (δ F _ _).hom ≫
-          ((gammaStrandIso hq n (k - b + a) hkr_le).hom ⊗ₘ
-            (gammaStrandIso hq n (l + b - a) (by omega)).hom)) hgm).trans
-        (gammaFree_map_ladderF hq' (by omega : k - b ≤ n) hlb ha_le hkr_le)
-    have hEq := gammaFunctor_map_eqToIso_tensor hq hkr_le (by omega : l + b - a ≤ n) hl hk h1 h2
-    have hδμ1 : (δ F (Spider.strandObj K q n (k - b) .up)
-          (Spider.strandObj K q n (l + b) .up)).hom ≫
-        ((gammaStrandIso hq n (k - b) (by omega)).hom ⊗ₘ
-          (gammaStrandIso hq n (l + b) hlb).hom) ≫
-        ((gammaStrandIso hq n (k - b) (by omega)).inv ⊗ₘ
-          (gammaStrandIso hq n (l + b) hlb).inv) ≫
-        (μ F (Spider.strandObj K q n (k - b) .up)
-          (Spider.strandObj K q n (l + b) .up)).hom = 𝟙 _ := by
-      rw [← Category.assoc ((gammaStrandIso hq n (k - b) _).hom ⊗ₘ _),
-        tensorHom_comp_tensorHom, Iso.hom_inv_id, Iso.hom_inv_id, tensorHom_id,
-        id_whiskerRight, Category.id_comp]
-      exact congrArg (fun u ↦ u.hom)
-        (Functor.Monoidal.δ_μ F (Spider.strandObj K q n (k - b) .up)
-          (Spider.strandObj K q n (l + b) .up))
-    have hδμ2 : (δ F (Spider.strandObj K q n (k - b + a) .up)
-          (Spider.strandObj K q n (l + b - a) .up)).hom ≫
-        ((gammaStrandIso hq n (k - b + a) hkr_le).hom ⊗ₘ
-          (gammaStrandIso hq n (l + b - a) (by omega)).hom) ≫
-        ((gammaStrandIso hq n (k - b + a) hkr_le).inv ⊗ₘ
-          (gammaStrandIso hq n (l + b - a) (by omega)).inv) ≫
-        (μ F (Spider.strandObj K q n (k - b + a) .up)
-          (Spider.strandObj K q n (l + b - a) .up)).hom = 𝟙 _ := by
-      rw [← Category.assoc ((gammaStrandIso hq n (k - b + a) _).hom ⊗ₘ _),
-        tensorHom_comp_tensorHom, Iso.hom_inv_id, Iso.hom_inv_id, tensorHom_id,
-        id_whiskerRight, Category.id_comp]
-      exact congrArg (fun u ↦ u.hom)
-        (Functor.Monoidal.δ_μ F (Spider.strandObj K q n (k - b + a) .up)
-          (Spider.strandObj K q n (l + b - a) .up))
-    have hcomp : ∀ {X Y Z : RepSLn hq' n} (u1 : X ⟶ Y) (u2 : Y ⟶ Z),
-        (u1 ≫ u2).hom = u1.hom ≫ u2.hom := fun _ _ ↦ rfl
-    rw [← hE, ← hF, ← hEq]
-    simp only [Functor.map_comp, hcomp, Category.assoc]
-    rw [reassoc_of% hδμ1, reassoc_of% hδμ2]
-  · have hE0 : Spider.ladderE K q n k l b = 0 := by
-      -- Unfold `Spider.ladderE` and align `(Spider.strandObj _).as` with `FreeSpider.strandObj`.
-      change (toSpider K q n).map (FreeSpider.ladderE K n k l b) = 0
-      have : FreeSpider.ladderE K n k l b = 0 := by
-        unfold FreeSpider.ladderE; simp [hlb]
-      rw [this, Functor.map_zero]
-    have hrep0 : repLadderE hq' n k l b = 0 := repLadderE_eq_zero_of_gt hq' (by omega)
-    rw [hE0, hrep0, Limits.zero_comp, Limits.zero_comp, Functor.map_zero]
-    have hz : (0 : F.obj (Spider.strandObj K q n k .up ⊗ Spider.strandObj K q n l .up) ⟶
-        F.obj (Spider.strandObj K q n l .up ⊗ Spider.strandObj K q n k .up)).hom = 0 := rfl
-    rw [hz]
-    simp
+  have hgm : (F.map (Spider.rungE K q n s k l a b ≫ Spider.rungF K q n r a b l k)).hom =
+      ((gammaFree K q n).map
+        (FreeSpider.rungE K n s k l a b ≫ FreeSpider.rungF K n r a b l k)).hom := by
+    rw [← gammaFunctor_map_toSpider hq n, (toSpider K q n).map_comp]
+    rfl
+  have h' : (strandTensorIso q n k l hk hl).inv ≫
+      ((gammaFree K q n).map
+        (FreeSpider.rungE K n s k l a b ≫ FreeSpider.rungF K n r a b l k)).hom ≫
+      (strandTensorIso q n l k hl hk).hom =
+      qExtRungE q n s k l a b ≫ qExtRungF q n r a b l k := by
+    rw [gammaFree_map_rungE_comp_rungF_hom hq' hk hl hl hk]
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id, Iso.inv_hom_id_assoc]
+  have h'' : ((strandIso q n k hk).inv ⊗ₘ (strandIso q n l hl).inv) ≫
+      (μ (gammaFree K q n) (FreeSpider.strandObj K n k)
+        (FreeSpider.strandObj K n l)).hom ≫
+      ((gammaFree K q n).map
+        (FreeSpider.rungE K n s k l a b ≫ FreeSpider.rungF K n r a b l k)).hom ≫
+      (δ (gammaFree K q n) (FreeSpider.strandObj K n l)
+        (FreeSpider.strandObj K n k)).hom ≫
+      ((strandIso q n l hl).hom ⊗ₘ (strandIso q n k hk).hom) =
+      qExtRungE q n s k l a b ≫ qExtRungF q n r a b l k := by
+    simpa only [strandTensorIso, Category.assoc] using h'
+  exact (congrArg (fun x ↦
+    ((gammaStrandIso hq n k hk).inv ⊗ₘ (gammaStrandIso hq n l hl).inv) ≫
+      (μ F _ _).hom ≫ x ≫ (δ F _ _).hom ≫
+      ((gammaStrandIso hq n l hl).hom ⊗ₘ (gammaStrandIso hq n k hk).hom)) hgm).trans h''
 
-/-- **Corollary 6.2.3** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`, §6.2):
-under the braided monoidal structure `spiderBraidedCategory` on $\mathcal{S}p(\mathrm{SL}_n)$
-(with chosen $n$-th root $v^n = u$), the braiding on two upward strands $k^+$ and $l^+$
-($0 \le k, l \le n$) is given by the explicit single sum of ladder webs:
-$$\beta_{k^+, l^+} = (-1)^{k + kl} u^k v^{-kl} \sum_{\substack{a, b \ge 0 \\ b - a = k - l}}
-  (-u)^{-b} E^{(b)} F^{(a)}.$$ -/
-theorem spider_braiding_eq_ladder_sum [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = (u : K))
+/-- **Corollary 6.2.3** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`, §6.2): for the
+braiding `spiderBraidedCategory` on $\mathcal{S}p(\mathrm{SL}_n)$ (with chosen $n$-th root
+$v^n = q$ of the quantum parameter), the crossing of two upward strands $k^+$ and $l^+$
+($0 \le k, l \le n$) is the sum of ladder webs
+$$\beta_{k^+, l^+} = (-1)^{k + kl} q^k v^{-kl} \sum_{\substack{a, b \ge 0 \\ b - a = k - l}}
+  (-q)^{-b} F^{(a)} E^{(b)},$$
+where $E^{(b)} : k^+ \otimes l^+ \to (k - b)^+ \otimes (l + b)^+$ and
+$F^{(a)} : (k - b)^+ \otimes (l + b)^+ \to l^+ \otimes k^+$ are the rungs `Spider.rungE` and
+`Spider.rungF`.
+
+The sum is indexed by $b \in \{0, \ldots, k\}$ with $a = l + b - k$. When $l + b < k$ the
+truncated subtraction gives $a = 0$ and the summand vanishes, because `Spider.rungF` is zero
+unless $(k - b) + a = l$. -/
+theorem spider_braiding_eq_ladder_sum [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) {v : Kˣ} {n : ℕ} (hv : (v : K) ^ n = q)
     {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) :
     letI := spiderBraidedCategory hq hv
-    (β_ (Spider.strandObj K (u : K) n k .up) (Spider.strandObj K (u : K) n l .up)).hom =
-      ((-1 : K) ^ ((k : ℤ) + (k : ℤ) * (l : ℤ)) *
-        (u : K) ^ (k : ℤ) * (v : K) ^ (-((k : ℤ) * (l : ℤ)))) •
-        ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1),
-          if h : (b : ℤ) - (a : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k then
-            (-(u : K)) ^ (-(b : ℤ)) •
-              (Spider.ladderE K (u : K) n k l b ≫
-                Spider.ladderF K (u : K) n (k - b) (l + b) a ≫
-                ((eqToIso (congrArg (fun x ↦ Spider.strandObj K (u : K) n x .up)
-                    (show k - b + a = l by omega))).hom ⊗ₘ
-                  (eqToIso (congrArg (fun x ↦ Spider.strandObj K (u : K) n x .up)
-                    (show l + b - a = k by omega))).hom))
-          else 0 := by
+    (β_ (Spider.strandObj K q n k) (Spider.strandObj K q n l)).hom =
+      ((-1 : K) ^ (k + k * l) * q ^ k * ((v : K) ^ (k * l))⁻¹) •
+        ∑ b ∈ Finset.range (k + 1), ((-q) ^ b)⁻¹ •
+          (Spider.rungE K q n b k l (k - b) (l + b) ≫
+            Spider.rungF K q n (l + b - k) (k - b) (l + b) l k) := by
   let hqg := isGenericQuantumParameter_of_transcendental hq
   let hq' := hqg.sub_inv_ne_zero
   let _ := spiderBraidedCategory hq hv
   let _ := repSLnBraidedCategory hq hv
   let F := gammaFunctor hqg n
-  let Sk := Spider.strandObj K (u : K) n k .up
-  let Sl := Spider.strandObj K (u : K) n l .up
+  let Sk := Spider.strandObj K q n k
+  let Sl := Spider.strandObj K q n l
   apply (gammaFunctor_faithful hq n).map_injective
   apply ObjectProperty.hom_ext
-  let eL : fundObj hq' n k ⊗ fundObj hq' n l ≅ (F.obj (Sk ⊗ Sl)).obj :=
+  let eL : fundObj K q n k ⊗ fundObj K q n l ≅ (F.obj (Sk ⊗ Sl)).obj :=
     ((gammaStrandIso hqg n k hk).symm ⊗ᵢ (gammaStrandIso hqg n l hl).symm) ≪≫
-      ((repSLnProp hq' n).ι.mapIso (μIso F Sk Sl))
-  let eR : (F.obj (Sl ⊗ Sk)).obj ≅ fundObj hq' n l ⊗ fundObj hq' n k :=
-    ((repSLnProp hq' n).ι.mapIso (μIso F Sl Sk).symm) ≪≫
+      ((repSLnProp K q n).ι.mapIso (μIso F Sk Sl))
+  let eR : (F.obj (Sl ⊗ Sk)).obj ≅ fundObj K q n l ⊗ fundObj K q n k :=
+    ((repSLnProp K q n).ι.mapIso (μIso F Sl Sk).symm) ≪≫
       (gammaStrandIso hqg n l hl ⊗ᵢ gammaStrandIso hqg n k hk)
   apply (cancel_epi eL.hom).mp
   apply (cancel_mono eR.hom).mp
@@ -400,22 +266,14 @@ theorem spider_braiding_eq_ladder_sum [CharZero K] {u : Kˣ}
     rw [tensorHom_comp_tensorHom, Iso.inv_hom_id, Iso.inv_hom_id,
       tensorHom_id, id_whiskerRight, Category.comp_id]
   have hRHS : eL.hom ≫ (F.map (
-      ((-1 : K) ^ ((k : ℤ) + (k : ℤ) * (l : ℤ)) *
-        (u : K) ^ (k : ℤ) * (v : K) ^ (-((k : ℤ) * (l : ℤ)))) •
-        ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1),
-          if h : (b : ℤ) - (a : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k then
-            (-(u : K)) ^ (-(b : ℤ)) •
-              (Spider.ladderE K (u : K) n k l b ≫
-                Spider.ladderF K (u : K) n (k - b) (l + b) a ≫
-                ((eqToIso (congrArg (fun x ↦ Spider.strandObj K (u : K) n x .up)
-                    (show k - b + a = l by omega))).hom ⊗ₘ
-                  (eqToIso (congrArg (fun x ↦ Spider.strandObj K (u : K) n x .up)
-                    (show l + b - a = k by omega))).hom))
-          else 0)).hom ≫ eR.hom =
-      fundBraidSum hqg v n k l := by
-    have hhom_smul : ∀ {X Y : RepSLn hq' n} (c : K) (g : X ⟶ Y), (c • g).hom = c • g.hom :=
+      ((-1 : K) ^ (k + k * l) * q ^ k * ((v : K) ^ (k * l))⁻¹) •
+        ∑ b ∈ Finset.range (k + 1), ((-q) ^ b)⁻¹ •
+          (Spider.rungE K q n b k l (k - b) (l + b) ≫
+            Spider.rungF K q n (l + b - k) (k - b) (l + b) l k))).hom ≫ eR.hom =
+      fundBraidSum q v n k l := by
+    have hhom_smul : ∀ {X Y : RepSLn K q n} (c : K) (g : X ⟶ Y), (c • g).hom = c • g.hom :=
       fun _ _ ↦ rfl
-    have hhom_sum : ∀ {X Y : RepSLn hq' n} (s : Finset ℕ) (g : ℕ → (X ⟶ Y)),
+    have hhom_sum : ∀ {X Y : RepSLn K q n} (s : Finset ℕ) (g : ℕ → (X ⟶ Y)),
         (∑ i ∈ s, g i).hom = ∑ i ∈ s, (g i).hom := by
       intro X Y s g
       classical
@@ -424,31 +282,19 @@ theorem spider_braiding_eq_ladder_sum [CharZero K] {u : Kˣ}
       | insert x s hx ih =>
         rw [Finset.sum_insert hx, Finset.sum_insert hx]
         exact congrArg ((g x).hom + ·) ih
-    have hhom_zero : ∀ {X Y : RepSLn hq' n}, (0 : X ⟶ Y).hom = 0 := rfl
-    rw [Functor.map_smul, Functor.map_sum, hhom_smul, hhom_sum]
-    simp only [Functor.map_sum, hhom_sum, Linear.smul_comp, Linear.comp_smul,
-      Preadditive.comp_sum, Preadditive.sum_comp]
-    rw [fundBraidSum_def]
+    rw [Functor.map_smul, Functor.map_sum, hhom_smul, hhom_sum,
+      fundBraidSum_eq_sum_qExtRung v]
+    simp only [Linear.smul_comp, Linear.comp_smul, Preadditive.comp_sum, Preadditive.sum_comp]
     congr 1
-    apply Finset.sum_congr rfl; intro a _
-    apply Finset.sum_congr rfl; intro b _
-    by_cases hcond : (b : ℤ) - (a : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k
-    · have hcond' : -(a : ℤ) + (b : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k :=
-        ⟨by linarith [hcond.left], hcond.right⟩
-      simp only [hcond, hcond', and_self, ↓reduceDIte]
-      rw [Functor.map_smul, hhom_smul]
-      simp only [Linear.smul_comp, Linear.comp_smul]
-      congr 1
-      dsimp only [eL, eR, Iso.trans_hom, Iso.symm_hom, tensorIso_hom]
-      simp only [Category.assoc]
-      exact gammaFunctor_map_spiderLadderE_comp_F hqg hk hl hcond.right
-        (show k - b + a = l by omega) (show l + b - a = k by omega)
-    · have hcond' : ¬ (-(a : ℤ) + (b : ℤ) = (k : ℤ) - (l : ℤ) ∧ b ≤ k) :=
-        fun ⟨h1, h2⟩ ↦ hcond ⟨by linarith, h2⟩
-      simp only [hcond, hcond', ↓reduceDIte, Functor.map_zero, hhom_zero,
-        Limits.zero_comp, Limits.comp_zero]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [Functor.map_smul, hhom_smul]
+    simp only [Linear.smul_comp, Linear.comp_smul]
+    congr 1
+    dsimp only [eL, eR, Iso.trans_hom, Iso.symm_hom, tensorIso_hom]
+    simp only [Category.assoc]
+    exact gammaFunctor_map_rungE_comp_rungF hqg hk hl
   simp only [Category.assoc]
-  exact hLHS.trans ((fundBraidSum_eq_fundBraid hqg v hk hl).symm.trans hRHS.symm)
+  exact hLHS.trans ((fundBraidSum_eq_fundBraid hqg v n k l).symm.trans hRHS.symm)
 
 end SpiderBraiding
 

@@ -49,8 +49,40 @@ automation:
         - "Gemini 4"
 
 status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
   sorry_count: 0
   sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_1210_6437.gammaFunctor_isEquivalence"
+      file: "Papers/arxiv_1210_6437/MainEquivalence.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.spiderEquivRepSLn"
+      file: "Papers/arxiv_1210_6437/MainEquivalence.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.quantumSkewHoweDoubleCentralizerUqSl"
+      file: "Papers/arxiv_1210_6437/QuantumSkewHoweCentralizer.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.phiTruncFunctor_faithful"
+      file: "Papers/arxiv_1210_6437/QuantumSkewHowe.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.phiTruncFunctor_map_bijective_of_weightSum_eq"
+      file: "Papers/arxiv_1210_6437/QuantumSkewHowe.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.laddering_theorem"
+      file: "Papers/arxiv_1210_6437/Laddering.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.dotUqGlBulletBraidedCategory"
+      file: "Papers/arxiv_1210_6437/BraidingDot.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.phiBulletBraided"
+      file: "Papers/arxiv_1210_6437/BraidingDot.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1210_6437.spider_braiding_eq_ladder_sum"
+      file: "Papers/arxiv_1210_6437/Braiding.lean"
+      sorry_count: 0
 
 review:
   status: "agent-reviewed"

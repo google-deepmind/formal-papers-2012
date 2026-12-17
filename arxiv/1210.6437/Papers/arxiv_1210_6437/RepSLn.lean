@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Papers.arxiv_1210_6437.HopfModuleApply
 public import Papers.arxiv_1210_6437.QuantumExteriorMaps
 
 /-!
@@ -24,207 +25,204 @@ open PaperLib.DrinfeldJimbo PaperLib.DrinfeldJimbo.TypeA
 
 namespace Papers.arxiv_1210_6437
 
+open scoped FiniteHopfModuleCat
+
 section RepSLnDef
 
 variable {K : Type*} [Field K] {q : K}
 
-/-- Canonical isomorphism $\bigwedge_q^0 \mathbb{C}_q^n \cong \mathbf{1}$. -/
-def fundObjZeroIso (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
-    fundObj hq n 0 ≅ 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) := by
-  let emptyS : SubsetCard n 0 := ⟨∅, card_empty⟩
-  let toTriv : QExtMod hq n 0 →ₗ[K] BialgebraModule.Trivial K (UqSl K q n) :=
-    (BialgebraModule.trivialEquiv K (UqSl K q n)).symm.toLinearMap ∘ₗ
-      (Finsupp.lsum K fun _ : SubsetCard n 0 ↦ LinearMap.id (R := K)) ∘ₗ
-      QExtMod.toFinsuppEquiv.toLinearMap
-  let ofTriv : BialgebraModule.Trivial K (UqSl K q n) →ₗ[K] QExtMod hq n 0 :=
-    LinearMap.smulRight (BialgebraModule.trivialEquiv K (UqSl K q n)).toLinearMap
-      (QExtMod.basisVec emptyS)
-  have huniq : ∀ S : SubsetCard n 0, S = emptyS := fun S ↦ Subtype.ext (card_eq_zero.mp S.property)
-  have hsmul : ∀ (a : UqSl K q n) v, toTriv (a • v) = a • toTriv v := by
-    apply uqSl_linear_of_generators toTriv
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmE q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmE_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmE]
-      simp [emptyS]
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmF q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmF_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmF]
-      simp [emptyS]
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmK q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmK_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmK]
-      simp [emptyS, qExtKWeight]
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmKInv q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmKInv_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmKInv]
-      simp [emptyS, qExtKWeight]
-  have hto_bas :
-      BialgebraModule.trivialEquiv K (UqSl K q n) (toTriv (QExtMod.basisVec emptyS)) = 1 := by
-    simp only [toTriv, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
-      QExtMod.toFinsuppEquiv_basisVec]
-    rw [show qExtBasis K emptyS = Finsupp.single emptyS (1 : K) from
-      QExtMod.basisVec_eq_single (hq := hq) emptyS, Finsupp.lsum_single]; simp
-  have hleft : ∀ v, ofTriv (toTriv v) = v := qExtMod_induction (by simp)
-    (fun _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ hx ↦ by simp [hx]) fun S ↦ by
-    rw [huniq S]; simp [ofTriv, hto_bas]
-  have hright : ∀ x, toTriv (ofTriv x) = x := fun x ↦ by
-    apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-    simp [ofTriv, map_smul, hto_bas]
-  have hinv_smul : ∀ (a : UqSl K q n) x, ofTriv (a • x) = a • ofTriv x := fun a x ↦ by
-    have h := hleft (a • ofTriv x); rw [hsmul, hright] at h; exact h
-  let fH : QExtMod hq n 0 →ₗ[UqSl K q n] BialgebraModule.Trivial K (UqSl K q n) :=
-    { toFun := toTriv, map_add' := toTriv.map_add, map_smul' := hsmul }
-  let gH : BialgebraModule.Trivial K (UqSl K q n) →ₗ[UqSl K q n] QExtMod hq n 0 :=
-    { toFun := ofTriv, map_add' := ofTriv.map_add, map_smul' := hinv_smul }
-  exact
-    { hom := ObjectProperty.homMk (HopfModuleCat.ofHom (fH ∘ₗ (fundObjEquiv hq n 0).toLinearMap))
-      inv := ObjectProperty.homMk
-        (HopfModuleCat.ofHom ((fundObjEquiv hq n 0).symm.toLinearMap ∘ₗ gH))
-      hom_inv_id := FiniteHopfModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
-        apply (fundObjEquiv hq n 0).injective
-        simpa [fH, gH] using hleft (fundObjEquiv hq n 0 v)
-      inv_hom_id := FiniteHopfModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
-        simpa [fH, gH] using hright x }
+/-- The vector $x_S \in \bigwedge_q^k \mathbb{C}_q^n$ inside `fundObj K q n k`, for every subset
+$S$ of $\{1, \dots, n\}$: the basis vector $x_S$ if $|S| = k$, and zero otherwise. -/
+def fundVec {n k : ℕ} (S : Finset (Fin n)) : ↑(fundObj K q n k) :=
+  (fundObjEquiv q n k).symm (QExtMod.basisVec S)
 
-theorem fundObjZeroIso_inv_apply (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
-    (fundObjZeroIso hq n).inv.hom.hom
-        ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1) =
-      (fundObjEquiv hq n 0).symm (QExtMod.basisVec ⟨∅, card_empty⟩) := by
-  simp [fundObjZeroIso]
+/-- The vector $x_S$ of `fundObj K q n k` corresponds to the vector $x_S$ of
+$\Lambda_q^k(K^n)$. -/
+theorem fundObjEquiv_fundVec {n k : ℕ} (S : Finset (Fin n)) :
+    fundObjEquiv q n k (fundVec (q := q) S) = QExtMod.basisVec S :=
+  LinearEquiv.apply_symm_apply _ _
 
-theorem fundObjZeroIso_hom_apply (hq : q - q⁻¹ ≠ 0) (n : ℕ) (S : SubsetCard n 0) :
-    (fundObjZeroIso hq n).hom.hom.hom ((fundObjEquiv hq n 0).symm (QExtMod.basisVec S)) =
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-  have huniq : S = ⟨∅, card_empty⟩ := Subtype.ext (card_eq_zero.mp S.property)
-  subst huniq
-  rw [← fundObjZeroIso_inv_apply hq n]
-  have h := congrArg (fun f : 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) ⟶ 𝟙_ _ ↦
-    f.hom.hom ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1))
-    (fundObjZeroIso hq n).inv_hom_id
-  rw [FiniteHopfModuleCat.hom_hom_comp, LinearMap.comp_apply] at h
-  exact h.trans (by simp)
+/-- The vector $x_S$ of `fundObj K q n k` is the image of the vector $x_S$ of
+$\Lambda_q^k(K^n)$. -/
+theorem fundVec_eq_symm_basisVec {n k : ℕ} (S : Finset (Fin n)) :
+    (fundVec S : fundObj K q n k) = (fundObjEquiv q n k).symm (QExtMod.basisVec S) := (rfl)
 
-/-- Canonical isomorphism $\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$. -/
-def fundObjTopIso (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
-    fundObj hq n n ≅ 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) := by
-  let univS : SubsetCard n n := ⟨univ, by rw [card_univ, Fintype.card_fin]⟩
-  let toTriv : QExtMod hq n n →ₗ[K] BialgebraModule.Trivial K (UqSl K q n) :=
-    (BialgebraModule.trivialEquiv K (UqSl K q n)).symm.toLinearMap ∘ₗ
-      (Finsupp.lsum K fun _ : SubsetCard n n ↦ LinearMap.id (R := K)) ∘ₗ
-      QExtMod.toFinsuppEquiv.toLinearMap
-  let ofTriv : BialgebraModule.Trivial K (UqSl K q n) →ₗ[K] QExtMod hq n n :=
-    LinearMap.smulRight (BialgebraModule.trivialEquiv K (UqSl K q n)).toLinearMap
-      (QExtMod.basisVec univS)
-  have huniq : ∀ S : SubsetCard n n, S = univS := fun S ↦
-    Subtype.ext (Finset.eq_univ_of_card S.val (S.property.trans (Fintype.card_fin n).symm))
-  have hsmul : ∀ (a : UqSl K q n) v, toTriv (a • v) = a • toTriv v := by
-    apply uqSl_linear_of_generators toTriv
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmE q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmE_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmE]
-      simp [univS]
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmF q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmF_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmF]
-      simp [univS]
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmK q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmK_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmK]
-      simp [univS, qExtKWeight]
-    · intro i; refine uqSl_eq_on_qExtMod toTriv (ckmKInv q i) fun S ↦ ?_
-      apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-      rw [huniq S, QExtMod.ckmKInv_smul_basisVec, BialgebraModule.trivialEquiv_smul, counit_ckmKInv]
-      simp [univS, qExtKWeight]
-  have hto_bas :
-      BialgebraModule.trivialEquiv K (UqSl K q n) (toTriv (QExtMod.basisVec univS)) = 1 := by
-    simp only [toTriv, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
-      QExtMod.toFinsuppEquiv_basisVec]
-    rw [show qExtBasis K univS = Finsupp.single univS (1 : K) from
-      QExtMod.basisVec_eq_single (hq := hq) univS, Finsupp.lsum_single]; simp
-  have hleft : ∀ v, ofTriv (toTriv v) = v := qExtMod_induction (by simp)
-    (fun _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ hx ↦ by simp [hx]) fun S ↦ by
-    rw [huniq S]; simp [ofTriv, hto_bas]
-  have hright : ∀ x, toTriv (ofTriv x) = x := fun x ↦ by
-    apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
-    simp [ofTriv, map_smul, hto_bas]
-  have hinv_smul : ∀ (a : UqSl K q n) x, ofTriv (a • x) = a • ofTriv x := fun a x ↦ by
-    have h := hleft (a • ofTriv x); rw [hsmul, hright] at h; exact h
-  let fH : QExtMod hq n n →ₗ[UqSl K q n] BialgebraModule.Trivial K (UqSl K q n) :=
-    { toFun := toTriv, map_add' := toTriv.map_add, map_smul' := hsmul }
-  let gH : BialgebraModule.Trivial K (UqSl K q n) →ₗ[UqSl K q n] QExtMod hq n n :=
-    { toFun := ofTriv, map_add' := ofTriv.map_add, map_smul' := hinv_smul }
-  exact
-    { hom := ObjectProperty.homMk (HopfModuleCat.ofHom (fH ∘ₗ (fundObjEquiv hq n n).toLinearMap))
-      inv := ObjectProperty.homMk
-        (HopfModuleCat.ofHom ((fundObjEquiv hq n n).symm.toLinearMap ∘ₗ gH))
-      hom_inv_id := FiniteHopfModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
-        apply (fundObjEquiv hq n n).injective
-        simpa [fH, gH] using hleft (fundObjEquiv hq n n v)
-      inv_hom_id := FiniteHopfModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
-        simpa [fH, gH] using hright x }
+/-- The vector $x_S$ of `fundObj K q n k` vanishes for $|S| \ne k$. -/
+theorem fundVec_of_card_ne {n k : ℕ} {S : Finset (Fin n)} (h : S.card ≠ k) :
+    (fundVec S : fundObj K q n k) = 0 := by
+  rw [fundVec, QExtMod.basisVec_of_card_ne h, map_zero]
 
-theorem fundObjTopIso_inv_apply (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
-    (fundObjTopIso hq n).inv.hom.hom
-        ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1) =
-      (fundObjEquiv hq n n).symm
-        (QExtMod.basisVec ⟨univ, by rw [card_univ, Fintype.card_fin]⟩) := by
-  simp [fundObjTopIso]
+/-- In the extreme degrees $k = 0$ and $k = n$ a $k$-element subset of $\{1, \dots, n\}$ is
+empty or everything. -/
+private theorem eq_empty_or_eq_univ_of_card {n k : ℕ} (h : k = 0 ∨ k = n) {S : Finset (Fin n)}
+    (hS : S.card = k) : S = ∅ ∨ S = univ := by
+  rcases h with rfl | rfl
+  · exact .inl (card_eq_zero.mp hS)
+  · exact .inr (eq_univ_of_card S (hS.trans (Fintype.card_fin _).symm))
 
-theorem fundObjTopIso_hom_apply (hq : q - q⁻¹ ≠ 0) (n : ℕ) (S : SubsetCard n n) :
-    (fundObjTopIso hq n).hom.hom.hom ((fundObjEquiv hq n n).symm (QExtMod.basisVec S)) =
-      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 := by
-  have huniq : S = ⟨univ, by rw [card_univ, Fintype.card_fin]⟩ :=
-    Subtype.ext (Finset.eq_univ_of_card S.val (S.property.trans (Fintype.card_fin n).symm))
-  subst huniq
-  rw [← fundObjTopIso_inv_apply hq n]
-  have h := congrArg (fun f : 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) ⟶ 𝟙_ _ ↦
-    f.hom.hom ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1))
-    (fundObjTopIso hq n).inv_hom_id
-  rw [FiniteHopfModuleCat.hom_hom_comp, LinearMap.comp_apply] at h
-  exact h.trans (by simp)
+/-- The $k$-element subset of $\{1, \dots, n\}$ in the extreme degrees $k = 0$ and $k = n$. -/
+private def extremeSubset (n k : ℕ) : Finset (Fin n) :=
+  if k = 0 then ∅ else univ
+
+private theorem card_extremeSubset {n k : ℕ} (h : k = 0 ∨ k = n) :
+    (extremeSubset n k).card = k := by
+  rw [extremeSubset]
+  split_ifs with h0
+  · rw [card_empty, h0]
+  · rw [card_univ, Fintype.card_fin, h.resolve_left h0]
+
+/-- In the extreme degrees $k = 0$ and $k = n$ there is a single $k$-element subset. -/
+private theorem eq_extremeSubset {n k : ℕ} (h : k = 0 ∨ k = n) {S : Finset (Fin n)}
+    (hS : S.card = k) : S = extremeSubset n k := by
+  rcases h with rfl | rfl
+  · exact (card_eq_zero.mp hS).trans (card_eq_zero.mp (card_extremeSubset (.inl rfl))).symm
+  · exact (eq_univ_of_card S (hS.trans (Fintype.card_fin _).symm)).trans
+      (eq_univ_of_card _ ((card_extremeSubset (.inr rfl)).trans (Fintype.card_fin _).symm)).symm
+
+/-- In the extreme degrees the sum of the coordinates of a vector of $\Lambda_q^k(K^n)$ is
+$U_q(\mathfrak{sl}_n)$-linear to the trivial module: $E_i$ and $F_i$ kill $x_\emptyset$ and
+$x_{\{1, \dots, n\}}$, and $K_i$ fixes them. -/
+private def qExtCoordSum (q : K) (n k : ℕ) (h : k = 0 ∨ k = n) :
+    QExtMod K q n k →ₗ[UqSl K q n] BialgebraModule.Trivial K (UqSl K q n) :=
+  let toTriv : QExtMod K q n k →ₗ[K] BialgebraModule.Trivial K (UqSl K q n) :=
+    (BialgebraModule.trivialEquiv K (UqSl K q n)).symm.toLinearMap ∘ₗ QExtMod.lift fun _ ↦ 1
+  { toTriv with
+    map_smul' := by
+      refine uqSl_linear_of_ne toTriv (fun hq ↦ QExtMod.isCounitAction hq n k)
+        (fun _ ↦ isCounitAction_trivial) fun hq ↦ ?_
+      refine uqSl_linear_of_generators toTriv ?_ ?_ ?_ ?_
+      · intro i; refine uqSl_eq_on_qExtMod toTriv (uqSlE q i) fun S hS ↦ ?_
+        apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
+        rw [QExtMod.uqSlE_smul_basisVec hq, BialgebraModule.trivialEquiv_smul, counit_uqSlE]
+        rcases eq_empty_or_eq_univ_of_card h hS with hS | hS <;> simp [hS]
+      · intro i; refine uqSl_eq_on_qExtMod toTriv (uqSlF q i) fun S hS ↦ ?_
+        apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
+        rw [QExtMod.uqSlF_smul_basisVec hq, BialgebraModule.trivialEquiv_smul, counit_uqSlF]
+        rcases eq_empty_or_eq_univ_of_card h hS with hS | hS <;> simp [hS]
+      · intro i; refine uqSl_eq_on_qExtMod toTriv (uqSlK q i) fun S hS ↦ ?_
+        apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
+        rw [QExtMod.uqSlK_smul_basisVec hq, BialgebraModule.trivialEquiv_smul, counit_uqSlK]
+        rcases eq_empty_or_eq_univ_of_card h hS with hS | hS <;> simp [hS, qExtKWeight]
+      · intro i; refine uqSl_eq_on_qExtMod toTriv (uqSlKInv q i) fun S hS ↦ ?_
+        apply (BialgebraModule.trivialEquiv K (UqSl K q n)).injective
+        rw [QExtMod.uqSlKInv_smul_basisVec hq, BialgebraModule.trivialEquiv_smul,
+          counit_uqSlKInv]
+        rcases eq_empty_or_eq_univ_of_card h hS with hS | hS <;> simp [hS, qExtKWeight] }
+
+private theorem qExtCoordSum_basisVec {n k : ℕ} (h : k = 0 ∨ k = n) {S : Finset (Fin n)}
+    (hS : S.card = k) :
+    qExtCoordSum q n k h (QExtMod.basisVec S) =
+      (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1 :=
+  congrArg (BialgebraModule.trivialEquiv K (UqSl K q n)).symm
+    (QExtMod.lift_basisVec_of_card_eq (fun _ ↦ (1 : K)) hS)
+
+/-- In the extreme degrees $\Lambda_q^k(K^n)$ is the trivial module, by the sum of the
+coordinates. -/
+private def qExtCoordEquiv (q : K) (n k : ℕ) (h : k = 0 ∨ k = n) :
+    QExtMod K q n k ≃ₗ[UqSl K q n] BialgebraModule.Trivial K (UqSl K q n) :=
+  { qExtCoordSum q n k h with
+    invFun := fun x ↦
+      BialgebraModule.trivialEquiv K (UqSl K q n) x • QExtMod.basisVec (extremeSubset n k)
+    left_inv := qExtMod_induction (by simp)
+      (fun x y hx hy ↦ by
+        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom] at hx hy ⊢
+        rw [map_add, map_add, add_smul, hx, hy])
+      (fun c x hx ↦ by
+        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom] at hx ⊢
+        rw [LinearMap.map_smul_of_tower, map_smul, smul_assoc, hx])
+      (fun S hS ↦ by
+        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
+        rw [qExtCoordSum_basisVec h hS, LinearEquiv.apply_symm_apply, one_smul,
+          eq_extremeSubset h hS])
+    right_inv := fun x ↦ by
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
+      rw [LinearMap.map_smul_of_tower, qExtCoordSum_basisVec h (card_extremeSubset h),
+        ← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply] }
+
+/-- The canonical isomorphism $\bigwedge_q^k \mathbb{C}_q^n \cong \mathbf{1}$ in the extreme
+degrees $k = 0$ and $k = n$, sending the basis vector to $1$. -/
+def fundObjUnitIso (q : K) (n k : ℕ) (h : k = 0 ∨ k = n) :
+    fundObj K q n k ≅ 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) :=
+  LinearEquiv.toFiniteHopfModuleCatIso (M := fundObj K q n k)
+    (N := 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)))
+    ((fundObjEquiv q n k).trans (qExtCoordEquiv q n k h))
+
+/-- In the extreme degrees the isomorphism with the unit object sends the basis vector to the
+vector with coordinate $1$. -/
+theorem fundObjUnitIso_hom_apply {n k : ℕ} (h : k = 0 ∨ k = n) {S : Finset (Fin n)}
+    (hS : S.card = k) :
+    (fundObjUnitIso q n k h).hom.hom.hom (fundVec S) =
+      (FiniteHopfModuleCat.unitEquiv K (UqSl K q n)).symm 1 := by
+  rw [fundObjUnitIso, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom,
+    FiniteHopfModuleCat.unitEquiv_symm_apply]
+  exact (congrArg (qExtCoordSum q n k h) (fundObjEquiv_fundVec S)).trans
+    (qExtCoordSum_basisVec h hS)
+
+/-- In the extreme degrees the inverse of the isomorphism with the unit object sends the vector
+with coordinate $1$ to the basis vector. -/
+theorem fundObjUnitIso_inv_apply {n k : ℕ} (h : k = 0 ∨ k = n) {S : Finset (Fin n)}
+    (hS : S.card = k) :
+    (fundObjUnitIso q n k h).inv.hom.hom ((FiniteHopfModuleCat.unitEquiv K (UqSl K q n)).symm 1) =
+      fundVec S := by
+  rw [← fundObjUnitIso_hom_apply h hS, FiniteHopfModuleCat.inv_hom_hom_hom_hom_apply]
+
+/-- The canonical isomorphism $\bigwedge_q^0 \mathbb{C}_q^n \cong \mathbf{1}$. -/
+abbrev fundObjZeroIso (q : K) (n : ℕ) :
+    fundObj K q n 0 ≅ 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) :=
+  fundObjUnitIso q n 0 (.inl rfl)
+
+/-- The canonical isomorphism $\bigwedge_q^n \mathbb{C}_q^n \cong \mathbf{1}$. -/
+abbrev fundObjTopIso (q : K) (n : ℕ) :
+    fundObj K q n n ≅ 𝟙_ (FiniteHopfModuleCat K (UqSl K q n)) :=
+  fundObjUnitIso q n n (.inr rfl)
 
 /-- Object property characterizing $\mathcal{R}ep(\mathrm{SL}_n)$: the full monoidal rigid
 subcategory of `FiniteHopfModuleCat K (UqSl K q n)` generated by the fundamental representations
 $\bigwedge_q^k \mathbb{C}_q^n$ ($1 \le k \le n - 1$) under tensor product and duals. -/
-inductive isRepSLnObj (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+inductive IsRepSLnObj (K : Type*) [Field K] (q : K) (n : ℕ) :
     FiniteHopfModuleCat K (UqSl K q n) → Prop
-  | unit : isRepSLnObj hq n (𝟙_ (FiniteHopfModuleCat K (UqSl K q n)))
-  | fund (k : ℕ) (hk0 : 0 < k) (hkn : k < n) : isRepSLnObj hq n (fundObj hq n k)
-  | tensor {X Y} : isRepSLnObj hq n X → isRepSLnObj hq n Y → isRepSLnObj hq n (X ⊗ Y)
-  | dual {X} : isRepSLnObj hq n X → isRepSLnObj hq n (Xᘁ)
+  | unit : IsRepSLnObj K q n (𝟙_ (FiniteHopfModuleCat K (UqSl K q n)))
+  | fund (k : ℕ) (hk0 : 0 < k) (hkn : k < n) : IsRepSLnObj K q n (fundObj K q n k)
+  | tensor {X Y} : IsRepSLnObj K q n X → IsRepSLnObj K q n Y → IsRepSLnObj K q n (X ⊗ Y)
+  | dual {X} : IsRepSLnObj K q n X → IsRepSLnObj K q n (Xᘁ)
 
 /-- The `ObjectProperty` for $\mathcal{R}ep(\mathrm{SL}_n)$. -/
 @[expose]
-def repSLnProp (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+def repSLnProp (K : Type*) [Field K] (q : K) (n : ℕ) :
     ObjectProperty (FiniteHopfModuleCat K (UqSl K q n)) :=
-  isRepSLnObj hq n
+  IsRepSLnObj K q n
 
-instance repSLnProp_isMonoidal (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
-    (repSLnProp hq n).IsMonoidal where
-  prop_unit := isRepSLnObj.unit
-  prop_tensor _ _ hX hY := isRepSLnObj.tensor hX hY
+/-- The objects of $\mathcal{R}ep(\mathrm{SL}_n)$ contain the unit and are closed under tensor
+products. -/
+instance repSLnProp_isMonoidal (q : K) (n : ℕ) : (repSLnProp K q n).IsMonoidal where
+  prop_unit := IsRepSLnObj.unit
+  prop_tensor _ _ hX hY := IsRepSLnObj.tensor hX hY
 
-/-- The pivotal monoidal category $\mathcal{R}ep(\mathrm{SL}_n)$ (`webs.tex`, §3.1): the full
+/-- The pivotal monoidal category $\mathcal{R}ep(\mathrm{SL}_n)$ (§3.1): the full
 subcategory of finite-dimensional $U_q(\mathfrak{sl}_n)$-modules generated by tensor products of
-fundamental representations $\bigwedge_q^k \mathbb{C}_q^n$ ($1 \le k \le n - 1$) and their duals. -/
-abbrev RepSLn {K : Type*} [Field K] {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :=
-  (repSLnProp hq n).FullSubcategory
+fundamental representations $\bigwedge_q^k \mathbb{C}_q^n$ ($1 \le k \le n - 1$) and their duals.
+It is defined for every `q : K`; see `qExtAlgHom` for the module structure when
+$q - q^{-1} = 0$. -/
+abbrev RepSLn (K : Type*) [Field K] (q : K) (n : ℕ) :=
+  (repSLnProp K q n).FullSubcategory
 
+variable (K) in
 /-- The fundamental object $\bigwedge_q^k \mathbb{C}_q^n$ in $\mathcal{R}ep(\mathrm{SL}_n)$. -/
 @[expose]
-def repSLnFund (hq : q - q⁻¹ ≠ 0) (n k : ℕ) (hk0 : 0 < k) (hkn : k < n) : RepSLn hq n :=
-  ⟨fundObj hq n k, isRepSLnObj.fund k hk0 hkn⟩
+def repSLnFund (q : K) (n k : ℕ) (hk0 : 0 < k) (hkn : k < n) : RepSLn K q n :=
+  ⟨fundObj K q n k, IsRepSLnObj.fund k hk0 hkn⟩
 
 section RepSLnPivotal
 
-variable {hq : q - q⁻¹ ≠ 0} {n : ℕ}
+variable {n : ℕ}
 
 /-- Right rigid structure on $\mathcal{R}ep(\mathrm{SL}_n)$ inherited from
-`FiniteHopfModuleCat.instRightRigidCategory`. -/
+`FiniteHopfModuleCat.instRightRigidCategory`. The rigid structure `RepSLn.instRigidCategory`
+extends it. -/
 @[expose, instance_reducible]
-def repSLnRightRigidCategory : RightRigidCategory (RepSLn hq n) where
+def repSLnRightRigidCategory : RightRigidCategory (RepSLn K q n) where
   rightDual X :=
-    { rightDual := ⟨X.objᘁ, isRepSLnObj.dual X.property⟩
+    { rightDual := ⟨X.objᘁ, IsRepSLnObj.dual X.property⟩
       exact :=
         { coevaluation' := ObjectProperty.homMk (η_ X.obj X.objᘁ)
           evaluation' := ObjectProperty.homMk (ε_ X.obj X.objᘁ)
@@ -241,22 +239,20 @@ attribute [local instance] repSLnRightRigidCategory
 $\mathcal{R}ep(\mathrm{SL}_n)$ given by $K_{2\rho}$. -/
 @[expose]
 def repSLnPivotalNatIso :
-    𝟭 (RepSLn hq n) ≅ doubleRightDualFunctor (RepSLn hq n) :=
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  have hg := antipode_antipode_eq_pivotalUnit_conj hq0 n
+    𝟭 (RepSLn K q n) ≅ doubleRightDualFunctor (RepSLn K q n) :=
+  have hg := antipode_antipode_eq_pivotalUnit_conj q n
   NatIso.ofComponents
-    (fun X ↦ (repSLnProp hq n).isoMk (FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg X.obj))
+    (fun X ↦ (repSLnProp K q n).isoMk (FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg X.obj))
     (fun f ↦ ObjectProperty.hom_ext _ (FiniteHopfModuleCat.unitEvalIso_hom_naturality _ hg f.hom))
 
 /-- `repSLnPivotalNatIso` is monoidal because $K_{2\rho}$ is group-like. -/
 theorem repSLnPivotalNatIso_isMonoidal :
-    NatTrans.IsMonoidal (repSLnPivotalNatIso (hq := hq) (n := n)).hom := by
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  have hg := antipode_antipode_eq_pivotalUnit_conj hq0 n
+    NatTrans.IsMonoidal (repSLnPivotalNatIso (K := K) (q := q) (n := n)).hom := by
+  have hg := antipode_antipode_eq_pivotalUnit_conj q n
   have hgl := pivotalUnit_isGroupLike q n
   let : NatTrans.IsMonoidal (FiniteHopfModuleCat.unitEvalNatIso (pivotalUnit q n) hg).hom :=
     FiniteHopfModuleCat.unitEvalNatIso_isMonoidal hg hgl
-  have hmate : ∀ {A B : RepSLn hq n} (f : A ⟶ B),
+  have hmate : ∀ {A B : RepSLn K q n} (f : A ⟶ B),
       (@rightAdjointMate _ _ _ _ _ (RightRigidCategory.rightDual A)
         (RightRigidCategory.rightDual B) f).hom =
       @rightAdjointMate _ _ _ _ _ (RightRigidCategory.rightDual A.obj)
@@ -264,7 +260,7 @@ theorem repSLnPivotalNatIso_isMonoidal :
     intro A B f
     refine @ExactPairing.rightHom_ext _ _ _ A.obj A.objᘁ B.objᘁ
       (RightRigidCategory.rightDual A.obj).exact _ _ ?_
-    have hp := congrArg (repSLnProp hq n).ι.map
+    have hp := congrArg (repSLnProp K q n).ι.map
       (@rightAdjointMate_comp_evaluation _ _ _ _ _ (RightRigidCategory.rightDual A)
         (RightRigidCategory.rightDual B) f)
     have hq' := @rightAdjointMate_comp_evaluation _ _ _ _ _ (RightRigidCategory.rightDual A.obj)
@@ -277,16 +273,16 @@ theorem repSLnPivotalNatIso_isMonoidal :
     simp only [Functor.LaxMonoidal.id_ε, Category.id_comp,
       FiniteHopfModuleCat.unitEvalNatIso_hom_app,
       doubleRightDualFunctor_ε_eq_rightAdjointMate] at hu ⊢
-    set uR := rightDualIso (RightRigidCategory.rightDual (𝟙_ (RepSLn hq n))).exact
+    set uR := rightDualIso (RightRigidCategory.rightDual (𝟙_ (RepSLn K q n))).exact
       exactPairingUnit
     set uF := rightDualIso
       (RightRigidCategory.rightDual (𝟙_ (FiniteHopfModuleCat K (UqSl K q n)))).exact
       exactPairingUnit
     have hu_hom : uR.hom.hom = uF.hom := by
       refine @ExactPairing.rightHom_ext _ _ _ _ _ _ exactPairingUnit _ _ ?_
-      have hp := congrArg (repSLnProp hq n).ι.map
+      have hp := congrArg (repSLnProp K q n).ι.map
         (ExactPairing.rightDualIso_hom_whiskerRight_evaluation
-          (RightRigidCategory.rightDual (𝟙_ (RepSLn hq n))).exact exactPairingUnit)
+          (RightRigidCategory.rightDual (𝟙_ (RepSLn K q n))).exact exactPairingUnit)
       have hq' := ExactPairing.rightDualIso_hom_whiskerRight_evaluation
         (RightRigidCategory.rightDual (𝟙_ (FiniteHopfModuleCat K (UqSl K q n)))).exact
         exactPairingUnit
@@ -294,11 +290,11 @@ theorem repSLnPivotalNatIso_isMonoidal :
     have hu_inv : uR.inv.hom = uF.inv := by
       apply (cancel_mono uF.hom).mp
       rw [Iso.inv_hom_id, ← hu_hom]
-      exact congrArg (repSLnProp hq n).ι.map uR.inv_hom_id
+      exact congrArg (repSLnProp K q n).ι.map uR.inv_hom_id
     -- Unfold `repSLnPivotalNatIso` and `doubleRightDualFunctor` unit component in `RepSLn`
     change (FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg _).hom =
       uR.inv.hom ≫ (@rightAdjointMate _ _ _ _ _ (RightRigidCategory.rightDual _)
-        (RightRigidCategory.rightDual (𝟙_ (RepSLn hq n))) uR.hom).hom
+        (RightRigidCategory.rightDual (𝟙_ (RepSLn K q n))) uR.hom).hom
     rw [hu_inv, hmate, hu_hom]
     exact hu
   · intro X Y
@@ -307,21 +303,21 @@ theorem repSLnPivotalNatIso_isMonoidal :
       (τ := (FiniteHopfModuleCat.unitEvalNatIso (pivotalUnit q n) hg).hom) X.obj Y.obj
     simp only [Functor.LaxMonoidal.id_μ, Category.id_comp,
       FiniteHopfModuleCat.unitEvalNatIso_hom_app, doubleRightDualFunctor_μ] at ht ⊢
-    have hrt : ∀ (A B : RepSLn hq n),
+    have hrt : ∀ (A B : RepSLn K q n),
         (rightDualTensorIso A B).hom.hom = (rightDualTensorIso A.obj B.obj).hom ∧
         (rightDualTensorIso A B).inv.hom = (rightDualTensorIso A.obj B.obj).inv := by
       intro A B
       have hhom : (rightDualTensorIso A B).hom.hom = (rightDualTensorIso A.obj B.obj).hom := by
         refine @ExactPairing.rightHom_ext _ _ _ (A.obj ⊗ B.obj) (B.objᘁ ⊗ A.objᘁ)
           (A.obj ⊗ B.obj)ᘁ inferInstance _ _ ?_
-        have hp := congrArg (repSLnProp hq n).ι.map
+        have hp := congrArg (repSLnProp K q n).ι.map
           (rightDualTensorIso_hom_whiskerRight_evaluation A B)
         have hq' := rightDualTensorIso_hom_whiskerRight_evaluation A.obj B.obj
         exact hp.trans hq'.symm
       refine ⟨hhom, ?_⟩
       apply (cancel_mono (rightDualTensorIso A.obj B.obj).hom).mp
       rw [Iso.inv_hom_id, ← hhom]
-      exact congrArg (repSLnProp hq n).ι.map (rightDualTensorIso A B).inv_hom_id
+      exact congrArg (repSLnProp K q n).ι.map (rightDualTensorIso A B).inv_hom_id
     -- Unfold `repSLnPivotalNatIso` and `doubleRightDualFunctor` tensor component in `RepSLn`
     change (FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg (X.obj ⊗ Y.obj)).hom =
       ((FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n) hg X.obj).hom ⊗ₘ
@@ -332,21 +328,68 @@ theorem repSLnPivotalNatIso_isMonoidal :
 
 /-- Rigid category structure on $\mathcal{R}ep(\mathrm{SL}_n)$ (left dual = right dual via
 $K_{2\rho}$). -/
-@[expose, instance_reducible]
-def repSLnRigidCategory : RigidCategory (RepSLn hq n) :=
-  rigidCategoryOfIsoDoubleRightDual (repSLnPivotalNatIso (hq := hq) (n := n)).app
+instance RepSLn.instRigidCategory : RigidCategory (RepSLn K q n) :=
+  rigidCategoryOfIsoDoubleRightDual (repSLnPivotalNatIso (K := K) (q := q) (n := n)).app
 
 /-- Pivotal category structure on $\mathcal{R}ep(\mathrm{SL}_n)$ given by $K_{2\rho}$. -/
-@[expose, instance_reducible]
-def repSLnPivotalCategory :
-    @TauCeti.PivotalCategory (RepSLn hq n) _ _ (repSLnRigidCategory (hq := hq) (n := n)) :=
-  letI : NatTrans.IsMonoidal (repSLnPivotalNatIso (hq := hq) (n := n)).hom :=
+instance RepSLn.instPivotalCategory : TauCeti.PivotalCategory (RepSLn K q n) :=
+  letI : NatTrans.IsMonoidal (repSLnPivotalNatIso (K := K) (q := q) (n := n)).hom :=
     repSLnPivotalNatIso_isMonoidal
-  pivotalCategoryOfRightRigid (repSLnPivotalNatIso (hq := hq) (n := n))
+  pivotalCategoryOfRightRigid (repSLnPivotalNatIso (K := K) (q := q) (n := n))
 
 end LocalRightRigid
 
 end RepSLnPivotal
+
+section PivotalIso
+
+/-- The pivotal isomorphism $M \cong M^{**}$ of a finite-dimensional
+$U_q(\mathfrak{sl}_n)$-module is the double dual comparison given by the action of $K_{2\rho}$
+(`arXiv:1210.6437v4`, §3.1). -/
+theorem uqSl_pivotalIsoApp {n : ℕ} (M : FiniteHopfModuleCat K (UqSl K q n)) :
+    pivotalIsoApp M = FiniteHopfModuleCat.unitEvalIso (pivotalUnit q n)
+      (antipode_antipode_eq_pivotalUnit_conj q n) M :=
+  letI := FiniteHopfModuleCat.unitEvalNatIso_isMonoidal
+    (antipode_antipode_eq_pivotalUnit_conj q n) (pivotalUnit_isGroupLike q n)
+  Iso.ext <| (congrArg Iso.hom (pivotalIsoApp_pivotalCategoryOfRightRigid
+    (FiniteHopfModuleCat.unitEvalNatIso (pivotalUnit q n)
+      (antipode_antipode_eq_pivotalUnit_conj q n)) M)).trans
+    (FiniteHopfModuleCat.unitEvalNatIso_hom_app _ _ M)
+
+/-- The pivotal isomorphism of a $U_q(\mathfrak{sl}_n)$-module sends `m` to the functional
+$\varphi \mapsto \varphi(K_{2\rho} m)$. -/
+@[simp]
+theorem rightDualEquiv_pivotalIsoApp_hom_apply {n : ℕ} {M : FiniteHopfModuleCat K (UqSl K q n)}
+    (m : M) (φ : ↑(Mᘁ : FiniteHopfModuleCat K (UqSl K q n))) :
+    FiniteHopfModuleCat.rightDualEquiv (Mᘁ : FiniteHopfModuleCat K (UqSl K q n))
+        ((pivotalIsoApp M).hom.hom.hom m) φ =
+      FiniteHopfModuleCat.rightDualEquiv M φ ((pivotalUnit q n : UqSl K q n) • m) := by
+  rw [uqSl_pivotalIsoApp]
+  exact FiniteHopfModuleCat.rightDualEquiv_unitEvalIso_hom_apply _ _ m φ
+
+/-- The pivotal structure of $\mathcal{R}ep(\mathrm{SL}_n)$ is given by the action of
+$K_{2\rho}$. -/
+theorem repSLn_pivotalIsoApp (n : ℕ) (X : RepSLn K q n) :
+    pivotalIsoApp X = (repSLnPivotalNatIso (K := K) (q := q) (n := n)).app X :=
+  letI : NatTrans.IsMonoidal (repSLnPivotalNatIso (K := K) (q := q) (n := n)).hom :=
+    repSLnPivotalNatIso_isMonoidal
+  pivotalIsoApp_pivotalCategoryOfRightRigid (repSLnPivotalNatIso (K := K) (q := q) (n := n)) X
+
+/-- The underlying morphism of the pivotal isomorphism of an object of
+$\mathcal{R}ep(\mathrm{SL}_n)$. -/
+theorem repSLn_pivotalIsoApp_hom (n : ℕ) (X : RepSLn K q n) :
+    (pivotalIsoApp X).hom.hom = (pivotalIsoApp X.obj).hom := by
+  rw [repSLn_pivotalIsoApp, uqSl_pivotalIsoApp]
+  rfl
+
+/-- The underlying morphism of the inverse pivotal isomorphism of an object of
+$\mathcal{R}ep(\mathrm{SL}_n)$. -/
+theorem repSLn_pivotalIsoApp_inv (n : ℕ) (X : RepSLn K q n) :
+    (pivotalIsoApp X).inv.hom = (pivotalIsoApp X.obj).inv := by
+  rw [repSLn_pivotalIsoApp, uqSl_pivotalIsoApp]
+  rfl
+
+end PivotalIso
 
 end RepSLnDef
 

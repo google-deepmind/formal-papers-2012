@@ -5,15 +5,46 @@ Authors: Kim Morrison
 -/
 module
 
+public import Papers.arxiv_1210_6437.MonoidalIdealSpan
 public import Papers.arxiv_1210_6437.StrictSpider
 
 /-!
-# The Free Spider Category $\mathcal{FS}p(\mathrm{SL}_n)$
+# The free spider category $\mathcal{FS}p(\mathrm{SL}_n)$
 
-Defines the free $K$-linear strict rigid pivotal category $\mathcal{FS}p(\mathrm{SL}_n)$
-(`arXiv:1210.6437v4`, §2.1) as the pivotal quotient of `StrictSpider K n`, together with its
-generators (`merge`, `split`, `tagUpL`, `tagDownL`, `tagUpR`, `tagDownR`) and universal property
-`FreeSpider.lift` into any $K$-linear rigid pivotal category.
+Defines the free $K$-linear pivotal category $\mathcal{FS}p(\mathrm{SL}_n)$
+(`arXiv:1210.6437v4`, §2.1) as the quotient of `StrictSpider K n` by the tensor ideal that makes
+the strict double-dual identity natural, and proves its universal property.
+
+## Main definitions
+
+* `FreeSpiderData K n D`: images in a $K$-linear pivotal category `D` of the generating objects
+  $k^+$ and of the merge, split and tag vertices.
+* `FreeSpiderData.toStrictFunctor`: the induced monoidal functor `StrictSpider K n ⥤ D`.
+* `pivotalIdeal K n`, `FreeSpider K n`, `toFreeSpider K n`: the pivotal ideal, the quotient and
+  the quotient functor.
+* `FreeSpider.mergeGen`, `FreeSpider.splitGen`, `FreeSpider.tagUpLGen`, `FreeSpider.tagDownLGen`:
+  the generating vertices.
+* `FreeSpider.lift d`: the functor `FreeSpider K n ⥤ D` induced by `d : FreeSpiderData K n D`.
+
+## Main results
+
+* `FreeSpiderData.toStrictFunctor_mapDoubleRightDualIso`: `toStrictFunctor` carries the strict
+  double-dual identity to the pivotal isomorphism of `D`.
+* `FreeSpider.pivotalIsoApp_hom_eq`: the pivotal isomorphism of `FreeSpider K n` is the strict
+  double-dual identity.
+* `FreeSpider.liftMonoidal`, `FreeSpider.lift_isPivotal`: `FreeSpider.lift d` is monoidal and
+  pivotal.
+
+## Implementation notes
+
+The universal property is proved by hand, since the pinned libraries have no free rigid or
+pivotal category (see the implementation notes of `StrictSpider.lean`).
+`FreeSpiderData.evalExpr` interprets the syntax `WebExpr` in a pivotal category `D`, sending a
+list of strands to an iterated tensor product, and `FreeSpiderData.evalExpr_sound` checks the
+relations `RigidWebRel`. Concatenation of lists is strictly associative and the tensor product
+of `D` is not, so the comparison `FreeSpiderData.appendIso` and transports along equalities of
+lists appear; they are confined to the private lemmas about `appendIso`, to `evalExpr_sound` and
+to the monoidal structure of `FreeSpiderData.toStrictFunctor`.
 -/
 
 public noncomputable section
@@ -28,7 +59,7 @@ section StrictSpiderEval
 
 variable {K : Type u} [Field K] {n : ℕ}
 
-/-! ### 3. Universal property of `StrictSpider K n` into a pivotal category -/
+/-! ### 1. Universal property of `StrictSpider K n` into a pivotal category -/
 
 section StrictEval
 
@@ -42,26 +73,26 @@ generators. -/
 structure FreeSpiderData (K : Type u) (n : ℕ) (D : Type*)
     [Category* D] [MonoidalCategory D] [RigidCategory D] where
   /-- Target object assigned to each upward fundamental strand $k^+$. -/
-  obj : (k : ℕ) → 0 < k → k < n → D
-  /-- Target morphism assigned to each merge generator $k^+ \otimes l^+ \to (k + l)^+$. -/
-  merge : ∀ (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n),
-    obj k hk (by omega) ⊗ obj l hl (by omega) ⟶ obj (k + l) (by omega) hkl
-  /-- Target morphism assigned to each split generator $(k + l)^+ \to k^+ \otimes l^+$. -/
-  split : ∀ (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n),
-    obj (k + l) (by omega) hkl ⟶ obj k hk (by omega) ⊗ obj l hl (by omega)
-  /-- Target morphism assigned to each upward tag generator $k^+ \to ((n - k)^+)^\vee$. -/
-  tagUpL : ∀ (k : ℕ) (hk : 0 < k) (hkn : k < n),
-    obj k hk hkn ⟶ (obj (n - k) (by omega) (by omega))ᘁ
-  /-- Target morphism assigned to each downward tag generator $(k^+)^\vee \to (n - k)^+$. -/
-  tagDownL : ∀ (k : ℕ) (hk : 0 < k) (hkn : k < n),
-    (obj k hk hkn)ᘁ ⟶ obj (n - k) (by omega) (by omega)
+  obj : StrandLabel n → D
+  /-- Target morphism assigned to each merge generator $k^+ \otimes l^+ \to m^+$, where
+  $k + l = m$. -/
+  merge : ∀ k l m : StrandLabel n, k.val + l.val = m.val → (obj k ⊗ obj l ⟶ obj m)
+  /-- Target morphism assigned to each split generator $m^+ \to k^+ \otimes l^+$, where
+  $k + l = m$. -/
+  split : ∀ m k l : StrandLabel n, k.val + l.val = m.val → (obj m ⟶ obj k ⊗ obj l)
+  /-- Target morphism assigned to each upward tag generator $k^+ \to (l^+)^\vee$, where
+  $k + l = n$. -/
+  tagUpL : ∀ k l : StrandLabel n, k.val + l.val = n → (obj k ⟶ (obj l)ᘁ)
+  /-- Target morphism assigned to each downward tag generator $(k^+)^\vee \to l^+$, where
+  $k + l = n$. -/
+  tagDownL : ∀ k l : StrandLabel n, k.val + l.val = n → ((obj k)ᘁ ⟶ obj l)
 
 /-- Object assigned to a single oriented strand. -/
 @[expose]
 def FreeSpiderData.evalStrand (d : FreeSpiderData K n D) (s : Strand n) : D :=
   match s.dir with
-  | .up => d.obj s.label s.hpos s.hlt
-  | .down => (d.obj s.label s.hpos s.hlt)ᘁ
+  | .up => d.obj s.label
+  | .down => (d.obj s.label)ᘁ
 
 /-- Object assigned to a list of oriented strands (right-associated tensor product). -/
 @[expose]
@@ -227,25 +258,17 @@ private theorem appendIso_assoc (d : FreeSpiderData K n D) :
 def FreeSpiderData.strandPairing (d : FreeSpiderData K n D) (s : Strand n) :
     ExactPairing (d.evalStrand s) (d.evalStrand s.dual) :=
   match s with
-  | ⟨k, hk, hkn, .up⟩ => HasRightDual.exact (X := d.obj k hk hkn)
-  | ⟨k, hk, hkn, .down⟩ => pivotalExactPairing (d.obj k hk hkn)
+  | ⟨k, .up⟩ => HasRightDual.exact (X := d.obj k)
+  | ⟨k, .down⟩ => pivotalExactPairing (d.obj k)
 
 /-- Evaluation of a single generator in `D`. -/
 @[expose]
 def FreeSpiderData.evalGen (d : FreeSpiderData K n D) :
     ∀ {xs ys}, WebGen n xs ys → (d.evalList xs ⟶ d.evalList ys)
-  | _, _, .merge k l hk hl hkl =>
-    (d.obj k hk (by omega) ◁ (ρ_ (d.obj l hl (by omega))).hom) ≫
-      d.merge k l hk hl hkl ≫ (ρ_ (d.obj (k + l) (by omega) hkl)).inv
-  | _, _, .split k l hk hl hkl =>
-    (ρ_ (d.obj (k + l) (by omega) hkl)).hom ≫
-      d.split k l hk hl hkl ≫ (d.obj k hk (by omega) ◁ (ρ_ (d.obj l hl (by omega))).inv)
-  | _, _, .tagUpL k hk hkn =>
-    (ρ_ (d.obj k hk hkn)).hom ≫ d.tagUpL k hk hkn ≫
-      (ρ_ (d.obj (n - k) (by omega) (by omega))ᘁ).inv
-  | _, _, .tagDownL k hk hkn =>
-    (ρ_ (d.obj k hk hkn)ᘁ).hom ≫ d.tagDownL k hk hkn ≫
-      (ρ_ (d.obj (n - k) (by omega) (by omega))).inv
+  | _, _, .merge k l m h => (d.obj k ◁ (ρ_ (d.obj l)).hom) ≫ d.merge k l m h ≫ (ρ_ (d.obj m)).inv
+  | _, _, .split m k l h => (ρ_ (d.obj m)).hom ≫ d.split m k l h ≫ (d.obj k ◁ (ρ_ (d.obj l)).inv)
+  | _, _, .tagUpL k l h => (ρ_ (d.obj k)).hom ≫ d.tagUpL k l h ≫ (ρ_ (d.obj l)ᘁ).inv
+  | _, _, .tagDownL k l h => (ρ_ (d.obj k)ᘁ).hom ≫ d.tagDownL k l h ≫ (ρ_ (d.obj l)).inv
   | _, _, .ev s =>
     letI := d.strandPairing s
     (d.evalStrand s.dual ◁ (ρ_ (d.evalStrand s)).hom) ≫ ε_ (d.evalStrand s) (d.evalStrand s.dual)
@@ -276,6 +299,7 @@ private theorem evalExpr_cast (d : FreeSpiderData K n D)
         (eqToIso (congrArg d.evalList hy)).hom := by
   subst hx; subst hy; simp
 
+/-- Evaluation of web expressions respects the relations of a rigid monoidal category. -/
 theorem FreeSpiderData.evalExpr_sound (d : FreeSpiderData K n D)
     {xs ys : List (Strand n)} {e₁ e₂ : WebExpr K n xs ys}
     (h : RigidWebRel K n e₁ e₂) : d.evalExpr e₁ = d.evalExpr e₂ := by
@@ -443,7 +467,7 @@ theorem FreeSpiderData.evalExpr_sound (d : FreeSpiderData K n D)
       _ = 𝟙 _ := by rw [hsn]; simp
 
 /-- The $K$-linear strong monoidal functor `StrictSpider K n ⥤ D` induced by `FreeSpiderData`. -/
-@[expose]
+@[expose, simps obj]
 def FreeSpiderData.toStrictFunctor (d : FreeSpiderData K n D) : StrictSpider K n ⥤ D where
   obj X := d.evalList X.strands
   map f := Quotient.liftOn f d.evalExpr (fun _ _ h ↦ d.evalExpr_sound h)
@@ -458,13 +482,11 @@ private theorem toStrictFunctor_map_eqToIso (d : FreeSpiderData K n D)
 
 instance (d : FreeSpiderData K n D) : d.toStrictFunctor.Additive where
   map_add {X Y} {f g} := Quotient.inductionOn₂ f g fun a b ↦ by
-    -- Unfold `toStrictFunctor.map` and morphism addition on quotient reps to `d.evalExpr`.
-    change d.evalExpr (.add a b) = d.evalExpr a + d.evalExpr b; rfl
+    rfl
 
 instance (d : FreeSpiderData K n D) : d.toStrictFunctor.Linear K where
   map_smul f c := Quotient.inductionOn f fun a ↦ by
-    -- Unfold `toStrictFunctor.map` and scalar action on quotient reps to `d.evalExpr`.
-    change d.evalExpr (.smul c a) = c • d.evalExpr a; rfl
+    rfl
 
 instance (d : FreeSpiderData K n D) : d.toStrictFunctor.Monoidal :=
   Functor.CoreMonoidal.toMonoidal
@@ -502,10 +524,6 @@ instance (d : FreeSpiderData K n D) : d.toStrictFunctor.Monoidal :=
           simp only [Category.assoc, Iso.inv_hom_id_assoc,
             ← MonoidalCategory.whiskerLeft_comp_assoc,
             Iso.hom_inv_id, MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.comp_id]
-        -- Unfold `μIso` to `(d.appendIso _ _).inv` to apply `h'` and `hgoal`.
-        change (d.appendIso X.strands Y.strands).inv ▷ d.evalList Z.strands ≫
-            (d.appendIso (X.strands ++ Y.strands) Z.strands).inv ≫
-            d.toStrictFunctor.map (α_ X Y Z).hom = _
         rw [h']
         exact hgoal
       left_unitality X := by
@@ -599,18 +617,18 @@ private theorem toStrictFunctor_mapDoubleRightDualIso_nil (d : FreeSpiderData K 
   rfl
 
 private theorem toStrictFunctor_mapRightDualIso_up (d : FreeSpiderData K n D)
-    (k : ℕ) (hk : 0 < k) (hkn : k < n) :
-    (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .up⟩]⟩).hom =
-      (ρ_ (d.obj k hk hkn)ᘁ).hom ≫ ((ρ_ (d.obj k hk hkn)).hom)ᘁ := by
-  apply ExactPairing.rightHom_ext (X := d.toStrictFunctor.obj ⟨[⟨k, hk, hkn, .up⟩]⟩)
+    (k : StrandLabel n) :
+    (d.toStrictFunctor.mapRightDualIso ⟨[.up k]⟩).hom =
+      (ρ_ (d.obj k)ᘁ).hom ≫ ((ρ_ (d.obj k)).hom)ᘁ := by
+  apply ExactPairing.rightHom_ext (X := d.toStrictFunctor.obj ⟨[.up k]⟩)
   rw [Functor.mapRightDualIso_hom_whiskerRight_evaluation,
-    StrictSpider.eval_singleton (K := K) ⟨k, hk, hkn, .up⟩]
+    StrictSpider.eval_singleton (K := K) (.up k)]
   -- Unfold `μ d.toStrictFunctor`, `d.evalExpr (.gen (.ev _))`, and `ε d.toStrictFunctor`.
-  change (d.appendIso [⟨k, hk, hkn, .down⟩] [⟨k, hk, hkn, .up⟩]).inv ≫
-    ((d.obj k hk hkn)ᘁ ◁ (ρ_ (d.obj k hk hkn)).hom ≫ ε_ (d.obj k hk hkn)
-      (d.obj k hk hkn)ᘁ) ≫ 𝟙 (𝟙_ D) =
-    ((ρ_ (d.obj k hk hkn)ᘁ).hom ≫ ((ρ_ (d.obj k hk hkn)).hom)ᘁ) ▷
-      (d.obj k hk hkn ⊗ 𝟙_ D) ≫ ε_ _ _
+  change (d.appendIso [.down k] [.up k]).inv ≫
+    ((d.obj k)ᘁ ◁ (ρ_ (d.obj k)).hom ≫ ε_ (d.obj k)
+      (d.obj k)ᘁ) ≫ 𝟙 (𝟙_ D) =
+    ((ρ_ (d.obj k)ᘁ).hom ≫ ((ρ_ (d.obj k)).hom)ᘁ) ▷
+      (d.obj k ⊗ 𝟙_ D) ≫ ε_ _ _
   rw [appendIso_singleton_inv]
   dsimp only [FreeSpiderData.evalList, FreeSpiderData.evalStrand]
   simp only [Category.comp_id, MonoidalCategory.comp_whiskerRight,
@@ -618,20 +636,20 @@ private theorem toStrictFunctor_mapRightDualIso_up (d : FreeSpiderData K n D)
   monoidal
 
 private theorem toStrictFunctor_mapRightDualIso_down (d : FreeSpiderData K n D)
-    (k : ℕ) (hk : 0 < k) (hkn : k < n) :
-    (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .down⟩]⟩).hom =
-      (ρ_ (d.obj k hk hkn)).hom ≫ (pivotalIsoApp (d.obj k hk hkn)).hom ≫
-        ((ρ_ (d.obj k hk hkn)ᘁ).hom)ᘁ := by
-  apply ExactPairing.rightHom_ext (X := d.toStrictFunctor.obj ⟨[⟨k, hk, hkn, .down⟩]⟩)
+    (k : StrandLabel n) :
+    (d.toStrictFunctor.mapRightDualIso ⟨[.down k]⟩).hom =
+      (ρ_ (d.obj k)).hom ≫ (pivotalIsoApp (d.obj k)).hom ≫
+        ((ρ_ (d.obj k)ᘁ).hom)ᘁ := by
+  apply ExactPairing.rightHom_ext (X := d.toStrictFunctor.obj ⟨[.down k]⟩)
   rw [Functor.mapRightDualIso_hom_whiskerRight_evaluation,
-    StrictSpider.eval_singleton (K := K) ⟨k, hk, hkn, .down⟩]
+    StrictSpider.eval_singleton (K := K) (.down k)]
   -- Unfold `μ d.toStrictFunctor`, `d.evalExpr (.gen (.ev _))`, and `ε d.toStrictFunctor`.
-  change (d.appendIso [⟨k, hk, hkn, .up⟩] [⟨k, hk, hkn, .down⟩]).inv ≫
-    ((d.obj k hk hkn ◁ (ρ_ (d.obj k hk hkn)ᘁ).hom) ≫
-      @ExactPairing.evaluation _ _ _ (d.obj k hk hkn)ᘁ (d.obj k hk hkn)
-        (pivotalExactPairing (d.obj k hk hkn))) ≫ 𝟙 (𝟙_ D) =
-    ((ρ_ (d.obj k hk hkn)).hom ≫ (pivotalIsoApp (d.obj k hk hkn)).hom ≫
-      ((ρ_ (d.obj k hk hkn)ᘁ).hom)ᘁ) ▷ ((d.obj k hk hkn)ᘁ ⊗ 𝟙_ D) ≫ ε_ _ _
+  change (d.appendIso [.up k] [.down k]).inv ≫
+    ((d.obj k ◁ (ρ_ (d.obj k)ᘁ).hom) ≫
+      @ExactPairing.evaluation _ _ _ (d.obj k)ᘁ (d.obj k)
+        (pivotalExactPairing (d.obj k))) ≫ 𝟙 (𝟙_ D) =
+    ((ρ_ (d.obj k)).hom ≫ (pivotalIsoApp (d.obj k)).hom ≫
+      ((ρ_ (d.obj k)ᘁ).hom)ᘁ) ▷ ((d.obj k)ᘁ ⊗ 𝟙_ D) ≫ ε_ _ _
   rw [appendIso_singleton_inv, pivotalExactPairing_evaluation]
   dsimp only [FreeSpiderData.evalList, FreeSpiderData.evalStrand]
   simp only [Category.comp_id, MonoidalCategory.comp_whiskerRight, Category.assoc,
@@ -646,293 +664,127 @@ private theorem toStrictFunctor_mapDoubleRightDualIso_single (d : FreeSpiderData
       (d.toStrictFunctor.mapDoubleRightDualIso ⟨[t]⟩).hom =
       (pivotalIsoApp (d.toStrictFunctor.obj ⟨[t]⟩)).hom := by
   rw [Functor.mapDoubleRightDualIso_hom]
-  rcases t with ⟨k, hk, hkn, dir⟩
+  rcases t with ⟨k, dir⟩
   cases dir with
   | up =>
-    have h1 := toStrictFunctor_mapRightDualIso_up d k hk hkn
-    have h2 := toStrictFunctor_mapRightDualIso_down d k hk hkn
-    have h1inv : (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .up⟩]⟩).inv =
-        ((ρ_ (d.obj k hk hkn)).inv)ᘁ ≫ (ρ_ (d.obj k hk hkn)ᘁ).inv := by
-      apply (cancel_epi (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .up⟩]⟩).hom).mp
+    have h1 := toStrictFunctor_mapRightDualIso_up d k
+    have h2 := toStrictFunctor_mapRightDualIso_down d k
+    have h1inv : (d.toStrictFunctor.mapRightDualIso ⟨[.up k]⟩).inv =
+        ((ρ_ (d.obj k)).inv)ᘁ ≫ (ρ_ (d.obj k)ᘁ).inv := by
+      apply (cancel_epi (d.toStrictFunctor.mapRightDualIso ⟨[.up k]⟩).hom).mp
       rw [Iso.hom_inv_id, h1]
       -- Expose explicit `rightAdjointMate` notation after rewriting `h1`.
-      change 𝟙 _ = ((ρ_ (d.obj k hk hkn)ᘁ).hom ≫
-          rightAdjointMate (ρ_ (d.obj k hk hkn)).hom) ≫
-        rightAdjointMate (ρ_ (d.obj k hk hkn)).inv ≫ (ρ_ (d.obj k hk hkn)ᘁ).inv
+      change 𝟙 _ = ((ρ_ (d.obj k)ᘁ).hom ≫
+          rightAdjointMate (ρ_ (d.obj k)).hom) ≫
+        rightAdjointMate (ρ_ (d.obj k)).inv ≫ (ρ_ (d.obj k)ᘁ).inv
       simp [Category.assoc, ← comp_rightAdjointMate_assoc, rightAdjointMate_id]
     -- Unfold `eqToIso rfl` to `𝟙 _` and `d.toStrictFunctor.obj ⟨[k⁺]⟩` to `d.obj _ ⊗ 𝟙_ D`.
-    change 𝟙 _ ≫ (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .down⟩]⟩).hom ≫
-        ((d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .up⟩]⟩).inv)ᘁ =
-      (pivotalIsoApp (d.obj k hk hkn ⊗ 𝟙_ D)).hom
+    change 𝟙 _ ≫ (d.toStrictFunctor.mapRightDualIso ⟨[.down k]⟩).hom ≫
+        ((d.toStrictFunctor.mapRightDualIso ⟨[.up k]⟩).inv)ᘁ =
+      (pivotalIsoApp (d.obj k ⊗ 𝟙_ D)).hom
     rw [Category.id_comp, h2, h1inv]
     -- Align the `rightAdjointMate` target after substituting `h2` and `h1inv`.
-    change ((ρ_ (d.obj k hk hkn)).hom ≫ (pivotalIsoApp (d.obj k hk hkn)).hom ≫
-        ((ρ_ (d.obj k hk hkn)ᘁ).hom)ᘁ) ≫
-        (((ρ_ (d.obj k hk hkn)).inv)ᘁ ≫ (ρ_ (d.obj k hk hkn)ᘁ).inv)ᘁ =
-      (pivotalIsoApp (d.obj k hk hkn ⊗ 𝟙_ D)).hom
+    change ((ρ_ (d.obj k)).hom ≫ (pivotalIsoApp (d.obj k)).hom ≫
+        ((ρ_ (d.obj k)ᘁ).hom)ᘁ) ≫
+        (((ρ_ (d.obj k)).inv)ᘁ ≫ (ρ_ (d.obj k)ᘁ).inv)ᘁ =
+      (pivotalIsoApp (d.obj k ⊗ 𝟙_ D)).hom
     simp only [comp_rightAdjointMate, Category.assoc]
-    have hρ := pivotalIsoApp_hom_naturality (ρ_ (d.obj k hk hkn)).hom
-    have hcancel1 : ((ρ_ (d.obj k hk hkn)ᘁ).hom)ᘁ ≫ ((ρ_ (d.obj k hk hkn)ᘁ).inv)ᘁ = 𝟙 _ := by
+    have hρ := pivotalIsoApp_hom_naturality (ρ_ (d.obj k)).hom
+    have hcancel1 : ((ρ_ (d.obj k)ᘁ).hom)ᘁ ≫ ((ρ_ (d.obj k)ᘁ).inv)ᘁ = 𝟙 _ := by
       rw [← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id]
-    rw [← Category.assoc (((ρ_ (d.obj k hk hkn)ᘁ).hom)ᘁ), hcancel1, Category.id_comp,
-      ← Category.assoc ((ρ_ (d.obj k hk hkn)).hom), hρ, Category.assoc,
+    rw [← Category.assoc (((ρ_ (d.obj k)ᘁ).hom)ᘁ), hcancel1, Category.id_comp,
+      ← Category.assoc ((ρ_ (d.obj k)).hom), hρ, Category.assoc,
       ← comp_rightAdjointMate, ← comp_rightAdjointMate,
       Iso.hom_inv_id, rightAdjointMate_id, rightAdjointMate_id, Category.comp_id]
   | down =>
-    have h1 := toStrictFunctor_mapRightDualIso_down d k hk hkn
-    have h2 := toStrictFunctor_mapRightDualIso_up d k hk hkn
-    have h1inv : (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .down⟩]⟩).inv =
-        ((ρ_ (d.obj k hk hkn)ᘁ).inv)ᘁ ≫ (pivotalIsoApp (d.obj k hk hkn)).inv ≫
-          (ρ_ (d.obj k hk hkn)).inv := by
-      apply (cancel_epi (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .down⟩]⟩).hom).mp
+    have h1 := toStrictFunctor_mapRightDualIso_down d k
+    have h2 := toStrictFunctor_mapRightDualIso_up d k
+    have h1inv : (d.toStrictFunctor.mapRightDualIso ⟨[.down k]⟩).inv =
+        ((ρ_ (d.obj k)ᘁ).inv)ᘁ ≫ (pivotalIsoApp (d.obj k)).inv ≫
+          (ρ_ (d.obj k)).inv := by
+      apply (cancel_epi (d.toStrictFunctor.mapRightDualIso ⟨[.down k]⟩).hom).mp
       rw [Iso.hom_inv_id, h1]
       -- Expose explicit `rightAdjointMate` notation after rewriting `h1`.
-      change 𝟙 _ = ((ρ_ (d.obj k hk hkn)).hom ≫ (pivotalIsoApp (d.obj k hk hkn)).hom ≫
-          rightAdjointMate (ρ_ (d.obj k hk hkn)ᘁ).hom) ≫
-        rightAdjointMate (ρ_ (d.obj k hk hkn)ᘁ).inv ≫ (pivotalIsoApp (d.obj k hk hkn)).inv ≫
-          (ρ_ (d.obj k hk hkn)).inv
+      change 𝟙 _ = ((ρ_ (d.obj k)).hom ≫ (pivotalIsoApp (d.obj k)).hom ≫
+          rightAdjointMate (ρ_ (d.obj k)ᘁ).hom) ≫
+        rightAdjointMate (ρ_ (d.obj k)ᘁ).inv ≫ (pivotalIsoApp (d.obj k)).inv ≫
+          (ρ_ (d.obj k)).inv
       simp [Category.assoc, ← comp_rightAdjointMate_assoc, rightAdjointMate_id]
     -- Unfold `eqToIso rfl` to `𝟙 _` and `toStrictFunctor.obj ⟨[k⁻]⟩` to `(d.obj _)ᘁ ⊗ 𝟙_ D`.
-    change 𝟙 _ ≫ (d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .up⟩]⟩).hom ≫
-        ((d.toStrictFunctor.mapRightDualIso ⟨[⟨k, hk, hkn, .down⟩]⟩).inv)ᘁ =
-      (pivotalIsoApp ((d.obj k hk hkn)ᘁ ⊗ 𝟙_ D)).hom
+    change 𝟙 _ ≫ (d.toStrictFunctor.mapRightDualIso ⟨[.up k]⟩).hom ≫
+        ((d.toStrictFunctor.mapRightDualIso ⟨[.down k]⟩).inv)ᘁ =
+      (pivotalIsoApp ((d.obj k)ᘁ ⊗ 𝟙_ D)).hom
     rw [Category.id_comp, h2, h1inv]
     -- Expose explicit `rightAdjointMate` notation after substituting `h2` and `h1inv`.
-    change ((ρ_ (d.obj k hk hkn)ᘁ).hom ≫ rightAdjointMate (ρ_ (d.obj k hk hkn)).hom) ≫
-        (rightAdjointMate (ρ_ (d.obj k hk hkn)ᘁ).inv ≫
-          (pivotalIsoApp (d.obj k hk hkn)).inv ≫ (ρ_ (d.obj k hk hkn)).inv)ᘁ =
-      (pivotalIsoApp ((d.obj k hk hkn)ᘁ ⊗ 𝟙_ D)).hom
+    change ((ρ_ (d.obj k)ᘁ).hom ≫ rightAdjointMate (ρ_ (d.obj k)).hom) ≫
+        (rightAdjointMate (ρ_ (d.obj k)ᘁ).inv ≫
+          (pivotalIsoApp (d.obj k)).inv ≫ (ρ_ (d.obj k)).inv)ᘁ =
+      (pivotalIsoApp ((d.obj k)ᘁ ⊗ 𝟙_ D)).hom
     simp only [comp_rightAdjointMate, Category.assoc]
-    have hφd : ((pivotalIsoApp (d.obj k hk hkn)).inv)ᘁ =
-        (pivotalIsoApp (d.obj k hk hkn)ᘁ).hom := (pivotalIsoApp_rightDual _).symm
-    have hρ := pivotalIsoApp_hom_naturality (ρ_ (d.obj k hk hkn)ᘁ).hom
-    have hcancel1 : rightAdjointMate (ρ_ (d.obj k hk hkn)).hom ≫
-        rightAdjointMate (ρ_ (d.obj k hk hkn)).inv = 𝟙 _ := by
+    have hφd : ((pivotalIsoApp (d.obj k)).inv)ᘁ =
+        (pivotalIsoApp (d.obj k)ᘁ).hom := (pivotalIsoApp_rightDual _).symm
+    have hρ := pivotalIsoApp_hom_naturality (ρ_ (d.obj k)ᘁ).hom
+    have hcancel1 : rightAdjointMate (ρ_ (d.obj k)).hom ≫
+        rightAdjointMate (ρ_ (d.obj k)).inv = 𝟙 _ := by
       rw [← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id]
-    rw [← Category.assoc (rightAdjointMate (ρ_ (d.obj k hk hkn)).hom), hcancel1,
-      Category.id_comp, hφd, ← Category.assoc ((ρ_ (d.obj k hk hkn)ᘁ).hom), hρ,
+    rw [← Category.assoc (rightAdjointMate (ρ_ (d.obj k)).hom), hcancel1,
+      Category.id_comp, hφd, ← Category.assoc ((ρ_ (d.obj k)ᘁ).hom), hρ,
       Category.assoc, ← comp_rightAdjointMate, ← comp_rightAdjointMate,
       Iso.hom_inv_id, rightAdjointMate_id, rightAdjointMate_id, Category.comp_id]
 
-private theorem toStrictFunctor_μ_eqToIso (d : FreeSpiderData K n D)
-    {A A' B B' : StrictSpider K n} (hA : A = A') (hB : B = B') :
-    Functor.LaxMonoidal.μ d.toStrictFunctor A B ≫
-        (eqToIso (congrArg d.toStrictFunctor.obj (congrArg₂ (· ⊗ ·) hA hB))).hom =
-      ((eqToIso (congrArg d.toStrictFunctor.obj hA)).hom ⊗ₘ
-        (eqToIso (congrArg d.toStrictFunctor.obj hB)).hom) ≫
-      Functor.LaxMonoidal.μ d.toStrictFunctor A' B' := by
-  subst hA; subst hB; simp
-
-private theorem toStrictFunctor_μ_doubleRightDual_eq (d : FreeSpiderData K n D)
-    (s : Strand n) (xs : List (Strand n)) :
-    Functor.LaxMonoidal.μ d.toStrictFunctor (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩ ≫
-        (eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (⟨[s]⟩ ⊗ ⟨xs⟩)).symm)).hom =
-      ((eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (K := K) ⟨[s]⟩).symm)).hom ⊗ₘ
-        (eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (K := K) ⟨xs⟩).symm)).hom) ≫
-      Functor.LaxMonoidal.μ d.toStrictFunctor ((⟨[s]⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ
-        ((⟨xs⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ ≫
-      d.toStrictFunctor.map (Functor.LaxMonoidal.μ (doubleRightDualFunctor
-        (StrictSpider K n)) ⟨[s]⟩ ⟨xs⟩) := by
-  have hμS := StrictSpider.doubleRightDualFunctor_μ_eq (K := K) ⟨[s]⟩ ⟨xs⟩
-  have hm : d.toStrictFunctor.map (Functor.LaxMonoidal.μ (doubleRightDualFunctor
-      (StrictSpider K n)) ⟨[s]⟩ ⟨xs⟩) =
-      (eqToIso (congrArg d.toStrictFunctor.obj (by
-        -- Unfold `(⟨[s]⟩ᘁ)ᘁ ⊗ (⟨xs⟩ᘁ)ᘁ` and `((⟨[s]⟩ ⊗ ⟨xs⟩)ᘁ)ᘁ` to `dualList` strand lists.
-        change (⟨dualList (dualList [s]) ++ dualList (dualList xs)⟩ : StrictSpider K n) =
-          ⟨dualList (dualList (s :: xs))⟩
-        rw [dualList_dualList, dualList_dualList, dualList_dualList]; rfl))).hom := by
-    rw [hμS]; exact toStrictFunctor_map_eqToIso d _
-  have hmid :
-      ((eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (K := K) ⟨[s]⟩).symm)).hom ⊗ₘ
-        (eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (K := K) ⟨xs⟩).symm)).hom) ≫
-      Functor.LaxMonoidal.μ d.toStrictFunctor ((⟨[s]⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ
-        ((⟨xs⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ ≫
-      d.toStrictFunctor.map (Functor.LaxMonoidal.μ (doubleRightDualFunctor
-        (StrictSpider K n)) ⟨[s]⟩ ⟨xs⟩) =
-      (((eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (K := K) ⟨[s]⟩).symm)).hom ⊗ₘ
-        (eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (K := K) ⟨xs⟩).symm)).hom) ≫
-      Functor.LaxMonoidal.μ d.toStrictFunctor ((⟨[s]⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ
-        ((⟨xs⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ) ≫
-      (eqToIso (congrArg d.toStrictFunctor.obj (by
-        -- Unfold `(⟨[s]⟩ᘁ)ᘁ ⊗ (⟨xs⟩ᘁ)ᘁ` and `((⟨[s]⟩ ⊗ ⟨xs⟩)ᘁ)ᘁ` to `dualList` strand lists.
-        change (⟨dualList (dualList [s]) ++ dualList (dualList xs)⟩ : StrictSpider K n) =
-          ⟨dualList (dualList (s :: xs))⟩
-        rw [dualList_dualList, dualList_dualList, dualList_dualList]; rfl))).hom :=
-    (congrArg (_ ≫ Functor.LaxMonoidal.μ d.toStrictFunctor _ _ ≫ ·) hm).trans
-      (Category.assoc _ _ _).symm
-  rw [hmid, ← toStrictFunctor_μ_eqToIso d
-    (StrictSpider.doubleRightDual_eq (K := K) ⟨[s]⟩).symm
-    (StrictSpider.doubleRightDual_eq (K := K) ⟨xs⟩).symm, Category.assoc]
-  simp only [eqToIso.hom, eqToHom_trans]; rfl
-
-private theorem toStrictFunctor_mapDoubleRightDualIso_cons (d : FreeSpiderData K n D)
-    (s : Strand n) (xs : List (Strand n))
-    (ih : (eqToIso (congrArg d.toStrictFunctor.obj
-        (StrictSpider.doubleRightDual_eq (⟨xs⟩ : StrictSpider K n)).symm)).hom ≫
-      (d.toStrictFunctor.mapDoubleRightDualIso (⟨xs⟩ : StrictSpider K n)).hom =
-      (pivotalIsoApp (d.toStrictFunctor.obj (⟨xs⟩ : StrictSpider K n))).hom) :
-    (eqToIso (congrArg d.toStrictFunctor.obj
-        (StrictSpider.doubleRightDual_eq (⟨s :: xs⟩ : StrictSpider K n)).symm)).hom ≫
-      (d.toStrictFunctor.mapDoubleRightDualIso (⟨s :: xs⟩ : StrictSpider K n)).hom =
-      (pivotalIsoApp (d.toStrictFunctor.obj (⟨s :: xs⟩ : StrictSpider K n))).hom := by
-  have hten := mapDoubleRightDualIso_tensor d.toStrictFunctor
-    (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩
-  have hφ := pivotalIsoApp_tensor_hom (d.toStrictFunctor.obj ⟨[s]⟩) (d.toStrictFunctor.obj ⟨xs⟩)
-  have hμnat := pivotalIsoApp_hom_naturality (Functor.LaxMonoidal.μ d.toStrictFunctor
-    (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩)
-  have hs := toStrictFunctor_mapDoubleRightDualIso_single d s
-  have hL2 := toStrictFunctor_μ_doubleRightDual_eq d s xs
-  have hA_eq := (StrictSpider.doubleRightDual_eq (K := K) ⟨[s]⟩).symm
-  have hB_eq := (StrictSpider.doubleRightDual_eq (K := K) ⟨xs⟩).symm
-  -- Rewrite `⟨s :: xs⟩` as `⟨[s]⟩ ⊗ ⟨xs⟩` so `cancel_epi` applies to `μ d.toStrictFunctor`.
-  change (eqToIso (congrArg d.toStrictFunctor.obj
-        (StrictSpider.doubleRightDual_eq (⟨[s]⟩ ⊗ ⟨xs⟩)).symm)).hom ≫
-      (d.toStrictFunctor.mapDoubleRightDualIso (⟨[s]⟩ ⊗ ⟨xs⟩)).hom =
-    (pivotalIsoApp (d.toStrictFunctor.obj (⟨[s]⟩ ⊗ ⟨xs⟩))).hom
-  apply (cancel_epi (Functor.LaxMonoidal.μ d.toStrictFunctor (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩)).mp
-  calc
-    Functor.LaxMonoidal.μ d.toStrictFunctor (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩ ≫
-        (eqToIso (congrArg d.toStrictFunctor.obj
-          (StrictSpider.doubleRightDual_eq (⟨[s]⟩ ⊗ ⟨xs⟩)).symm)).hom ≫
-        (d.toStrictFunctor.mapDoubleRightDualIso (⟨[s]⟩ ⊗ ⟨xs⟩)).hom
-      = ((eqToIso (congrArg d.toStrictFunctor.obj hA_eq)).hom ⊗ₘ
-          (eqToIso (congrArg d.toStrictFunctor.obj hB_eq)).hom) ≫
-        Functor.LaxMonoidal.μ d.toStrictFunctor ((⟨[s]⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ
-          ((⟨xs⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ ≫
-        d.toStrictFunctor.map (Functor.LaxMonoidal.μ (doubleRightDualFunctor
-          (StrictSpider K n)) ⟨[s]⟩ ⟨xs⟩) ≫
-        (d.toStrictFunctor.mapDoubleRightDualIso (⟨[s]⟩ ⊗ ⟨xs⟩)).hom := by
-        have h1 := congrArg (· ≫ (d.toStrictFunctor.mapDoubleRightDualIso (⟨[s]⟩ ⊗ ⟨xs⟩)).hom) hL2
-        exact (Category.assoc _ _ _).symm.trans
-          (h1.trans ((Category.assoc _ _ _).trans (congrArg _ (Category.assoc _ _ _))))
-    _ = ((eqToIso (congrArg d.toStrictFunctor.obj hA_eq)).hom ⊗ₘ
-          (eqToIso (congrArg d.toStrictFunctor.obj hB_eq)).hom) ≫
-        ((d.toStrictFunctor.mapDoubleRightDualIso ⟨[s]⟩).hom ⊗ₘ
-          (d.toStrictFunctor.mapDoubleRightDualIso ⟨xs⟩).hom) ≫
-        Functor.LaxMonoidal.μ (doubleRightDualFunctor D) (d.toStrictFunctor.obj ⟨[s]⟩)
-          (d.toStrictFunctor.obj ⟨xs⟩) ≫
-        (Functor.LaxMonoidal.μ d.toStrictFunctor (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩)ᘁᘁ := by
-        have hstep2 := (congrArg (Functor.LaxMonoidal.μ d.toStrictFunctor
-            ((⟨[s]⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ
-            ((⟨xs⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ ≫ ·) hten).trans
-          (Functor.Monoidal.μ_δ_assoc d.toStrictFunctor
-            ((⟨[s]⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ
-            ((⟨xs⟩ : StrictSpider K n)ᘁ : StrictSpider K n)ᘁ _)
-        exact congrArg _ hstep2
-    _ = ((pivotalIsoApp (d.toStrictFunctor.obj ⟨[s]⟩)).hom ⊗ₘ
-          (pivotalIsoApp (d.toStrictFunctor.obj ⟨xs⟩)).hom) ≫
-        Functor.LaxMonoidal.μ (doubleRightDualFunctor D) (d.toStrictFunctor.obj ⟨[s]⟩)
-          (d.toStrictFunctor.obj ⟨xs⟩) ≫
-        (Functor.LaxMonoidal.μ d.toStrictFunctor (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩)ᘁᘁ := by
-        have h3 : ((eqToIso (congrArg d.toStrictFunctor.obj hA_eq)).hom ⊗ₘ
-              (eqToIso (congrArg d.toStrictFunctor.obj hB_eq)).hom) ≫
-            ((d.toStrictFunctor.mapDoubleRightDualIso ⟨[s]⟩).hom ⊗ₘ
-              (d.toStrictFunctor.mapDoubleRightDualIso ⟨xs⟩).hom) =
-            (pivotalIsoApp (d.toStrictFunctor.obj ⟨[s]⟩)).hom ⊗ₘ
-              (pivotalIsoApp (d.toStrictFunctor.obj ⟨xs⟩)).hom := by
-          rw [tensorHom_comp_tensorHom, hs, ih]
-        exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h3)
-    _ = (pivotalIsoApp (d.toStrictFunctor.obj ⟨[s]⟩ ⊗ d.toStrictFunctor.obj ⟨xs⟩)).hom ≫
-        (Functor.LaxMonoidal.μ d.toStrictFunctor (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩)ᘁᘁ := by
-        have h4 := congrArg (· ≫ (Functor.LaxMonoidal.μ d.toStrictFunctor
-          (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩)ᘁᘁ) hφ.symm
-        exact (Category.assoc _ _ _).symm.trans h4
-    _ = Functor.LaxMonoidal.μ d.toStrictFunctor (⟨[s]⟩ : StrictSpider K n) ⟨xs⟩ ≫
-        (pivotalIsoApp (d.toStrictFunctor.obj (⟨[s]⟩ ⊗ ⟨xs⟩))).hom :=
-        hμnat.symm
-
-/-- Key coherence: on `StrictSpider K n`, the bidual comparison of `d.toStrictFunctor` agrees
-with the pivotal isomorphism of `D`. -/
+/-- Key coherence: `d.toStrictFunctor` carries the strict double-dual identity of
+`StrictSpider K n` to the pivotal isomorphism of `D`. -/
 theorem FreeSpiderData.toStrictFunctor_mapDoubleRightDualIso
     (d : FreeSpiderData K n D) (X : StrictSpider K n) :
-    (eqToIso (congrArg d.toStrictFunctor.obj (StrictSpider.doubleRightDual_eq X).symm)).hom ≫
+    d.toStrictFunctor.map (StrictSpider.doubleRightDualIso X).hom ≫
       (d.toStrictFunctor.mapDoubleRightDualIso X).hom =
       (pivotalIsoApp (d.toStrictFunctor.obj X)).hom := by
   rcases X with ⟨xs⟩
   induction xs with
-  | nil => exact toStrictFunctor_mapDoubleRightDualIso_nil d
-  | cons s xs ih => exact toStrictFunctor_mapDoubleRightDualIso_cons d s xs ih
-
-/-- Every `fᘁᘁ - f` in `StrictSpider K n` is mapped to `0` by `d.toStrictFunctor`! -/
-theorem FreeSpiderData.toStrictFunctor_map_doubleRightDual
-    (d : FreeSpiderData K n D) {X Y : StrictSpider K n} (f : X ⟶ Y) :
-    d.toStrictFunctor.map
-        ((eqToIso (StrictSpider.doubleRightDual_eq X).symm).hom ≫ fᘁᘁ ≫
-          (eqToIso (StrictSpider.doubleRightDual_eq Y)).hom - f) = 0 := by
-  rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, Functor.map_comp]
-  have hnat := Functor.mapDoubleRightDualIso_hom_naturality (F := d.toStrictFunctor) f
-  have hnat' : (d.toStrictFunctor.mapDoubleRightDualIso X).inv ≫
-      d.toStrictFunctor.map (rightAdjointMate (rightAdjointMate f)) =
-      rightAdjointMate (rightAdjointMate (d.toStrictFunctor.map f)) ≫
-        (d.toStrictFunctor.mapDoubleRightDualIso Y).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, ← hnat, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  have hX := d.toStrictFunctor_mapDoubleRightDualIso X
-  have hY := d.toStrictFunctor_mapDoubleRightDualIso Y
-  have hφ := rightAdjointMate_rightAdjointMate (d.toStrictFunctor.map f)
-  calc
-    d.toStrictFunctor.map (eqToIso (StrictSpider.doubleRightDual_eq X).symm).hom ≫
-        d.toStrictFunctor.map (rightAdjointMate (rightAdjointMate f)) ≫
-        d.toStrictFunctor.map (eqToIso (StrictSpider.doubleRightDual_eq Y)).hom
-      = (pivotalIsoApp (d.toStrictFunctor.obj X)).hom ≫
-          rightAdjointMate (rightAdjointMate (d.toStrictFunctor.map f)) ≫
-          (pivotalIsoApp (d.toStrictFunctor.obj Y)).inv := by
-        rw [← Iso.eq_comp_inv] at hX
-        have h1 : d.toStrictFunctor.map (eqToIso (StrictSpider.doubleRightDual_eq X).symm).hom =
-            (eqToIso (congrArg d.toStrictFunctor.obj
-              (StrictSpider.doubleRightDual_eq X).symm)).hom :=
-          toStrictFunctor_map_eqToIso d (StrictSpider.doubleRightDual_eq X).symm
-        have h2 : d.toStrictFunctor.map (eqToIso (StrictSpider.doubleRightDual_eq Y)).hom =
-            (eqToIso (congrArg d.toStrictFunctor.obj
-              (StrictSpider.doubleRightDual_eq Y).symm)).inv := by
-          have := toStrictFunctor_map_eqToIso d (StrictSpider.doubleRightDual_eq Y)
-          simpa using this
-        have hY' : (d.toStrictFunctor.mapDoubleRightDualIso Y).inv ≫
-            (eqToIso (congrArg d.toStrictFunctor.obj
-              (StrictSpider.doubleRightDual_eq Y).symm)).inv =
-            (pivotalIsoApp (d.toStrictFunctor.obj Y)).inv := by
-          apply (cancel_mono (pivotalIsoApp (d.toStrictFunctor.obj Y)).hom).mp
-          rw [Iso.inv_hom_id, ← hY, Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id]
-        rw [h1, h2, hX, Category.assoc, ← Category.assoc _ (d.toStrictFunctor.map _), hnat',
-          Category.assoc, hY']
-    _ = d.toStrictFunctor.map f := by
-        rw [hφ, Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id,
-          Iso.hom_inv_id_assoc]
+  | nil =>
+    exact (congrArg (· ≫ _) (toStrictFunctor_map_eqToIso d _)).trans
+      (toStrictFunctor_mapDoubleRightDualIso_nil d)
+  | cons s xs ih =>
+    exact map_iso_tensor_comp_mapDoubleRightDualIso d.toStrictFunctor
+      StrictSpider.doubleRightDualIso (X := ⟨[s]⟩) (Y := ⟨xs⟩)
+      (StrictSpider.doubleRightDualIso_tensor _ _)
+      ((congrArg (· ≫ _) (toStrictFunctor_map_eqToIso d _)).trans
+        (toStrictFunctor_mapDoubleRightDualIso_single d s)) ih
 
 end StrictEval
 
 
 end StrictSpiderEval
 
-/-! ### 4. The Free Spider Category $\mathcal{FS}p(\mathrm{SL}_n)$ (`webs.tex`, §2.1) -/
+/-! ### 2. The Free Spider Category $\mathcal{FS}p(\mathrm{SL}_n)$ (`arXiv:1210.6437v4`, §2.1) -/
 
 section FreeSpiderDef
 
 variable (K : Type u) [Field K] (n : ℕ)
 
-/-- Generator predicate for the pivotal tensor ideal on `StrictSpider K n`: identifies every
-morphism `f` with its 360°-rotation `fᘁᘁ`. -/
-@[expose]
-def pivotalRelPred {X Y : StrictSpider K n} (g : X ⟶ Y) : Prop :=
-  ∃ f : X ⟶ Y,
-    g = (eqToIso (StrictSpider.doubleRightDual_eq X).symm).hom ≫
-      rightAdjointMate (rightAdjointMate f) ≫
-      (eqToIso (StrictSpider.doubleRightDual_eq Y)).hom - f
+/-- Generators of the pivotal tensor ideal of `StrictSpider K n`: for every morphism `f`, the
+difference of the two sides of the naturality square of the strict double-dual identity, which
+identifies `f` with its 360° rotation `fᘁᘁ`. -/
+inductive PivotalRel : ∀ {X Y : StrictSpider K n}, (X ⟶ Y) → Prop
+  | mk {X Y : StrictSpider K n} (f : X ⟶ Y) :
+      PivotalRel (f ≫ (StrictSpider.doubleRightDualIso Y).hom -
+        (StrictSpider.doubleRightDualIso X).hom ≫ fᘁᘁ)
 
 /-- The pivotal tensor ideal of `StrictSpider K n`. -/
 @[expose]
 def pivotalIdeal : TauCeti.MonoidalIdeal (StrictSpider K n) :=
-  monoidalIdealOfGen K (pivotalRelPred K n)
+  monoidalIdealSpan (PivotalRel K n)
 
-/-- **The Free Spider Category $\mathcal{FS}p(\mathrm{SL}_n)$** (`webs.tex`, §2.1): the free
-$K$-linear strict rigid pivotal category on oriented strands $\{1^\pm, \ldots, (n - 1)^\pm\}$
-and the four elementary web vertices (`merge`, `split`, `tagUpL`, `tagDownL`). -/
+/-- Modulo the pivotal ideal, the strict double-dual identity is natural. -/
+theorem pivotalIdeal_rel_naturality {X Y : StrictSpider K n} (f : X ⟶ Y) :
+    (pivotalIdeal K n).rel (f ≫ (StrictSpider.doubleRightDualIso Y).hom)
+      ((StrictSpider.doubleRightDualIso X).hom ≫ fᘁᘁ) :=
+  (pivotalIdeal K n).rel_iff.mpr (mem_monoidalIdealSpan_of (PivotalRel K n) (.mk f))
+
+/-- **The Free Spider Category $\mathcal{FS}p(\mathrm{SL}_n)$** (`arXiv:1210.6437v4`, §2.1): the
+free $K$-linear strict rigid pivotal category on oriented strands
+$\{1^\pm, \ldots, (n - 1)^\pm\}$ and the four elementary web vertices (`merge`, `split`,
+`tagUpL`, `tagDownL`). -/
 abbrev FreeSpider : Type := MonoidalQuotient (pivotalIdeal K n)
 
 /-- Canonical quotient functor `StrictSpider K n ⥤ FreeSpider K n`. -/
@@ -944,17 +796,18 @@ abbrev toFreeSpider : StrictSpider K n ⥤ FreeSpider K n :=
   (toFreeSpider K n).obj ⟨xs⟩
 
 /-- Single upward strand $k^+$ in `FreeSpider K n`. -/
-@[expose] def FreeSpider.up (k : ℕ) (hk : 0 < k) (hkn : k < n) : FreeSpider K n :=
-  FreeSpider.ofList K n [Strand.up k hk hkn]
+@[expose] def FreeSpider.up (k : StrandLabel n) : FreeSpider K n :=
+  FreeSpider.ofList K n [Strand.up k]
 
 /-- Single downward strand $k^-$ in `FreeSpider K n`. -/
-@[expose] def FreeSpider.down (k : ℕ) (hk : 0 < k) (hkn : k < n) : FreeSpider K n :=
-  FreeSpider.ofList K n [Strand.down k hk hkn]
+@[expose] def FreeSpider.down (k : StrandLabel n) : FreeSpider K n :=
+  FreeSpider.ofList K n [Strand.down k]
 
-/-- 0/n-strand convention (`webs.tex`, §2.1): strands labelled `0` or `n` are deleted (`𝟙_`). -/
-@[expose] def FreeSpider.strandObj (k : ℕ) (dir : StrandDir := .up) : FreeSpider K n :=
+/-- The convention of `arXiv:1210.6437v4`, §2.1 that strands labelled `0` or `n` are deleted:
+the strand object is the unit object `𝟙_` for these labels. -/
+@[expose] def FreeSpider.strandObj (k : ℕ) : FreeSpider K n :=
   if h : 0 < k ∧ k < n then
-    FreeSpider.ofList K n [⟨k, h.left, h.right, dir⟩]
+    FreeSpider.up K n ⟨k, h⟩
   else 𝟙_ (FreeSpider K n)
 
 /-- Strict double-dual identity in `FreeSpider K n`. -/
@@ -963,212 +816,53 @@ theorem FreeSpider.doubleRightDual_eq (X : FreeSpider K n) :
   rcases X with ⟨X⟩
   exact congrArg (toFreeSpider K n).obj (StrictSpider.doubleRightDual_eq X)
 
-/-- Strict pivotal category structure on `FreeSpider K n`. -/
-@[instance_reducible]
-instance : PivotalCategory (FreeSpider K n) := by
-  let Q := toFreeSpider K n
-  have hQ_eq : ∀ {A B : StrictSpider K n} (h : A = B),
-      Q.map (eqToIso h).hom = (eqToIso (congrArg Q.obj h)).hom := by
-    intro A B h; subst h; simp
-  have hnat : ∀ {X Y : FreeSpider K n} (f : X ⟶ Y),
-      f ≫ (eqToIso (FreeSpider.doubleRightDual_eq K n Y).symm).hom =
-        (eqToIso (FreeSpider.doubleRightDual_eq K n X).symm).hom ≫ fᘁᘁ := by
-    rintro ⟨X⟩ ⟨Y⟩ f
-    obtain ⟨f, rfl⟩ := Q.map_surjective f
-    have hmem : (eqToIso (StrictSpider.doubleRightDual_eq X).symm).hom ≫
-        rightAdjointMate (rightAdjointMate f) ≫
-        (eqToIso (StrictSpider.doubleRightDual_eq Y)).hom - f ∈ (pivotalIdeal K n).hom X Y :=
-      mem_monoidalIdealOfGen_of (pivotalRelPred K n) (show ∃ g, _ from ⟨f, rfl⟩)
-    have hz : Q.map ((eqToIso (StrictSpider.doubleRightDual_eq X).symm).hom ≫
-        rightAdjointMate (rightAdjointMate f) ≫
-        (eqToIso (StrictSpider.doubleRightDual_eq Y)).hom - f) = 0 :=
-      (MorphismIdeal.quotientFunctor_map_eq_zero_iff (pivotalIdeal K n).toMorphismIdeal).mpr hmem
-    rw [Q.map_sub, sub_eq_zero, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      ← MonoidalQuotient.rightAdjointMate_map, ← MonoidalQuotient.rightAdjointMate_map] at hz
-    have hX : Q.map (eqToIso (StrictSpider.doubleRightDual_eq X).symm).hom =
-        (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj X)).symm).hom :=
-      hQ_eq (StrictSpider.doubleRightDual_eq X).symm
-    have hY : Q.map (eqToIso (StrictSpider.doubleRightDual_eq Y)).hom =
-        (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj Y)).symm).inv := by
-      have := hQ_eq (StrictSpider.doubleRightDual_eq Y)
-      simpa using this
-    rw [hX, hY] at hz
-    calc
-      Q.map f ≫ (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj Y)).symm).hom
-        = ((eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj X)).symm).hom ≫
-            rightAdjointMate (rightAdjointMate (Q.map f)) ≫
-            (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj Y)).symm).inv) ≫
-            (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj Y)).symm).hom := by rw [hz]
-      _ = (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj X)).symm).hom ≫
-            rightAdjointMate (rightAdjointMate (Q.map f)) := by
-          rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  refine
-    { pivotalIso := NatIso.ofComponents
-        (fun X ↦ eqToIso (FreeSpider.doubleRightDual_eq K n X).symm) hnat
-      pivotalIso_isMonoidal := ⟨?_, ?_⟩ }
-  · simp only [Functor.LaxMonoidal.id_ε, Category.id_comp,
-      doubleRightDualFunctor_ε_eq_rightAdjointMate]
-    set uQ := rightDualIso (RightRigidCategory.rightDual (𝟙_ (FreeSpider K n))).exact
-      exactPairingUnit
-    have hu : uQ.hom = 𝟙 (𝟙_ (FreeSpider K n)) := by
-      refine @ExactPairing.rightHom_ext _ _ _ (𝟙_ (FreeSpider K n)) (𝟙_ (FreeSpider K n))
-        (RightRigidCategory.rightDual (𝟙_ (FreeSpider K n))).rightDual exactPairingUnit _ _ ?_
-      have h1 := ExactPairing.rightDualIso_hom_whiskerRight_evaluation
-        (RightRigidCategory.rightDual (𝟙_ (FreeSpider K n))).exact exactPairingUnit
-      rw [h1]
-      have hev : @ExactPairing.evaluation _ _ _ (𝟙_ (FreeSpider K n))
-          (RightRigidCategory.rightDual (𝟙_ (FreeSpider K n))).rightDual
-          (RightRigidCategory.rightDual (𝟙_ (FreeSpider K n))).exact =
-          Q.map (@ExactPairing.evaluation _ _ _ (𝟙_ (StrictSpider K n))
-            (RightRigidCategory.rightDual (𝟙_ (StrictSpider K n))).rightDual
-            (RightRigidCategory.rightDual (𝟙_ (StrictSpider K n))).exact) :=
-        @MonoidalQuotient.evaluation_rightDual _ _ _ _ _ (pivotalIdeal K n)
-          (𝟙_ (FreeSpider K n)) (RightRigidCategory.rightDual (𝟙_ (StrictSpider K n)))
-      rw [hev]
-      -- Unfold `Q.map` on unit evaluation and `exactPairingUnit.evaluation` on `𝟙_`.
-      change Q.map (𝟙 (𝟙_ (StrictSpider K n))) =
-        𝟙 (𝟙_ (FreeSpider K n)) ▷ 𝟙_ (FreeSpider K n) ≫ (λ_ (𝟙_ (FreeSpider K n))).hom
-      rw [CategoryTheory.Functor.map_id, MonoidalCategory.id_whiskerRight, Category.id_comp]
-      -- Unfold `(λ_ (𝟙_ (FreeSpider K n))).hom` to `Q.map (𝟙 (𝟙_ (StrictSpider K n)))`.
-      change 𝟙 (Q.obj (𝟙_ (StrictSpider K n))) = Q.map (𝟙 (𝟙_ (StrictSpider K n)))
-      exact (CategoryTheory.Functor.map_id Q _).symm
-    have huinv : uQ.inv = 𝟙 (𝟙_ (FreeSpider K n)) := by
-      apply (cancel_mono uQ.hom).mp
-      rw [Iso.inv_hom_id, hu]
-      exact (Category.id_comp _).symm
-    have hmate1 : (@rightAdjointMate _ _ _ _ _ (RightRigidCategory.rightDual _)
-        (RightRigidCategory.rightDual (𝟙_ (FreeSpider K n))) uQ.hom) =
-        𝟙 (𝟙_ (FreeSpider K n)) := by
-      rw [hu]
-      exact rightAdjointMate_id
-    -- Unfold `NatIso.ofComponents` and `doubleRightDualFunctor_ε` in terms of `uQ`.
-    change (eqToIso (FreeSpider.doubleRightDual_eq K n (𝟙_ (FreeSpider K n))).symm).hom =
-      uQ.inv ≫ (@rightAdjointMate _ _ _ _ _ (RightRigidCategory.rightDual _)
-        (RightRigidCategory.rightDual (𝟙_ (FreeSpider K n))) uQ.hom)
-    rw [huinv, hmate1]
-    exact (Category.id_comp _).symm
-  · rintro ⟨X⟩ ⟨Y⟩
-    simp only [Functor.LaxMonoidal.id_μ, Category.id_comp, doubleRightDualFunctor_μ]
-    have hrt : ∀ (A B : StrictSpider K n),
-        (rightDualTensorIso (Q.obj A) (Q.obj B)).hom = Q.map (rightDualTensorIso A B).hom ∧
-        (rightDualTensorIso (Q.obj A) (Q.obj B)).inv = Q.map (rightDualTensorIso A B).inv := by
-      intro A B
-      have hhom : (rightDualTensorIso (Q.obj A) (Q.obj B)).hom =
-          Q.map (rightDualTensorIso A B).hom := by
-        refine @ExactPairing.rightHom_ext _ _ _ (Q.obj A ⊗ Q.obj B)
-          ((Q.obj B)ᘁ ⊗ (Q.obj A)ᘁ) (Q.obj A ⊗ Q.obj B)ᘁ inferInstance _ _ ?_
-        rw [rightDualTensorIso_hom_whiskerRight_evaluation]
-        have h2 := congrArg Q.map (rightDualTensorIso_hom_whiskerRight_evaluation A B)
-        have hev : ε_ (Q.obj A ⊗ Q.obj B) (Q.obj A ⊗ Q.obj B)ᘁ = Q.map (ε_ (A ⊗ B) (A ⊗ B)ᘁ) :=
-          MonoidalQuotient.evaluation_rightDual_obj (I := pivotalIdeal K n) (A ⊗ B)
-        have hw : Q.map (rightDualTensorIso A B).hom ▷ (Q.obj A ⊗ Q.obj B) =
-            Q.map ((rightDualTensorIso A B).hom ▷ (A ⊗ B)) := rfl
-        rw [hev, ← h2, CategoryTheory.Functor.map_comp, hw]
-        congr 1
-        have htenC : ε_ (A ⊗ B) (Bᘁ ⊗ Aᘁ) =
-            (α_ Bᘁ Aᘁ (A ⊗ B)).hom ≫ Bᘁ ◁ (α_ Aᘁ A B).inv ≫
-              Bᘁ ◁ (ε_ A Aᘁ ▷ B) ≫ Bᘁ ◁ (λ_ B).hom ≫ ε_ B Bᘁ := by
-          rw [ExactPairing.tensor_evaluation]; monoidal
-        have htenQ : ε_ (Q.obj A ⊗ Q.obj B) ((Q.obj B)ᘁ ⊗ (Q.obj A)ᘁ) =
-            (α_ (Q.obj B)ᘁ (Q.obj A)ᘁ (Q.obj A ⊗ Q.obj B)).hom ≫
-            (Q.obj B)ᘁ ◁ (α_ (Q.obj A)ᘁ (Q.obj A) (Q.obj B)).inv ≫
-            (Q.obj B)ᘁ ◁ (ε_ (Q.obj A) (Q.obj A)ᘁ ▷ Q.obj B) ≫
-            (Q.obj B)ᘁ ◁ (λ_ (Q.obj B)).hom ≫ ε_ (Q.obj B) (Q.obj B)ᘁ := by
-          rw [ExactPairing.tensor_evaluation]; monoidal
-        rw [htenC, htenQ, MonoidalQuotient.evaluation_rightDual_obj,
-          MonoidalQuotient.evaluation_rightDual_obj]
-        simp only [CategoryTheory.Functor.map_comp]
-        rfl
-      refine ⟨hhom, ?_⟩
-      apply (cancel_mono (Q.map (rightDualTensorIso A B).hom)).mp
-      rw [← hhom, Iso.inv_hom_id, hhom, ← CategoryTheory.Functor.map_comp,
-        Iso.inv_hom_id, CategoryTheory.Functor.map_id]
-      rfl
-    have hμS := StrictSpider.doubleRightDualFunctor_μ_eq (K := K) X Y
-    rw [doubleRightDualFunctor_μ] at hμS
-    -- Unfold `NatIso.ofComponents` and `doubleRightDualFunctor_μ` on `Q.obj X ⊗ Q.obj Y`.
-    change (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj X ⊗ Q.obj Y)).symm).hom =
-      ((eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj X)).symm).hom ⊗ₘ
-        (eqToIso (FreeSpider.doubleRightDual_eq K n (Q.obj Y)).symm).hom) ≫
-      (rightDualTensorIso (Q.obj Yᘁ) (Q.obj Xᘁ)).inv ≫
-      rightAdjointMate (rightDualTensorIso (Q.obj X) (Q.obj Y)).hom
-    have hS : (Xᘁ : StrictSpider K n)ᘁ ⊗ (Yᘁ : StrictSpider K n)ᘁ =
-        ((X ⊗ Y)ᘁ : StrictSpider K n)ᘁ := by
-      -- Unfold `Xᘁᘁ ⊗ Yᘁᘁ` and `(X ⊗ Y)ᘁᘁ` to `dualList` strand lists.
-      change (⟨dualList (dualList X.strands) ++ dualList (dualList Y.strands)⟩ :
-        StrictSpider K n) = ⟨dualList (dualList (X.strands ++ Y.strands))⟩
-      rw [dualList_dualList, dualList_dualList, dualList_dualList]
-    have hqm : Q.map ((rightDualTensorIso Yᘁ Xᘁ).inv ≫
-        rightAdjointMate (rightDualTensorIso X Y).hom) =
-        (eqToIso (congrArg Q.obj hS)).hom :=
-      (congrArg Q.map hμS).trans (hQ_eq hS)
-    rw [(hrt Yᘁ Xᘁ).right, (hrt X Y).left, MonoidalQuotient.rightAdjointMate_map,
-      ← CategoryTheory.Functor.map_comp, hqm]
-    have htensor_eq : ∀ {A A' B B' : FreeSpider K n} (hA : A = A') (hB : B = B'),
-        (eqToIso hA).hom ⊗ₘ (eqToIso hB).hom =
-          (eqToIso (congrArg₂ (· ⊗ ·) hA hB)).hom := by
-      intro A A' B B' hA hB; subst hA; subst hB; simp
-    rw [htensor_eq (FreeSpider.doubleRightDual_eq K n (Q.obj X)).symm
-      (FreeSpider.doubleRightDual_eq K n (Q.obj Y)).symm]
-    simp only [eqToIso.hom, eqToHom_trans]
+/-- The pivotal structure on `FreeSpider K n`, whose pivotal isomorphism is the strict
+double-dual identity. -/
+instance : PivotalCategory (FreeSpider K n) :=
+  monoidalQuotientPivotalCategoryOfIso (pivotalIdeal K n) StrictSpider.doubleRightDualIso
+    (pivotalIdeal_rel_naturality K n) StrictSpider.doubleRightDualIso_unit
+    StrictSpider.doubleRightDualIso_tensor
 
-/-! ### 5. Generators and universal property of `FreeSpider K n` -/
+/-- The pivotal isomorphism of `FreeSpider K n` is the strict double-dual identity. -/
+theorem FreeSpider.pivotalIsoApp_hom_eq (X : FreeSpider K n) :
+    (pivotalIsoApp X).hom = eqToHom (FreeSpider.doubleRightDual_eq K n X).symm := by
+  rcases X with ⟨X⟩
+  refine (monoidalQuotientPivotalCategoryOfIso_pivotalIsoApp (pivotalIdeal K n) _
+    (pivotalIdeal_rel_naturality K n) StrictSpider.doubleRightDualIso_unit
+    StrictSpider.doubleRightDualIso_tensor X).trans ?_
+  exact eqToHom_map (toFreeSpider K n) (StrictSpider.doubleRightDual_eq X).symm
 
-/-- Merge vertex $k^+ \otimes l^+ \to (k+l)^+$ in `FreeSpider K n`. -/
+/-- The inverse pivotal isomorphism of `FreeSpider K n` is the strict double-dual identity. -/
+theorem FreeSpider.pivotalIsoApp_inv_eq (X : FreeSpider K n) :
+    (pivotalIsoApp X).inv = eqToHom (FreeSpider.doubleRightDual_eq K n X) := by
+  rw [← cancel_epi (pivotalIsoApp X).hom, Iso.hom_inv_id, FreeSpider.pivotalIsoApp_hom_eq,
+    eqToHom_trans, eqToHom_refl]
+
+/-! ### 3. Generators and universal property of `FreeSpider K n` -/
+
+/-- Merge vertex $k^+ \otimes l^+ \to m^+$ in `FreeSpider K n`, where $k + l = m$. -/
 @[expose]
-def FreeSpider.merge {K : Type u} [Field K] {n : ℕ}
-    (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n) :
-    FreeSpider.up K n k hk (by omega) ⊗ FreeSpider.up K n l hl (by omega) ⟶
-      FreeSpider.up K n (k + l) (by omega) hkl :=
-  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))
+def FreeSpider.mergeGen {K : Type u} [Field K] {n : ℕ} (k l m : StrandLabel n)
+    (h : k.val + l.val = m.val) : FreeSpider.up K n k ⊗ FreeSpider.up K n l ⟶ FreeSpider.up K n m :=
+  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.merge k l m h)))
 
-/-- Split vertex $(k+l)^+ \to k^+ \otimes l^+$ in `FreeSpider K n`. -/
+/-- Split vertex $m^+ \to k^+ \otimes l^+$ in `FreeSpider K n`, where $k + l = m$. -/
 @[expose]
-def FreeSpider.split {K : Type u} [Field K] {n : ℕ}
-    (k l : ℕ) (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n) :
-    FreeSpider.up K n (k + l) (by omega) hkl ⟶
-      FreeSpider.up K n k hk (by omega) ⊗ FreeSpider.up K n l hl (by omega) :=
-  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))
+def FreeSpider.splitGen {K : Type u} [Field K] {n : ℕ} (m k l : StrandLabel n)
+    (h : k.val + l.val = m.val) : FreeSpider.up K n m ⟶ FreeSpider.up K n k ⊗ FreeSpider.up K n l :=
+  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.split m k l h)))
 
-/-- Upward-to-downward left tag $k^+ \to (n-k)^-$ in `FreeSpider K n`. -/
+/-- Upward-to-downward left tag $k^+ \to l^-$ in `FreeSpider K n`, where $k + l = n$. -/
 @[expose]
-def FreeSpider.tagUpL {K : Type u} [Field K] {n : ℕ}
-    (k : ℕ) (hk : 0 < k) (hkn : k < n) :
-    FreeSpider.up K n k hk hkn ⟶ FreeSpider.down K n (n - k) (by omega) (by omega) :=
-  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.tagUpL k hk hkn)))
+def FreeSpider.tagUpLGen {K : Type u} [Field K] {n : ℕ} (k l : StrandLabel n)
+    (h : k.val + l.val = n) : FreeSpider.up K n k ⟶ FreeSpider.down K n l :=
+  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.tagUpL k l h)))
 
-/-- Downward-to-upward left tag $k^- \to (n-k)^+$ in `FreeSpider K n`. -/
+/-- Downward-to-upward left tag $k^- \to l^+$ in `FreeSpider K n`, where $k + l = n$. -/
 @[expose]
-def FreeSpider.tagDownL {K : Type u} [Field K] {n : ℕ}
-    (k : ℕ) (hk : 0 < k) (hkn : k < n) :
-    FreeSpider.down K n k hk hkn ⟶ FreeSpider.up K n (n - k) (by omega) (by omega) :=
-  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.tagDownL k hk hkn)))
-
-/-- Upward-to-downward right tag $k^+ \to (n-k)^-$ (180°-rotation of `tagUpL (n - k)`). -/
-@[expose]
-def FreeSpider.tagUpR {K : Type u} [Field K] {n : ℕ}
-    (k : ℕ) (hk : 0 < k) (hkn : k < n) :
-    FreeSpider.up K n k hk hkn ⟶ FreeSpider.down K n (n - k) (by omega) (by omega) :=
-  (eqToIso (by
-    -- Unfold `FreeSpider.up` and `(FreeSpider.down _)ᘁ` to `FreeSpider.ofList` strand lists.
-    change FreeSpider.ofList K n [Strand.up k hk hkn] =
-      FreeSpider.ofList K n (dualList [Strand.down (n - (n - k)) (by omega) (by omega)])
-    simp [dualList, Strand.dual, StrandDir.flip, Strand.up, Strand.down,
-      Nat.sub_sub_self hkn.le])).hom ≫
-    rightAdjointMate (FreeSpider.tagUpL (K := K) (n := n) (n - k) (by omega) (by omega))
-
-/-- Downward-to-upward right tag $k^- \to (n-k)^+$ (180°-rotation of `tagDownL (n - k)`). -/
-@[expose]
-def FreeSpider.tagDownR {K : Type u} [Field K] {n : ℕ}
-    (k : ℕ) (hk : 0 < k) (hkn : k < n) :
-    FreeSpider.down K n k hk hkn ⟶ FreeSpider.up K n (n - k) (by omega) (by omega) :=
-  (eqToIso (by
-    -- Unfold `FreeSpider.down` and `(FreeSpider.up _)ᘁ` to `FreeSpider.ofList` strand lists.
-    change FreeSpider.ofList K n [Strand.down k hk hkn] =
-      FreeSpider.ofList K n (dualList [Strand.up (n - (n - k)) (by omega) (by omega)])
-    simp [dualList, Strand.dual, StrandDir.flip, Strand.up, Strand.down,
-      Nat.sub_sub_self hkn.le])).hom ≫
-    rightAdjointMate (FreeSpider.tagDownL (K := K) (n := n) (n - k) (by omega) (by omega))
+def FreeSpider.tagDownLGen {K : Type u} [Field K] {n : ℕ} (k l : StrandLabel n)
+    (h : k.val + l.val = n) : FreeSpider.down K n k ⟶ FreeSpider.up K n l :=
+  (toFreeSpider K n).map (StrictSpider.mkHom (.gen (.tagDownL k l h)))
 
 section FreeSpiderLift
 
@@ -1181,13 +875,12 @@ variable {K : Type u} [Field K] {n : ℕ}
 theorem pivotalIdeal_rel_map_eq (d : FreeSpiderData K n D)
     (X Y : StrictSpider K n) (f₁ f₂ : X ⟶ Y) (h : (pivotalIdeal K n).rel f₁ f₂) :
     d.toStrictFunctor.map f₁ = d.toStrictFunctor.map f₂ := by
-  have hmem : f₁ - f₂ ∈ (pivotalIdeal K n).hom X Y :=
-    (MorphismIdeal.rel_iff (pivotalIdeal K n).toMorphismIdeal).mp h
-  have hz : d.toStrictFunctor.map (f₁ - f₂) = 0 :=
-    map_eq_zero_of_mem_monoidalIdealOfGen (pivotalRelPred K n) d.toStrictFunctor
-      (fun {_ _ _} ⟨g, hg⟩ ↦ hg ▸ d.toStrictFunctor_map_doubleRightDual g) hmem
-  rw [Functor.map_sub, sub_eq_zero] at hz
-  exact hz
+  refine map_eq_of_rel_monoidalIdealSpan (PivotalRel K n) d.toStrictFunctor ?_ X Y f₁ f₂ h
+  rintro _ _ _ ⟨f⟩
+  rw [Functor.map_sub, sub_eq_zero]
+  exact map_comp_iso_eq_map_iso_comp_of_pivotal d.toStrictFunctor
+    StrictSpider.doubleRightDualIso f (d.toStrictFunctor_mapDoubleRightDualIso _)
+    (d.toStrictFunctor_mapDoubleRightDualIso _)
 
 /-- **Universal property of $\mathcal{FS}p(\mathrm{SL}_n)$**: any `FreeSpiderData K n D` into a
 $K$-linear rigid pivotal category `D` extends to a $K$-linear strong monoidal pivotal functor
@@ -1215,52 +908,12 @@ instance FreeSpider.liftMonoidal (d : FreeSpiderData K n D) : (FreeSpider.lift d
     (CategoryTheory.Quotient.lift (pivotalIdeal K n).rel d.toStrictFunctor
       (pivotalIdeal_rel_map_eq d)).Monoidal
 
-/-- `FreeSpider.lift d` is automatically a pivotal functor. -/
-instance FreeSpider.lift_isPivotal (d : FreeSpiderData K n D) : (FreeSpider.lift d).IsPivotal := by
-  rw [Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom]
-  rintro ⟨X⟩
-  have h := d.toStrictFunctor_mapDoubleRightDualIso X
-  have hδ : ∀ Z : StrictSpider K n,
-      ((FreeSpider.lift d).mapRightDualIso ((toFreeSpider K n).obj Z)).hom =
-        (d.toStrictFunctor.mapRightDualIso Z).hom := fun Z ↦ by
-    apply ExactPairing.rightHom_ext (X := (FreeSpider.lift d).obj ((toFreeSpider K n).obj Z))
-    have hL := Functor.mapRightDualIso_hom_whiskerRight_evaluation
-      (F := FreeSpider.lift d) ((toFreeSpider K n).obj Z)
-    have hF := Functor.mapRightDualIso_hom_whiskerRight_evaluation
-      (F := d.toStrictFunctor) Z
-    rw [hL, MonoidalQuotient.evaluation_rightDual_obj]
-    exact hF.symm
-  have hδinv : ∀ Z : StrictSpider K n,
-      ((FreeSpider.lift d).mapRightDualIso ((toFreeSpider K n).obj Z)).inv =
-        (d.toStrictFunctor.mapRightDualIso Z).inv := fun Z ↦ by
-    apply (cancel_epi ((FreeSpider.lift d).mapRightDualIso ((toFreeSpider K n).obj Z)).hom).mp
-    rw [Iso.hom_inv_id, hδ Z]
-    exact (d.toStrictFunctor.mapRightDualIso Z).hom_inv_id.symm
-  have hκ : ((FreeSpider.lift d).mapDoubleRightDualIso ((toFreeSpider K n).obj X)).hom =
-      (d.toStrictFunctor.mapDoubleRightDualIso X).hom := by
-    rw [Functor.mapDoubleRightDualIso_hom, Functor.mapDoubleRightDualIso_hom]
-    -- Identify `((toFreeSpider K n).obj X)ᘁ` with `(toFreeSpider K n).obj Xᘁ`.
-    change ((FreeSpider.lift d).mapRightDualIso ((toFreeSpider K n).obj Xᘁ)).hom ≫
-        rightAdjointMate ((FreeSpider.lift d).mapRightDualIso ((toFreeSpider K n).obj X)).inv = _
-    rw [hδ Xᘁ, hδinv X]
-    rfl
-  have hlift_eq : ∀ {A B : FreeSpider K n} (h : A = B),
-      (FreeSpider.lift d).map (eqToIso h).hom =
-        (eqToIso (congrArg (FreeSpider.lift d).obj h)).hom := by
-    intro A B h; subst h; simp
-  have hφ : (FreeSpider.lift d).map (pivotalIsoApp ((toFreeSpider K n).obj X)).hom =
-      (eqToIso (congrArg d.toStrictFunctor.obj (StrictSpider.doubleRightDual_eq X).symm)).hom := by
-    have hp : (pivotalIsoApp ((toFreeSpider K n).obj X)).hom =
-        (eqToIso (FreeSpider.doubleRightDual_eq K n ((toFreeSpider K n).obj X)).symm).hom := by
-      rw [← pivotalIso_hom_app]
-      rfl
-    rw [hp, hlift_eq]; rfl
-  -- Unfold `FreeSpider.lift d` on `(toFreeSpider K n).obj X` to apply `hφ` and `hκ`.
-  change (FreeSpider.lift d).map (pivotalIsoApp ((toFreeSpider K n).obj X)).hom ≫
-      ((FreeSpider.lift d).mapDoubleRightDualIso ((toFreeSpider K n).obj X)).hom =
-    (pivotalIsoApp (d.toStrictFunctor.obj X)).hom
-  rw [hφ, hκ]
-  exact h
+/-- `FreeSpider.lift d` is a pivotal functor. -/
+instance FreeSpider.lift_isPivotal (d : FreeSpiderData K n D) : (FreeSpider.lift d).IsPivotal :=
+  monoidalQuotient_lift_isPivotal_of_iso (pivotalIdeal K n) StrictSpider.doubleRightDualIso
+    (pivotalIdeal_rel_naturality K n) StrictSpider.doubleRightDualIso_unit
+    StrictSpider.doubleRightDualIso_tensor d.toStrictFunctor (pivotalIdeal_rel_map_eq d)
+    d.toStrictFunctor_mapDoubleRightDualIso
 
 end FreeSpiderLift
 

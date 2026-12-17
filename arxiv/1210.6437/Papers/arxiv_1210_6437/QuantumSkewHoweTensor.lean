@@ -4,35 +4,29 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_1210_6437.QuantumSkewHoweBimodule
-
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+public import Papers.arxiv_1210_6437.QuantumSkewHoweCentralizer
 
 /-!
-# $U_q(\mathfrak{sl}_n)$ Double Centralizer and Tensor-Product Model (Theorem 4.2.2(2), (4))
+# Weight spaces as tensor products: Theorem 4.2.2(4) (`th:qSkewHowe`)
 
-Completes parts (2) and (4) of Theorem 4.2.2 (`th:qSkewHowe`) of Cautis–Kamnitzer–Morrison,
-*Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`, §4.2):
+For each tuple $\underline{k}$ with $\sum_j k_j = K$, Theorem 4.2.2(4) of
+Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`) identifies
+the $\underline{k}$-weight space of $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$, as
+a $U_q(\mathfrak{sl}_n)$-module, with
+$\bigwedge_q^{k_1}\mathbb{C}_q^n \otimes \cdots \otimes \bigwedge_q^{k_m}\mathbb{C}_q^n$.
 
-1. **The $U_q(\mathfrak{sl}_n)$-action on $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$
-   and Theorem 4.2.2(2) (`quantumSkewHoweDoubleCentralizerUqSl`)**:
-   factors the $U_q(\mathfrak{sl}_n)$-action through `uqSlToDotAlgRing`, proves that its centralizer
-   on `QExtNMDeg K n m K_deg` equals the centralizer of `qExtNMDegDualDotAlgRep`, and deduces the
-   exact double-centralizer algebra isomorphism
-   $$\dot{\mathcal{A}}^n(\mathfrak{gl}_m)_K \cong
-     \mathrm{End}_{U_q(\mathfrak{sl}_n)}\!\left(\bigwedge_q^K(\mathbb{C}_q^n \otimes
-       \mathbb{C}_q^m)\right).$$
-2. **Tensor product model and Theorem 4.2.2(4) (`qExtTensorWeightEquiv`)**:
-   identifies the $\underline{k}$-weight space of $\bigwedge_q^K(\mathbb{C}_q^n \otimes
-   \mathbb{C}_q^m)$ as a $U_q(\mathfrak{sl}_n)$-module with
-   $\bigwedge_q^{k_1}\mathbb{C}_q^n \otimes \cdots \otimes \bigwedge_q^{k_m}\mathbb{C}_q^n$,
-   intertwining `qExtNMLadderE` with `repTensorLadderF` and `qExtNMLadderF` with `repTensorLadderE`.
-
-The functors `phiFunctor`, `phiTruncFunctor`, and Theorem 4.4.1 (`th:functorfullyfaithful`) are
-formalized in `QuantumSkewHowe.lean`.
+* `bzDualE_bzCol`, `bzDualF_bzCol`, `bzDualK_bzCol`, `bzDualKInv_bzCol`: the row operators
+  $E_i$, $F_i$, $K_i^{\pm 1}$ of the Berenstein-Zwicknagl algebra on a column monomial, which act
+  as $U_q(\mathfrak{sl}_n)$ acts on the basis of $\bigwedge_q^k \mathbb{C}_q^n$.
+* `fundTensorObj`, `fundTensorBasis`, `fundTensor_induction`: the tensor product, its standard
+  basis, and induction on basis vectors.
+* `fundTensorToQExtNM`, `qExtNMToFundTensor`: the inclusion of the tensor product and the
+  projection onto it, with their equivariance `fundTensorToQExtNM_smul`,
+  `qExtNMToFundTensor_smul` for $U_q(\mathfrak{sl}_n)$. Equivariance of the inclusion is checked
+  on the generators $E_i$, $F_i$, $K_i^{\pm 1}$, using their coproducts and the twisted Leibniz
+  rules of the row operators.
+* `qExtNMWeightSpace`, `qExtTensorWeightEquiv`: the weight space as a submodule and
+  Theorem 4.2.2(4).
 -/
 
 public noncomputable section
@@ -45,528 +39,78 @@ namespace Papers.arxiv_1210_6437
 
 universe u
 
-/-! ### 1. $U_q(\mathfrak{sl}_n)$-Action via `DotAlgRing` and Theorem 4.2.2(2) -/
-
-section UqSlDotAlg
-
-variable {K : Type u} [Field K]
-
-private theorem weightPairing_simpleRoot {n : ℕ} (i j : Fin (n - 1)) :
-    weightPairing (simpleRoot j) i = cartanEntry i j := by
-  simp only [weightPairing, simpleRoot]
-  by_cases hij : i = j
-  · subst hij
-    rw [cartanEntry_self]
-    simp
-  · have hijv : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
-    by_cases h1 : i.val + 1 = j.val
-    · rw [cartanEntry_of_adj (Or.inl h1)]
-      have hb : ¬ (i.val = j.val + 1) := by omega
-      simp [hijv, hb, h1]
-    · by_cases h2 : j.val + 1 = i.val
-      · rw [cartanEntry_of_adj (Or.inr h2)]
-        have hb : ¬ (j.val + 1 + 1 = j.val) := by omega
-        simp [← h2, hb]
-      · have hdist : i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val := by omega
-        rw [cartanEntry_of_dist hdist]
-        have hb : ¬ (i.val = j.val + 1) := Ne.symm h2
-        simp [hijv, hb, h1]
-
-/-- Canonical $K$-algebra homomorphism $U_q(\mathfrak{sl}_n) \to \mathrm{DotAlgRing}(K, u, S)$
-sending CKM generators `(ckmE, ckmF, ckmK, ckmKInv)` to `(genE, genF, ∑ q^{⟨η, α_i⟩} 1_η,
-∑ q^{-⟨η, α_i⟩} 1_η)`. -/
-def uqSlToDotAlgRing (u : Kˣ) (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n : ℕ}
-    (S : Finset (GlWeight n)) : UqSl K (u : K) n →ₐ[K] DotAlgRing K u S :=
-  let q : K := u
-  have hq0 : q ≠ 0 := u.ne_zero
-  let fE : Fin (n - 1) → DotAlgRing K u S := DotAlgRing.genF u
-  let fF : Fin (n - 1) → DotAlgRing K u S := DotAlgRing.genE u
-  let fK : Fin (n - 1) → DotAlgRing K u S :=
-    fun i ↦ ∑ η : S, (q ^ (-weightPairing η.val i)) • DotAlgRing.idemp u η
-  let fKInv : Fin (n - 1) → DotAlgRing K u S :=
-    fun i ↦ ∑ η : S, (q ^ (weightPairing η.val i)) • DotAlgRing.idemp u η
-  have hfK_idemp : ∀ i (ν : S),
-      fK i * DotAlgRing.idemp u ν = (q ^ (-weightPairing ν.val i)) • DotAlgRing.idemp u ν := by
-    intro i ν
-    simp only [fK, Finset.sum_mul, smul_mul_assoc, DotAlgRing.idemp_mul]
-    rw [Finset.sum_eq_single ν]
-    · simp
-    · intro η _ hne; simp [hne]
-    · simp
-  liftTypeA fE fF fK fKInv
-    (fun i ↦ by
-      simp only [fK, fKInv]
-      rw [Finset.sum_mul, ← DotAlgRing.sum_idemp (u := u) (S := S)]
-      apply Finset.sum_congr rfl; intro η _
-      rw [Finset.mul_sum, Finset.sum_eq_single η]
-      · rw [smul_mul_assoc, mul_smul_comm, smul_smul, DotAlgRing.idemp_mul]
-        simp only [↓reduceIte, ← zpow_add₀ hq0, neg_add_cancel, zpow_zero, one_smul]
-      · intro η' _ hne
-        rw [smul_mul_assoc, mul_smul_comm, DotAlgRing.idemp_mul]
-        simp only [hne.symm, ↓reduceIte, smul_zero]
-      · simp)
-    (fun i ↦ by
-      simp only [fK, fKInv]
-      rw [Finset.sum_mul, ← DotAlgRing.sum_idemp (u := u) (S := S)]
-      apply Finset.sum_congr rfl; intro η _
-      rw [Finset.mul_sum, Finset.sum_eq_single η]
-      · rw [smul_mul_assoc, mul_smul_comm, smul_smul, DotAlgRing.idemp_mul]
-        simp only [↓reduceIte, ← zpow_add₀ hq0, add_neg_cancel, zpow_zero, one_smul]
-      · intro η' _ hne
-        rw [smul_mul_assoc, mul_smul_comm, DotAlgRing.idemp_mul]
-        simp only [hne.symm, ↓reduceIte, smul_zero]
-      · simp)
-    (fun i j ↦ by
-      simp only [fK]
-      rw [Finset.sum_mul, Finset.sum_mul]
-      apply Finset.sum_congr rfl; intro η _
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_eq_single η, Finset.sum_eq_single η]
-      · rw [smul_mul_assoc, mul_smul_comm, smul_smul, smul_mul_assoc, mul_smul_comm, smul_smul,
-          mul_comm]
-      · intro η' _ hne
-        rw [smul_mul_assoc, mul_smul_comm, DotAlgRing.idemp_mul]
-        simp only [hne.symm, ↓reduceIte, smul_zero]
-      · simp
-      · intro η' _ hne
-        rw [smul_mul_assoc, mul_smul_comm, DotAlgRing.idemp_mul]
-        simp only [hne.symm, ↓reduceIte, smul_zero]
-      · simp)
-    (fun i j ↦ by
-      rw [← mul_one (fK i * fE j), ← DotAlgRing.sum_idemp (u := u) (S := S), Finset.mul_sum]
-      simp only [fK, fE, Finset.mul_sum, mul_smul_comm, Finset.smul_sum]
-      apply Finset.sum_congr rfl; intro ν _
-      rw [mul_assoc, DotAlgRing.f_mul_idemp]
-      by_cases h : ν.val - simpleRoot j ∈ S
-      · simp only [h, ↓reduceDIte, ← mul_assoc]
-        -- Refold `fK i` to apply `hfK_idemp`.
-        change (fK i * DotAlgRing.idemp u ⟨ν.val - simpleRoot j, h⟩) * DotAlgRing.genF u j = _
-        rw [hfK_idemp, smul_mul_assoc, smul_smul, ← zpow_add₀ hq0,
-          weightPairing_sub, weightPairing_simpleRoot]
-        congr 2; ring
-      · simp [h])
-    (fun i j ↦ by
-      rw [← mul_one (fK i * fF j), ← DotAlgRing.sum_idemp (u := u) (S := S), Finset.mul_sum]
-      simp only [fK, fF, Finset.mul_sum, mul_smul_comm, Finset.smul_sum]
-      apply Finset.sum_congr rfl; intro ν _
-      rw [mul_assoc, DotAlgRing.e_mul_idemp]
-      by_cases h : ν.val + simpleRoot j ∈ S
-      · simp only [h, ↓reduceDIte, ← mul_assoc]
-        -- Refold `fK i` to apply `hfK_idemp`.
-        change (fK i * DotAlgRing.idemp u ⟨ν.val + simpleRoot j, h⟩) * DotAlgRing.genE u j = _
-        rw [hfK_idemp, smul_mul_assoc, smul_smul, ← zpow_add₀ hq0,
-          weightPairing_add, weightPairing_simpleRoot]
-        congr 2; ring
-      · simp [h])
-    (fun i ↦ by
-      have hsub : fE i * fF i - fF i * fE i =
-          -(DotAlgRing.genE u i * DotAlgRing.genF u i -
-            DotAlgRing.genF u i * DotAlgRing.genE u i) := by
-        simp [fE, fF]
-      rw [hsub, DotAlgRing.ef_comm_same]
-      simp only [fK, fKInv, ← Finset.sum_sub_distrib, Finset.smul_sum, ← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl; intro η _
-      rw [← sub_smul, smul_smul, ← neg_smul, ringQInt_eq_quantumInteger u hq]
-      congr 1
-      rw [quantumInteger_def]
-      field_simp [hq]
-      ring)
-    (fun i j hij ↦ (DotAlgRing.ef_comm_ne hij.symm).symm)
-    (fun i j h ↦ DotAlgRing.ff_comm (by omega))
-    (fun i j h ↦ DotAlgRing.ee_comm (by omega))
-    (fun i j h ↦ by
-      have hser := DotAlgRing.serre_f (R := K) (u := u) (S := S) h
-      have hu : ((u : K) + ((u⁻¹ : Kˣ) : K)) = q + q⁻¹ := by simp [q]
-      rw [hu] at hser
-      have h1 : fE i * fE i * fE j + fE j * (fE i * fE i) =
-          (q + q⁻¹) • (fE i * fE j * fE i) := by
-        simpa [fE, mul_assoc] using hser
-      rw [sub_add_eq_add_sub, h1, sub_self])
-    (fun i j h ↦ by
-      have hser := DotAlgRing.serre_e (R := K) (u := u) (S := S) h
-      have hu : ((u : K) + ((u⁻¹ : Kˣ) : K)) = q + q⁻¹ := by simp [q]
-      rw [hu] at hser
-      have h1 : fF i * fF i * fF j + fF j * (fF i * fF i) =
-          (q + q⁻¹) • (fF i * fF j * fF i) := by
-        simpa [fF, mul_assoc] using hser
-      rw [sub_add_eq_add_sub, h1, sub_self])
-
-@[simp] theorem uqSlToDotAlgRing_ckmE (u : Kˣ) (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n : ℕ}
-    (S : Finset (GlWeight n)) (i : Fin (n - 1)) :
-    uqSlToDotAlgRing u hq S (ckmE (u : K) i) = DotAlgRing.genE u i := by
-  simp [uqSlToDotAlgRing, ckmE]
-
-@[simp] theorem uqSlToDotAlgRing_ckmF (u : Kˣ) (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n : ℕ}
-    (S : Finset (GlWeight n)) (i : Fin (n - 1)) :
-    uqSlToDotAlgRing u hq S (ckmF (u : K) i) = DotAlgRing.genF u i := by
-  simp [uqSlToDotAlgRing, ckmF]
-
-@[simp] theorem uqSlToDotAlgRing_ckmK (u : Kˣ) (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n : ℕ}
-    (S : Finset (GlWeight n)) (i : Fin (n - 1)) :
-    uqSlToDotAlgRing u hq S (ckmK (u : K) i) =
-      ∑ η : S, ((u : K) ^ (weightPairing η.val i)) • DotAlgRing.idemp u η := by
-  simp [uqSlToDotAlgRing, ckmK]
-
-@[simp] theorem uqSlToDotAlgRing_ckmKInv (u : Kˣ) (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n : ℕ}
-    (S : Finset (GlWeight n)) (i : Fin (n - 1)) :
-    uqSlToDotAlgRing u hq S (ckmKInv (u : K) i) =
-      ∑ η : S, ((u : K) ^ (-weightPairing η.val i)) • DotAlgRing.idemp u η := by
-  simp [uqSlToDotAlgRing, ckmKInv]
-
-/-- The $U_q(\mathfrak{sl}_n)$-representation on `QExtNMDeg K n m K_deg` factored through
-`qExtNMDegDualDotAlgRep`. -/
-def qExtNMDegUqSlAlgHom {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0) (n m K_deg : ℕ) :
-    UqSl K (u : K) n →ₐ[K] Module.End K (QExtNMDeg K n m K_deg) :=
-  (qExtNMDegDualDotAlgRep hq n m K_deg).comp (uqSlToDotAlgRing u hq (nBoundedSumFinset n m K_deg))
-
-@[simp] theorem qExtNMDegUqSlAlgHom_ckmE {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0)
-    (n m K_deg : ℕ) (i : Fin (n - 1)) :
-    qExtNMDegUqSlAlgHom hq n m K_deg (ckmE (u : K) i) =
-      qExtNMDegDualDotAlgRep hq n m K_deg (DotAlgRing.genE u i) := by
-  simp [qExtNMDegUqSlAlgHom]
-
-@[simp] theorem qExtNMDegUqSlAlgHom_ckmF {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0)
-    (n m K_deg : ℕ) (i : Fin (n - 1)) :
-    qExtNMDegUqSlAlgHom hq n m K_deg (ckmF (u : K) i) =
-      qExtNMDegDualDotAlgRep hq n m K_deg (DotAlgRing.genF u i) := by
-  simp [qExtNMDegUqSlAlgHom]
-
-@[simp] theorem qExtNMDegUqSlAlgHom_ckmK {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0)
-    (n m K_deg : ℕ) (i : Fin (n - 1)) :
-    qExtNMDegUqSlAlgHom hq n m K_deg (ckmK (u : K) i) =
-      ∑ η : nBoundedSumFinset n m K_deg,
-        ((u : K) ^ (weightPairing η.val i)) •
-          qExtNMDegDualDotAlgRep hq n m K_deg (DotAlgRing.idemp u η) := by
-  simp [qExtNMDegUqSlAlgHom, map_sum, map_smul]
-
-@[simp] theorem qExtNMDegUqSlAlgHom_ckmKInv {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0)
-    (n m K_deg : ℕ) (i : Fin (n - 1)) :
-    qExtNMDegUqSlAlgHom hq n m K_deg (ckmKInv (u : K) i) =
-      ∑ η : nBoundedSumFinset n m K_deg,
-        ((u : K) ^ (-weightPairing η.val i)) •
-          qExtNMDegDualDotAlgRep hq n m K_deg (DotAlgRing.idemp u η) := by
-  simp [qExtNMDegUqSlAlgHom, map_sum, map_smul]
-
-/-- Two `GlWeight n` with the same coordinate sum and the same simple-root pairings are equal. -/
-theorem glWeight_eq_of_weightSum_eq_of_weightPairing_eq {n : ℕ} {η η' : GlWeight n}
-    (hsum : weightSum η = weightSum η')
-    (hpair : ∀ i : Fin (n - 1), weightPairing η i = weightPairing η' i) :
-    η = η' := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · funext i; exact Fin.elim0 i
-  · have hdiff : ∀ (r : ℕ) (hr : r < n),
-        η ⟨r, hr⟩ - η ⟨0, hn⟩ = η' ⟨r, hr⟩ - η' ⟨0, hn⟩ := by
-      intro r
-      induction r with
-      | zero => intro _; simp
-      | succ r ih =>
-        intro hr
-        have hstep := hpair ⟨r, by omega⟩
-        simp only [weightPairing] at hstep
-        have hprev := ih (by omega)
-        linarith
-    have hsum_diff :
-        (∑ j : Fin n, (η j - η ⟨0, hn⟩)) = ∑ j : Fin n, (η' j - η' ⟨0, hn⟩) :=
-      Finset.sum_congr rfl fun j _ ↦ hdiff j.val j.isLt
-    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul] at hsum_diff
-    dsimp only [weightSum] at hsum; rw [hsum] at hsum_diff
-    have hn0 : (n : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (Nat.ne_of_gt hn)
-    have h0 : η ⟨0, hn⟩ = η' ⟨0, hn⟩ := by
-      have : (n : ℤ) * (η ⟨0, hn⟩ - η' ⟨0, hn⟩) = 0 := by linarith
-      exact sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_left hn0)
-    funext j
-    have hj := hdiff j.val j.isLt
-    rw [h0] at hj
-    linarith
-
-/-- On `QExtNMDeg K n m K_deg`, the centralizer of $U_q(\mathfrak{sl}_n)$ equals the centralizer
-of the dual `DotAlgRing` action `qExtNMDegDualDotAlgRep`. -/
-theorem centralizer_qExtNMDegUqSl_eq_dualDotAlg [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) (n m K_deg : ℕ) :
-    let hq' := HeckeAlgebra.sub_inv_ne_zero_of_transcendental hq
-    letI : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-      Module.compHom _ (qExtNMDegUqSlAlgHom hq' n m K_deg).toRingHom
-    letI : IsScalarTower K (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-      ⟨fun c a v ↦ congrArg (· v) (map_smul (qExtNMDegUqSlAlgHom hq' n m K_deg) c a)⟩
-    letI : Module (DotAlgRing K u (nBoundedSumFinset n m K_deg)) (QExtNMDeg K n m K_deg) :=
-      Module.compHom _ (qExtNMDegDualDotAlgRep hq' n m K_deg).toRingHom
-    letI : IsScalarTower K (DotAlgRing K u (nBoundedSumFinset n m K_deg))
-        (QExtNMDeg K n m K_deg) :=
-      ⟨fun c b v ↦ congrArg (· v) (map_smul (qExtNMDegDualDotAlgRep hq' n m K_deg) c b)⟩
-    Subalgebra.centralizer K
-        (Set.range (Algebra.lsmul K K (QExtNMDeg K n m K_deg) (A := UqSl K (u : K) n))) =
-      Subalgebra.centralizer K
-        (Set.range (Algebra.lsmul K K (QExtNMDeg K n m K_deg)
-          (A := DotAlgRing K u (nBoundedSumFinset n m K_deg)))) := by
-  let hq' := HeckeAlgebra.sub_inv_ne_zero_of_transcendental hq
-  let S := nBoundedSumFinset n m K_deg
-  let ρB := qExtNMDegDualDotAlgRep hq' n m K_deg
-  let ρU := qExtNMDegUqSlAlgHom hq' n m K_deg
-  let _ : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    Module.compHom _ ρU.toRingHom
-  let _ : IsScalarTower K (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    ⟨fun c a v ↦ congrArg (· v) (map_smul ρU c a)⟩
-  let _ : Module (DotAlgRing K u S) (QExtNMDeg K n m K_deg) :=
-    Module.compHom _ ρB.toRingHom
-  let _ : IsScalarTower K (DotAlgRing K u S) (QExtNMDeg K n m K_deg) :=
-    ⟨fun c b v ↦ congrArg (· v) (map_smul ρB c b)⟩
-  have hzpow_inj : ∀ a b : ℤ, (u : K) ^ a = (u : K) ^ b → a = b := by
-    intro a b hab
-    wlog hle : a ≤ b generalizing a b
-    · exact (this b a hab.symm (by omega)).symm
-    have hdiff : (u : K) ^ (b - a).toNat = (u : K) ^ (0 : ℕ) := by
-      have hcast : ((b - a).toNat : ℤ) = b - a := Int.toNat_of_nonneg (by omega)
-      rw [← zpow_natCast, hcast, zpow_sub₀ u.ne_zero, hab, div_self (zpow_ne_zero _ u.ne_zero),
-        pow_zero]
-    have h0 := pow_injective_of_transcendental hq _ _ hdiff
-    omega
-  apply le_antisymm
-  · intro T hT
-    rw [Subalgebra.mem_centralizer_iff] at hT ⊢
-    rintro _ ⟨b, rfl⟩
-    -- Unfold `Algebra.lsmul` under `Module.compHom` to `ρB`.
-    change ρB b * T = T * ρB b
-    have hcomm_gen : ∀ g : DotAlgGen n S,
-        ρB (DotAlgRing.mkAlgHom (FreeAlgebra.ι K g)) * T =
-          T * ρB (DotAlgRing.mkAlgHom (FreeAlgebra.ι K g)) := by
-      intro g
-      cases g with
-      | genE i =>
-        have h := hT (Algebra.lsmul K K (QExtNMDeg K n m K_deg) (ckmE (u : K) i))
-          ⟨ckmE (u : K) i, rfl⟩
-        -- Unfold `Algebra.lsmul` under `Module.compHom` to `ρU` in `h`.
-        change ρU (ckmE (u : K) i) * T = T * ρU (ckmE (u : K) i) at h
-        simpa [ρU, ρB, DotAlgRing.genE] using h
-      | genF i =>
-        have h := hT (Algebra.lsmul K K (QExtNMDeg K n m K_deg) (ckmF (u : K) i))
-          ⟨ckmF (u : K) i, rfl⟩
-        -- Unfold `Algebra.lsmul` under `Module.compHom` to `ρU` in `h`.
-        change ρU (ckmF (u : K) i) * T = T * ρU (ckmF (u : K) i) at h
-        simpa [ρU, ρB, DotAlgRing.genF] using h
-      | idemp η =>
-        -- Fold `DotAlgRing.mkAlgHom (FreeAlgebra.ι K (.idemp η))` into `DotAlgRing.idemp u η`.
-        change ρB (DotAlgRing.idemp u η) * T = T * ρB (DotAlgRing.idemp u η)
-        have hK_comm : ∀ i : Fin (n - 1),
-            ρU (ckmK (u : K) i) * T = T * ρU (ckmK (u : K) i) := fun i ↦
-          hT (Algebra.lsmul K K (QExtNMDeg K n m K_deg) (ckmK (u : K) i)) ⟨ckmK (u : K) i, rfl⟩
-        have hK_idemp : ∀ (i : Fin (n - 1)) (ν : S),
-            ρU (ckmK (u : K) i) * ρB (DotAlgRing.idemp u ν) =
-              ((u : K) ^ (weightPairing ν.val i)) • ρB (DotAlgRing.idemp u ν) := by
-          intro i ν
-          simp only [ρU, ρB, qExtNMDegUqSlAlgHom_ckmK, Finset.sum_mul, smul_mul_assoc, ← map_mul,
-            DotAlgRing.idemp_mul]
-          rw [Finset.sum_eq_single ν]
-          · simp
-          · intro ν' _ hne; simp [hne]
-          · simp
-        have hidemp_K : ∀ (i : Fin (n - 1)) (ν : S),
-            ρB (DotAlgRing.idemp u ν) * ρU (ckmK (u : K) i) =
-              ((u : K) ^ (weightPairing ν.val i)) • ρB (DotAlgRing.idemp u ν) := by
-          intro i ν
-          simp only [ρU, ρB, qExtNMDegUqSlAlgHom_ckmK, Finset.mul_sum, mul_smul_comm, ← map_mul,
-            DotAlgRing.idemp_mul]
-          rw [Finset.sum_eq_single ν]
-          · simp
-          · intro ν' _ hne; simp [hne.symm]
-          · simp
-        have hoff : ∀ ν ν' : S, ν ≠ ν' →
-            ρB (DotAlgRing.idemp u ν') * T * ρB (DotAlgRing.idemp u ν) = 0 := by
-          intro ν ν' hne
-          have hpair_ne : ∃ i : Fin (n - 1), weightPairing ν.val i ≠ weightPairing ν'.val i := by
-            by_contra hall; push Not at hall
-            have hsum1 := (mem_nBoundedSumFinset.mp ν.property).right
-            have hsum2 := (mem_nBoundedSumFinset.mp ν'.property).right
-            exact hne (Subtype.ext (glWeight_eq_of_weightSum_eq_of_weightPairing_eq
-              (hsum1.trans hsum2.symm) hall))
-          obtain ⟨i, hi⟩ := hpair_ne
-          have h1 : ((u : K) ^ (weightPairing ν'.val i)) •
-                (ρB (DotAlgRing.idemp u ν') * T * ρB (DotAlgRing.idemp u ν)) =
-              ((u : K) ^ (weightPairing ν.val i)) •
-                (ρB (DotAlgRing.idemp u ν') * T * ρB (DotAlgRing.idemp u ν)) := by
-            calc ((u : K) ^ (weightPairing ν'.val i)) •
-                  (ρB (DotAlgRing.idemp u ν') * T * ρB (DotAlgRing.idemp u ν))
-                = (ρB (DotAlgRing.idemp u ν') * ρU (ckmK (u : K) i)) * T *
-                    ρB (DotAlgRing.idemp u ν) := by
-                  rw [hidemp_K, smul_mul_assoc, smul_mul_assoc]
-              _ = ρB (DotAlgRing.idemp u ν') * (ρU (ckmK (u : K) i) * T) *
-                    ρB (DotAlgRing.idemp u ν) := by simp [mul_assoc]
-              _ = ρB (DotAlgRing.idemp u ν') * (T * ρU (ckmK (u : K) i)) *
-                    ρB (DotAlgRing.idemp u ν) := by rw [hK_comm i]
-              _ = ρB (DotAlgRing.idemp u ν') * T *
-                    (ρU (ckmK (u : K) i) * ρB (DotAlgRing.idemp u ν)) := by simp [mul_assoc]
-              _ = ((u : K) ^ (weightPairing ν.val i)) •
-                    (ρB (DotAlgRing.idemp u ν') * T * ρB (DotAlgRing.idemp u ν)) := by
-                  rw [hK_idemp, mul_smul_comm]
-          have hsub : (((u : K) ^ (weightPairing ν'.val i)) - ((u : K) ^ (weightPairing ν.val i))) •
-              (ρB (DotAlgRing.idemp u ν') * T * ρB (DotAlgRing.idemp u ν)) = 0 := by
-            rw [sub_smul, h1, sub_self]
-          have hcoeff : ((u : K) ^ (weightPairing ν'.val i)) -
-              ((u : K) ^ (weightPairing ν.val i)) ≠ 0 :=
-            sub_ne_zero.mpr fun heq ↦ hi ((hzpow_inj _ _ heq).symm)
-          exact (smul_eq_zero.mp hsub).resolve_left hcoeff
-        have hsum1 : ∑ ν : S, ρB (DotAlgRing.idemp u ν) = 1 := by
-          rw [← map_sum, DotAlgRing.sum_idemp, map_one]
-        calc ρB (DotAlgRing.idemp u η) * T
-            = ρB (DotAlgRing.idemp u η) * T * (∑ ν : S, ρB (DotAlgRing.idemp u ν)) := by
-              rw [hsum1, mul_one]
-          _ = ∑ ν : S, ρB (DotAlgRing.idemp u η) * T * ρB (DotAlgRing.idemp u ν) := by
-              rw [Finset.mul_sum]
-          _ = ρB (DotAlgRing.idemp u η) * T * ρB (DotAlgRing.idemp u η) := by
-              rw [Finset.sum_eq_single η]
-              · intro ν _ hne; exact hoff ν η hne
-              · simp
-          _ = ∑ ν' : S, ρB (DotAlgRing.idemp u ν') * T * ρB (DotAlgRing.idemp u η) := by
-              rw [Finset.sum_eq_single η]
-              · intro ν' _ hne; exact hoff η ν' hne.symm
-              · simp
-          _ = (∑ ν' : S, ρB (DotAlgRing.idemp u ν')) * T * ρB (DotAlgRing.idemp u η) := by
-              simp only [Finset.sum_mul]
-          _ = T * ρB (DotAlgRing.idemp u η) := by rw [hsum1, one_mul]
-    obtain ⟨z, rfl⟩ := RingQuot.mkAlgHom_surjective K (DotAlgRel (R := K) u S) b
-    induction z using FreeAlgebra.induction with
-    | grade0 r =>
-      have : ρB (DotAlgRing.mkAlgHom (algebraMap K _ r)) = algebraMap K _ r := by
-        rw [AlgHom.commutes, AlgHom.commutes]
-      rw [this, Algebra.commutes]
-    | grade1 g => exact hcomm_gen g
-    | mul x y ihx ihy =>
-      rw [map_mul, map_mul, mul_assoc, ihy, ← mul_assoc, ihx, mul_assoc]
-    | add x y ihx ihy =>
-      rw [map_add, map_add, add_mul, mul_add, ihx, ihy]
-  · intro T hT
-    rw [Subalgebra.mem_centralizer_iff] at hT ⊢
-    rintro _ ⟨a, rfl⟩
-    exact hT (Algebra.lsmul K K (QExtNMDeg K n m K_deg)
-      (uqSlToDotAlgRing u hq' S a)) ⟨uqSlToDotAlgRing u hq' S a, rfl⟩
-
-/-- **Theorem 4.2.2(2) (`th:qSkewHowe`, part 2)**: for a transcendental parameter `u` and
-$0 \le K \le m n$, the truncated idempotent algebra $\dot{\mathcal{A}}^n(\mathfrak{gl}_m)_K$
-maps isomorphically onto the $U_q(\mathfrak{sl}_n)$-commutant of
-$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$. -/
-def quantumSkewHoweDoubleCentralizerUqSl [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) (n m K_deg : ℕ) (hK : K_deg ≤ m * n) :
-    let hq' := HeckeAlgebra.sub_inv_ne_zero_of_transcendental hq
-    letI : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-      Module.compHom _ (qExtNMDegUqSlAlgHom hq' n m K_deg).toRingHom
-    letI : IsScalarTower K (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-      ⟨fun c a v ↦ congrArg (· v) (map_smul (qExtNMDegUqSlAlgHom hq' n m K_deg) c a)⟩
-    DotAlgTrunc K (u : K) m n K_deg ≃ₐ[K]
-      Subalgebra.centralizer K
-        (Set.range (Algebra.lsmul K K (QExtNMDeg K n m K_deg) (A := UqSl K (u : K) n))) :=
-  let hq' := HeckeAlgebra.sub_inv_ne_zero_of_transcendental hq
-  let hgen := isGenericQuantumParameter_of_transcendental hq
-  letI : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    Module.compHom _ (qExtNMDegUqSlAlgHom hq' n m K_deg).toRingHom
-  letI : IsScalarTower K (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    ⟨fun c a v ↦ congrArg (· v) (map_smul (qExtNMDegUqSlAlgHom hq' n m K_deg) c a)⟩
-  letI : Module (DotAlgRing K u (nBoundedSumFinset n m K_deg)) (QExtNMDeg K n m K_deg) :=
-    Module.compHom _ (qExtNMDegDualDotAlgRep hq' n m K_deg).toRingHom
-  letI : IsScalarTower K (DotAlgRing K u (nBoundedSumFinset n m K_deg))
-      (QExtNMDeg K n m K_deg) :=
-    ⟨fun c b v ↦ congrArg (· v) (map_smul (qExtNMDegDualDotAlgRep hq' n m K_deg) c b)⟩
-  let eBridge : DotAlgRing K u (nBoundedSumFinset m n K_deg) ≃ₐ[K]
-      DotAlgTrunc K (u : K) m n K_deg :=
-    dotAlgRingEquivDotAlgOfFinset hgen (IsNBounded n) (nBoundedSumFinset m n K_deg) (K_deg : ℤ)
-      (fun _ ↦ mem_nBoundedSumFinset)
-  let eDC := quantumSkewHoweDoubleCentralizerA hq n m K_deg hK
-  let eEq := Subalgebra.equivOfEq _ _ (centralizer_qExtNMDegUqSl_eq_dualDotAlg hq n m K_deg).symm
-  (eBridge.symm.trans eDC).trans eEq
-
-theorem quantumSkewHoweDoubleCentralizerUqSl_coe [CharZero K] {u : Kˣ}
-    (hq : Transcendental ℚ (u : K)) (n m K_deg : ℕ) (hK : K_deg ≤ m * n)
-    (a : DotAlgTrunc K (u : K) m n K_deg) :
-    (quantumSkewHoweDoubleCentralizerUqSl hq n m K_deg hK a).val =
-      qExtNMDegDotAlgRep (HeckeAlgebra.sub_inv_ne_zero_of_transcendental hq) n m K_deg
-        ((dotAlgRingEquivDotAlgOfFinset (isGenericQuantumParameter_of_transcendental hq)
-          (IsNBounded n) (nBoundedSumFinset m n K_deg) (K_deg : ℤ)
-          (fun _ ↦ mem_nBoundedSumFinset)).symm a) := by
-  simp [quantumSkewHoweDoubleCentralizerUqSl]
-
-end UqSlDotAlg
-
-/-! ### 2. Tensor Product Model and Theorem 4.2.2(4) (`qExtTensorWeightEquiv`) -/
-
 section TensorModel
 
 variable {K : Type u} [Field K]
 
-/-- Action of `bzDualK` on a single column monomial `bzCol q S c`. -/
-theorem bzDualK_bzCol (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
-    (S : Finset (Fin n)) (c : Fin m) :
-    bzDualK q hq0 i (bzCol q S c) = qExtKWeight q i S • bzCol q S c := by
-  induction S using Finset.induction_on_max with
-  | empty =>
-    rw [bzCol_empty, map_one]
-    simp [qExtKWeight]
-  | insert a S hmax ih =>
-    have haS : a ∉ S := fun h ↦ lt_irrefl a (hmax a h)
-    rw [bzCol_insert_max q hmax, map_mul, ih, bzDualK_bzGen, smul_mul_assoc, mul_smul_comm,
-      smul_smul]
-    congr 1
-    have hdisj : Disjoint ({a} : Finset (Fin n)) S := Finset.disjoint_singleton_left.mpr haS
-    rw [← Finset.singleton_union, ← qExtKWeight_union hq0 i hdisj]
-    congr 1
-    simp only [bzKScale_eq, qExtKWeight, mem_singleton]
-    have hne : (⟨i.val, by omega⟩ : Fin n) ≠ ⟨i.val + 1, by omega⟩ := fun h ↦ by
-      have := congrArg Fin.val h; dsimp at this; omega
-    by_cases h1 : a.val = i.val
-    · have ha1 : a = ⟨i.val, by omega⟩ := Fin.ext h1
-      simp [ha1]
-    · by_cases h2 : a.val = i.val + 1
-      · have ha2 : a = ⟨i.val + 1, by omega⟩ := Fin.ext h2
-        simp [ha2]
-      · have ha1 : a ≠ ⟨i.val, by omega⟩ := fun h ↦ h1 (congrArg Fin.val h)
-        have ha2 : a ≠ ⟨i.val + 1, by omega⟩ := fun h ↦ h2 (congrArg Fin.val h)
-        simp [h1, h2, Ne.symm ha1, Ne.symm ha2]
+/-! ### The row operators on column monomials -/
 
-/-- Action of `bzDualKInv` on a single column monomial `bzCol q S c`. -/
-theorem bzDualKInv_bzCol (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
-    (S : Finset (Fin n)) (c : Fin m) :
-    bzDualKInv q hq0 i (bzCol q S c) = qExtKWeight q⁻¹ i S • bzCol q S c := by
+private theorem qExtKWeight_singleton (q : K) {n : ℕ} (i : Fin (n - 1)) (a : Fin n) :
+    qExtKWeight q i {a} = bzKScale q i a := by
+  simp only [qExtKWeight, bzKScale_eq, mem_singleton, Fin.ext_iff]
+  split_ifs <;> first | rfl | omega
+
+/-- An algebra map rescaling the generators $z_{a,c}$ of column `c` by `bzKScale r i a` rescales
+the column monomial `bzCol q S c` by `qExtKWeight r i S`. -/
+private theorem map_bzCol_of_map_bzGen {q r : K} (hr : r ≠ 0) {n m : ℕ} (i : Fin (n - 1))
+    (c : Fin m) {F : Type*} [FunLike F (BZExtAlg K q n m) (BZExtAlg K q n m)]
+    [AlgHomClass F K (BZExtAlg K q n m) (BZExtAlg K q n m)] (φ : F)
+    (hφ : ∀ a, φ (bzGen q a c) = bzKScale r i a • bzGen q a c) (S : Finset (Fin n)) :
+    φ (bzCol q S c) = qExtKWeight r i S • bzCol q S c := by
   induction S using Finset.induction_on_max with
-  | empty =>
-    rw [bzCol_empty, map_one]; simp [qExtKWeight]
+  | empty => simp [qExtKWeight]
   | insert a S hmax ih =>
-    have haS : a ∉ S := fun h ↦ lt_irrefl a (hmax a h)
-    rw [bzCol_insert_max q hmax, map_mul, ih, bzDualKInv_bzGen, smul_mul_assoc, mul_smul_comm,
-      smul_smul]
-    congr 1
-    have hdisj : Disjoint ({a} : Finset (Fin n)) S := Finset.disjoint_singleton_left.mpr haS
-    rw [← Finset.singleton_union, ← qExtKWeight_union (inv_ne_zero hq0) i hdisj]
-    congr 1
-    simp only [bzKScale_eq, qExtKWeight, mem_singleton]
-    by_cases h1 : a.val = i.val
-    · have ha1 : a = ⟨i.val, by omega⟩ := Fin.ext h1
-      simp [ha1]
-    · by_cases h2 : a.val = i.val + 1
-      · have ha2 : a = ⟨i.val + 1, by omega⟩ := Fin.ext h2
-        simp [ha2]
-      · have ha1 : a ≠ ⟨i.val, by omega⟩ := fun h ↦ h1 (congrArg Fin.val h)
-        have ha2 : a ≠ ⟨i.val + 1, by omega⟩ := fun h ↦ h2 (congrArg Fin.val h)
-        simp [h1, h2, Ne.symm ha1, Ne.symm ha2]
+    have haS : Disjoint {a} S :=
+      Finset.disjoint_singleton_left.mpr fun h ↦ lt_irrefl a (hmax a h)
+    rw [bzCol_insert_max q hmax, map_mul, ih, hφ, smul_mul_smul_comm, ← qExtKWeight_singleton,
+      qExtKWeight_union hr i haS, Finset.singleton_union]
+
+/-- The row operator $K_i$ multiplies the column monomial `bzCol q S c` by `qExtKWeight q i S`. -/
+theorem bzDualK_bzCol (q : K) (hq : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
+    (S : Finset (Fin n)) (c : Fin m) :
+    bzDualK q hq i (bzCol q S c) = qExtKWeight q i S • bzCol q S c :=
+  map_bzCol_of_map_bzGen hq i c _ (fun a ↦ bzDualK_bzGen q hq i a c) S
+
+/-- The row operator $K_i^{-1}$ multiplies the column monomial `bzCol q S c` by
+`qExtKWeight q⁻¹ i S`. -/
+theorem bzDualKInv_bzCol (q : K) (hq : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
+    (S : Finset (Fin n)) (c : Fin m) :
+    bzDualKInv q hq i (bzCol q S c) = qExtKWeight q⁻¹ i S • bzCol q S c :=
+  map_bzCol_of_map_bzGen (inv_ne_zero hq) i c _
+    (fun a ↦ (bzDualKInv_bzGen q hq i a c).trans <| by
+      simp only [bzKScale_eq]; split_ifs <;> simp) S
+
+private theorem swapElem_insert_self {n : ℕ} {S : Finset (Fin n)} {a : Fin n} (haS : a ∉ S)
+    (b : Fin n) : swapElem (insert a S) a b = insert b S := by
+  ext y
+  by_cases hya : y = a
+  · subst hya; simp [swapElem_mem_iff, haS]
+  · simp [swapElem_mem_iff, hya]
+
+private theorem swapElem_insert_of_ne {n : ℕ} (S : Finset (Fin n)) {x a b : Fin n} (hxa : x ≠ a)
+    (hxb : x ≠ b) : swapElem (insert x S) a b = insert x (swapElem S a b) := by
+  ext y
+  by_cases hyx : y = x
+  · subst hyx; simp [swapElem_mem_iff, hxa, hxb]
+  · simp [swapElem_mem_iff, hyx]
 
 /-- Action of `bzDualE` on a single column monomial `bzCol q S c`. -/
-theorem bzDualE_bzCol (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
+theorem bzDualE_bzCol (q : K) (hq : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
     (S : Finset (Fin n)) (c : Fin m) :
-    bzDualE q hq0 i (bzCol q S c) =
+    bzDualE q hq i (bzCol q S c) =
       if (⟨i.val + 1, by omega⟩ : Fin n) ∈ S ∧ (⟨i.val, by omega⟩ : Fin n) ∉ S then
         bzCol q (swapElem S ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩) c
       else 0 := by
-  let a0 : Fin n := ⟨i.val, by omega⟩
-  let b0 : Fin n := ⟨i.val + 1, by omega⟩
+  set a0 : Fin n := ⟨i.val, by omega⟩
+  set b0 : Fin n := ⟨i.val + 1, by omega⟩
   have hab : a0 < b0 := Fin.mk_lt_mk.mpr (by omega)
-  -- Fold `⟨i.val, _⟩` and `⟨i.val + 1, _⟩` into local abbreviations `a0` and `b0`.
-  change bzDualE q hq0 i (bzCol q S c) =
-    if b0 ∈ S ∧ a0 ∉ S then bzCol q (swapElem S b0 a0) c else 0
   induction S using Finset.induction_on_max with
-  | empty =>
-    rw [bzCol_empty, bzDualE_one]; simp
+  | empty => simp
   | insert x S hmax ih =>
     have hxS : x ∉ S := fun h ↦ lt_irrefl x (hmax x h)
-    rw [bzCol_insert_max q hmax, bzDualE_mul, ih, bzDualK_bzCol]
-    have hgen : bzDualE q hq0 i (bzGen q x c) = if x = b0 then bzGen q a0 c else 0 :=
-      bzDualE_bzGen q hq0 i x c
-    rw [hgen]
+    have hgen : bzDualE q hq i (bzGen q x c) = if x = b0 then bzGen q a0 c else 0 :=
+      bzDualE_bzGen q hq i x c
+    rw [bzCol_insert_max q hmax, bzDualE_mul, ih, bzDualK_bzCol, hgen]
     by_cases hxb : x = b0
     · subst hxb
       have hbS : b0 ∉ S := hxS
@@ -585,315 +129,315 @@ theorem bzDualE_bzCol (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
           have : y.val ≠ i.val := fun h ↦ hya (Fin.ext h)
           omega
         have hkw : qExtKWeight q i S = 1 := by simp [qExtKWeight, a0, b0, haS, hbS]
-        have hsw : swapElem (insert b0 S) b0 a0 = insert a0 S := by
-          ext y; simp only [swapElem_mem_iff, mem_insert]
-          by_cases hyb : y = b0
-          · subst hyb; simp [hab.ne', hbS]
-          · simp [hyb]
-        rw [hkw, one_smul, hsw, bzCol_insert_max q hlt_a0]
+        rw [hkw, one_smul, swapElem_insert_self hbS, bzCol_insert_max q hlt_a0]
     · simp only [hxb, ↓reduceIte, zero_mul, zero_add]
       by_cases hcond : b0 ∈ S ∧ a0 ∉ S
-      · have hxa : x ≠ a0 := fun h ↦ by
-          have := hmax b0 hcond.left; rw [h] at this; exact absurd (lt_trans hab this) (lt_irrefl _)
-        have hcond' : b0 ∈ insert x S ∧ a0 ∉ insert x S := by
-          refine ⟨mem_insert_of_mem hcond.left, fun ha ↦ ?_⟩
-          rcases mem_insert.mp ha with rfl | haS
-          · exact hxa rfl
-          · exact hcond.right haS
+      · have hxa : x ≠ a0 := (hab.trans (hmax b0 hcond.left)).ne'
+        have hcond' : b0 ∈ insert x S ∧ a0 ∉ insert x S := by simp [hcond, hxa.symm]
         simp only [hcond.left, hcond.right, hcond'.left, hcond'.right, not_false_eq_true,
           and_self, ↓reduceIte]
         have hmax' : ∀ y ∈ swapElem S b0 a0, y < x := fun y hy ↦ by
           rcases swapElem_mem_iff.mp hy with rfl | ⟨_, hyS⟩
           · exact lt_trans hab (hmax b0 hcond.left)
           · exact hmax y hyS
-        have hsw : swapElem (insert x S) b0 a0 = insert x (swapElem S b0 a0) := by
-          ext y; simp only [swapElem_mem_iff, mem_insert]
-          by_cases hyx : y = x
-          · subst hyx; simp [hxb, hxa]
-          · simp [hyx]
-        rw [hsw, bzCol_insert_max q hmax']
-      · have hcond' : ¬ (b0 ∈ insert x S ∧ a0 ∉ insert x S) := by
-          rintro ⟨hb, ha⟩
-          rcases mem_insert.mp hb with rfl | hbS
-          · exact hxb rfl
-          · exact hcond ⟨hbS, fun haS ↦ ha (mem_insert_of_mem haS)⟩
+        rw [swapElem_insert_of_ne S hxb hxa, bzCol_insert_max q hmax']
+      · have hcond' : ¬ (b0 ∈ insert x S ∧ a0 ∉ insert x S) := fun h ↦
+          hcond ⟨(mem_insert.mp h.left).resolve_left (Ne.symm hxb),
+            fun haS ↦ h.right (mem_insert_of_mem haS)⟩
         simp only [hcond, hcond', ↓reduceIte, mul_zero]
 
 /-- Action of `bzDualF` on a single column monomial `bzCol q S c`. -/
-theorem bzDualF_bzCol (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
+theorem bzDualF_bzCol (q : K) (hq : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
     (S : Finset (Fin n)) (c : Fin m) :
-    bzDualF q hq0 i (bzCol q S c) =
+    bzDualF q hq i (bzCol q S c) =
       if (⟨i.val, by omega⟩ : Fin n) ∈ S ∧ (⟨i.val + 1, by omega⟩ : Fin n) ∉ S then
         bzCol q (swapElem S ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) c
       else 0 := by
-  let a0 : Fin n := ⟨i.val, by omega⟩
-  let b0 : Fin n := ⟨i.val + 1, by omega⟩
+  set a0 : Fin n := ⟨i.val, by omega⟩
+  set b0 : Fin n := ⟨i.val + 1, by omega⟩
   have hab : a0 < b0 := Fin.mk_lt_mk.mpr (by omega)
-  -- Fold `⟨i.val, _⟩` and `⟨i.val + 1, _⟩` into local abbreviations `a0` and `b0`.
-  change bzDualF q hq0 i (bzCol q S c) =
-    if a0 ∈ S ∧ b0 ∉ S then bzCol q (swapElem S a0 b0) c else 0
   induction S using Finset.induction_on_max with
-  | empty =>
-    rw [bzCol_empty, bzDualF_one]; simp
+  | empty => simp
   | insert x S hmax ih =>
     have hxS : x ∉ S := fun h ↦ lt_irrefl x (hmax x h)
-    rw [bzCol_insert_max q hmax, bzDualF_mul, ih, bzDualKInv_bzGen]
-    have hgen : bzDualF q hq0 i (bzGen q x c) = if x = a0 then bzGen q b0 c else 0 :=
-      bzDualF_bzGen q hq0 i x c
-    rw [hgen]
-    by_cases hxa : x = a0
-    · subst hxa
-      have haS : a0 ∉ S := hxS
-      have hbS : b0 ∉ S := fun h ↦ absurd (lt_trans hab (hmax b0 h)) (lt_irrefl _)
-      simp only [haS, false_and, ↓reduceIte, mul_zero, add_zero, mem_insert, true_or, true_and,
+    have hgen : bzDualF q hq i (bzGen q x c) = if x = a0 then bzGen q b0 c else 0 :=
+      bzDualF_bzGen q hq i x c
+    rw [bzCol_insert_max q hmax, bzDualF_mul, ih, bzDualKInv_bzGen, hgen]
+    obtain rfl | hxa := eq_or_ne x a0
+    · have hbS : b0 ∉ S := fun h ↦ lt_asymm hab (hmax b0 h)
+      simp only [hxS, false_and, ↓reduceIte, mul_zero, add_zero, mem_insert, true_or, true_and,
         not_or, hab.ne', not_false_eq_true, hbS]
-      have hmax' : ∀ y ∈ S, y < b0 := fun y hy ↦ lt_trans (hmax y hy) hab
-      have hsw : swapElem (insert a0 S) a0 b0 = insert b0 S := by
-        ext y; simp only [swapElem_mem_iff, mem_insert]
-        by_cases hya : y = a0
-        · subst hya; simp [hab.ne, haS]
-        · simp [hya]
-      rw [hsw, bzCol_insert_max q hmax']
-    · simp only [hxa, ↓reduceIte, zero_mul, zero_add]
-      by_cases hxb : x = b0
-      · subst hxb
-        have hnot : ¬ (a0 ∈ insert b0 S ∧ b0 ∉ insert b0 S) := fun h ↦
-          h.right (mem_insert_self _ _)
-        simp only [hnot, ↓reduceIte]
-        by_cases hcond : a0 ∈ S ∧ b0 ∉ S
-        · simp only [hcond.left, hcond.right, not_false_eq_true, and_self, ↓reduceIte,
-            smul_mul_assoc]
-          rw [bzGen_mul_bzCol]
-          have hmem : b0 ∈ swapElem S a0 b0 := swapElem_mem_iff.mpr (Or.inl rfl)
-          simp only [hmem, ↓reduceIte, smul_zero]
-        · simp only [hcond, ↓reduceIte, mul_zero]
-      · have hscale : bzKScale q i x = 1 := by
-          apply bzKScale_other
-          · exact fun h ↦ hxa (Fin.ext h)
-          · exact fun h ↦ hxb (Fin.ext h)
-        rw [hscale, inv_one, one_smul]
-        by_cases hcond : a0 ∈ S ∧ b0 ∉ S
-        · have hcond' : a0 ∈ insert x S ∧ b0 ∉ insert x S := by
-            refine ⟨mem_insert_of_mem hcond.left, fun hb ↦ ?_⟩
-            rcases mem_insert.mp hb with rfl | hbS
-            · exact hxb rfl
-            · exact hcond.right hbS
-          simp only [hcond.left, hcond.right, hcond'.left, hcond'.right, not_false_eq_true,
-            and_self, ↓reduceIte]
-          have hxgt : b0 < x := by
-            have h1 : a0 < x := hmax a0 hcond.left
-            rw [Fin.lt_def]; dsimp only [b0]
-            have : i.val < x.val := h1
-            have : x.val ≠ i.val + 1 := fun h ↦ hxb (Fin.ext h)
-            omega
-          have hmax' : ∀ y ∈ swapElem S a0 b0, y < x := fun y hy ↦ by
-            rcases swapElem_mem_iff.mp hy with rfl | ⟨_, hyS⟩
-            · exact hxgt
-            · exact hmax y hyS
-          have hsw : swapElem (insert x S) a0 b0 = insert x (swapElem S a0 b0) := by
-            ext y; simp only [swapElem_mem_iff, mem_insert]
-            by_cases hyx : y = x
-            · subst hyx; simp [hxa, hxb]
-            · simp [hyx]
-          rw [hsw, bzCol_insert_max q hmax']
-        · have hcond' : ¬ (a0 ∈ insert x S ∧ b0 ∉ insert x S) := by
-            rintro ⟨ha, hb⟩
-            rcases mem_insert.mp ha with rfl | haS
-            · exact hxa rfl
-            · exact hcond ⟨haS, fun hbS ↦ hb (mem_insert_of_mem hbS)⟩
-          simp only [hcond, hcond', ↓reduceIte, mul_zero]
+      rw [swapElem_insert_self hxS, bzCol_insert_max q fun y hy ↦ (hmax y hy).trans hab]
+    obtain rfl | hxb := eq_or_ne x b0
+    · have hmem : b0 ∈ swapElem S a0 b0 := swapElem_mem_iff.mpr (Or.inl rfl)
+      simp [hxa, bzGen_mul_bzCol, hmem]
+    · have hscale : bzKScale q i x = 1 :=
+        bzKScale_other q i x (fun h ↦ hxa (Fin.ext h)) (fun h ↦ hxb (Fin.ext h))
+      have hcond : (a0 ∈ insert x S ∧ b0 ∉ insert x S) ↔ (a0 ∈ S ∧ b0 ∉ S) := by
+        simp [hxa.symm, hxb.symm]
+      simp only [hxa, ↓reduceIte, zero_mul, zero_add, hscale, inv_one, one_smul, hcond,
+        swapElem_insert_of_ne S hxa hxb, mul_ite, mul_zero]
+      split_ifs with h
+      · refine (bzCol_insert_max q (fun y hy ↦ ?_) c).symm
+        rcases swapElem_mem_iff.mp hy with rfl | ⟨_, hyS⟩
+        · have h1 : i.val < x.val := hmax a0 h.left
+          have h2 : x.val ≠ i.val + 1 := fun h' ↦ hxb (Fin.ext h')
+          exact Fin.lt_def.mpr (by dsimp only [b0]; omega)
+        · exact hmax y hyS
+      · rfl
+
+/-! ### Tensor products of fundamental representations -/
 
 /-- Tensor product $\bigwedge_q^{k_0} \mathbb{C}_q^n \otimes \cdots \otimes
 \bigwedge_q^{k_{m-1}} \mathbb{C}_q^n$ in `FiniteHopfModuleCat K (UqSl K q n)`. -/
-@[expose] def fundTensorObj {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+@[expose] def fundTensorObj (K : Type u) [Field K] (q : K) (n : ℕ) :
     ∀ {m : ℕ}, (Fin m → ℕ) → FiniteHopfModuleCat K (UqSl K q n)
   | 0, _ => 𝟙_ (FiniteHopfModuleCat K (UqSl K q n))
-  | _ + 1, k => fundObj hq n (k 0) ⊗ fundTensorObj hq n (fun j ↦ k j.succ)
+  | _ + 1, k => fundObj K q n (k 0) ⊗ fundTensorObj K q n (fun j ↦ k j.succ)
 
-/-- Standard basis vector of `fundTensorObj hq n k` indexed by a tuple of subsets `S` with
-`(S j).card = k j`. -/
-@[expose] def fundTensorBasis {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
-    ∀ {m : ℕ} {k : Fin m → ℕ} (S : Fin m → Finset (Fin n)) (_ : ∀ j, (S j).card = k j),
-      fundTensorObj hq n k
-  | 0, _, _, _ => (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1
-  | _ + 1, _, S, hS =>
-    BialgebraModule.tmul K (UqSl K q n)
-      (fundVec (hq := hq) ⟨S 0, hS 0⟩)
-      (fundTensorBasis hq n (fun j ↦ S j.succ) (fun j ↦ hS j.succ))
+/-- The vector $x_{S_0} \otimes \cdots \otimes x_{S_{m-1}}$ of `fundTensorObj K q n k`, for a
+tuple of subsets `S` of $\{1, \dots, n\}$: a standard basis vector if `(S j).card = k j` for all
+`j`, and zero otherwise. -/
+@[expose] def fundTensorBasis (q : K) (n : ℕ) :
+    ∀ {m : ℕ} {k : Fin m → ℕ} (_ : Fin m → Finset (Fin n)), fundTensorObj K q n k
+  | 0, _, _ => (BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1
+  | _ + 1, _, S =>
+    BialgebraModule.tmul K (UqSl K q n) (fundVec (q := q) (S 0))
+      (fundTensorBasis q n fun j ↦ S j.succ)
 
-/-- Helper: $K$-linear map from `fundObj hq n k` into `BZExtAlg K q n M` sending
-`fundVec S ↦ bzCol q S.1 c`. -/
-def fundColToBZExt {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} (k : ℕ) (c : Fin M) :
-    fundObj hq n k →ₗ[K] BZExtAlg K q n M :=
-  (Finsupp.lsum K fun S : SubsetCard n k ↦ LinearMap.toSpanSingleton K _ (bzCol q S.val c)) ∘ₗ
-    QExtMod.toFinsuppEquiv.toLinearMap ∘ₗ
-    ((fundObjEquiv hq n k).restrictScalars K).toLinearMap
+/-- The vector `fundTensorBasis q n S` of `fundTensorObj K q n k` vanishes when some subset `S j`
+does not have `k j` elements. -/
+theorem fundTensorBasis_of_card_ne {q : K} {n : ℕ} :
+    ∀ {m : ℕ} {k : Fin m → ℕ} {S : Fin m → Finset (Fin n)}, (∃ j, (S j).card ≠ k j) →
+      (fundTensorBasis q n S : fundTensorObj K q n k) = 0
+  | 0, _, _, ⟨j, _⟩ => j.elim0
+  | m + 1, k, S, ⟨j, hj⟩ => by
+    rw [fundTensorBasis]
+    induction j using Fin.cases with
+    | zero => rw [fundVec_of_card_ne hj, BialgebraModule.zero_tmul]; rfl
+    | succ j =>
+      rw [fundTensorBasis_of_card_ne (k := fun j ↦ k j.succ) ⟨j, hj⟩, BialgebraModule.tmul_zero]
+      rfl
 
-theorem fundColToBZExt_fundVec {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
-    (c : Fin M) (S : SubsetCard n k) :
-    fundColToBZExt hq k c (fundVec S) = bzCol q S.val c := by
-  rw [fundColToBZExt]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.restrictScalars_apply, fundObjEquiv_fundVec, QExtMod.toFinsuppEquiv_basisVec]
-  rw [show qExtBasis K S = Finsupp.single S 1 from QExtMod.basisVec_eq_single (hq := hq) S,
-    Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-
-private theorem fundVec_eq_symm {q : K} (hq : q - q⁻¹ ≠ 0) {n k : ℕ} (S : SubsetCard n k) :
-    (fundObjEquiv hq n k).symm (QExtMod.basisVec (hq := hq) S) = fundVec (hq := hq) S := by
-  apply (fundObjEquiv hq n k).injective
-  rw [LinearEquiv.apply_symm_apply, fundObjEquiv_fundVec]
-
-private theorem fundObj_smul_fundVec {q : K} (hq : q - q⁻¹ ≠ 0) {n k : ℕ}
-    (a : UqSl K q n) (S : SubsetCard n k) :
-    a • fundVec (hq := hq) S =
-      (fundObjEquiv hq n k).symm (a • QExtMod.basisVec (hq := hq) S) := by
-  apply (fundObjEquiv hq n k).injective
+private theorem fundObj_smul_fundVec {q : K} {n k : ℕ}
+    (a : UqSl K q n) (S : Finset (Fin n)) :
+    a • (fundVec S : fundObj K q n k) = (fundObjEquiv q n k).symm (a • QExtMod.basisVec S) := by
+  apply (fundObjEquiv q n k).injective
   rw [map_smul, fundObjEquiv_fundVec, LinearEquiv.apply_symm_apply]
 
-private theorem fundObj_induction {q : K} (hq : q - q⁻¹ ≠ 0) {n k : ℕ}
-    {P : fundObj hq n k → Prop} (h0 : P 0) (hadd : ∀ x y, P x → P y → P (x + y))
-    (hsmul : ∀ (r : K) x, P x → P (r • x)) (hbas : ∀ S : SubsetCard n k, P (fundVec S))
-    (v : fundObj hq n k) : P v := by
-  let eK := (fundObjEquiv hq n k).restrictScalars K
-  have hv : v = eK.symm (eK v) := (eK.symm_apply_apply v).symm
-  rw [hv]
-  exact qExtMod_induction (P := fun w ↦ P (eK.symm w))
+private theorem fundObj_induction {q : K} {n k : ℕ}
+    {P : fundObj K q n k → Prop} (h0 : P 0) (hadd : ∀ x y, P x → P y → P (x + y))
+    (hsmul : ∀ (r : K) x, P x → P (r • x))
+    (hbas : ∀ S : Finset (Fin n), S.card = k → P (fundVec S)) (v : fundObj K q n k) : P v := by
+  let eK := (fundObjEquiv q n k).restrictScalars K
+  rw [← eK.symm_apply_apply v]
+  exact qExtMod_induction (q := q) (P := fun w ↦ P (eK.symm w))
     (by rw [map_zero]; exact h0)
     (fun _ _ hx hy ↦ by rw [map_add]; exact hadd _ _ hx hy)
     (fun r _ hx ↦ by rw [map_smul]; exact hsmul r _ hx)
-    (fun S ↦ by
-      have hs : eK.symm (QExtMod.basisVec (hq := hq) S) = fundVec (hq := hq) S :=
-        fundVec_eq_symm hq S
-      rw [hs]; exact hbas S) (eK v)
+    (fun S hS ↦ fundVec_eq_symm_basisVec (q := q) S ▸ hbas S hS) (eK v)
 
-theorem fundColToBZExt_ckmE {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
-    (c : Fin M) (i : Fin (n - 1)) (v : fundObj hq n k) :
-    fundColToBZExt hq k c (ckmE q i • v) =
-      bzDualE q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt hq k c v) := by
-  have hq0 := ne_zero_of_sub_inv_ne_zero hq
-  refine fundObj_induction hq
-    (P := fun v ↦ fundColToBZExt hq k c (ckmE q i • v) =
-      bzDualE q hq0 i (fundColToBZExt hq k c v))
+/-- Induction on `fundTensorObj K q n k`: a property that holds for the basis vectors
+`fundTensorBasis` and is closed under linear combinations holds for every vector. -/
+theorem fundTensor_induction {q : K} (n : ℕ) :
+    ∀ {m : ℕ} {k : Fin m → ℕ} {P : fundTensorObj K q n k → Prop},
+      P 0 → (∀ x y, P x → P y → P (x + y)) → (∀ (c : K) x, P x → P (c • x)) →
+      (∀ S : Fin m → Finset (Fin n), (∀ j, (S j).card = k j) → P (fundTensorBasis q n S)) →
+      ∀ v, P v
+  | 0, _, P, _, _, hsmul, hbas, v => by
+    let e0 := BialgebraModule.trivialEquiv K (UqSl K q n)
+    have hv : (v : BialgebraModule.Trivial K (UqSl K q n)) = (e0 v) • (e0.symm 1) := by
+      apply e0.injective
+      rw [map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
+    exact hv ▸ hsmul (e0 v) (e0.symm 1) (hbas (fun j ↦ j.elim0) (fun j ↦ j.elim0))
+  | m + 1, k, P, h0, hadd, hsmul, hbas, v => by
+    refine BialgebraModule.Tensor.inductionOn (R := K) (H := UqSl K q n)
+      (M := fundObj K q n (k 0)) (N := fundTensorObj K q n fun j ↦ k j.succ) (P := P) v
+      (fun a b ↦ ?_) hadd
+    refine fundObj_induction
+      (P := fun a ↦ P (BialgebraModule.tmul K (UqSl K q n) a b))
+      (by rw [BialgebraModule.zero_tmul]; exact h0)
+      (fun _ _ hx hy ↦ by rw [BialgebraModule.add_tmul]; exact hadd _ _ hx hy)
+      (fun c _ hx ↦ by rw [← BialgebraModule.smul_tmul']; exact hsmul c _ hx)
+      (fun S0 hS0 ↦ ?_) a
+    refine fundTensor_induction n
+      (P := fun b ↦ P (BialgebraModule.tmul K (UqSl K q n) (fundVec S0) b))
+      (by rw [BialgebraModule.tmul_zero]; exact h0)
+      (fun _ _ hx hy ↦ by rw [BialgebraModule.tmul_add]; exact hadd _ _ hx hy)
+      (fun c _ hx ↦ by rw [BialgebraModule.tmul_smul]; exact hsmul c _ hx)
+      (fun Srest hrest ↦ ?_) b
+    exact hbas (Fin.cons S0 Srest) (Fin.cases hS0 hrest)
+
+/-! ### The inclusion into the Berenstein-Zwicknagl algebra -/
+
+/-- The $K$-linear map from `fundObj K q n k` into `BZExtAlg K q n M` sending the basis vector
+`fundVec S` to the column monomial `bzCol q S c`. -/
+private def fundColToBZExt (q : K) {n M : ℕ} (k : ℕ) (c : Fin M) :
+    fundObj K q n k →ₗ[K] BZExtAlg K q n M :=
+  QExtMod.lift (fun S ↦ bzCol q S c) ∘ₗ ((fundObjEquiv q n k).restrictScalars K).toLinearMap
+
+private theorem fundColToBZExt_fundVec {q : K} {n M : ℕ} {k : ℕ}
+    (c : Fin M) {S : Finset (Fin n)} (hS : S.card = k) :
+    fundColToBZExt q k c (fundVec S) = bzCol q S c := by
+  rw [fundColToBZExt, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.restrictScalars_apply, fundObjEquiv_fundVec, QExtMod.lift_basisVec_of_card_eq _ hS]
+
+/-- `fundColToBZExt` intertwines the action of `a` with a linear operator `D` as soon as it does
+so on the basis vectors `fundVec S`. -/
+private theorem fundColToBZExt_smul_of_fundVec {q : K} {n M k : ℕ}
+    (c : Fin M) (a : UqSl K q n) (D : BZExtAlg K q n M →ₗ[K] BZExtAlg K q n M)
+    (h : ∀ S : Finset (Fin n), S.card = k →
+      fundColToBZExt q k c (a • fundVec S) = D (fundColToBZExt q k c (fundVec S)))
+    (v : fundObj K q n k) : fundColToBZExt q k c (a • v) = D (fundColToBZExt q k c v) :=
+  fundObj_induction (P := fun v ↦ fundColToBZExt q k c (a • v) = D (fundColToBZExt q k c v))
     (by rw [smul_zero, map_zero, map_zero])
     (fun _ _ hx hy ↦ by rw [smul_add, map_add, map_add, map_add, hx, hy])
     (fun r _ hx ↦ by
-      rw [smul_comm (ckmE q i) r, (fundColToBZExt hq k c).map_smul r, hx,
-        (fundColToBZExt hq k c).map_smul r, (bzDualE q hq0 i).map_smul r])
-    (fun S ↦ ?_) v
-  rw [fundColToBZExt_fundVec, bzDualE_bzCol, fundObj_smul_fundVec, QExtMod.ckmE_smul_basisVec]
-  by_cases h : (⟨i.val + 1, by omega⟩ : Fin n) ∈ S.val ∧ (⟨i.val, by omega⟩ : Fin n) ∉ S.val
-  · simp only [h.left, h.right, not_false_eq_true, and_self, ↓reduceDIte, ↓reduceIte,
-      fundVec_eq_symm, fundColToBZExt_fundVec]
-  · simp only [h, ↓reduceDIte, ↓reduceIte, map_zero]
+      rw [smul_comm a r, (fundColToBZExt q k c).map_smul r, hx,
+        (fundColToBZExt q k c).map_smul r, D.map_smul r])
+    h v
 
-theorem fundColToBZExt_ckmF {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
-    (c : Fin M) (i : Fin (n - 1)) (v : fundObj hq n k) :
-    fundColToBZExt hq k c (ckmF q i • v) =
-      bzDualF q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt hq k c v) := by
-  have hq0 := ne_zero_of_sub_inv_ne_zero hq
-  refine fundObj_induction hq
-    (P := fun v ↦ fundColToBZExt hq k c (ckmF q i • v) =
-      bzDualF q hq0 i (fundColToBZExt hq k c v))
-    (by rw [smul_zero, map_zero, map_zero])
-    (fun _ _ hx hy ↦ by rw [smul_add, map_add, map_add, map_add, hx, hy])
-    (fun r _ hx ↦ by
-      rw [smul_comm (ckmF q i) r, (fundColToBZExt hq k c).map_smul r, hx,
-        (fundColToBZExt hq k c).map_smul r, (bzDualF q hq0 i).map_smul r])
-    (fun S ↦ ?_) v
-  rw [fundColToBZExt_fundVec, bzDualF_bzCol, fundObj_smul_fundVec, QExtMod.ckmF_smul_basisVec]
-  by_cases h : (⟨i.val, by omega⟩ : Fin n) ∈ S.val ∧ (⟨i.val + 1, by omega⟩ : Fin n) ∉ S.val
-  · simp only [h.left, h.right, not_false_eq_true, and_self, ↓reduceDIte, ↓reduceIte,
-      fundVec_eq_symm, fundColToBZExt_fundVec]
-  · simp only [h, ↓reduceDIte, ↓reduceIte, map_zero]
+private theorem fundColToBZExt_uqSlE {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
+    (c : Fin M) (i : Fin (n - 1)) (v : fundObj K q n k) :
+    fundColToBZExt q k c (uqSlE q i • v) =
+      bzDualE q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt q k c v) := by
+  refine fundColToBZExt_smul_of_fundVec c _ _ (fun S hS ↦ ?_) v
+  rw [fundColToBZExt_fundVec c hS, bzDualE_bzCol, fundObj_smul_fundVec,
+    QExtMod.uqSlE_smul_basisVec hq]
+  by_cases h : (⟨i.val + 1, by omega⟩ : Fin n) ∈ S ∧ (⟨i.val, by omega⟩ : Fin n) ∉ S
+  · simp only [h.left, h.right, not_false_eq_true, and_self, ↓reduceIte]
+    rw [← fundVec_eq_symm_basisVec,
+      fundColToBZExt_fundVec c ((card_swapElem h.left h.right).trans hS)]
+  · simp only [h, ↓reduceIte, map_zero]
 
-theorem fundColToBZExt_ckmK {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
-    (c : Fin M) (i : Fin (n - 1)) (v : fundObj hq n k) :
-    fundColToBZExt hq k c (ckmK q i • v) =
-      bzDualK q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt hq k c v) := by
-  have hq0 := ne_zero_of_sub_inv_ne_zero hq
-  refine fundObj_induction hq
-    (P := fun v ↦ fundColToBZExt hq k c (ckmK q i • v) =
-      bzDualK q hq0 i (fundColToBZExt hq k c v))
-    (by rw [smul_zero, map_zero, map_zero])
-    (fun _ _ hx hy ↦ by rw [smul_add, map_add, map_add, map_add, hx, hy])
-    (fun r _ hx ↦ by
-      rw [smul_comm (ckmK q i) r, (fundColToBZExt hq k c).map_smul r, hx,
-        (fundColToBZExt hq k c).map_smul r, map_smul])
-    (fun S ↦ ?_) v
-  rw [fundColToBZExt_fundVec, bzDualK_bzCol, fundObj_smul_fundVec, QExtMod.ckmK_smul_basisVec]
-  have h1 : (fundObjEquiv hq n k).symm (qExtKWeight q i S.val • QExtMod.basisVec (hq := hq) S) =
-      qExtKWeight q i S.val • fundVec (hq := hq) S := by
-    have := ((fundObjEquiv hq n k).symm.restrictScalars K).map_smul (qExtKWeight q i S.val)
-      (QExtMod.basisVec (hq := hq) S)
-    simpa only [LinearEquiv.restrictScalars_apply, fundVec_eq_symm] using this
-  rw [h1, map_smul, fundColToBZExt_fundVec]
+private theorem fundColToBZExt_uqSlF {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
+    (c : Fin M) (i : Fin (n - 1)) (v : fundObj K q n k) :
+    fundColToBZExt q k c (uqSlF q i • v) =
+      bzDualF q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt q k c v) := by
+  refine fundColToBZExt_smul_of_fundVec c _ _ (fun S hS ↦ ?_) v
+  rw [fundColToBZExt_fundVec c hS, bzDualF_bzCol, fundObj_smul_fundVec,
+    QExtMod.uqSlF_smul_basisVec hq]
+  by_cases h : (⟨i.val, by omega⟩ : Fin n) ∈ S ∧ (⟨i.val + 1, by omega⟩ : Fin n) ∉ S
+  · simp only [h.left, h.right, not_false_eq_true, and_self, ↓reduceIte]
+    rw [← fundVec_eq_symm_basisVec,
+      fundColToBZExt_fundVec c ((card_swapElem h.left h.right).trans hS)]
+  · simp only [h, ↓reduceIte, map_zero]
 
-theorem fundColToBZExt_ckmKInv {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
-    (c : Fin M) (i : Fin (n - 1)) (v : fundObj hq n k) :
-    fundColToBZExt hq k c (ckmKInv q i • v) =
-      bzDualKInv q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt hq k c v) := by
-  have hq0 := ne_zero_of_sub_inv_ne_zero hq
-  refine fundObj_induction hq
-    (P := fun v ↦ fundColToBZExt hq k c (ckmKInv q i • v) =
-      bzDualKInv q hq0 i (fundColToBZExt hq k c v))
-    (by rw [smul_zero, map_zero, map_zero])
-    (fun _ _ hx hy ↦ by rw [smul_add, map_add, map_add, map_add, hx, hy])
-    (fun r _ hx ↦ by
-      rw [smul_comm (ckmKInv q i) r, (fundColToBZExt hq k c).map_smul r, hx,
-        (fundColToBZExt hq k c).map_smul r, map_smul])
-    (fun S ↦ ?_) v
-  rw [fundColToBZExt_fundVec, bzDualKInv_bzCol, fundObj_smul_fundVec,
-    QExtMod.ckmKInv_smul_basisVec]
-  have h1 : (fundObjEquiv hq n k).symm (qExtKWeight q⁻¹ i S.val • QExtMod.basisVec (hq := hq) S) =
-      qExtKWeight q⁻¹ i S.val • fundVec (hq := hq) S := by
-    have := ((fundObjEquiv hq n k).symm.restrictScalars K).map_smul (qExtKWeight q⁻¹ i S.val)
-      (QExtMod.basisVec (hq := hq) S)
-    simpa only [LinearEquiv.restrictScalars_apply, fundVec_eq_symm] using this
-  rw [h1, map_smul, fundColToBZExt_fundVec]
+private theorem fundColToBZExt_uqSlK {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
+    (c : Fin M) (i : Fin (n - 1)) (v : fundObj K q n k) :
+    fundColToBZExt q k c (uqSlK q i • v) =
+      bzDualK q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt q k c v) := by
+  refine fundColToBZExt_smul_of_fundVec c _
+    (bzDualK q (ne_zero_of_sub_inv_ne_zero hq) i).toLinearMap (fun S hS ↦ ?_) v
+  rw [AlgEquiv.toLinearMap_apply, fundColToBZExt_fundVec c hS, bzDualK_bzCol,
+    fundObj_smul_fundVec, QExtMod.uqSlK_smul_basisVec hq, LinearMapClass.map_smul_of_tower,
+    ← fundVec_eq_symm_basisVec, map_smul, fundColToBZExt_fundVec c hS]
 
-/-- Recursive $K$-linear map from `fundTensorObj hq n k` into `BZExtAlg K q n M` placing
-factor `j` in column `offset + j`. -/
-def fundTensorToBZExt {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
+private theorem fundColToBZExt_uqSlKInv {q : K} (hq : q - q⁻¹ ≠ 0) {n M : ℕ} {k : ℕ}
+    (c : Fin M) (i : Fin (n - 1)) (v : fundObj K q n k) :
+    fundColToBZExt q k c (uqSlKInv q i • v) =
+      bzDualKInv q (ne_zero_of_sub_inv_ne_zero hq) i (fundColToBZExt q k c v) := by
+  refine fundColToBZExt_smul_of_fundVec c _
+    (bzDualKInv q (ne_zero_of_sub_inv_ne_zero hq) i).toLinearMap (fun S hS ↦ ?_) v
+  rw [AlgEquiv.toLinearMap_apply, fundColToBZExt_fundVec c hS, bzDualKInv_bzCol,
+    fundObj_smul_fundVec, QExtMod.uqSlKInv_smul_basisVec hq, LinearMapClass.map_smul_of_tower,
+    ← fundVec_eq_symm_basisVec, map_smul, fundColToBZExt_fundVec c hS]
+
+section MulTensor
+
+variable {q : K} {n : ℕ} {V W : Type*}
+  [AddCommGroup V] [Module K V] [Module (UqSl K q n) V] [IsScalarTower K (UqSl K q n) V]
+  [AddCommGroup W] [Module K W] [Module (UqSl K q n) W] [IsScalarTower K (UqSl K q n) W]
+  {B : Type*} [Ring B] [Algebra K B]
+
+/-- The linear map $x \otimes y \mapsto f(x) g(y)$ out of a tensor product of two
+$U_q(\mathfrak{sl}_n)$-modules, for linear maps `f`, `g` into an algebra. -/
+private def mulTensor (f : V →ₗ[K] B) (g : W →ₗ[K] B) :
+    BialgebraModule.Tensor K (UqSl K q n) V W →ₗ[K] B :=
+  LinearMap.mul' K B ∘ₗ TensorProduct.map f g ∘ₗ
+    (BialgebraModule.tensorEquiv K (UqSl K q n) V W).toLinearMap
+
+private theorem mulTensor_tmul (f : V →ₗ[K] B) (g : W →ₗ[K] B) (x : V) (y : W) :
+    mulTensor f g (BialgebraModule.tmul K (UqSl K q n) x y) = f x * g y := by
+  simp [mulTensor]
+
+/-- If $\Delta(a) = a_1 \otimes b_1$, and `f`, `g` intertwine $a_1$, $b_1$ with operators $A_1$,
+$B_1$ such that $D(xy) = A_1(x) B_1(y)$, then `mulTensor f g` intertwines $a$ with $D$. -/
+private theorem mulTensor_smul_of_comul_single {a a₁ b₁ : UqSl K q n}
+    (h : Coalgebra.comul (R := K) a = a₁ ⊗ₜ[K] b₁) {f : V →ₗ[K] B} {g : W →ₗ[K] B}
+    (D : B →ₗ[K] B) (A₁ B₁ : B → B) (hf : ∀ x, f (a₁ • x) = A₁ (f x))
+    (hg : ∀ y, g (b₁ • y) = B₁ (g y)) (hD : ∀ x y, D (x * y) = A₁ x * B₁ y)
+    (z : BialgebraModule.Tensor K (UqSl K q n) V W) :
+    mulTensor f g (a • z) = D (mulTensor f g z) := by
+  induction z using BialgebraModule.Tensor.inductionOn with
+  | htmul x y => rw [smul_tmul_of_comul_single h, mulTensor_tmul, mulTensor_tmul, hf, hg, hD]
+  | hadd x y hx hy => rw [smul_add, map_add, map_add, map_add, hx, hy]
+
+/-- If $\Delta(a) = a_1 \otimes b_1 + a_2 \otimes b_2$, and `f`, `g` intertwine $a_j$, $b_j$ with
+operators $A_j$, $B_j$ such that $D(xy) = A_1(x) B_1(y) + A_2(x) B_2(y)$, then `mulTensor f g`
+intertwines $a$ with $D$. -/
+private theorem mulTensor_smul_of_comul_add {a a₁ b₁ a₂ b₂ : UqSl K q n}
+    (h : Coalgebra.comul (R := K) a = a₁ ⊗ₜ[K] b₁ + a₂ ⊗ₜ[K] b₂) {f : V →ₗ[K] B}
+    {g : W →ₗ[K] B} (D : B →ₗ[K] B) (A₁ B₁ A₂ B₂ : B → B)
+    (hf₁ : ∀ x, f (a₁ • x) = A₁ (f x)) (hg₁ : ∀ y, g (b₁ • y) = B₁ (g y))
+    (hf₂ : ∀ x, f (a₂ • x) = A₂ (f x)) (hg₂ : ∀ y, g (b₂ • y) = B₂ (g y))
+    (hD : ∀ x y, D (x * y) = A₁ x * B₁ y + A₂ x * B₂ y)
+    (z : BialgebraModule.Tensor K (UqSl K q n) V W) :
+    mulTensor f g (a • z) = D (mulTensor f g z) := by
+  induction z using BialgebraModule.Tensor.inductionOn with
+  | htmul x y =>
+    rw [smul_tmul_of_comul_add h, map_add, mulTensor_tmul, mulTensor_tmul, mulTensor_tmul, hf₁,
+      hg₁, hf₂, hg₂, hD]
+  | hadd x y hx hy => rw [smul_add, map_add, map_add, map_add, hx, hy]
+
+end MulTensor
+
+/-- The $K$-linear map from `fundTensorObj K q n k` into `BZExtAlg K q n M` sending
+$x_{S_0} \otimes \cdots \otimes x_{S_{m-1}}$ to the product of the column monomials of the $S_j$
+in the columns `offset + j`. -/
+private def fundTensorToBZExt (q : K) (n M : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (offset : ℕ) (_ : offset + m ≤ M),
-      fundTensorObj hq n k →ₗ[K] BZExtAlg K q n M
+      fundTensorObj K q n k →ₗ[K] BZExtAlg K q n M
   | 0, _, _, _ =>
     LinearMap.smulRight (BialgebraModule.trivialEquiv K (UqSl K q n)).toLinearMap
       (1 : BZExtAlg K q n M)
   | m + 1, k, offset, h =>
-    LinearMap.mul' K (BZExtAlg K q n M) ∘ₗ
-      TensorProduct.map
-        (fundColToBZExt hq (k 0) ⟨offset, by omega⟩)
-        (fundTensorToBZExt hq n M (fun j ↦ k j.succ) (offset + 1) (by omega)) ∘ₗ
-      (BialgebraModule.tensorEquiv K (UqSl K q n)
-        (fundObj hq n (k 0)) (fundTensorObj hq n (fun j ↦ k j.succ))).toLinearMap
+    mulTensor (fundColToBZExt q (k 0) ⟨offset, by omega⟩)
+      (fundTensorToBZExt q n M (fun j ↦ k j.succ) (offset + 1) (by omega))
 
-private theorem fundTensorToBZExt_succ_tmul {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ)
+private theorem fundTensorToBZExt_zero {q : K} (n M : ℕ) (k : Fin 0 → ℕ)
+    (offset : ℕ) (h : offset + 0 ≤ M) (v : fundTensorObj K q n k) :
+    fundTensorToBZExt q n M k offset h v =
+      BialgebraModule.trivialEquiv K (UqSl K q n) v • (1 : BZExtAlg K q n M) := by
+  rfl
+
+private theorem fundTensorToBZExt_zero_smul {q : K} (n M : ℕ)
+    (k : Fin 0 → ℕ) (offset : ℕ) (h : offset + 0 ≤ M) (a : UqSl K q n)
+    (v : fundTensorObj K q n k) :
+    fundTensorToBZExt q n M k offset h (a • v) =
+      Coalgebra.counit (R := K) a • fundTensorToBZExt q n M k offset h v := by
+  rw [fundTensorToBZExt_zero, fundTensorToBZExt_zero, smul_smul]
+  exact congrArg (· • (1 : BZExtAlg K q n M)) (BialgebraModule.trivialEquiv_smul K (UqSl K q n) a v)
+
+private theorem fundTensorToBZExt_succ_tmul {q : K} (n M : ℕ)
     {m : ℕ} (k : Fin (m + 1) → ℕ) (offset : ℕ) (h : offset + (m + 1) ≤ M)
-    (a : fundObj hq n (k 0)) (b : fundTensorObj hq n (fun j ↦ k j.succ)) :
-    fundTensorToBZExt hq n M k offset h (BialgebraModule.tmul K (UqSl K q n) a b) =
-      fundColToBZExt hq (k 0) ⟨offset, by omega⟩ a *
-        fundTensorToBZExt hq n M (fun j ↦ k j.succ) (offset + 1) (by omega) b := by
-  -- Unfold `fundTensorToBZExt` on `m + 1` and expose the `BialgebraModule.Tensor` carrier.
-  change LinearMap.mul' K (BZExtAlg K q n M)
-      (TensorProduct.map (fundColToBZExt hq (k 0) ⟨offset, by omega⟩)
-        (fundTensorToBZExt hq n M (fun j ↦ k j.succ) (offset + 1) (by omega))
-        (BialgebraModule.tensorEquiv K (UqSl K q n) _ _
-          (BialgebraModule.tmul K (UqSl K q n) a b))) = _
-  rw [BialgebraModule.tensorEquiv_tmul, TensorProduct.map_tmul, LinearMap.mul'_apply]
+    (a : fundObj K q n (k 0)) (b : fundTensorObj K q n (fun j ↦ k j.succ)) :
+    fundTensorToBZExt q n M k offset h (BialgebraModule.tmul K (UqSl K q n) a b) =
+      fundColToBZExt q (k 0) ⟨offset, by omega⟩ a *
+        fundTensorToBZExt q n M (fun j ↦ k j.succ) (offset + 1) (by omega) b :=
+  mulTensor_tmul _ _ a b
 
-theorem fundTensorToBZExt_basis {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
+private theorem fundTensorToBZExt_basis {q : K} (n M : ℕ) :
     ∀ {m : ℕ} {k : Fin m → ℕ} (offset : ℕ) (h : offset + m ≤ M)
-      (S : Fin m → Finset (Fin n)) (hS : ∀ j, (S j).card = k j),
-      fundTensorToBZExt hq n M k offset h (fundTensorBasis hq n S hS) =
+      (S : Fin m → Finset (Fin n)), (∀ j, (S j).card = k j) →
+      fundTensorToBZExt q n M k offset h (fundTensorBasis q n S) =
         ((List.finRange m).map fun j ↦ bzCol q (S j) ⟨offset + j.val, by omega⟩).prod
   | 0, _, _, _, _, _ => by
-    -- Unfold `fundTensorToBZExt`, `fundTensorBasis`, and `List.prod` at `m = 0` on `Trivial`.
-    change LinearMap.smulRight (BialgebraModule.trivialEquiv K (UqSl K q n)).toLinearMap
-      (1 : BZExtAlg K q n M) ((BialgebraModule.trivialEquiv K (UqSl K q n)).symm 1) = 1
-    simp
+    rw [fundTensorToBZExt_zero, fundTensorBasis, LinearEquiv.apply_symm_apply, one_smul]
+    rfl
   | m + 1, k, offset, h, S, hS => by
-    rw [fundTensorBasis, fundTensorToBZExt_succ_tmul, fundColToBZExt_fundVec,
-      fundTensorToBZExt_basis hq n M (offset + 1) (by omega)
+    rw [fundTensorBasis, fundTensorToBZExt_succ_tmul, fundColToBZExt_fundVec _ (hS 0),
+      fundTensorToBZExt_basis n M (offset + 1) (by omega)
         (fun j ↦ S j.succ) (fun j ↦ hS j.succ)]
     simp only [List.finRange_succ, List.map_cons, List.prod_cons, Fin.val_zero, add_zero,
       List.map_map]
@@ -901,254 +445,87 @@ theorem fundTensorToBZExt_basis {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
     simp only [Function.comp_apply, Fin.val_succ]
     congr 1; exact Fin.ext (by dsimp only; omega)
 
-private theorem smul_tmul_add' {q : K} {n : ℕ} {M N : Type u}
-    [AddCommGroup M] [Module K M] [Module (UqSl K q n) M] [IsScalarTower K (UqSl K q n) M]
-    [AddCommGroup N] [Module K N] [Module (UqSl K q n) N] [IsScalarTower K (UqSl K q n) N]
-    {a a₁ b₁ a₂ b₂ : UqSl K q n}
-    (h : Coalgebra.comul (R := K) a = a₁ ⊗ₜ[K] b₁ + a₂ ⊗ₜ[K] b₂) (x : M) (y : N) :
-    a • BialgebraModule.tmul K (UqSl K q n) x y =
-      BialgebraModule.tmul K (UqSl K q n) (a₁ • x) (b₁ • y) +
-      BialgebraModule.tmul K (UqSl K q n) (a₂ • x) (b₂ • y) := by
-  apply (BialgebraModule.tensorEquiv K (UqSl K q n) M N).injective
-  simp [BialgebraModule.tensorAction_apply, h, map_add, BialgebraModule.tensorPairAction_tmul]
-
-private theorem smul_tmul_single' {q : K} {n : ℕ} {M N : Type u}
-    [AddCommGroup M] [Module K M] [Module (UqSl K q n) M] [IsScalarTower K (UqSl K q n) M]
-    [AddCommGroup N] [Module K N] [Module (UqSl K q n) N] [IsScalarTower K (UqSl K q n) N]
-    {a a₁ b₁ : UqSl K q n}
-    (h : Coalgebra.comul (R := K) a = a₁ ⊗ₜ[K] b₁) (x : M) (y : N) :
-    a • BialgebraModule.tmul K (UqSl K q n) x y =
-      BialgebraModule.tmul K (UqSl K q n) (a₁ • x) (b₁ • y) := by
-  apply (BialgebraModule.tensorEquiv K (UqSl K q n) M N).injective
-  simp [BialgebraModule.tensorAction_apply, h, BialgebraModule.tensorPairAction_tmul]
-
-theorem fundTensorToBZExt_ckmK {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
+private theorem fundTensorToBZExt_uqSlK {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (offset : ℕ) (h : offset + m ≤ M)
-      (i : Fin (n - 1)) (v : fundTensorObj hq n k),
-      fundTensorToBZExt hq n M k offset h (ckmK q i • v) =
-        bzDualK q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt hq n M k offset h v)
+      (i : Fin (n - 1)) (v : fundTensorObj K q n k),
+      fundTensorToBZExt q n M k offset h (uqSlK q i • v) =
+        bzDualK q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt q n M k offset h v)
   | 0, _, _, _, i, v => by
-    suffices ∀ x : BialgebraModule.Trivial K (UqSl K q n),
-        (BialgebraModule.trivialEquiv K (UqSl K q n) (ckmK q i • x)) • (1 : BZExtAlg K q n M) =
-        bzDualK q (ne_zero_of_sub_inv_ne_zero hq) i
-          ((BialgebraModule.trivialEquiv K (UqSl K q n) x) • (1 : BZExtAlg K q n M)) from this v
-    intro x
-    rw [BialgebraModule.trivialEquiv_smul, counit_ckmK, one_mul, map_smul, map_one]
-  | m + 1, k, offset, h, i, v => by
-    let e := BialgebraModule.tensorEquiv K (UqSl K q n)
-      (fundObj hq n (k 0)) (fundTensorObj hq n (fun j ↦ k j.succ))
-    let f : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)) →ₗ[K] BZExtAlg K q n M :=
-      fundTensorToBZExt hq n M k offset h
-    suffices ∀ x : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)),
-        f (ckmK q i • x) = bzDualK q (ne_zero_of_sub_inv_ne_zero hq) i (f x) from this v
-    intro x
-    have hx : x = e.symm (e x) := (e.symm_apply_apply x).symm
-    rw [hx]
-    induction e x using TensorProduct.inductionOn with
-    | tmul a b =>
-      rw [show e.symm (a ⊗ₜ[K] b) = BialgebraModule.tmul K (UqSl K q n) a b from
-        BialgebraModule.tensorEquiv_symm_tmul K (UqSl K q n) a b]
-      rw [smul_tmul_single' (comul_ckmK q i)]
-      -- Unfold `f` to `fundTensorToBZExt` on `fundTensorObj` for `fundTensorToBZExt_succ_tmul`.
-      change fundTensorToBZExt hq n M k offset h (BialgebraModule.tmul K (UqSl K q n) _ _) =
-        bzDualK q _ i (fundTensorToBZExt hq n M k offset h
-          (BialgebraModule.tmul K (UqSl K q n) a b))
-      rw [fundTensorToBZExt_succ_tmul, fundTensorToBZExt_succ_tmul, fundColToBZExt_ckmK,
-        fundTensorToBZExt_ckmK hq n M (fun j ↦ k j.succ) (offset + 1) (by omega) i b, map_mul]
-    | add x₁ x₂ ihx ihy =>
-      rw [map_add, smul_add, map_add, map_add, map_add, ihx, ihy]
+    rw [fundTensorToBZExt_zero_smul, counit_uqSlK, one_smul, fundTensorToBZExt_zero, map_smul,
+      map_one]
+  | m + 1, k, offset, h, i, v =>
+    mulTensor_smul_of_comul_single (comul_uqSlK q i) (bzDualK q _ i).toLinearMap _ _
+      (fundColToBZExt_uqSlK hq _ i) (fundTensorToBZExt_uqSlK hq n M _ (offset + 1) (by omega) i)
+      (map_mul (bzDualK q _ i)) v
 
-theorem fundTensorToBZExt_ckmKInv {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
+private theorem fundTensorToBZExt_uqSlKInv {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (offset : ℕ) (h : offset + m ≤ M)
-      (i : Fin (n - 1)) (v : fundTensorObj hq n k),
-      fundTensorToBZExt hq n M k offset h (ckmKInv q i • v) =
-        bzDualKInv q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt hq n M k offset h v)
+      (i : Fin (n - 1)) (v : fundTensorObj K q n k),
+      fundTensorToBZExt q n M k offset h (uqSlKInv q i • v) =
+        bzDualKInv q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt q n M k offset h v)
   | 0, _, _, _, i, v => by
-    suffices ∀ x : BialgebraModule.Trivial K (UqSl K q n),
-        (BialgebraModule.trivialEquiv K (UqSl K q n) (ckmKInv q i • x)) • (1 : BZExtAlg K q n M) =
-        bzDualKInv q (ne_zero_of_sub_inv_ne_zero hq) i
-          ((BialgebraModule.trivialEquiv K (UqSl K q n) x) • (1 : BZExtAlg K q n M)) from this v
-    intro x
-    rw [BialgebraModule.trivialEquiv_smul, counit_ckmKInv, one_mul, map_smul, map_one]
-  | m + 1, k, offset, h, i, v => by
-    let e := BialgebraModule.tensorEquiv K (UqSl K q n)
-      (fundObj hq n (k 0)) (fundTensorObj hq n (fun j ↦ k j.succ))
-    let f : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)) →ₗ[K] BZExtAlg K q n M :=
-      fundTensorToBZExt hq n M k offset h
-    suffices ∀ x : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)),
-        f (ckmKInv q i • x) = bzDualKInv q (ne_zero_of_sub_inv_ne_zero hq) i (f x) from this v
-    intro x
-    have hx : x = e.symm (e x) := (e.symm_apply_apply x).symm
-    rw [hx]
-    induction e x using TensorProduct.inductionOn with
-    | tmul a b =>
-      rw [show e.symm (a ⊗ₜ[K] b) = BialgebraModule.tmul K (UqSl K q n) a b from
-        BialgebraModule.tensorEquiv_symm_tmul K (UqSl K q n) a b]
-      rw [smul_tmul_single' (comul_ckmKInv q i)]
-      -- Unfold `f` to `fundTensorToBZExt` on `fundTensorObj` for `fundTensorToBZExt_succ_tmul`.
-      change fundTensorToBZExt hq n M k offset h (BialgebraModule.tmul K (UqSl K q n) _ _) =
-        bzDualKInv q _ i (fundTensorToBZExt hq n M k offset h
-          (BialgebraModule.tmul K (UqSl K q n) a b))
-      rw [fundTensorToBZExt_succ_tmul, fundTensorToBZExt_succ_tmul, fundColToBZExt_ckmKInv,
-        fundTensorToBZExt_ckmKInv hq n M (fun j ↦ k j.succ) (offset + 1) (by omega) i b, map_mul]
-    | add x₁ x₂ ihx ihy =>
-      rw [map_add, smul_add, map_add, map_add, map_add, ihx, ihy]
+    rw [fundTensorToBZExt_zero_smul, counit_uqSlKInv, one_smul, fundTensorToBZExt_zero, map_smul,
+      map_one]
+  | m + 1, k, offset, h, i, v =>
+    mulTensor_smul_of_comul_single (comul_uqSlKInv q i) (bzDualKInv q _ i).toLinearMap _ _
+      (fundColToBZExt_uqSlKInv hq _ i)
+      (fundTensorToBZExt_uqSlKInv hq n M _ (offset + 1) (by omega) i)
+      (map_mul (bzDualKInv q _ i)) v
 
-theorem fundTensorToBZExt_ckmE {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
+private theorem fundTensorToBZExt_uqSlE {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (offset : ℕ) (h : offset + m ≤ M)
-      (i : Fin (n - 1)) (v : fundTensorObj hq n k),
-      fundTensorToBZExt hq n M k offset h (ckmE q i • v) =
-        bzDualE q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt hq n M k offset h v)
+      (i : Fin (n - 1)) (v : fundTensorObj K q n k),
+      fundTensorToBZExt q n M k offset h (uqSlE q i • v) =
+        bzDualE q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt q n M k offset h v)
   | 0, _, _, _, i, v => by
-    suffices ∀ x : BialgebraModule.Trivial K (UqSl K q n),
-        (BialgebraModule.trivialEquiv K (UqSl K q n) (ckmE q i • x)) • (1 : BZExtAlg K q n M) =
-        bzDualE q (ne_zero_of_sub_inv_ne_zero hq) i
-          ((BialgebraModule.trivialEquiv K (UqSl K q n) x) • (1 : BZExtAlg K q n M)) from this v
-    intro x
-    rw [BialgebraModule.trivialEquiv_smul, counit_ckmE, zero_mul, zero_smul, map_smul,
+    rw [fundTensorToBZExt_zero_smul, counit_uqSlE, zero_smul, fundTensorToBZExt_zero, map_smul,
       bzDualE_one, smul_zero]
-  | m + 1, k, offset, h, i, v => by
-    let e := BialgebraModule.tensorEquiv K (UqSl K q n)
-      (fundObj hq n (k 0)) (fundTensorObj hq n (fun j ↦ k j.succ))
-    let f : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)) →ₗ[K] BZExtAlg K q n M :=
-      fundTensorToBZExt hq n M k offset h
-    suffices ∀ x : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)),
-        f (ckmE q i • x) = bzDualE q (ne_zero_of_sub_inv_ne_zero hq) i (f x) from this v
-    intro x
-    have hx : x = e.symm (e x) := (e.symm_apply_apply x).symm
-    rw [hx]
-    induction e x using TensorProduct.inductionOn with
-    | tmul a b =>
-      rw [show e.symm (a ⊗ₜ[K] b) = BialgebraModule.tmul K (UqSl K q n) a b from
-        BialgebraModule.tensorEquiv_symm_tmul K (UqSl K q n) a b]
-      rw [smul_tmul_add' (comul_ckmE q i), map_add]
-      -- Unfold `f` to `fundTensorToBZExt` on `fundTensorObj` for `fundTensorToBZExt_succ_tmul`.
-      change fundTensorToBZExt hq n M k offset h (BialgebraModule.tmul K (UqSl K q n) _ _) +
-          fundTensorToBZExt hq n M k offset h (BialgebraModule.tmul K (UqSl K q n) _ _) =
-        bzDualE q _ i (fundTensorToBZExt hq n M k offset h
-          (BialgebraModule.tmul K (UqSl K q n) a b))
-      rw [fundTensorToBZExt_succ_tmul, fundTensorToBZExt_succ_tmul, fundTensorToBZExt_succ_tmul,
-        one_smul, fundColToBZExt_ckmE,
-        fundTensorToBZExt_ckmE hq n M (fun j ↦ k j.succ) (offset + 1) (by omega) i b,
-        fundTensorToBZExt_ckmK hq n M (fun j ↦ k j.succ) (offset + 1) (by omega) i b, bzDualE_mul]
-    | add x₁ x₂ ihx ihy =>
-      rw [map_add, smul_add, map_add, map_add, map_add, ihx, ihy]
+  | m + 1, k, offset, h, i, v =>
+    mulTensor_smul_of_comul_add (comul_uqSlE q i) (bzDualE q _ i) _ _ id _
+      (fundColToBZExt_uqSlE hq _ i) (fundTensorToBZExt_uqSlK hq n M _ (offset + 1) (by omega) i)
+      (fun x ↦ congrArg _ (one_smul _ x))
+      (fundTensorToBZExt_uqSlE hq n M _ (offset + 1) (by omega) i) (bzDualE_mul q _ i) v
 
-theorem fundTensorToBZExt_ckmF {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
+private theorem fundTensorToBZExt_uqSlF {q : K} (hq : q - q⁻¹ ≠ 0) (n M : ℕ) :
     ∀ {m : ℕ} (k : Fin m → ℕ) (offset : ℕ) (h : offset + m ≤ M)
-      (i : Fin (n - 1)) (v : fundTensorObj hq n k),
-      fundTensorToBZExt hq n M k offset h (ckmF q i • v) =
-        bzDualF q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt hq n M k offset h v)
+      (i : Fin (n - 1)) (v : fundTensorObj K q n k),
+      fundTensorToBZExt q n M k offset h (uqSlF q i • v) =
+        bzDualF q (ne_zero_of_sub_inv_ne_zero hq) i (fundTensorToBZExt q n M k offset h v)
   | 0, _, _, _, i, v => by
-    suffices ∀ x : BialgebraModule.Trivial K (UqSl K q n),
-        (BialgebraModule.trivialEquiv K (UqSl K q n) (ckmF q i • x)) • (1 : BZExtAlg K q n M) =
-        bzDualF q (ne_zero_of_sub_inv_ne_zero hq) i
-          ((BialgebraModule.trivialEquiv K (UqSl K q n) x) • (1 : BZExtAlg K q n M)) from this v
-    intro x
-    rw [BialgebraModule.trivialEquiv_smul, counit_ckmF, zero_mul, zero_smul, map_smul,
+    rw [fundTensorToBZExt_zero_smul, counit_uqSlF, zero_smul, fundTensorToBZExt_zero, map_smul,
       bzDualF_one, smul_zero]
-  | m + 1, k, offset, h, i, v => by
-    let e := BialgebraModule.tensorEquiv K (UqSl K q n)
-      (fundObj hq n (k 0)) (fundTensorObj hq n (fun j ↦ k j.succ))
-    let f : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)) →ₗ[K] BZExtAlg K q n M :=
-      fundTensorToBZExt hq n M k offset h
-    suffices ∀ x : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)),
-        f (ckmF q i • x) = bzDualF q (ne_zero_of_sub_inv_ne_zero hq) i (f x) from this v
-    intro x
-    have hx : x = e.symm (e x) := (e.symm_apply_apply x).symm
-    rw [hx]
-    induction e x using TensorProduct.inductionOn with
-    | tmul a b =>
-      rw [show e.symm (a ⊗ₜ[K] b) = BialgebraModule.tmul K (UqSl K q n) a b from
-        BialgebraModule.tensorEquiv_symm_tmul K (UqSl K q n) a b]
-      rw [smul_tmul_add' (comul_ckmF q i), map_add]
-      -- Unfold `f` to `fundTensorToBZExt` on `fundTensorObj` for `fundTensorToBZExt_succ_tmul`.
-      change fundTensorToBZExt hq n M k offset h (BialgebraModule.tmul K (UqSl K q n) _ _) +
-          fundTensorToBZExt hq n M k offset h (BialgebraModule.tmul K (UqSl K q n) _ _) =
-        bzDualF q _ i (fundTensorToBZExt hq n M k offset h
-          (BialgebraModule.tmul K (UqSl K q n) a b))
-      rw [fundTensorToBZExt_succ_tmul, fundTensorToBZExt_succ_tmul, fundTensorToBZExt_succ_tmul,
-        one_smul, fundColToBZExt_ckmF, fundColToBZExt_ckmKInv,
-        fundTensorToBZExt_ckmF hq n M (fun j ↦ k j.succ) (offset + 1) (by omega) i b, bzDualF_mul]
-    | add x₁ x₂ ihx ihy =>
-      rw [map_add, smul_add, map_add, map_add, map_add, ihx, ihy]
+  | m + 1, k, offset, h, i, v =>
+    mulTensor_smul_of_comul_add (comul_uqSlF q i) (bzDualF q _ i) _ id _ _
+      (fundColToBZExt_uqSlF hq _ i) (fun y ↦ congrArg _ (one_smul _ y))
+      (fundColToBZExt_uqSlKInv hq _ i)
+      (fundTensorToBZExt_uqSlF hq n M _ (offset + 1) (by omega) i) (bzDualF_mul q _ i) v
 
-/-- Induction principle on `fundTensorObj hq n k` by basis vectors `fundTensorBasis`. -/
-theorem fundTensor_induction {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
-    ∀ {m : ℕ} {k : Fin m → ℕ} {P : fundTensorObj hq n k → Prop},
-      P 0 → (∀ x y, P x → P y → P (x + y)) → (∀ (c : K) x, P x → P (c • x)) →
-      (∀ (S : Fin m → Finset (Fin n)) (hS : ∀ j, (S j).card = k j),
-        P (fundTensorBasis hq n S hS)) →
-      ∀ v, P v
-  | 0, _, P, _, _, hsmul, hbas, v => by
-    let e0 := BialgebraModule.trivialEquiv K (UqSl K q n)
-    have hv : (v : BialgebraModule.Trivial K (UqSl K q n)) =
-        (e0 v) • (e0.symm 1) := by
-      apply e0.injective
-      rw [map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
-    have hbas0 : P (e0.symm 1) := hbas (fun j ↦ Fin.elim0 j) (fun j ↦ Fin.elim0 j)
-    exact hv ▸ hsmul (e0 v) (e0.symm 1) hbas0
-  | m + 1, k, P, h0, hadd, hsmul, hbas, v => by
-    let e := BialgebraModule.tensorEquiv K (UqSl K q n)
-      (fundObj hq n (k 0)) (fundTensorObj hq n (fun j ↦ k j.succ))
-    suffices ∀ x : BialgebraModule.Tensor K (UqSl K q n) (fundObj hq n (k 0))
-        (fundTensorObj hq n (fun j ↦ k j.succ)), P x from this v
-    intro x
-    have hx : x = e.symm (e x) := (e.symm_apply_apply x).symm
-    rw [hx]
-    induction e x using TensorProduct.inductionOn with
-    | add x₁ x₂ ihx ihy => rw [map_add]; exact hadd _ _ ihx ihy
-    | tmul a b =>
-      rw [show e.symm (a ⊗ₜ[K] b) = BialgebraModule.tmul K (UqSl K q n) a b from
-        BialgebraModule.tensorEquiv_symm_tmul K (UqSl K q n) a b]
-      refine fundObj_induction hq
-        (P := fun a ↦ P (BialgebraModule.tmul K (UqSl K q n) a b))
-        (by rw [BialgebraModule.zero_tmul]; exact h0)
-        (fun _ _ hx hy ↦ by rw [BialgebraModule.add_tmul]; exact hadd _ _ hx hy)
-        (fun c (a' : fundObj hq n (k 0)) hx ↦ by
-          have hsm : BialgebraModule.tmul K (UqSl K q n) (c • a') b =
-              c • BialgebraModule.tmul K (UqSl K q n) a' b := by
-            apply (BialgebraModule.tensorEquiv K (UqSl K q n) _ _).injective
-            simp [TensorProduct.smul_tmul']
-          rw [hsm]; exact hsmul c _ hx)
-        (fun S0 ↦ ?_) a
-      refine fundTensor_induction hq n
-        (P := fun b ↦ P (BialgebraModule.tmul K (UqSl K q n) (fundVec S0) b))
-        (by rw [BialgebraModule.tmul_zero]; exact h0)
-        (fun _ _ hx hy ↦ by rw [BialgebraModule.tmul_add]; exact hadd _ _ hx hy)
-        (fun c _ hx ↦ by rw [BialgebraModule.tmul_smul]; exact hsmul c _ hx)
-        (fun Srest hrest ↦ ?_) b
-      let S : Fin (m + 1) → Finset (Fin n) := Fin.cons S0.val Srest
-      have hS : ∀ j, (S j).card = k j := Fin.cases S0.property hrest
-      exact hbas S hS
+/-! ### The inclusion of the tensor product and the projection onto it -/
 
-/-- The canonical $K$-linear embedding of `fundTensorObj hq n k` into `QExtNMDeg K n m K_deg`
-(where `K_deg = ∑ j, k j`), sending `fundTensorBasis S ↦ Finsupp.single ⟨S, _⟩ 1`. -/
+/-- The $K$-linear inclusion of
+$\bigwedge_q^{k_1}\mathbb{C}_q^n \otimes \cdots \otimes \bigwedge_q^{k_m}\mathbb{C}_q^n$ into
+$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ for $K = \sum_j k_j$, sending
+$x_{S_1} \otimes \cdots \otimes x_{S_m}$ to the basis vector of the tuple $(S_1, \dots, S_m)$;
+see the proof of Theorem 4.2.2(4) of `arXiv:1210.6437v4`. -/
 def fundTensorToQExtNM {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ} (k : Fin m → ℕ)
     {K_deg : ℕ} (_hK : (∑ j : Fin m, k j) = K_deg) :
-    fundTensorObj hq n k →ₗ[K] QExtNMDeg K n m K_deg :=
+    fundTensorObj K q n k →ₗ[K] QExtNMDeg K n m K_deg :=
   have hq0 := ne_zero_of_sub_inv_ne_zero hq
   let proj : QExtNM K n m →ₗ[K] QExtNMDeg K n m K_deg :=
     Finsupp.lsum K fun S ↦
       if h : (∑ j : Fin m, (S j).card) = K_deg then Finsupp.lsingle ⟨S, h⟩ else 0
-  proj ∘ₗ (bzExtAlgEquiv q hq0 n m).toLinearMap ∘ₗ fundTensorToBZExt hq n m k 0 (by omega)
+  proj ∘ₗ (bzExtAlgEquiv q hq0 n m).toLinearMap ∘ₗ fundTensorToBZExt q n m k 0 (by omega)
 
+/-- `fundTensorToQExtNM` sends the basis vector $x_{S_1} \otimes \cdots \otimes x_{S_m}$ to the
+basis vector of $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ indexed by the tuple
+$(S_1, \dots, S_m)$. -/
 theorem fundTensorToQExtNM_basis {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ} {k : Fin m → ℕ}
     {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
     (S : Fin m → Finset (Fin n)) (hS : ∀ j, (S j).card = k j) :
-    fundTensorToQExtNM hq k hK (fundTensorBasis hq n S hS) =
+    fundTensorToQExtNM hq k hK (fundTensorBasis q n S) =
       Finsupp.single ⟨S, (Finset.sum_congr rfl fun j _ ↦ hS j).trans hK⟩ 1 := by
-  have hq0 := ne_zero_of_sub_inv_ne_zero hq
   simp only [fundTensorToQExtNM, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [fundTensorToBZExt_basis hq n m 0 (by omega) S hS]
+  rw [fundTensorToBZExt_basis n m 0 (by omega) S hS]
   have hbt : ((List.finRange m).map fun j ↦ bzCol q (S j) ⟨0 + j.val, by omega⟩).prod =
       bzTuple q S := by
     rw [bzTuple_eq]; congr 1; apply List.map_congr_left; intro j _
@@ -1158,322 +535,401 @@ theorem fundTensorToQExtNM_basis {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ} {k 
     (Finset.sum_congr rfl fun j _ ↦ hS j).trans hK
   simp only [Finsupp.lsum_single, hSsum, ↓reduceDIte, Finsupp.lsingle_apply]
 
-theorem fundTensorToQExtNM_bzExtAlgDegEquiv {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ} {k : Fin m → ℕ}
-    {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg) (v : fundTensorObj hq n k) :
+/-- Under the identification `bzExtAlgDegEquiv` of
+$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ with the degree `K` part of the
+Berenstein-Zwicknagl algebra, `fundTensorToQExtNM` is `fundTensorToBZExt`. -/
+private theorem fundTensorToQExtNM_bzExtAlgDegEquiv {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
+    {k : Fin m → ℕ} {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg) (v : fundTensorObj K q n k) :
     ((bzExtAlgDegEquiv q (ne_zero_of_sub_inv_ne_zero hq) n m K_deg).symm
       (fundTensorToQExtNM hq k hK v)).val =
-      fundTensorToBZExt hq n m k 0 (by omega) v := by
-  refine fundTensor_induction hq n
+      fundTensorToBZExt q n m k 0 (by omega) v := by
+  refine fundTensor_induction n
     (P := fun v ↦ ((bzExtAlgDegEquiv q (ne_zero_of_sub_inv_ne_zero hq) n m K_deg).symm
-      (fundTensorToQExtNM hq k hK v)).val = fundTensorToBZExt hq n m k 0 (by omega) v)
+      (fundTensorToQExtNM hq k hK v)).val = fundTensorToBZExt q n m k 0 (by omega) v)
     (by simp) (fun _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ hx ↦ by simp [hx])
     (fun S hS ↦ ?_) v
-  rw [fundTensorToQExtNM_basis, bzExtAlgDegEquiv_symm_single,
-    fundTensorToBZExt_basis hq n m 0 (by omega) S hS, bzTuple_eq]
+  rw [fundTensorToQExtNM_basis hq hK S hS, bzExtAlgDegEquiv_symm_single,
+    fundTensorToBZExt_basis n m 0 (by omega) S hS, bzTuple_eq]
   congr 1; apply List.map_congr_left; intro j _; congr 1; exact Fin.ext (zero_add j.val).symm
 
-private theorem bzDualK_transpose_symm (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
-    (x : BZExtAlg K q m n) :
-    bzDualK q hq0 i ((bzTransposeEquiv q n m).symm x) =
-      (bzTransposeEquiv q n m).symm (bzActK q hq0 i x) := by
-  have h : (bzDualK q hq0 i).toAlgHom.comp (bzTransposeEquiv q n m).symm.toAlgHom =
-      (bzTransposeEquiv q n m).symm.toAlgHom.comp (bzActK q hq0 i).toAlgHom := by
-    apply RingQuot.ringQuot_ext'; apply FreeAlgebra.hom_ext; funext ⟨a, b⟩
-    simp only [Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← bzGen_eq,
-      bzTransposeEquiv_symm_bzGen, bzDualK_bzGen, bzActK_bzGen, map_smul]
-  exact congrArg (fun φ ↦ φ x) h
+/-! ### Equivariance of the inclusion
 
-private theorem bzDualKInv_transpose_symm (q : K) (hq0 : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
-    (x : BZExtAlg K q m n) :
-    bzDualKInv q hq0 i ((bzTransposeEquiv q n m).symm x) =
-      (bzTransposeEquiv q n m).symm (bzActKInv q hq0 i x) := by
-  have h : (bzDualKInv q hq0 i).toAlgHom.comp (bzTransposeEquiv q n m).symm.toAlgHom =
-      (bzTransposeEquiv q n m).symm.toAlgHom.comp (bzActKInv q hq0 i).toAlgHom := by
-    apply RingQuot.ringQuot_ext'; apply FreeAlgebra.hom_ext; funext ⟨a, b⟩
-    simp only [Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← bzGen_eq,
-      bzTransposeEquiv_symm_bzGen, bzDualKInv_bzGen, bzActKInv_bzGen, map_smul]
-  exact congrArg (fun φ ↦ φ x) h
+The action of $U_q(\mathfrak{sl}_n)$ on $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$
+is transported from the row operators of the Berenstein-Zwicknagl algebra; the inclusion
+intertwines each generator $E_i$, $F_i$, $K_i^{\pm 1}$ with the corresponding row operator. -/
 
-/-- `fundTensorToQExtNM` is $U_q(\mathfrak{sl}_n)$-equivariant (with the `qExtNMDegUqSlAlgHom`
-module structure on `QExtNMDeg K n m K_deg`). -/
-theorem fundTensorToQExtNM_smul {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n m : ℕ}
-    (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
-    (a : UqSl K (u : K) n) (v : fundTensorObj hq n k) :
+private theorem bzExtAlgDegEquiv_symm_val_injective (q : K) (hq : q ≠ 0) (n m K_deg : ℕ) :
+    Function.Injective fun w : QExtNMDeg K n m K_deg ↦
+      ((bzExtAlgDegEquiv q hq n m K_deg).symm w).val :=
+  fun _ _ h ↦ (bzExtAlgDegEquiv q hq n m K_deg).symm.injective (Subtype.ext h)
+
+private theorem bzDualK_transpose_symm (q : K) (hq : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
+    (x : BZExtAlg K q m n) :
+    bzDualK q hq i ((bzTransposeEquiv q n m).symm x) =
+      (bzTransposeEquiv q n m).symm (bzActK q hq i x) := by
+  rw [bzTransposeEquiv_symm, bzDualK_apply, bzActK_apply, bzTransposeEquiv_bzScale]
+
+private theorem bzDualKInv_transpose_symm (q : K) (hq : q ≠ 0) {n m : ℕ} (i : Fin (n - 1))
+    (x : BZExtAlg K q m n) :
+    bzDualKInv q hq i ((bzTransposeEquiv q n m).symm x) =
+      (bzTransposeEquiv q n m).symm (bzActKInv q hq i x) := by
+  rw [bzTransposeEquiv_symm, bzDualKInv_apply, bzActKInv_apply, bzTransposeEquiv_bzScale]
+
+/-- The basis vector of the transposed tuple `S` corresponds to the transpose of the monomial
+`bzTuple q S`. -/
+private theorem bzExtAlgDegEquiv_symm_transpose_symm_single (q : K) (hq : q ≠ 0)
+    (n m K_deg : ℕ) (S : {S : Fin n → Finset (Fin m) // (∑ r : Fin n, (S r).card) = K_deg}) :
+    ((bzExtAlgDegEquiv q hq n m K_deg).symm
+      ((qExtNMDegTransposeEquiv q hq n m K_deg).symm (Finsupp.single S 1))).val =
+      (bzTransposeEquiv q n m).symm (bzTuple q S.val) := by
+  have h := congrArg (fun x ↦ ((bzExtAlgDegEquiv q hq m n K_deg).symm x).val)
+    (qExtNMDegTransposeEquiv_apply q hq n m K_deg
+      ((qExtNMDegTransposeEquiv q hq n m K_deg).symm (Finsupp.single S 1)))
+  simp only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply,
+    bzExtAlgDegEquiv_symm_single, bzTransposeDegEquiv_coe] at h
+  exact (AlgEquiv.eq_symm_apply _).mpr h.symm
+
+/-- The element $\sum_\eta c(\eta) \mathbf{1}_\eta$ acts on a basis vector by the value of `c` at
+its weight. -/
+private theorem qExtNMDegDotAlgRep_ofWeightFun_single {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0)
+    (n m K_deg : ℕ) (c : GlWeight m → K)
+    (S : {S : Fin m → Finset (Fin n) // (∑ j : Fin m, (S j).card) = K_deg}) :
+    qExtNMDegDotAlgRep hq n m K_deg
+        (DotAlgRing.ofWeightFun u c) (Finsupp.single S 1) =
+      c (fun j ↦ ((S.val j).card : ℤ)) • Finsupp.single S 1 := by
+  rw [DotAlgRing.ofWeightFun_apply, ← Finset.sum_coe_sort]
+  simp only [DotAlgRing.weightIdemp_coe, map_sum, map_smul, LinearMap.sum_apply,
+    LinearMap.smul_apply, qExtNMDegDotAlgRep_idemp, qExtNMWeightProj_single]
+  rw [Finset.sum_eq_single ⟨_, qExtNM_weight_mem S⟩]
+  · simp
+  · intro η _ hne
+    have h : ¬ (fun j : Fin m ↦ ((S.val j).card : ℤ)) = η.val := fun h ↦ hne (Subtype.ext h.symm)
+    simp [h]
+  · simp
+
+/-- A linear operator `D` on the Berenstein-Zwicknagl algebra that multiplies the transpose of
+each monomial of degree `K` by the value of `c` at its row weight acts on the degree `K` part as
+the element $\sum_\eta c(\eta) \mathbf{1}_\eta$ of the idempotent algebra of $\mathfrak{gl}_n$. -/
+private theorem bzExtAlgDegEquiv_symm_dualRep_ofWeightFun {u : Kˣ}
+    (hq : (u : K) - (u : K)⁻¹ ≠ 0) (n m K_deg : ℕ)
+    (D : BZExtAlg K (u : K) n m →ₗ[K] BZExtAlg K (u : K) n m) (c : GlWeight n → K)
+    (hD : ∀ S : {S : Fin n → Finset (Fin m) // (∑ r : Fin n, (S r).card) = K_deg},
+      D ((bzTransposeEquiv (u : K) n m).symm (bzTuple (u : K) S.val)) =
+        c (fun r ↦ ((S.val r).card : ℤ)) •
+          (bzTransposeEquiv (u : K) n m).symm (bzTuple (u : K) S.val))
+    (z : QExtNMDeg K n m K_deg) :
+    D ((bzExtAlgDegEquiv (u : K) u.ne_zero n m K_deg).symm z).val =
+      ((bzExtAlgDegEquiv (u : K) u.ne_zero n m K_deg).symm
+        (qExtNMDegDualDotAlgRep hq n m K_deg (DotAlgRing.ofWeightFun u c) z)).val := by
+  obtain ⟨y, rfl⟩ := (qExtNMDegTransposeEquiv (u : K) u.ne_zero n m K_deg).symm.surjective z
+  induction y using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
+  | single S r =>
+    rw [← Finsupp.smul_single_one]
+    simp only [map_smul, Submodule.coe_smul_of_tower]
+    rw [bzExtAlgDegEquiv_symm_transpose_symm_single, hD, qExtNMDegDualDotAlgRep_apply,
+      LinearEquiv.apply_symm_apply, qExtNMDegDotAlgRep_ofWeightFun_single, map_smul, map_smul,
+      Submodule.coe_smul_of_tower, bzExtAlgDegEquiv_symm_transpose_symm_single]
+
+/-- The action of $U_q(\mathfrak{sl}_n)$ through `uqSlToDotAlgRing u` and the action
+`qExtNMDegDualDotAlgRep` of the presented algebra at a unit `u`; `qExtNMDegUqSlAlgHom` is its value
+at the unit with value `q`. -/
+private def uqSlDualRep {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0) (n m K_deg : ℕ) :
+    UqSl K (u : K) n →ₐ[K] Module.End K (QExtNMDeg K n m K_deg) :=
+  (qExtNMDegDualDotAlgRep hq n m K_deg).comp (uqSlToDotAlgRing u hq (nBoundedSumFinset n m K_deg))
+
+section Generators
+
+variable {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n m : ℕ} (k : Fin m → ℕ) {K_deg : ℕ}
+  (hK : (∑ j : Fin m, k j) = K_deg) (i : Fin (n - 1)) (w : fundTensorObj K (u : K) n k)
+
+private theorem fundTensorToQExtNM_uqSlE :
+    fundTensorToQExtNM hq k hK (uqSlE (u : K) i • w) =
+      uqSlDualRep hq n m K_deg (uqSlE (u : K) i) (fundTensorToQExtNM hq k hK w) := by
+  apply bzExtAlgDegEquiv_symm_val_injective (u : K) u.ne_zero
+  dsimp only
+  rw [fundTensorToQExtNM_bzExtAlgDegEquiv hq, fundTensorToBZExt_uqSlE hq, uqSlDualRep,
+    AlgHom.comp_apply,
+    uqSlToDotAlgRing_uqSlE, ← bzExtAlgDegEquiv_bzDualE, fundTensorToQExtNM_bzExtAlgDegEquiv hq]
+
+private theorem fundTensorToQExtNM_uqSlF :
+    fundTensorToQExtNM hq k hK (uqSlF (u : K) i • w) =
+      uqSlDualRep hq n m K_deg (uqSlF (u : K) i) (fundTensorToQExtNM hq k hK w) := by
+  apply bzExtAlgDegEquiv_symm_val_injective (u : K) u.ne_zero
+  dsimp only
+  rw [fundTensorToQExtNM_bzExtAlgDegEquiv hq, fundTensorToBZExt_uqSlF hq, uqSlDualRep,
+    AlgHom.comp_apply,
+    uqSlToDotAlgRing_uqSlF, ← bzExtAlgDegEquiv_bzDualF, fundTensorToQExtNM_bzExtAlgDegEquiv hq]
+
+private theorem fundTensorToQExtNM_uqSlK :
+    fundTensorToQExtNM hq k hK (uqSlK (u : K) i • w) =
+      uqSlDualRep hq n m K_deg (uqSlK (u : K) i) (fundTensorToQExtNM hq k hK w) := by
+  apply bzExtAlgDegEquiv_symm_val_injective (u : K) u.ne_zero
+  dsimp only
+  rw [fundTensorToQExtNM_bzExtAlgDegEquiv hq, fundTensorToBZExt_uqSlK hq, uqSlDualRep,
+    AlgHom.comp_apply,
+    uqSlToDotAlgRing_uqSlK, DotAlgRing.genK, ← fundTensorToQExtNM_bzExtAlgDegEquiv hq hK]
+  refine bzExtAlgDegEquiv_symm_dualRep_ofWeightFun hq n m K_deg
+    (bzDualK (u : K) u.ne_zero i).toLinearMap (fun η ↦ (u : K) ^ weightPairing η i)
+    (fun S ↦ ?_) _
+  rw [AlgEquiv.toLinearMap_apply, bzDualK_transpose_symm, bzActK_bzTuple, map_smul]
+  rfl
+
+private theorem fundTensorToQExtNM_uqSlKInv :
+    fundTensorToQExtNM hq k hK (uqSlKInv (u : K) i • w) =
+      uqSlDualRep hq n m K_deg (uqSlKInv (u : K) i) (fundTensorToQExtNM hq k hK w) := by
+  apply bzExtAlgDegEquiv_symm_val_injective (u : K) u.ne_zero
+  dsimp only
+  rw [fundTensorToQExtNM_bzExtAlgDegEquiv hq, fundTensorToBZExt_uqSlKInv hq, uqSlDualRep,
+    AlgHom.comp_apply, uqSlToDotAlgRing_uqSlKInv, DotAlgRing.genKInv,
+    ← fundTensorToQExtNM_bzExtAlgDegEquiv hq hK]
+  refine bzExtAlgDegEquiv_symm_dualRep_ofWeightFun hq n m K_deg
+    (bzDualKInv (u : K) u.ne_zero i).toLinearMap (fun η ↦ (u : K) ^ (-weightPairing η i))
+    (fun S ↦ ?_) _
+  rw [AlgEquiv.toLinearMap_apply, bzDualKInv_transpose_symm, bzActKInv_bzTuple, map_smul]
+  rfl
+
+end Generators
+
+private theorem fundTensorToQExtNM_smul_uqSlDualRep {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0)
+    {n m : ℕ} (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
+    (a : UqSl K (u : K) n) (v : fundTensorObj K (u : K) n k) :
     fundTensorToQExtNM hq k hK (a • v) =
-      qExtNMDegUqSlAlgHom hq n m K_deg a (fundTensorToQExtNM hq k hK v) := by
-  have hq0 : (u : K) ≠ 0 := u.ne_zero
-  let _ : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    Module.compHom _ (qExtNMDegUqSlAlgHom hq n m K_deg).toRingHom
-  let _ : IsScalarTower K (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    ⟨fun c x w ↦ congrArg (· w) (map_smul (qExtNMDegUqSlAlgHom hq n m K_deg) c x)⟩
-  let e := bzExtAlgDegEquiv (K := K) (u : K) hq0 n m K_deg
-  have hinj : Function.Injective fun w : QExtNMDeg K n m K_deg ↦ (e.symm w).val :=
-    fun w₁ w₂ h ↦ e.symm.injective (Subtype.ext h)
-  have htr_symm : ∀ S' : {S : Fin n → Finset (Fin m) // (∑ r : Fin n, (S r).card) = K_deg},
-      (e.symm ((qExtNMDegTransposeEquiv (u : K) hq0 n m K_deg).symm
-        (Finsupp.single S' 1))).val =
-      (bzTransposeEquiv (u : K) n m).symm (bzTuple (u : K) S'.val) := by
-    intro S'
-    apply (bzTransposeEquiv (u : K) n m).injective
-    rw [AlgEquiv.apply_symm_apply]
-    have h1 := congrArg (bzExtAlgDegEquiv (u : K) hq0 m n K_deg).symm
-      (qExtNMDegTransposeEquiv_apply (u : K) hq0 n m K_deg
-        ((qExtNMDegTransposeEquiv (u : K) hq0 n m K_deg).symm (Finsupp.single S' 1)))
-    rw [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at h1
-    have h2 := congrArg Subtype.val h1
-    rw [bzExtAlgDegEquiv_symm_single, bzTransposeDegEquiv_coe] at h2
-    exact h2.symm
-  have hK_general : ∀ (i : Fin (n - 1)) (F : BZExtAlg K (u : K) n m →ₗ[K] BZExtAlg K (u : K) n m)
-      (c : nBoundedSumFinset n m K_deg → K)
-      (hF : ∀ S' : {S : Fin n → Finset (Fin m) // (∑ r : Fin n, (S r).card) = K_deg},
-        ∀ hmem : (fun r : Fin n ↦ ((S'.val r).card : ℤ)) ∈ nBoundedSumFinset n m K_deg,
-        F ((bzTransposeEquiv (u : K) n m).symm (bzTuple (u : K) S'.val)) =
-          c ⟨fun r : Fin n ↦ ((S'.val r).card : ℤ), hmem⟩ •
-            (bzTransposeEquiv (u : K) n m).symm (bzTuple (u : K) S'.val))
-      (z : QExtNMDeg K n m K_deg),
-      F (e.symm z).val =
-        ∑ η : nBoundedSumFinset n m K_deg, c η •
-          (e.symm (qExtNMDegDualDotAlgRep hq n m K_deg (DotAlgRing.idemp u η) z)).val := by
-    intro i F c hF z
-    have hz : z = (qExtNMDegTransposeEquiv (u : K) hq0 n m K_deg).symm
-        (qExtNMDegTransposeEquiv (u : K) hq0 n m K_deg z) :=
-      ((qExtNMDegTransposeEquiv (u : K) hq0 n m K_deg).symm_apply_apply z).symm
-    rw [hz]
-    induction qExtNMDegTransposeEquiv (u : K) hq0 n m K_deg z using Finsupp.induction_linear with
-    | zero => simp
-    | add x y ihx ihy => simp only [map_add, Submodule.coe_add, ihx, ihy,
-        smul_add, Finset.sum_add_distrib]
-    | single S' r =>
-      have hr : Finsupp.single S' r = r • Finsupp.single S' (1 : K) := by
-        rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [hr]
-      simp only [map_smul, Submodule.coe_smul_of_tower]
-      have hmem : (fun r : Fin n ↦ ((S'.val r).card : ℤ)) ∈ nBoundedSumFinset n m K_deg := by
-        rw [mem_nBoundedSumFinset]
-        refine ⟨fun r ↦ ⟨Nat.cast_nonneg _, Int.ofNat_le.mpr
-          ((Finset.card_le_univ _).trans_eq (Fintype.card_fin m))⟩, ?_⟩
-        rw [weightSum, ← Nat.cast_sum, S'.property]
-      rw [htr_symm S', hF S' hmem, smul_comm r]
-      rw [Finset.sum_eq_single ⟨fun r : Fin n ↦ ((S'.val r).card : ℤ), hmem⟩]
-      · rw [qExtNMDegDualDotAlgRep_apply, qExtNMDegDotAlgRep_idemp,
-          LinearEquiv.apply_symm_apply, qExtNMWeightProj_single]
-        simp only [↓reduceIte, htr_symm S']
-      · intro η _ hne
-        rw [qExtNMDegDualDotAlgRep_apply, qExtNMDegDotAlgRep_idemp,
-          LinearEquiv.apply_symm_apply, qExtNMWeightProj_single]
-        have hne' : (fun r : Fin n ↦ ((S'.val r).card : ℤ)) ≠ η.val := fun h ↦
-          hne (Subtype.ext h.symm)
-        simp [hne']
-      · simp
-  revert a v
-  have hgen := uqSl_linear_of_generators (K := K) (q := (u : K)) (n := n)
-    (W := QExtNMDeg K n m K_deg) (fundTensorToQExtNM hq k hK)
-  refine fun a v ↦ hgen ?_ ?_ ?_ ?_ a v
-  · intro i w
-    apply hinj; dsimp only [e]
-    rw [fundTensorToQExtNM_bzExtAlgDegEquiv, fundTensorToBZExt_ckmE]
-    -- Unfold `Module.compHom` scalar action on the RHS to `qExtNMDegUqSlAlgHom`.
-    change _ = (e.symm (qExtNMDegUqSlAlgHom hq n m K_deg (ckmE (u : K) i) _)).val
-    rw [qExtNMDegUqSlAlgHom_ckmE, ← bzExtAlgDegEquiv_bzDualE, fundTensorToQExtNM_bzExtAlgDegEquiv]
-  · intro i w
-    apply hinj; dsimp only [e]
-    rw [fundTensorToQExtNM_bzExtAlgDegEquiv, fundTensorToBZExt_ckmF]
-    -- Unfold `Module.compHom` scalar action on the RHS to `qExtNMDegUqSlAlgHom`.
-    change _ = (e.symm (qExtNMDegUqSlAlgHom hq n m K_deg (ckmF (u : K) i) _)).val
-    rw [qExtNMDegUqSlAlgHom_ckmF, ← bzExtAlgDegEquiv_bzDualF, fundTensorToQExtNM_bzExtAlgDegEquiv]
-  · intro i w
-    apply hinj; dsimp only [e]
-    rw [fundTensorToQExtNM_bzExtAlgDegEquiv, fundTensorToBZExt_ckmK]
-    -- Unfold `Module.compHom` scalar action on the RHS to `qExtNMDegUqSlAlgHom`.
-    change _ = (e.symm (qExtNMDegUqSlAlgHom hq n m K_deg (ckmK (u : K) i) _)).val
-    rw [qExtNMDegUqSlAlgHom_ckmK, LinearMap.sum_apply, map_sum,
-      ← fundTensorToQExtNM_bzExtAlgDegEquiv hq hK]
-    -- View `bzDualK` application via `.toLinearMap` to match `hK_general`.
-    change (bzDualK (u : K) hq0 i).toLinearMap (e.symm (fundTensorToQExtNM hq k hK w)).val = _
-    rw [hK_general i (bzDualK (u : K) hq0 i).toLinearMap
-      (fun η ↦ (u : K) ^ (weightPairing η.val i))
-      (fun S' _ ↦ by
-        -- Unfold `.toLinearMap` application back to `bzDualK`.
-        change bzDualK (u : K) hq0 i _ = _
-        rw [bzDualK_transpose_symm, bzActK_bzTuple, map_smul]; rfl)]
-    simp [LinearMap.smul_apply]
-  · intro i w
-    apply hinj; dsimp only [e]
-    rw [fundTensorToQExtNM_bzExtAlgDegEquiv, fundTensorToBZExt_ckmKInv]
-    -- Unfold `Module.compHom` scalar action on the RHS to `qExtNMDegUqSlAlgHom`.
-    change _ = (e.symm (qExtNMDegUqSlAlgHom hq n m K_deg (ckmKInv (u : K) i) _)).val
-    rw [qExtNMDegUqSlAlgHom_ckmKInv, LinearMap.sum_apply, map_sum,
-      ← fundTensorToQExtNM_bzExtAlgDegEquiv hq hK]
-    -- View `bzDualKInv` application via `.toLinearMap` to match `hK_general`.
-    change (bzDualKInv (u : K) hq0 i).toLinearMap (e.symm (fundTensorToQExtNM hq k hK w)).val = _
-    rw [hK_general i (bzDualKInv (u : K) hq0 i).toLinearMap
-      (fun η ↦ (u : K) ^ (-weightPairing η.val i))
-      (fun S' _ ↦ by
-        -- Unfold `.toLinearMap` application back to `bzDualKInv`.
-        change bzDualKInv (u : K) hq0 i _ = _
-        rw [bzDualKInv_transpose_symm, bzActKInv_bzTuple, map_smul]; rfl)]
-    simp [LinearMap.smul_apply]
+      uqSlDualRep hq n m K_deg a (fundTensorToQExtNM hq k hK v) := by
+  let : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
+    Module.compHom _ (uqSlDualRep hq n m K_deg).toRingHom
+  have : IsScalarTower K (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
+    ⟨fun c x w ↦ congrArg (· w) (map_smul (uqSlDualRep hq n m K_deg) c x)⟩
+  exact uqSl_linear_of_generators (fundTensorToQExtNM hq k hK)
+    (fundTensorToQExtNM_uqSlE hq k hK) (fundTensorToQExtNM_uqSlF hq k hK)
+    (fundTensorToQExtNM_uqSlK hq k hK) (fundTensorToQExtNM_uqSlKInv hq k hK) a v
 
-/-- Inverse $K$-linear projection from `QExtNMDeg K n m K_deg` onto `fundTensorObj hq n k`. -/
-def qExtNMToFundTensor {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ} (k : Fin m → ℕ)
-    {K_deg : ℕ} : QExtNMDeg K n m K_deg →ₗ[K] fundTensorObj hq n k :=
-  Finsupp.lsum K fun S ↦
-    if h : ∀ j : Fin m, (S.val j).card = k j then
-      LinearMap.toSpanSingleton K _ (fundTensorBasis hq n S.val h)
-    else 0
+/-- **Theorem 4.2.2(4), equivariance of the inclusion**: `fundTensorToQExtNM` intertwines the
+action of $U_q(\mathfrak{sl}_n)$ on the tensor product of fundamental representations with its
+action `qExtNMDegUqSlAlgHom` on $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$. -/
+theorem fundTensorToQExtNM_smul {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
+    (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
+    (a : UqSl K q n) (v : fundTensorObj K q n k) :
+    fundTensorToQExtNM hq k hK (a • v) =
+      qExtNMDegUqSlAlgHom q n m K_deg a (fundTensorToQExtNM hq k hK v) := by
+  rw [qExtNMDegUqSlAlgHom_of_ne hq]
+  exact fundTensorToQExtNM_smul_uqSlDualRep (u := Units.mk0 q (ne_zero_of_sub_inv_ne_zero hq)) hq k
+    hK a v
 
-theorem qExtNMToFundTensor_single {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ} (k : Fin m → ℕ)
+/-- The $K$-linear projection of $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ onto
+$\bigwedge_q^{k_1}\mathbb{C}_q^n \otimes \cdots \otimes \bigwedge_q^{k_m}\mathbb{C}_q^n$: the
+basis vector of a tuple $(S_1, \dots, S_m)$ goes to $x_{S_1} \otimes \cdots \otimes x_{S_m}$ if
+$|S_j| = k_j$ for all $j$, and to zero otherwise. -/
+def qExtNMToFundTensor (q : K) {n m : ℕ} (k : Fin m → ℕ)
+    {K_deg : ℕ} : QExtNMDeg K n m K_deg →ₗ[K] fundTensorObj K q n k :=
+  Finsupp.lsum K fun S ↦ LinearMap.toSpanSingleton K _ (fundTensorBasis q n S.val)
+
+/-- `qExtNMToFundTensor` sends the basis vector of a tuple $(S_1, \dots, S_m)$ to
+$x_{S_1} \otimes \cdots \otimes x_{S_m}$ if $|S_j| = k_j$ for all $j$, and to zero otherwise. -/
+theorem qExtNMToFundTensor_single {q : K} {n m : ℕ} (k : Fin m → ℕ)
     {K_deg : ℕ} (S : {S : Fin m → Finset (Fin n) // (∑ j : Fin m, (S j).card) = K_deg}) :
-    qExtNMToFundTensor hq k (Finsupp.single S 1) =
-      if h : ∀ j : Fin m, (S.val j).card = k j then fundTensorBasis hq n S.val h else 0 := by
-  simp only [qExtNMToFundTensor, Finsupp.lsum_single]
-  split_ifs <;> simp
+    qExtNMToFundTensor q k (Finsupp.single S 1) = fundTensorBasis q n S.val := by
+  rw [qExtNMToFundTensor, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
 
+/-- The projection `qExtNMToFundTensor` is a left inverse of the inclusion
+`fundTensorToQExtNM`. -/
 theorem qExtNMToFundTensor_comp_fundTensorToQExtNM {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
     (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
-    (v : fundTensorObj hq n k) :
-    qExtNMToFundTensor hq k (fundTensorToQExtNM hq k hK v) = v := by
-  refine fundTensor_induction hq n
-    (P := fun v ↦ qExtNMToFundTensor hq k (fundTensorToQExtNM hq k hK v) = v)
+    (v : fundTensorObj K q n k) :
+    qExtNMToFundTensor q k (fundTensorToQExtNM hq k hK v) = v := by
+  refine fundTensor_induction n
+    (P := fun v ↦ qExtNMToFundTensor q k (fundTensorToQExtNM hq k hK v) = v)
     (by simp) (fun _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ hx ↦ by simp [hx])
     (fun S hS ↦ ?_) v
-  rw [fundTensorToQExtNM_basis, qExtNMToFundTensor_single]
-  split_ifs
-  · rfl
-  · exact absurd hS (by assumption)
+  rw [fundTensorToQExtNM_basis hq hK S hS, qExtNMToFundTensor_single]
 
+/-- The projection onto the tensor product for $\underline{k}$ kills the image of the inclusion of
+the tensor product for a different tuple $\underline{k}'$. -/
+private theorem qExtNMToFundTensor_fundTensorToQExtNM_of_ne {q : K} (hq : q - q⁻¹ ≠ 0)
+    {n m : ℕ} {k k' : Fin m → ℕ} (hne : k ≠ k') {K_deg : ℕ} (hK' : (∑ j : Fin m, k' j) = K_deg)
+    (v : fundTensorObj K q n k') :
+    qExtNMToFundTensor q k (fundTensorToQExtNM hq k' hK' v) = 0 := by
+  refine fundTensor_induction n
+    (P := fun v ↦ qExtNMToFundTensor q k (fundTensorToQExtNM hq k' hK' v) = 0)
+    (by simp) (fun _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ hx ↦ by simp [hx])
+    (fun S hS ↦ ?_) v
+  have hnot : ∃ j : Fin m, (S j).card ≠ k j := not_forall.mp fun h ↦
+    hne (funext fun j ↦ (h j).symm.trans (hS j))
+  rw [fundTensorToQExtNM_basis hq hK' S hS, qExtNMToFundTensor_single,
+    fundTensorBasis_of_card_ne hnot]
+
+/-- The inclusion `fundTensorToQExtNM` after the projection `qExtNMToFundTensor` is the projection
+of $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ onto its $\underline{k}$-weight space;
+so the image of the inclusion is that weight space, as in Theorem 4.2.2(4). -/
 theorem fundTensorToQExtNM_comp_qExtNMToFundTensor {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
     (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
     (w : QExtNMDeg K n m K_deg) :
-    fundTensorToQExtNM hq k hK (qExtNMToFundTensor hq k w) =
+    fundTensorToQExtNM hq k hK (qExtNMToFundTensor q k w) =
       qExtNMWeightProj (fun j : Fin m ↦ (k j : ℤ)) w := by
   induction w using Finsupp.induction_linear with
   | zero => simp
   | add x y ihx ihy => simp [ihx, ihy]
   | single S c =>
-    have hc : Finsupp.single S c = c • Finsupp.single S (1 : K) := by
-      rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [hc, map_smul, map_smul, map_smul, qExtNMToFundTensor_single, qExtNMWeightProj_single]
+    rw [← Finsupp.smul_single_one, map_smul, map_smul, map_smul, qExtNMToFundTensor_single,
+      qExtNMWeightProj_single]
     by_cases h : ∀ j : Fin m, (S.val j).card = k j
-    · have hw : (fun j : Fin m ↦ ((S.val j).card : ℤ)) = fun j : Fin m ↦ (k j : ℤ) := by
-        funext j; exact congrArg Nat.cast (h j)
-      split_ifs
+    · simp only [h, ↓reduceIte]
       exact congrArg (c • ·) (fundTensorToQExtNM_basis hq hK S.val h)
-    · have hw : (fun j : Fin m ↦ ((S.val j).card : ℤ)) ≠ fun j : Fin m ↦ (k j : ℤ) := by
-        intro heq; apply h; intro j
-        exact Nat.cast_injective (congrFun heq j)
-      simp [h, hw]
+    · have hw : (fun j : Fin m ↦ ((S.val j).card : ℤ)) ≠ fun j : Fin m ↦ (k j : ℤ) :=
+        fun heq ↦ h fun j ↦ Nat.cast_injective (congrFun heq j)
+      simp [fundTensorBasis_of_card_ne (not_forall.mp h), hw]
 
-theorem qExtNMToFundTensor_smul {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n m : ℕ}
+/-- **Theorem 4.2.2(4), equivariance of the projection**: `qExtNMToFundTensor` intertwines the
+action `qExtNMDegUqSlAlgHom` of $U_q(\mathfrak{sl}_n)$ on
+$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ with its action on the tensor product of
+fundamental representations. -/
+theorem qExtNMToFundTensor_smul {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
     (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
-    (a : UqSl K (u : K) n) (w : QExtNMDeg K n m K_deg) :
-    qExtNMToFundTensor hq k (qExtNMDegUqSlAlgHom hq n m K_deg a w) =
-      a • qExtNMToFundTensor hq k w := by
-  have hdisj : ∀ (k' : Fin m → ℕ) (hK' : (∑ j : Fin m, k' j) = K_deg),
-      k ≠ k' → ∀ v : fundTensorObj hq n k',
-        qExtNMToFundTensor hq k (fundTensorToQExtNM hq k' hK' v) = 0 := by
-    intro k' hK' hne v
-    refine fundTensor_induction hq n
-      (P := fun v ↦ qExtNMToFundTensor hq k (fundTensorToQExtNM hq k' hK' v) = 0)
-      (by simp) (fun _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ hx ↦ by simp [hx])
-      (fun S hS ↦ ?_) v
-    rw [fundTensorToQExtNM_basis, qExtNMToFundTensor_single]
-    have hnot : ¬ ∀ j : Fin m, (S j).card = k j := fun h ↦
-      hne (funext fun j ↦ (h j).symm.trans (hS j))
-    simp [hnot]
+    (a : UqSl K q n) (w : QExtNMDeg K n m K_deg) :
+    qExtNMToFundTensor q k (qExtNMDegUqSlAlgHom q n m K_deg a w) =
+      a • qExtNMToFundTensor q k w := by
   induction w using Finsupp.induction_linear with
   | zero => simp
   | add x y ihx ihy => simp [ihx, ihy]
   | single S c =>
-    have hc : Finsupp.single S c = c • Finsupp.single S (1 : K) := by
-      rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [hc, map_smul, map_smul, map_smul, smul_comm a c]
+    rw [← Finsupp.smul_single_one, map_smul, map_smul, map_smul, smul_comm a c]
     congr 1
+    -- The basis vector of `S` lies in the image of the inclusion for the tuple `j ↦ |S j|`.
     let kS : Fin m → ℕ := fun j ↦ (S.val j).card
     have hKS : (∑ j : Fin m, kS j) = K_deg := S.property
-    have hS_eq : Finsupp.single S (1 : K) =
-        fundTensorToQExtNM hq kS hKS (fundTensorBasis hq n S.val fun _ ↦ rfl) :=
-      (fundTensorToQExtNM_basis hq hKS S.val fun _ ↦ rfl).symm
-    rw [hS_eq, ← fundTensorToQExtNM_smul hq kS hKS]
+    rw [← fundTensorToQExtNM_basis hq hKS S.val fun _ ↦ rfl, ← fundTensorToQExtNM_smul hq kS hKS]
     by_cases hkk : k = kS
     · subst hkk
       rw [qExtNMToFundTensor_comp_fundTensorToQExtNM,
         qExtNMToFundTensor_comp_fundTensorToQExtNM]
-    · rw [hdisj kS hKS hkk, hdisj kS hKS hkk, smul_zero]
+    · rw [qExtNMToFundTensor_fundTensorToQExtNM_of_ne hq hkk,
+        qExtNMToFundTensor_fundTensorToQExtNM_of_ne hq hkk, smul_zero]
 
-/-- The $\underline{k}$-weight space of `QExtNMDeg K n m K_deg` as a $K$-submodule. -/
-@[expose] def qExtNMWeightSpace (K : Type u) [Field K] (n m : ℕ) (k : Fin m → ℕ)
-    {K_deg : ℕ} : Submodule K (QExtNMDeg K n m K_deg) :=
-  LinearMap.range (qExtNMWeightProj (K := K) (n := n) (m := m) (K_deg := K_deg)
-    (fun j ↦ (k j : ℤ)))
+/-! ### The weight space and Theorem 4.2.2(4) -/
 
-/-- **Theorem 4.2.2(4) (`th:qSkewHowe`, part 4)**: for each $n$-bounded weight $\underline{k}$
-with $\sum k_j = K$, there is a $U_q(\mathfrak{sl}_n)$-module isomorphism between
-$\bigwedge_q^{k_0} \mathbb{C}_q^n \otimes \cdots \otimes \bigwedge_q^{k_{m-1}} \mathbb{C}_q^n$
-and the $\underline{k}$-weight space of $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$. -/
-def qExtTensorWeightEquiv {u : Kˣ} (hq : (u : K) - (u : K)⁻¹ ≠ 0) {n m : ℕ}
+/-- Type synonym for $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ equipped with the
+$U_q(\mathfrak{sl}_n)$-module structure given by `qExtNMDegUqSlAlgHom`. -/
+@[expose] def QExtNMMod (K : Type u) [Field K] (_q : K) (n m K_deg : ℕ) : Type u :=
+  QExtNMDeg K n m K_deg
+
+namespace QExtNMMod
+
+variable {q : K} {n m K_deg : ℕ}
+
+/-- The additive group structure of $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$. -/
+instance : AddCommGroup (QExtNMMod K q n m K_deg) :=
+  inferInstanceAs (AddCommGroup (QExtNMDeg K n m K_deg))
+
+/-- The $K$-vector space structure of
+$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$. -/
+instance : Module K (QExtNMMod K q n m K_deg) :=
+  inferInstanceAs (Module K (QExtNMDeg K n m K_deg))
+
+/-- The action of $U_q(\mathfrak{sl}_n)$ on
+$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$. -/
+instance : Module (UqSl K q n) (QExtNMMod K q n m K_deg) where
+  smul a w := qExtNMDegUqSlAlgHom q n m K_deg a w
+  one_smul w := congrArg (· w) (map_one (qExtNMDegUqSlAlgHom q n m K_deg))
+  mul_smul a b w := congrArg (· w) (map_mul (qExtNMDegUqSlAlgHom q n m K_deg) a b)
+  smul_zero a := map_zero (qExtNMDegUqSlAlgHom q n m K_deg a)
+  smul_add a x y := map_add (qExtNMDegUqSlAlgHom q n m K_deg a) x y
+  add_smul a b w := congrArg (· w) (map_add (qExtNMDegUqSlAlgHom q n m K_deg) a b)
+  zero_smul w := congrArg (· w) (map_zero (qExtNMDegUqSlAlgHom q n m K_deg))
+
+/-- An element of $U_q(\mathfrak{sl}_n)$ acts on
+$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$ by `qExtNMDegUqSlAlgHom`. -/
+theorem smul_def (a : UqSl K q n) (w : QExtNMMod K q n m K_deg) :
+    a • w = qExtNMDegUqSlAlgHom q n m K_deg a w := by rfl
+
+end QExtNMMod
+
+/-- The projection onto the $\underline{k}$-weight space is idempotent. -/
+theorem qExtNMWeightProj_idem {n m K_deg : ℕ} (ν : GlWeight m) (z : QExtNMDeg K n m K_deg) :
+    qExtNMWeightProj ν (qExtNMWeightProj ν z) = qExtNMWeightProj ν z := by
+  induction z using Finsupp.induction_linear with
+  | zero => simp
+  | add x y ihx ihy => simp [ihx, ihy]
+  | single S c =>
+    rw [← Finsupp.smul_single_one, map_smul, map_smul, qExtNMWeightProj_single]
+    by_cases h : (fun j : Fin m ↦ ((S.val j).card : ℤ)) = ν
+    · simp only [h, ↓reduceIte, qExtNMWeightProj_single]
+    · simp only [h, ↓reduceIte, map_zero]
+
+/-- The action of $U_q(\mathfrak{sl}_n)$ commutes with the projection onto the
+$\underline{k}$-weight space, for $\sum_j k_j = K$. -/
+theorem qExtNMWeightProj_qExtNMDegUqSlAlgHom {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
+    (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
+    (a : UqSl K q n) (w : QExtNMDeg K n m K_deg) :
+    qExtNMWeightProj (fun j ↦ (k j : ℤ)) (qExtNMDegUqSlAlgHom q n m K_deg a w) =
+      qExtNMDegUqSlAlgHom q n m K_deg a (qExtNMWeightProj (fun j ↦ (k j : ℤ)) w) := by
+  rw [← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
+    ← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
+    qExtNMToFundTensor_smul hq k hK, fundTensorToQExtNM_smul hq k hK]
+
+/-- The $\underline{k}$-weight space of $\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$,
+for $\sum_j k_j = K$: the image of the projection `qExtNMWeightProj`, as a submodule over
+$U_q(\mathfrak{sl}_n)$. -/
+def qExtNMWeightSpace (K : Type u) [Field K] (q : K) (n : ℕ) {m : ℕ} (k : Fin m → ℕ) {K_deg : ℕ}
+    (hK : (∑ j : Fin m, k j) = K_deg) :
+    Submodule (UqSl K q n) (QExtNMMod K q n m K_deg) where
+  carrier := Set.range (qExtNMWeightProj (K := K) (n := n) (K_deg := K_deg) fun j ↦ (k j : ℤ))
+  zero_mem' := ⟨0, map_zero _⟩
+  add_mem' := by
+    rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
+    exact ⟨x + y, map_add _ x y⟩
+  smul_mem' := by
+    rintro a _ ⟨w, rfl⟩
+    by_cases hq : q - q⁻¹ = 0
+    · refine ⟨Coalgebra.counit (R := K) a • w, ?_⟩
+      rw [map_smul]
+      exact (LinearMap.congr_fun (qExtNMDegUqSlAlgHom_of_eq hq n m K_deg a) _).symm
+    · exact ⟨qExtNMDegUqSlAlgHom q n m K_deg a w,
+        qExtNMWeightProj_qExtNMDegUqSlAlgHom hq k hK a w⟩
+
+/-- A vector lies in the $\underline{k}$-weight space exactly when the projection
+`qExtNMWeightProj` fixes it. -/
+theorem mem_qExtNMWeightSpace {q : K} (n : ℕ) {m : ℕ} (k : Fin m → ℕ) {K_deg : ℕ}
+    (hK : (∑ j : Fin m, k j) = K_deg) (w : QExtNMMod K q n m K_deg) :
+    w ∈ qExtNMWeightSpace K q n k hK ↔ qExtNMWeightProj (fun j ↦ (k j : ℤ)) w = w := by
+  refine ⟨?_, fun h ↦ ⟨w, h⟩⟩
+  rintro ⟨z, rfl⟩
+  exact qExtNMWeightProj_idem _ z
+
+/-- **Theorem 4.2.2(4) (`th:qSkewHowe`, part 4)**: for each tuple $\underline{k}$ with
+$\sum_j k_j = K$, the tensor product
+$\bigwedge_q^{k_1} \mathbb{C}_q^n \otimes \cdots \otimes \bigwedge_q^{k_m} \mathbb{C}_q^n$ is
+isomorphic, as a $U_q(\mathfrak{sl}_n)$-module, to the $\underline{k}$-weight space of
+$\bigwedge_q^K(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$. -/
+def qExtTensorWeightEquiv {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
     (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg) :
-    letI : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-      Module.compHom _ (qExtNMDegUqSlAlgHom hq n m K_deg).toRingHom
-    let W : Submodule (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-      { carrier := (qExtNMWeightSpace K n m k (K_deg := K_deg) : Set _)
-        zero_mem' := Submodule.zero_mem _
-        add_mem' := Submodule.add_mem _
-        smul_mem' := by
-          rintro a _ ⟨w, rfl⟩
-          refine ⟨qExtNMDegUqSlAlgHom hq n m K_deg a w, ?_⟩
-          -- Unfold `Module.compHom` scalar action `a • _` on the RHS to `qExtNMDegUqSlAlgHom`.
-          change qExtNMWeightProj (fun j ↦ (k j : ℤ)) (qExtNMDegUqSlAlgHom hq n m K_deg a w) =
-            qExtNMDegUqSlAlgHom hq n m K_deg a (qExtNMWeightProj (fun j ↦ (k j : ℤ)) w)
-          rw [← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
-            ← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
-            qExtNMToFundTensor_smul hq k hK, fundTensorToQExtNM_smul hq k hK] }
-    fundTensorObj hq n k ≃ₗ[UqSl K (u : K) n] W := by
-  letI : Module (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    Module.compHom _ (qExtNMDegUqSlAlgHom hq n m K_deg).toRingHom
-  let W : Submodule (UqSl K (u : K) n) (QExtNMDeg K n m K_deg) :=
-    { carrier := (qExtNMWeightSpace K n m k (K_deg := K_deg) : Set _)
-      zero_mem' := Submodule.zero_mem _
-      add_mem' := Submodule.add_mem _
-      smul_mem' := by
-        rintro a _ ⟨w, rfl⟩
-        refine ⟨qExtNMDegUqSlAlgHom hq n m K_deg a w, ?_⟩
-        -- Unfold `Module.compHom` scalar action `a • _` on the RHS to `qExtNMDegUqSlAlgHom`.
-        change qExtNMWeightProj (fun j ↦ (k j : ℤ)) (qExtNMDegUqSlAlgHom hq n m K_deg a w) =
-          qExtNMDegUqSlAlgHom hq n m K_deg a (qExtNMWeightProj (fun j ↦ (k j : ℤ)) w)
-        rw [← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
-          ← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
-          qExtNMToFundTensor_smul hq k hK, fundTensorToQExtNM_smul hq k hK] }
-  refine
-    { toFun := fun v ↦ ⟨fundTensorToQExtNM hq k hK v, ⟨fundTensorToQExtNM hq k hK v, by
-        rw [← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
-          qExtNMToFundTensor_comp_fundTensorToQExtNM]⟩⟩
-      invFun := fun w ↦ qExtNMToFundTensor hq k w.val
-      left_inv := fun v ↦ qExtNMToFundTensor_comp_fundTensorToQExtNM hq k hK v
-      right_inv := by
-        rintro ⟨_, ⟨w, rfl⟩⟩
-        apply Subtype.ext
-        dsimp only
-        rw [fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK]
-        have hid : ∀ z : QExtNMDeg K n m K_deg,
-            qExtNMWeightProj (fun j ↦ (k j : ℤ))
-              (qExtNMWeightProj (fun j ↦ (k j : ℤ)) z) =
-              qExtNMWeightProj (fun j ↦ (k j : ℤ)) z := by
-          intro z
-          induction z using Finsupp.induction_linear with
-          | zero => simp
-          | add x y ihx ihy => simp [ihx, ihy]
-          | single S c =>
-            have hc : Finsupp.single S c = c • Finsupp.single S (1 : K) := by
-              rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-            rw [hc, map_smul, map_smul, qExtNMWeightProj_single]
-            by_cases h : (fun j : Fin m ↦ ((S.val j).card : ℤ)) = fun j : Fin m ↦ (k j : ℤ)
-            · simp only [h, ↓reduceIte, qExtNMWeightProj_single]
-            · simp only [h, ↓reduceIte, map_zero]
-        exact hid w
-      map_add' := fun x y ↦ Subtype.ext (map_add _ x y)
-      map_smul' := fun a v ↦ Subtype.ext (fundTensorToQExtNM_smul hq k hK a v) }
+    fundTensorObj K q n k ≃ₗ[UqSl K q n] qExtNMWeightSpace K q n k hK where
+  toFun v := ⟨fundTensorToQExtNM hq k hK v, ⟨fundTensorToQExtNM hq k hK v, by
+    rw [← fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK,
+      qExtNMToFundTensor_comp_fundTensorToQExtNM hq]⟩⟩
+  invFun w := qExtNMToFundTensor q k w.val
+  left_inv v := qExtNMToFundTensor_comp_fundTensorToQExtNM hq k hK v
+  right_inv w := Subtype.ext <|
+    (fundTensorToQExtNM_comp_qExtNMToFundTensor hq k hK w.val).trans
+      ((mem_qExtNMWeightSpace n k hK w.val).mp w.property)
+  map_add' x y := Subtype.ext (map_add _ x y)
+  map_smul' a v := Subtype.ext (fundTensorToQExtNM_smul hq k hK a v)
 
+/-- The isomorphism `qExtTensorWeightEquiv` of Theorem 4.2.2(4) is the inclusion
+`fundTensorToQExtNM`. -/
+@[simp]
+theorem qExtTensorWeightEquiv_apply_val {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
+    (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg) (v : fundTensorObj K q n k) :
+    (qExtTensorWeightEquiv hq k hK v).val = fundTensorToQExtNM hq k hK v := by
+  rfl
+
+/-- The inverse of `qExtTensorWeightEquiv` is the projection `qExtNMToFundTensor`. -/
+@[simp]
+theorem qExtTensorWeightEquiv_symm_apply {q : K} (hq : q - q⁻¹ ≠ 0) {n m : ℕ}
+    (k : Fin m → ℕ) {K_deg : ℕ} (hK : (∑ j : Fin m, k j) = K_deg)
+    (w : qExtNMWeightSpace K q n k hK) :
+    (qExtTensorWeightEquiv hq k hK).symm w = qExtNMToFundTensor q k w.val := by
+  rfl
 
 end TensorModel
 

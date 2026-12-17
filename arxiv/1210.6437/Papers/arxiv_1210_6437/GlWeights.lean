@@ -4,10 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Basic
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
-public import Mathlib.CategoryTheory.Quotient.Linear
-public import Mathlib.CategoryTheory.Quotient.Preadditive
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Module.Pi
+public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -20,30 +19,23 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# $\mathfrak{gl}_m$ Weights, Dominance Order, and $K$-Linear Quotient Categories
+# $\mathfrak{gl}_m$ weights and the dominance order
 
-Develops the weight combinatorics and categorical quotient infrastructure used in §4 of
-Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`):
-
-1. Weights `GlWeight m`, simple roots `simpleRoot`, Cartan pairing `weightPairing`, coordinate sum
-   `weightSum`, $n$-boundedness `IsNBounded`, dominance `IsDominant`, dominance order
-   `DominanceLe` (characterized via partial sums in `dominanceLe_iff_partialSums`), Weyl-orbit
-   dominance `Dominates`, finiteness of `dominatedFinset`, and the maximal $n$-bounded weight
-   `maxWeight m n K` with `isNBounded_and_sum_iff_dominates_maxWeight`.
-2. Reusable $K$-linear quotient category `LinearIdealQuot K P` with `Category`, `Preadditive`,
-   `Linear K`, projection `toLinearQuot`, and universal property `LinearIdealQuot.lift`.
+The weight combinatorics used in §4 of Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe
+duality* (`arXiv:1210.6437v4`): weights `GlWeight m`, simple roots `simpleRoot`, the Cartan pairing
+`weightPairing`, the coordinate sum `weightSum`, $n$-boundedness `IsNBounded`, dominance
+`IsDominant`, the dominance order `DominanceLe` (characterized via partial sums in
+`dominanceLe_iff_partialSums`), Weyl-orbit dominance `Dominates`, finiteness of `dominatedFinset`,
+and the maximal $n$-bounded weight `maxWeight m n K` with
+`isNBounded_and_sum_iff_dominates_maxWeight`.
 -/
 
-public noncomputable section
+public section
 
 open scoped BigOperators
-open CategoryTheory Finset
+open Finset
 
 namespace Papers.arxiv_1210_6437
-
-universe u v w
-
-/-! ### 1. Weights, Simple Roots, and Dominance Order for $\mathfrak{gl}_m$ -/
 
 section GlWeights
 
@@ -67,6 +59,7 @@ for $0 \le i < m - 1$. -/
 @[expose] def IsNBounded (n : ℕ) {m : ℕ} (k : GlWeight m) : Prop :=
   ∀ j : Fin m, 0 ≤ k j ∧ k j ≤ n
 
+/-- $n$-boundedness of a weight is decidable. -/
 instance instDecidablePredIsNBounded (n m : ℕ) : DecidablePred (IsNBounded n (m := m)) :=
   fun _ ↦ Fintype.decidableForallFintype
 
@@ -74,9 +67,11 @@ instance instDecidablePredIsNBounded (n m : ℕ) : DecidablePred (IsNBounded n (
 @[expose] def IsDominant {m : ℕ} (lam : GlWeight m) : Prop :=
   ∀ i : Fin (m - 1), lam ⟨i.val + 1, by omega⟩ ≤ lam ⟨i.val, by omega⟩
 
+/-- Dominance of a weight is decidable. -/
 instance instDecidablePredIsDominant (m : ℕ) : DecidablePred (IsDominant (m := m)) :=
   fun _ ↦ Fintype.decidableForallFintype
 
+/-- The entries of a dominant weight are weakly decreasing. -/
 theorem isDominant_antitone {m : ℕ} {lam : GlWeight m} (h : IsDominant lam) :
     Antitone lam := by
   intro a b hab
@@ -97,10 +92,12 @@ theorem isDominant_antitone {m : ℕ} {lam : GlWeight m} (h : IsDominant lam) :
       exact hstep.trans (ih x ⟨x.val + d, h1⟩ rfl)
   exact haux (b.val - a.val) a b (by omega)
 
+/-- A weight is dominant if and only if its entries are weakly decreasing. -/
 theorem isDominant_iff_antitone {m : ℕ} {lam : GlWeight m} :
     IsDominant lam ↔ Antitone lam :=
   ⟨isDominant_antitone, fun h i ↦ h (Fin.mk_le_mk.mpr (Nat.le_succ i.val))⟩
 
+/-- The entries of a simple root $\alpha_i$ sum to zero. -/
 @[simp]
 theorem weightSum_simpleRoot {m : ℕ} (i : Fin (m - 1)) :
     weightSum (simpleRoot i) = 0 := by
@@ -116,53 +113,88 @@ theorem weightSum_simpleRoot {m : ℕ} (i : Fin (m - 1)) :
   · simp
   · simp
 
+/-- The sum of the entries is additive. -/
 @[simp]
 theorem weightSum_add {m : ℕ} (k l : GlWeight m) :
     weightSum (k + l) = weightSum k + weightSum l := by
   simp [weightSum, Finset.sum_add_distrib]
 
+/-- The sum of the entries is compatible with subtraction. -/
 @[simp]
 theorem weightSum_sub {m : ℕ} (k l : GlWeight m) :
     weightSum (k - l) = weightSum k - weightSum l := by
   simp [weightSum, Finset.sum_sub_distrib]
 
+/-- The sum of the entries is compatible with integer multiples. -/
 theorem weightSum_smul {m : ℕ} (c : ℤ) (k : GlWeight m) :
     weightSum (c • k) = c * weightSum k := by
   simp [weightSum, Finset.mul_sum]
 
+/-- The sum of the entries is compatible with natural-number multiples. -/
 theorem weightSum_nsmul {m : ℕ} (r : ℕ) (k : GlWeight m) :
     weightSum (r • k) = (r : ℤ) * weightSum k := by
   simp [weightSum, Finset.mul_sum]
 
+/-- The sum of the entries is invariant under permutations of the entries. -/
 @[simp]
 theorem weightSum_comp_perm {m : ℕ} (k : GlWeight m) (σ : Equiv.Perm (Fin m)) :
     weightSum (k ∘ σ) = weightSum k :=
   Equiv.sum_comp σ k
 
+/-- $\langle \alpha_i, \alpha_i \rangle = 2$. -/
 theorem weightPairing_simpleRoot_self {m : ℕ} (i : Fin (m - 1)) :
     weightPairing (simpleRoot i) i = 2 := by
   simp [weightPairing, simpleRoot]
 
+/-- The pairing $\langle -, \alpha_i \rangle$ is additive. -/
 theorem weightPairing_add {m : ℕ} (k l : GlWeight m) (i : Fin (m - 1)) :
     weightPairing (k + l) i = weightPairing k i + weightPairing l i := by
   simp only [weightPairing, Pi.add_apply]; ring
 
+/-- The pairing $\langle -, \alpha_i \rangle$ is compatible with subtraction. -/
 theorem weightPairing_sub {m : ℕ} (k l : GlWeight m) (i : Fin (m - 1)) :
     weightPairing (k - l) i = weightPairing k i - weightPairing l i := by
   simp only [weightPairing, Pi.sub_apply]; ring
 
+/-- The pairing $\langle -, \alpha_i \rangle$ is compatible with natural-number multiples. -/
 theorem weightPairing_nsmul {m : ℕ} (r : ℕ) (k : GlWeight m) (i : Fin (m - 1)) :
     weightPairing (r • k) i = (r : ℤ) * weightPairing k i := by
   simp only [weightPairing, Pi.smul_apply, nsmul_eq_mul]; ring
+
+/-- Two weights with the same coordinate sum and the same pairings with all simple coroots are
+equal. -/
+theorem glWeight_eq_of_weightSum_eq_of_weightPairing_eq {m : ℕ} {η η' : GlWeight m}
+    (hsum : weightSum η = weightSum η')
+    (hpair : ∀ i : Fin (m - 1), weightPairing η i = weightPairing η' i) : η = η' := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact funext fun i ↦ i.elim0
+  have hdiff (r : ℕ) (hr : r < m) : η ⟨r, hr⟩ - η' ⟨r, hr⟩ = η ⟨0, hm⟩ - η' ⟨0, hm⟩ := by
+    induction r with
+    | zero => rfl
+    | succ r ih =>
+      have hstep := hpair ⟨r, by omega⟩
+      simp only [weightPairing] at hstep
+      linarith [ih (by omega)]
+  have h0 : (m : ℤ) * (η ⟨0, hm⟩ - η' ⟨0, hm⟩) = 0 := by
+    rw [← sub_eq_zero.mpr hsum, weightSum, weightSum, ← Finset.sum_sub_distrib,
+      Finset.sum_congr rfl fun j _ ↦ hdiff j.val j.isLt]
+    simp [mul_sub]
+  funext j
+  have hj := hdiff j j.isLt
+  rcases mul_eq_zero.mp h0 with h | h
+  · omega
+  · linarith
 
 /-- Dominance partial order on weights: $\mu \le \lambda$ iff $\lambda - \mu$ is a
 nonnegative integer combination of simple roots $\alpha_i$. -/
 @[expose] def DominanceLe {m : ℕ} (mu lam : GlWeight m) : Prop :=
   ∃ c : Fin (m - 1) → ℕ, lam = mu + ∑ i : Fin (m - 1), (c i : ℤ) • simpleRoot i
 
+/-- The dominance order is reflexive. -/
 theorem dominanceLe_refl {m : ℕ} (k : GlWeight m) : DominanceLe k k :=
   ⟨0, by simp⟩
 
+/-- The dominance order is transitive. -/
 theorem dominanceLe_trans {m : ℕ} {a b c : GlWeight m}
     (hab : DominanceLe a b) (hbc : DominanceLe b c) : DominanceLe a c := by
   rcases hab with ⟨c₁, rfl⟩
@@ -175,6 +207,8 @@ theorem dominanceLe_trans {m : ℕ} {a b c : GlWeight m}
 def partialSum {m : ℕ} (k : GlWeight m) (r : Fin m) : ℤ :=
   ∑ j : Fin m with j ≤ r, k j
 
+/-- The partial sums of the simple root $\alpha_i$: $\sum_{j \le r} (\alpha_i)_j$ is $1$ for
+$r = i$ and $0$ otherwise. -/
 theorem partialSum_simpleRoot {m : ℕ} (i : Fin (m - 1)) (r : Fin m) :
     partialSum (simpleRoot i) r = if r.val = i.val then 1 else 0 := by
   unfold partialSum simpleRoot
@@ -216,6 +250,75 @@ theorem partialSum_simpleRoot {m : ℕ} (i : Fin (m - 1)) (r : Fin m) :
         exfalso; apply hnot
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_iff_val_le_val]; omega
 
+/-- A coordinate of a weight is the difference of two consecutive partial sums. -/
+private theorem apply_eq_partialSum_sub {m : ℕ} (k : GlWeight m) (j : Fin m) :
+    k j = partialSum k j - if h : 0 < j.val then partialSum k ⟨j.val - 1, by omega⟩ else 0 := by
+  unfold partialSum
+  split_ifs with hj
+  · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) =
+        insert j (Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩)) := by
+      ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Fin.le_iff_val_le_val, Fin.ext_iff]; omega
+    have hnot : j ∉ Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩) := by
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_iff_val_le_val]; omega
+    rw [hfilt, Finset.sum_insert hnot]; ring
+  · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) = {j} := by
+      ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
+        Fin.le_iff_val_le_val, Fin.ext_iff]; omega
+    rw [hfilt, Finset.sum_singleton, sub_zero]
+
+/-- The last partial sum of a weight is its coordinate sum. -/
+private theorem partialSum_eq_weightSum_of_last {m : ℕ} (k : GlWeight m) {j : Fin m}
+    (hj : j.val = m - 1) : partialSum k j = weightSum k := by
+  unfold partialSum weightSum
+  congr 1; ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
+    Fin.le_iff_val_le_val]; omega
+
+/-- The combination of simple roots whose coefficients are the differences of partial sums of
+two weights has coordinates given by consecutive differences of those coefficients. -/
+private theorem sum_partialSum_sub_mul_simpleRoot {m : ℕ} (mu lam : GlWeight m) (j : Fin m) :
+    ∑ i : Fin (m - 1),
+      (partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩) * simpleRoot i j =
+      (if _h : j.val < m - 1 then
+        partialSum lam j - partialSum mu j else 0) -
+      (if h : 0 < j.val then
+        partialSum lam ⟨j.val - 1, by omega⟩ - partialSum mu ⟨j.val - 1, by omega⟩ else 0) := by
+  unfold simpleRoot
+  have hsplit : ∀ i : Fin (m - 1),
+      (partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩) *
+        (if (j : ℕ) = i.val then (1 : ℤ) else if (j : ℕ) = i.val + 1 then -1 else 0) =
+      (if (j : ℕ) = i.val then
+        partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩ else 0) -
+      (if (j : ℕ) = i.val + 1 then
+        partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩ else 0) := by
+    intro i; split_ifs with h1 h2
+    · omega
+    · ring
+    · ring
+    · ring
+  simp_rw [hsplit, Finset.sum_sub_distrib]
+  congr 1
+  · split_ifs with hlt
+    · rw [Finset.sum_eq_single (⟨j.val, hlt⟩ : Fin (m - 1))]
+      · simp
+      · intro b _ hne
+        simp only [show (j : ℕ) ≠ b.val from fun h ↦ hne (Fin.ext h.symm), ↓reduceIte]
+      · simp
+    · apply Finset.sum_eq_zero; intro b _
+      simp only [show (j : ℕ) ≠ b.val by omega, ↓reduceIte]
+  · split_ifs with hpos
+    · rw [Finset.sum_eq_single (⟨j.val - 1, by omega⟩ : Fin (m - 1))]
+      · split_ifs with h1
+        · rfl
+        · dsimp at h1; omega
+      · intro b _ hne
+        have hnb : (j : ℕ) ≠ b.val + 1 := fun h ↦ hne (Fin.ext (by dsimp; omega))
+        simp only [hnb, ↓reduceIte]
+      · simp
+    · apply Finset.sum_eq_zero; intro b _
+      have hnb : (j : ℕ) ≠ b.val + 1 := by omega
+      simp only [hnb, ↓reduceIte]
+
 /-- Characterization of dominance order via equal coordinate sums and partial-sum inequalities. -/
 theorem dominanceLe_iff_partialSums {m : ℕ} {mu lam : GlWeight m} :
     DominanceLe mu lam ↔
@@ -256,80 +359,19 @@ theorem dominanceLe_iff_partialSums {m : ℕ} {mu lam : GlWeight m} :
       Int.toNat_of_nonneg (sub_nonneg.mpr (hps ⟨i.val, by omega⟩))
     ext j
     simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hcoeff]
-    have hsum_step : ∀ (k : GlWeight m) (j : Fin m),
-        k j = partialSum k j - if h : 0 < j.val then partialSum k ⟨j.val - 1, by omega⟩ else 0 := by
-      intro k j
-      unfold partialSum
-      split_ifs with hj
-      · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) =
-            insert j (Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩)) := by
-          ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-            Fin.le_iff_val_le_val, Fin.ext_iff]; omega
-        have hnot : j ∉ Finset.univ.filter (fun x : Fin m ↦ x ≤ ⟨j.val - 1, by omega⟩) := by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_iff_val_le_val]; omega
-        rw [hfilt, Finset.sum_insert hnot]; ring
-      · have hfilt : Finset.univ.filter (fun x : Fin m ↦ x ≤ j) = {j} := by
-          ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
-            Fin.le_iff_val_le_val, Fin.ext_iff]; omega
-        rw [hfilt, Finset.sum_singleton, sub_zero]
-    have hpart_last : ∀ (k : GlWeight m), j.val = m - 1 → partialSum k j = weightSum k := by
-      intro k hj
-      unfold partialSum weightSum
-      congr 1; ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
-        Fin.le_iff_val_le_val]; omega
-    have hdiff_sum : ∑ i : Fin (m - 1),
-        (partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩) * simpleRoot i j =
-        (if h : j.val < m - 1 then
-          partialSum lam j - partialSum mu j else 0) -
-        (if h : 0 < j.val then
-          partialSum lam ⟨j.val - 1, by omega⟩ - partialSum mu ⟨j.val - 1, by omega⟩ else 0) := by
-      unfold simpleRoot
-      have hsplit : ∀ i : Fin (m - 1),
-          (partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩) *
-            (if (j : ℕ) = i.val then (1 : ℤ) else if (j : ℕ) = i.val + 1 then -1 else 0) =
-          (if (j : ℕ) = i.val then
-            partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩ else 0) -
-          (if (j : ℕ) = i.val + 1 then
-            partialSum lam ⟨i.val, by omega⟩ - partialSum mu ⟨i.val, by omega⟩ else 0) := by
-        intro i; split_ifs with h1 h2
-        · omega
-        · ring
-        · ring
-        · ring
-      simp_rw [hsplit, Finset.sum_sub_distrib]
-      congr 1
-      · split_ifs with hlt
-        · rw [Finset.sum_eq_single (⟨j.val, hlt⟩ : Fin (m - 1))]
-          · simp
-          · intro b _ hne
-            simp only [show (j : ℕ) ≠ b.val from fun h ↦ hne (Fin.ext h.symm), ↓reduceIte]
-          · simp
-        · apply Finset.sum_eq_zero; intro b _
-          simp only [show (j : ℕ) ≠ b.val by omega, ↓reduceIte]
-      · split_ifs with hpos
-        · rw [Finset.sum_eq_single (⟨j.val - 1, by omega⟩ : Fin (m - 1))]
-          · split_ifs with h1
-            · rfl
-            · dsimp at h1; omega
-          · intro b _ hne
-            have hnb : (j : ℕ) ≠ b.val + 1 := fun h ↦ hne (Fin.ext (by dsimp; omega))
-            simp only [hnb, ↓reduceIte]
-          · simp
-        · apply Finset.sum_eq_zero; intro b _
-          have hnb : (j : ℕ) ≠ b.val + 1 := by omega
-          simp only [hnb, ↓reduceIte]
-    rw [hdiff_sum]
-    have hlam := hsum_step lam j
-    have hmu := hsum_step mu j
+    rw [sum_partialSum_sub_mul_simpleRoot]
+    have hlam := apply_eq_partialSum_sub lam j
+    have hmu := apply_eq_partialSum_sub mu j
     by_cases hlt : j.val < m - 1
     · simp only [hlt, ↓reduceDIte]
       split_ifs at hlam hmu ⊢ <;> linarith
     · simp only [hlt, ↓reduceDIte]
       have hlast : j.val = m - 1 := by omega
-      have hpl := hpart_last lam hlast
-      have hpm := hpart_last mu hlast
+      have hpl := partialSum_eq_weightSum_of_last lam hlast
+      have hpm := partialSum_eq_weightSum_of_last mu hlast
       split_ifs at hlam hmu ⊢ <;> linarith
 
+/-- The dominance order is antisymmetric. -/
 theorem dominanceLe_antisymm {m : ℕ} {a b : GlWeight m}
     (hab : DominanceLe a b) (hba : DominanceLe b a) : a = b := by
   rw [dominanceLe_iff_partialSums] at hab hba
@@ -360,10 +402,12 @@ weight $\mu \le \lambda$. -/
 @[expose] def Dominates {m : ℕ} (lam nu : GlWeight m) : Prop :=
   ∃ σ : Equiv.Perm (Fin m), IsDominant (nu ∘ σ) ∧ DominanceLe (nu ∘ σ) lam
 
+/-- A dominant weight dominates itself. -/
 theorem dominates_refl {m : ℕ} {lam : GlWeight m} (hlam : IsDominant lam) :
     Dominates lam lam :=
   ⟨1, by simpa using hlam, dominanceLe_refl lam⟩
 
+/-- Whether $\lambda$ dominates $\nu$ only depends on $\nu$ up to permutation of its entries. -/
 theorem dominates_comp_perm {m : ℕ} {lam nu : GlWeight m} (σ : Equiv.Perm (Fin m)) :
     Dominates lam (nu ∘ σ) ↔ Dominates lam nu := by
   constructor
@@ -430,6 +474,7 @@ theorem dominanceLe_of_perm_dominant {m : ℕ} {mu : GlWeight m} (hmu : IsDomina
           exact hant hS
   linarith [hdiff_card ▸ hle_out]
 
+/-- If $\lambda$ dominates $\nu$ then $\nu \le \lambda$ in the dominance order. -/
 theorem dominanceLe_of_dominates {m : ℕ} {lam nu : GlWeight m} (h : Dominates lam nu) :
     DominanceLe nu lam := by
   rcases h with ⟨σ, hdom, hle⟩
@@ -438,11 +483,13 @@ theorem dominanceLe_of_dominates {m : ℕ} {lam nu : GlWeight m} (h : Dominates 
     simpa [Function.comp_assoc] using h1
   exact dominanceLe_trans hperm hle
 
+/-- The relation `Dominates` is transitive. -/
 theorem dominates_trans {m : ℕ} {lam mu nu : GlWeight m}
     (h1 : Dominates lam mu) (h2 : Dominates mu nu) : Dominates lam nu := by
   rcases h2 with ⟨σ, hdomσ, hleσ⟩
   exact ⟨σ, hdomσ, dominanceLe_trans hleσ (dominanceLe_of_dominates h1)⟩
 
+/-- If $\lambda$ dominates $\nu$ then $\lambda$ and $\nu$ have the same sum of entries. -/
 theorem weightSum_eq_of_dominates {m : ℕ} {lam nu : GlWeight m} (h : Dominates lam nu) :
     weightSum nu = weightSum lam :=
   (dominanceLe_iff_partialSums.mp (dominanceLe_of_dominates h)).left
@@ -516,9 +563,10 @@ theorem finite_dominates {m : ℕ} {lam : GlWeight m} :
     exact coord_bounds_of_dominates hnu j
 
 /-- The finite set $\Pi(\lambda)$ of weights dominated by $\lambda$. -/
-def dominatedFinset {m : ℕ} (lam : GlWeight m) : Finset (GlWeight m) :=
+noncomputable def dominatedFinset {m : ℕ} (lam : GlWeight m) : Finset (GlWeight m) :=
   (finite_dominates (lam := lam)).toFinset
 
+/-- The finite set `dominatedFinset lam` consists of the weights dominated by $\lambda$. -/
 @[simp]
 theorem mem_dominatedFinset {m : ℕ} (lam : GlWeight m) {nu : GlWeight m} :
     nu ∈ dominatedFinset lam ↔ Dominates lam nu :=
@@ -533,6 +581,7 @@ of total sum $K$ (for $0 \le K \le m n$). -/
     else if j.val = K / n then ((K % n : ℕ) : ℤ)
     else 0
 
+/-- The weight `maxWeight m n K` is dominant. -/
 theorem isDominant_maxWeight (m n K : ℕ) : IsDominant (maxWeight m n K) := by
   intro i
   unfold maxWeight
@@ -542,6 +591,7 @@ theorem isDominant_maxWeight (m n K : ℕ) : IsDominant (maxWeight m n K) := by
     have hmod : K % n < n := Nat.mod_lt K (Nat.pos_of_ne_zero hn)
     split_ifs <;> omega
 
+/-- The weight `maxWeight m n K` is $n$-bounded. -/
 theorem isNBounded_maxWeight (m n K : ℕ) : IsNBounded n (maxWeight m n K) := by
   intro j; unfold maxWeight
   by_cases hn : n = 0
@@ -550,6 +600,7 @@ theorem isNBounded_maxWeight (m n K : ℕ) : IsNBounded n (maxWeight m n K) := b
     have hmod : K % n < n := Nat.mod_lt K (Nat.pos_of_ne_zero hn)
     split_ifs <;> omega
 
+/-- For $K \le mn$, the entries of `maxWeight m n K` sum to $K$. -/
 theorem weightSum_maxWeight {m n K : ℕ} (hK : K ≤ m * n) :
     weightSum (maxWeight m n K) = (K : ℤ) := by
   unfold weightSum maxWeight
@@ -746,16 +797,19 @@ $1$ when adding any simple root $\alpha_i$. -/
 def weightHeight {m : ℕ} (nu : GlWeight m) : ℤ :=
   ∑ j : Fin m, ((m - j.val : ℕ) : ℤ) * nu j
 
+/-- The height function `weightHeight` is additive. -/
 @[simp]
 theorem weightHeight_add {m : ℕ} (a b : GlWeight m) :
     weightHeight (a + b) = weightHeight a + weightHeight b := by
   simp [weightHeight, mul_add, Finset.sum_add_distrib]
 
+/-- The height function `weightHeight` is compatible with subtraction. -/
 @[simp]
 theorem weightHeight_sub {m : ℕ} (a b : GlWeight m) :
     weightHeight (a - b) = weightHeight a - weightHeight b := by
   simp [weightHeight, mul_sub, Finset.sum_sub_distrib]
 
+/-- A simple root has height $1$. -/
 @[simp]
 theorem weightHeight_simpleRoot {m : ℕ} (i : Fin (m - 1)) :
     weightHeight (simpleRoot i) = 1 := by
@@ -773,173 +827,40 @@ theorem weightHeight_simpleRoot {m : ℕ} (i : Fin (m - 1)) :
   · simp
   · simp
 
-theorem finite_nBoundedSum (m n K_deg : ℕ) :
-    {ν : GlWeight m | IsNBounded n ν ∧ weightSum ν = K_deg}.Finite :=
+/-- A sum of $k$ simple roots has height $k$. -/
+theorem weightHeight_sum_map_simpleRoot {m : ℕ}
+    (w : List (Fin (m - 1))) : weightHeight (w.map simpleRoot).sum = w.length := by
+  induction w with
+  | nil =>
+    have h := weightHeight_sub (0 : GlWeight m) 0
+    rw [sub_zero, sub_self] at h
+    simpa using h
+  | cons i w ih => simp [ih, add_comm]
+
+/-- There are finitely many $n$-bounded weights of $\mathfrak{gl}_m$ with a given sum of entries. -/
+theorem finite_nBoundedSum (m n d : ℕ) :
+    {ν : GlWeight m | IsNBounded n ν ∧ weightSum ν = d}.Finite :=
   (Set.Finite.pi (ι := Fin m) fun _ ↦ Set.finite_Icc (0 : ℤ) n).subset fun _ h j _ ↦ h.left j
 
 /-- Finite set of $n$-bounded weights of coordinate sum $K$. -/
-def nBoundedSumFinset (m n K_deg : ℕ) : Finset (GlWeight m) :=
-  (finite_nBoundedSum m n K_deg).toFinset
+noncomputable def nBoundedSumFinset (m n d : ℕ) : Finset (GlWeight m) :=
+  (finite_nBoundedSum m n d).toFinset
 
+/-- The finite set `nBoundedSumFinset m n d` consists of the $n$-bounded weights whose
+entries sum to $K$. -/
 @[simp]
-theorem mem_nBoundedSumFinset {m n K_deg : ℕ} {ν : GlWeight m} :
-    ν ∈ nBoundedSumFinset m n K_deg ↔ IsNBounded n ν ∧ weightSum ν = K_deg :=
+theorem mem_nBoundedSumFinset {m n d : ℕ} {ν : GlWeight m} :
+    ν ∈ nBoundedSumFinset m n d ↔ IsNBounded n ν ∧ weightSum ν = d :=
   Set.Finite.mem_toFinset _
 
-theorem nBoundedSumFinset_eq_dominatedFinset {m n K_deg : ℕ} (hK : K_deg ≤ m * n) :
-    nBoundedSumFinset m n K_deg = dominatedFinset (maxWeight m n K_deg) := by
+/-- For $K \le mn$, the $n$-bounded weights whose entries sum to $K$ are the weights dominated
+by `maxWeight m n K`. -/
+theorem nBoundedSumFinset_eq_dominatedFinset {m n d : ℕ} (hK : d ≤ m * n) :
+    nBoundedSumFinset m n d = dominatedFinset (maxWeight m n d) := by
   ext ν
   rw [mem_nBoundedSumFinset, mem_dominatedFinset]
   exact isNBounded_and_sum_iff_dominates_maxWeight hK ν
 
 end GlWeights
-
-/-! ### 2. $K$-Linear Quotient Categories -/
-
-section LinearQuotient
-
-variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- Inductive closure of a morphism predicate under $0$, $+$, negation, scalar multiplication,
-and left/right composition. -/
-inductive LinearIdealGen (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : ∀ {X Y : C}, (X ⟶ Y) → Prop
-  | of {X Y : C} {f : X ⟶ Y} : P f → LinearIdealGen K P f
-  | zero (X Y : C) : LinearIdealGen K P (0 : X ⟶ Y)
-  | add {X Y : C} {f g : X ⟶ Y} :
-      LinearIdealGen K P f → LinearIdealGen K P g → LinearIdealGen K P (f + g)
-  | neg {X Y : C} {f : X ⟶ Y} :
-      LinearIdealGen K P f → LinearIdealGen K P (-f)
-  | smul {X Y : C} (c : K) {f : X ⟶ Y} :
-      LinearIdealGen K P f → LinearIdealGen K P (c • f)
-  | comp_left {X Y Z : C} (h : X ⟶ Y) {f : Y ⟶ Z} :
-      LinearIdealGen K P f → LinearIdealGen K P (h ≫ f)
-  | comp_right {X Y Z : C} {f : X ⟶ Y} (h : Y ⟶ Z) :
-      LinearIdealGen K P f → LinearIdealGen K P (f ≫ h)
-
-/-- Congruence relation induced by `LinearIdealGen K P`. -/
-def linearIdealRel (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : HomRel C :=
-  fun _ _ f g ↦ LinearIdealGen K P (f - g)
-
-instance instCongruenceLinearIdealRel (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : Congruence (linearIdealRel K P) where
-  equivalence :=
-    { refl := fun f ↦ by simpa [linearIdealRel] using LinearIdealGen.zero _ _
-      symm := fun {f g} h ↦ by
-        have := LinearIdealGen.neg h
-        simpa [linearIdealRel, neg_sub] using this
-      trans := fun {f g h} h1 h2 ↦ by
-        have := LinearIdealGen.add h1 h2
-        simpa [linearIdealRel, sub_add_sub_cancel] using this }
-  comp_left := fun f _ _ h ↦ by
-    have := LinearIdealGen.comp_left f h
-    simpa [linearIdealRel, Preadditive.comp_sub] using this
-  comp_right := fun g h ↦ by
-    have := LinearIdealGen.comp_right g h
-    simpa [linearIdealRel, Preadditive.sub_comp] using this
-
-theorem linearIdealRel_add (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) ⦃X Y : C⦄ (f₁ f₂ g₁ g₂ : X ⟶ Y)
-    (hf : linearIdealRel K P f₁ f₂) (hg : linearIdealRel K P g₁ g₂) :
-    linearIdealRel K P (f₁ + g₁) (f₂ + g₂) := by
-  have h := LinearIdealGen.add hf hg
-  have heq : (f₁ - f₂) + (g₁ - g₂) = (f₁ + g₁) - (f₂ + g₂) := by abel
-  rwa [heq] at h
-
-theorem linearIdealRel_smul (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) (c : K) ⦃X Y : C⦄ (f₁ f₂ : X ⟶ Y)
-    (hf : linearIdealRel K P f₁ f₂) :
-    linearIdealRel K P (c • f₁) (c • f₂) := by
-  have h := LinearIdealGen.smul c hf
-  rwa [smul_sub] at h
-
-/-- The $K$-linear quotient category `C / ⟨P⟩`. -/
-abbrev LinearIdealQuot (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : Type u :=
-  CategoryTheory.Quotient (linearIdealRel K P)
-
-/-- The canonical projection functor `C ⥤ LinearIdealQuot K P`. -/
-abbrev toLinearQuot (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : C ⥤ LinearIdealQuot K P :=
-  CategoryTheory.Quotient.functor (linearIdealRel K P)
-
-instance instPreadditiveLinearIdealQuot (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : Preadditive (LinearIdealQuot K P) :=
-  CategoryTheory.Quotient.preadditive (linearIdealRel K P) (linearIdealRel_add K P)
-
-instance instAdditiveToLinearQuot (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : (toLinearQuot K P).Additive :=
-  CategoryTheory.Quotient.functor_additive (linearIdealRel K P) (linearIdealRel_add K P)
-
-instance instLinearLinearIdealQuot (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : Linear K (LinearIdealQuot K P) :=
-  CategoryTheory.Quotient.linear K (linearIdealRel K P) (linearIdealRel_smul K P)
-
-instance instLinearToLinearQuot (K : Type w) [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) : (toLinearQuot K P).Linear K :=
-  CategoryTheory.Quotient.linear_functor K (linearIdealRel K P) (linearIdealRel_smul K P)
-
-theorem toLinearQuot_map_eq_zero {K : Type w} [CommRing K] [Linear K C]
-    {P : ∀ {X Y : C}, (X ⟶ Y) → Prop} {X Y : C} {f : X ⟶ Y} (hf : P f) :
-    (toLinearQuot K P).map f = 0 := by
-  rw [← (toLinearQuot K P).map_zero]
-  dsimp only [toLinearQuot]
-  rw [CategoryTheory.Quotient.functor_map_eq_iff]
-  simpa [linearIdealRel] using LinearIdealGen.of hf
-
-theorem map_eq_zero_of_linearIdealGen {K : Type w} [CommRing K] [Linear K C]
-    {P : ∀ {X Y : C}, (X ⟶ Y) → Prop} {D : Type*} [Category* D] [Preadditive D] [Linear K D]
-    (F : C ⥤ D) [F.Additive] [F.Linear K]
-    (hP : ∀ {X Y : C} {f : X ⟶ Y}, P f → F.map f = 0)
-    {X Y : C} {f : X ⟶ Y} (hf : LinearIdealGen K P f) : F.map f = 0 := by
-  induction hf with
-  | of h => exact hP h
-  | zero _ _ => exact F.map_zero _ _
-  | add _ _ ih1 ih2 => rw [F.map_add, ih1, ih2, add_zero]
-  | neg _ ih => rw [F.map_neg, ih, neg_zero]
-  | smul c _ ih => rw [F.map_smul, ih, smul_zero]
-  | comp_left h _ ih => rw [F.map_comp, ih, Limits.comp_zero]
-  | comp_right h _ ih => rw [F.map_comp, ih, Limits.zero_comp]
-
-/-- Universal property of `LinearIdealQuot K P`: any $K$-linear functor vanishing on `P`
-factors uniquely through `toLinearQuot K P`. -/
-@[expose] def LinearIdealQuot.lift {K : Type w} [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) {D : Type*} [Category* D] [Preadditive D] [Linear K D]
-    (F : C ⥤ D) [F.Additive] [F.Linear K]
-    (hP : ∀ {X Y : C} {f : X ⟶ Y}, P f → F.map f = 0) :
-    LinearIdealQuot K P ⥤ D :=
-  CategoryTheory.Quotient.lift (linearIdealRel K P) F fun _ _ f g hfg ↦
-    sub_eq_zero.mp <| by rw [← F.map_sub]; exact map_eq_zero_of_linearIdealGen F hP hfg
-
-theorem LinearIdealQuot.lift_map_toLinearQuot {K : Type w} [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) {D : Type*} [Category* D] [Preadditive D] [Linear K D]
-    (F : C ⥤ D) [F.Additive] [F.Linear K]
-    (hP : ∀ {X Y : C} {f : X ⟶ Y}, P f → F.map f = 0) {X Y : C} (f : X ⟶ Y) :
-    (LinearIdealQuot.lift (K := K) P F hP).map ((toLinearQuot K P).map f) = F.map f := rfl
-
-instance LinearIdealQuot.lift_additive {K : Type w} [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) {D : Type*} [Category* D] [Preadditive D] [Linear K D]
-    (F : C ⥤ D) [F.Additive] [F.Linear K]
-    (hP : ∀ {X Y : C} {f : X ⟶ Y}, P f → F.map f = 0) :
-    (LinearIdealQuot.lift (K := K) P F hP).Additive where
-  map_add {X Y f g} := by
-    obtain ⟨f', rfl⟩ := (toLinearQuot K P).map_surjective f
-    obtain ⟨g', rfl⟩ := (toLinearQuot K P).map_surjective g
-    rw [← (toLinearQuot K P).map_add, lift_map_toLinearQuot, lift_map_toLinearQuot,
-      lift_map_toLinearQuot, F.map_add]
-    rfl
-
-instance LinearIdealQuot.lift_linear {K : Type w} [CommRing K] [Linear K C]
-    (P : ∀ {X Y : C}, (X ⟶ Y) → Prop) {D : Type*} [Category* D] [Preadditive D] [Linear K D]
-    (F : C ⥤ D) [F.Additive] [F.Linear K]
-    (hP : ∀ {X Y : C} {f : X ⟶ Y}, P f → F.map f = 0) :
-    (LinearIdealQuot.lift (K := K) P F hP).Linear K where
-  map_smul {X Y f c} := by
-    obtain ⟨f', rfl⟩ := (toLinearQuot K P).map_surjective f
-    rw [← (toLinearQuot K P).map_smul, lift_map_toLinearQuot, lift_map_toLinearQuot, F.map_smul]
-    rfl
-
-end LinearQuotient
 
 end Papers.arxiv_1210_6437

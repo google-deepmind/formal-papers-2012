@@ -5,412 +5,265 @@ Authors: Kim Morrison
 -/
 module
 
-public import Papers.arxiv_1210_6437.LadderableDual
+public import Papers.arxiv_1210_6437.Ladderable
+public import Papers.arxiv_1210_6437.SpiderTagIso
 
 /-!
-# Ladderability of Elementary Web Generators
+# The Generating Webs are Ladderable
 
-Proves `isLadderable_webGen` showing that all six elementary web generators (`merge`, `split`,
-`tagUpL`, `tagDownL`, `ev`, `coev`) conjugated by `spiderUpIso` are `IsLadderable`.
+Part of the proof of **Theorem 5.3.1 (`thm:laddering`)** of Cautis–Kamnitzer–Morrison, *Webs and
+quantum skew Howe duality* (`arXiv:1210.6437v4`, §5.3): each of the six generating webs
+(`merge`, `split`, the two tags, caps and cups), written in upward normal form by `spiderUpIso`,
+is ladderable (`isLadderable_webGen`).
+
+A merge vertex is a rung $E^{(k)}$ that empties its left strand, followed by the deletion of the
+resulting $0$-strand; a cap is such a rung into an $n$-strand, followed by the deletion of a
+$0$-strand and an $n$-strand. Splits and cups are the mirror images, and tags are identity
+strands up to sign.
 -/
 
 public noncomputable section
 
-open scoped BigOperators
-open CategoryTheory MonoidalCategory ExactPairing Finset TauCeti
+open CategoryTheory MonoidalCategory TauCeti
 
 namespace Papers.arxiv_1210_6437
 
 universe u
 
-section LadderableGen
+section Generic
 
-variable {K : Type u} [Field K] {q : K}
+variable {C : Type*} [Category* C] [MonoidalCategory C]
 
-private theorem merge0n_eq_webGen_merge {n k l : ℕ}
-    (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n) :
-    Spider.merge0n K q n k l (by omega) =
-      ((eqToIso (Spider.strandObj_up_eq k hk (by omega))).hom ⊗ₘ
-        (eqToIso (Spider.strandObj_up_eq l hl (by omega))).hom) ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))) ≫
-      (eqToIso (Spider.strandObj_up_eq (k + l) (by omega) hkl).symm).hom := by
-  -- Unfold `Spider.merge0n` and align `(Spider.strandObj _).as` with `FreeSpider.strandObj`.
-  change (toSpider K q n).map (FreeSpider.merge0n K n k l (by omega)) = _
-  have h1 : ¬ k = 0 := by omega
-  have h2 : ¬ l = 0 := by omega
-  have hfree : FreeSpider.merge0n K n k l (by omega) =
-      ((eqToIso (FreeSpider.strandObj_up_eq k hk (by omega))).hom ⊗ₘ
-        (eqToIso (FreeSpider.strandObj_up_eq l hl (by omega))).hom) ≫
-      FreeSpider.merge k l hk hl hkl ≫
-      (eqToIso (FreeSpider.strandObj_up_eq (k + l) (by omega) hkl).symm).hom := by
-    unfold FreeSpider.merge0n
-    simp only [h1, h2, hkl, ↓reduceDIte]
-  rw [hfree, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-    toSpider_map_tensor_eqToIso]
-  simp only [eqToIso.hom, eqToHom_map]
-  rfl
+private theorem merge_whisker_unit {A B Z M : C} (z : Z ≅ 𝟙_ C) (r : A ⊗ B ⟶ Z ⊗ M) :
+    ((α_ A B (𝟙_ C)).inv ≫ r ▷ 𝟙_ C ≫ (α_ Z M (𝟙_ C)).hom) ≫
+        z.hom ▷ (M ⊗ 𝟙_ C) ≫ (λ_ (M ⊗ 𝟙_ C)).hom =
+      (α_ A B (𝟙_ C)).inv ≫ (r ≫ z.hom ▷ M ≫ (λ_ M).hom) ▷ 𝟙_ C := by
+  monoidal
 
-private theorem isLadderable_webGen_merge {n k l : ℕ} (hq : IsGenericQuantumParameter q)
-    (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n) :
-    IsLadderable K q n
-      (upWeight [Strand.up (n := n) k hk (by omega), Strand.up (n := n) l hl (by omega)])
-      (upWeight [Strand.up (n := n) (k + l) (by omega) hkl])
-      ((spiderUpIso hq [Strand.up k hk (by omega), Strand.up l hl (by omega)]).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map
-          (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))) ≫
-        (spiderUpIso hq [Strand.up (k + l) (by omega) hkl]).hom) := by
-  let u : Fin 2 → ℕ := finCons k (finCons l Fin.elim0)
-  let v : Fin 1 → ℕ := finCons (k + l) Fin.elim0
-  have hu_eq : upWeight [Strand.up (n := n) k hk (by omega),
-      Strand.up (n := n) l hl (by omega)] = u := by
-    ext ⟨i, hi⟩; dsimp only [List.length_cons, List.length_nil] at hi
-    cases i with | zero => rfl | succ i' => cases i' with | zero => rfl | succ _ => omega
-  have hv_eq : upWeight [Strand.up (n := n) (k + l) (by omega) hkl] = v := by
-    ext ⟨i, hi⟩; dsimp only [List.length_cons, List.length_nil] at hi
-    cases i with | zero => rfl | succ _ => omega
-  have hcast := isLadderable_of_cast (K := K) (q := q) (n := n) rfl rfl
-    (fun i ↦ congrFun hu_eq.symm i) (fun i ↦ congrFun hv_eq.symm i)
-    (isLadderable_merge_two (K := K) (q := q) (n := n) k l (by omega))
-  have hgen_m : ∀ {A B C A' B' C' : Spider K q n}
-      (hA : A' = A) (hB : B' = B) (hC : C' = C) (m : A ⊗ B ⟶ C)
-      (hm_rhs : (A ⊗ B ⊗ 𝟙_ (Spider K q n)) ⟶ C ⊗ 𝟙_ (Spider K q n)),
-      hm_rhs = (α_ A B (𝟙_ (Spider K q n))).inv ≫ (m ▷ 𝟙_ (Spider K q n)) →
-      (α_ A' B' (𝟙_ (Spider K q n))).inv ≫
-        ((((eqToIso hA).hom ⊗ₘ (eqToIso hB).hom) ≫ m ≫ (eqToIso hC.symm).hom) ▷
-          𝟙_ (Spider K q n)) =
-      ((eqToIso hA).hom ⊗ₘ ((eqToIso hB).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n)))) ≫
-        hm_rhs ≫ ((eqToIso hC.symm).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n))) := by
-    intro A B C A' B' C' hA hB hC m hm_rhs hmr
-    subst hA hB hC hmr
-    simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_tensorHom_id,
-      Category.id_comp, Category.comp_id]
-  have hstrict : (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))) =
-      (α_ (Spider.up K q n k hk (by omega)) (Spider.up K q n l hl (by omega))
-        (𝟙_ (Spider K q n))).inv ≫
-      ((toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))) ▷ 𝟙_ (Spider K q n)) := by
-    -- Unfold strict associator and unit whiskering as `(toSpider ∘ toFreeSpider).map`.
-    change _ = (toSpider K q n).map ((toFreeSpider K n).map (𝟙 _)) ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)) ▷ ⟨[]⟩))
-    have htr : StrictSpider.mkHom (.gen (.merge k l hk hl hkl)) ▷ (⟨[]⟩ : StrictSpider K n) =
-        StrictSpider.mkHom (.gen (.merge k l hk hl hkl)) := by
-      -- Unfold `StrictSpider` whiskering `f ▷ ⟨[]⟩` as `mkHom (.tensor _ (.id []))`.
-      change StrictSpider.mkHom (.tensor (.gen (.merge k l hk hl hkl)) (.id [])) = _
-      exact StrictSpider.mkHom_eq (RigidWebRel.tensor_unit_right _)
-    rw [htr, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.id_comp]
-  have hL : (eqToIso (spiderUpTensorCast rfl u _ (fun i ↦ congrFun hu_eq.symm i))).inv ≫
-      ((α_ (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up)
-          (𝟙_ (Spider K q n))).inv ≫
-        (Spider.merge0n K q n k l (by omega) ▷ 𝟙_ (Spider K q n))) ≫
-      (eqToIso (spiderUpTensorCast rfl v _ (fun i ↦ congrFun hv_eq.symm i))).hom =
-      (α_ (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up) (𝟙_ (Spider K q n))).inv ≫
-        (Spider.merge0n K q n k l (by omega) ▷ 𝟙_ (Spider K q n)) :=
-    (Category.id_comp _).trans (Category.comp_id _)
-  have hR : (spiderUpIso hq [Strand.up k hk (by omega), Strand.up l hl (by omega)]).inv ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))) ≫
-      (spiderUpIso hq [Strand.up (k + l) (by omega) hkl]).hom =
-      ((eqToIso (Spider.strandObj_up_eq k hk (by omega))).hom ⊗ₘ
-        ((eqToIso (Spider.strandObj_up_eq l hl (by omega))).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n)))) ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))) ≫
-      ((eqToIso (Spider.strandObj_up_eq (k + l) (by omega) hkl).symm).hom ⊗ₘ
-        𝟙 (𝟙_ (Spider K q n))) := by
-    rw [spiderUpIso_cons, spiderUpIso_cons, spiderUpIso_cons, spiderUpIso_nil]; rfl
-  have hmid : (α_ (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up)
-        (𝟙_ (Spider K q n))).inv ≫
-      (Spider.merge0n K q n k l (by omega) ▷ 𝟙_ (Spider K q n)) =
-      ((eqToIso (Spider.strandObj_up_eq k hk (by omega))).hom ⊗ₘ
-        ((eqToIso (Spider.strandObj_up_eq l hl (by omega))).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n)))) ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.merge k l hk hl hkl)))) ≫
-      ((eqToIso (Spider.strandObj_up_eq (k + l) (by omega) hkl).symm).hom ⊗ₘ
-        𝟙 (𝟙_ (Spider K q n))) := by
-    rw [merge0n_eq_webGen_merge hk hl hkl]
-    exact hgen_m (Spider.strandObj_up_eq k hk (by omega))
-      (Spider.strandObj_up_eq l hl (by omega))
-      (Spider.strandObj_up_eq (k + l) (by omega) hkl) _ _ hstrict
-  exact (hL.trans (hmid.trans hR.symm)) ▸ hcast
+private theorem split_whisker_unit {A B Z M : C} (z : Z ≅ 𝟙_ C) (r : Z ⊗ M ⟶ A ⊗ B) :
+    (α_ Z M (𝟙_ C)).inv ≫ r ▷ 𝟙_ C ≫ (α_ A B (𝟙_ C)).hom =
+      (z.hom ▷ (M ⊗ 𝟙_ C) ≫ (λ_ (M ⊗ 𝟙_ C)).hom) ≫
+        ((λ_ M).inv ≫ z.inv ▷ M ≫ r) ▷ 𝟙_ C ≫ (α_ A B (𝟙_ C)).hom := by
+  have h' : (z.hom ▷ M ≫ (λ_ M).hom) ≫ (λ_ M).inv ≫ z.inv ▷ M = 𝟙 _ := by
+    simp [← comp_whiskerRight]
+  calc (α_ Z M (𝟙_ C)).inv ≫ r ▷ 𝟙_ C ≫ (α_ A B (𝟙_ C)).hom
+      = Z ◁ (ρ_ M).hom ≫ 𝟙 _ ≫ r ≫ (ρ_ (A ⊗ B)).inv ≫ (α_ A B (𝟙_ C)).hom := by monoidal
+    _ = Z ◁ (ρ_ M).hom ≫ ((z.hom ▷ M ≫ (λ_ M).hom) ≫ (λ_ M).inv ≫ z.inv ▷ M) ≫ r ≫
+          (ρ_ (A ⊗ B)).inv ≫ (α_ A B (𝟙_ C)).hom := by rw [h']
+    _ = _ := by monoidal
 
-private theorem split0n_eq_webGen_split {n k l : ℕ}
-    (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n) :
-    Spider.split0n K q n k l (by omega) =
-      (eqToIso (Spider.strandObj_up_eq (k + l) (by omega) hkl)).hom ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))) ≫
-      ((eqToIso (Spider.strandObj_up_eq k hk (by omega)).symm).hom ⊗ₘ
-        (eqToIso (Spider.strandObj_up_eq l hl (by omega)).symm).hom) := by
-  -- Unfold `Spider.split0n` and align `(Spider.strandObj _).as` with `FreeSpider.strandObj`.
-  change (toSpider K q n).map (FreeSpider.split0n K n k l (by omega)) = _
-  have h1 : ¬ k = 0 := by omega
-  have h2 : ¬ l = 0 := by omega
-  have hfree : FreeSpider.split0n K n k l (by omega) =
-      (eqToIso (FreeSpider.strandObj_up_eq (k + l) (by omega) hkl)).hom ≫
-      FreeSpider.split k l hk hl hkl ≫
-      ((eqToIso (FreeSpider.strandObj_up_eq k hk (by omega)).symm).hom ⊗ₘ
-        (eqToIso (FreeSpider.strandObj_up_eq l hl (by omega)).symm).hom) := by
-    unfold FreeSpider.split0n
-    simp only [h1, h2, hkl, ↓reduceDIte]
-  rw [hfree, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-    toSpider_map_tensor_eqToIso]
-  simp only [eqToIso.hom, eqToHom_map]
-  rfl
+private theorem cap_whisker_unit {A B Z N : C} (z : Z ≅ 𝟙_ C) (t : N ≅ 𝟙_ C)
+    (r : A ⊗ B ⟶ Z ⊗ N) :
+    ((α_ A B (𝟙_ C)).inv ≫ r ▷ 𝟙_ C ≫ (α_ Z N (𝟙_ C)).hom) ≫
+        (z.hom ▷ (N ⊗ 𝟙_ C) ≫ (λ_ (N ⊗ 𝟙_ C)).hom) ≫ t.hom ▷ 𝟙_ C ≫ (λ_ (𝟙_ C)).hom =
+      A ◁ (ρ_ B).hom ≫ (r ≫ z.hom ▷ N ≫ (λ_ N).hom) ≫ t.hom := by
+  monoidal
 
-private theorem isLadderable_webGen_split {n k l : ℕ} (hq : IsGenericQuantumParameter q)
-    (hk : 0 < k) (hl : 0 < l) (hkl : k + l < n) :
-    IsLadderable K q n
-      (upWeight [Strand.up (n := n) (k + l) (by omega) hkl])
-      (upWeight [Strand.up (n := n) k hk (by omega), Strand.up (n := n) l hl (by omega)])
-      ((spiderUpIso hq [Strand.up (k + l) (by omega) hkl]).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map
-          (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))) ≫
-        (spiderUpIso hq [Strand.up k hk (by omega), Strand.up l hl (by omega)]).hom) := by
-  let v : Fin 1 → ℕ := finCons (k + l) Fin.elim0
-  let u : Fin 2 → ℕ := finCons k (finCons l Fin.elim0)
-  have hv_eq : upWeight [Strand.up (n := n) (k + l) (by omega) hkl] = v := by
-    ext ⟨i, hi⟩; dsimp only [List.length_cons, List.length_nil] at hi
-    cases i with | zero => rfl | succ _ => omega
-  have hu_eq : upWeight [Strand.up (n := n) k hk (by omega),
-      Strand.up (n := n) l hl (by omega)] = u := by
-    ext ⟨i, hi⟩; dsimp only [List.length_cons, List.length_nil] at hi
-    cases i with | zero => rfl | succ i' => cases i' with | zero => rfl | succ _ => omega
-  have hcast := isLadderable_of_cast (K := K) (q := q) (n := n) rfl rfl
-    (fun i ↦ congrFun hv_eq.symm i) (fun i ↦ congrFun hu_eq.symm i)
-    (isLadderable_split_two (K := K) (q := q) (n := n) k l (by omega))
-  have hgen_s : ∀ {A B C A' B' C' : Spider K q n}
-      (hA : A' = A) (hB : B' = B) (hC : C' = C) (s : C ⟶ A ⊗ B)
-      (hs_rhs : C ⊗ 𝟙_ (Spider K q n) ⟶ A ⊗ B ⊗ 𝟙_ (Spider K q n)),
-      hs_rhs = (s ▷ 𝟙_ (Spider K q n)) ≫ (α_ A B (𝟙_ (Spider K q n))).hom →
-      (((eqToIso hC).hom ≫ s ≫ ((eqToIso hA.symm).hom ⊗ₘ (eqToIso hB.symm).hom)) ▷
-          𝟙_ (Spider K q n)) ≫ (α_ A' B' (𝟙_ (Spider K q n))).hom =
-      ((eqToIso hC).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n))) ≫ hs_rhs ≫
-        ((eqToIso hA.symm).hom ⊗ₘ ((eqToIso hB.symm).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n)))) := by
-    intro A B C A' B' C' hA hB hC s hs_rhs hsr
-    subst hA hB hC hsr
-    simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_tensorHom_id,
-      Category.id_comp, Category.comp_id]
-  have hstrict : (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))) =
-      ((toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))) ▷ 𝟙_ (Spider K q n)) ≫
-      (α_ (Spider.up K q n k hk (by omega)) (Spider.up K q n l hl (by omega))
-        (𝟙_ (Spider K q n))).hom := by
-    -- Unfold strict associator and unit whiskering as `(toSpider ∘ toFreeSpider).map`.
-    change _ = (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.split k l hk hl hkl)) ▷ ⟨[]⟩)) ≫
-      (toSpider K q n).map ((toFreeSpider K n).map (𝟙 _))
-    have htr : StrictSpider.mkHom (.gen (.split k l hk hl hkl)) ▷ (⟨[]⟩ : StrictSpider K n) =
-        StrictSpider.mkHom (.gen (.split k l hk hl hkl)) := by
-      -- Unfold `StrictSpider` whiskering `f ▷ ⟨[]⟩` as `mkHom (.tensor _ (.id []))`.
-      change StrictSpider.mkHom (.tensor (.gen (.split k l hk hl hkl)) (.id [])) = _
-      exact StrictSpider.mkHom_eq (RigidWebRel.tensor_unit_right _)
-    rw [htr, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id]
-  have hL : (eqToIso (spiderUpTensorCast rfl v _ (fun i ↦ congrFun hv_eq.symm i))).inv ≫
-      ((Spider.split0n K q n k l (by omega) ▷ 𝟙_ (Spider K q n)) ≫
-        (α_ (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up)
-          (𝟙_ (Spider K q n))).hom) ≫
-      (eqToIso (spiderUpTensorCast rfl u _ (fun i ↦ congrFun hu_eq.symm i))).hom =
-      (Spider.split0n K q n k l (by omega) ▷ 𝟙_ (Spider K q n)) ≫
-        (α_ (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up)
-          (𝟙_ (Spider K q n))).hom :=
-    (Category.id_comp _).trans (Category.comp_id _)
-  have hR : (spiderUpIso hq [Strand.up (k + l) (by omega) hkl]).inv ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))) ≫
-      (spiderUpIso hq [Strand.up k hk (by omega), Strand.up l hl (by omega)]).hom =
-      ((eqToIso (Spider.strandObj_up_eq (k + l) (by omega) hkl)).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n))) ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))) ≫
-      ((eqToIso (Spider.strandObj_up_eq k hk (by omega)).symm).hom ⊗ₘ
-        ((eqToIso (Spider.strandObj_up_eq l hl (by omega)).symm).hom ⊗ₘ
-          𝟙 (𝟙_ (Spider K q n)))) := by
-    rw [spiderUpIso_cons, spiderUpIso_cons, spiderUpIso_cons, spiderUpIso_nil]; rfl
-  have hmid : (Spider.split0n K q n k l (by omega) ▷ 𝟙_ (Spider K q n)) ≫
-      (α_ (Spider.strandObj K q n k .up) (Spider.strandObj K q n l .up) (𝟙_ (Spider K q n))).hom =
-      ((eqToIso (Spider.strandObj_up_eq (k + l) (by omega) hkl)).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n))) ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.split k l hk hl hkl)))) ≫
-      ((eqToIso (Spider.strandObj_up_eq k hk (by omega)).symm).hom ⊗ₘ
-        ((eqToIso (Spider.strandObj_up_eq l hl (by omega)).symm).hom ⊗ₘ
-          𝟙 (𝟙_ (Spider K q n)))) := by
-    rw [split0n_eq_webGen_split hk hl hkl]
-    exact hgen_s (Spider.strandObj_up_eq k hk (by omega))
-      (Spider.strandObj_up_eq l hl (by omega))
-      (Spider.strandObj_up_eq (k + l) (by omega) hkl) _ _ hstrict
-  exact (hL.trans (hmid.trans hR.symm)) ▸ hcast
+private theorem cup_whisker_unit {A B Z N : C} (z : Z ≅ 𝟙_ C) (t : N ≅ 𝟙_ C)
+    (r : Z ⊗ N ⟶ A ⊗ B) :
+    (α_ Z N (𝟙_ C)).inv ≫ r ▷ 𝟙_ C ≫ (α_ A B (𝟙_ C)).hom =
+      ((z.hom ▷ (N ⊗ 𝟙_ C) ≫ (λ_ (N ⊗ 𝟙_ C)).hom) ≫ t.hom ▷ 𝟙_ C ≫ (λ_ (𝟙_ C)).hom) ≫
+        (t.inv ≫ (λ_ N).inv ≫ z.inv ▷ N ≫ r) ≫ A ◁ (ρ_ B).inv := by
+  have h' : (z.hom ▷ N ≫ (λ_ N).hom ≫ t.hom) ≫ t.inv ≫ (λ_ N).inv ≫ z.inv ▷ N = 𝟙 _ := by
+    simp [← comp_whiskerRight]
+  calc (α_ Z N (𝟙_ C)).inv ≫ r ▷ 𝟙_ C ≫ (α_ A B (𝟙_ C)).hom
+      = Z ◁ (ρ_ N).hom ≫ 𝟙 _ ≫ r ≫ A ◁ (ρ_ B).inv := by monoidal
+    _ = Z ◁ (ρ_ N).hom ≫ ((z.hom ▷ N ≫ (λ_ N).hom ≫ t.hom) ≫ t.inv ≫ (λ_ N).inv ≫ z.inv ▷ N) ≫
+          r ≫ A ◁ (ρ_ B).inv := by rw [h']
+    _ = _ := by monoidal
 
-private theorem isLadderable_webGen_tagUpL {n k : ℕ} (hq : IsGenericQuantumParameter q)
-    (hk : 0 < k) (hkn : k < n) :
-    IsLadderable K q n
-      (upWeight [Strand.up k hk hkn])
-      (upWeight [Strand.down (n - k) (by omega) (by omega)])
-      ((spiderUpIso hq [Strand.up k hk hkn]).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map
-          (StrictSpider.mkHom (.gen (.tagUpL k hk hkn)))) ≫
-        (spiderUpIso hq [Strand.down (n - k) (by omega) (by omega)]).hom) := by
-  have hnk : n - (n - k) = k := Nat.sub_sub_self hkn.le
-  have hw_eq : upWeight [Strand.up k hk hkn] =
-      upWeight [Strand.down (n - k) (by omega) (by omega)] := by
-    ext ⟨i, hi⟩; dsimp only [List.length_cons, List.length_nil] at hi
-    cases i with
-    | zero => simp [upWeight, strandUpWeight, Strand.up, Strand.down, hnk]
-    | succ _ => omega
-  have h1 : (spiderUpIso hq [Strand.up k hk hkn]).inv ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.tagUpL k hk hkn)))) ≫
-      (spiderUpIso hq [Strand.down (n - k) (by omega) (by omega)]).hom =
-      (eqToIso (congrArg (spiderUpTensor K q n) hw_eq)).hom := by
-    have hstep : (eqToIso (Spider.strandObj_up_eq k hk hkn)).hom ≫
-        Spider.tagUpL K q n k hk hkn ≫
-        Spider.tagDownR K q n (n - k) (by omega) (by omega) ≫
-        (eqToIso (Spider.strandObj_up_eq (n - (n - k)) (by omega) (by omega)).symm).hom =
-        (eqToIso (congrArg (fun c ↦ Spider.strandObj K q n c .up) hnk.symm)).hom := by
-      have hmid :
-          (eqToIso (Spider.strandObj_up_eq (n - (n - k)) (by omega) (by omega)).symm).hom =
-          (eqToIso (spider_up_eq_of_eq hnk (by omega) (by omega) hk hkn)).hom ≫
-          (eqToIso (Spider.strandObj_up_eq k hk hkn).symm).hom ≫
-          (eqToIso (congrArg (fun c ↦ Spider.strandObj K q n c .up) hnk.symm)).hom := by
-        simp only [eqToIso.hom, eqToHom_trans]
-      rw [hmid, ← Category.assoc (Spider.tagDownR _ _ _ _ _ _),
-        ← Category.assoc (Spider.tagUpL _ _ _ _ _ _),
-        Spider.cancel_tags (K := K) (q := q) (n := n) hq k hk hkn,
-        Category.id_comp, eqToIso.hom, eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl,
-        Category.id_comp]
-    have hwh := congrArg (· ▷ 𝟙_ (Spider K q n)) hstep
-    simp only [MonoidalCategory.comp_whiskerRight] at hwh
-    have hcast_r : (eqToIso (congrArg (fun c ↦ Spider.strandObj K q n c .up) hnk.symm)).hom ▷
-        𝟙_ (Spider K q n) = (eqToIso (congrArg (spiderUpTensor K q n) hw_eq)).hom := by
-      have hgen : ∀ {a b : ℕ} (hab : a = b),
-          (eqToIso (congrArg (fun c ↦ Spider.strandObj K q n c .up) hab)).hom ▷
-            𝟙_ (Spider K q n) =
-          (eqToIso (congrArg (fun c ↦ Spider.strandObj K q n c .up ⊗ 𝟙_ (Spider K q n))
-            hab)).hom := by
-        intro a b hab; subst hab; simp
-      exact hgen hnk.symm
-    have hgen_t : ∀ (f : (toSpider K q n).obj (FreeSpider.ofList K n [Strand.up k hk hkn]) ⟶
-          (toSpider K q n).obj (FreeSpider.ofList K n
-            [Strand.down (n - k) (by omega) (by omega)])),
-        f = Spider.tagUpL K q n k hk hkn ▷ 𝟙_ (Spider K q n) →
-        (spiderUpIso hq [Strand.up k hk hkn]).inv ≫ f ≫
-          (spiderUpIso hq [Strand.down (n - k) (by omega) (by omega)]).hom =
-        (eqToIso (congrArg (spiderUpTensor K q n) hw_eq)).hom := fun f hf ↦ by
-      rw [hf, spiderUpIso_cons, spiderUpIso_cons, spiderUpIso_nil]
-      -- Unfold `spiderStrandIso` on `.up` / `.down` inside `spiderUpIso_cons`.
-      change ((eqToIso (Spider.strandObj_up_eq k hk hkn)).hom ⊗ₘ 𝟙 (𝟙_ (Spider K q n))) ≫
-        (Spider.tagUpL K q n k hk hkn ▷ 𝟙_ (Spider K q n)) ≫
-        ((Spider.tagDownR K q n (n - k) (by omega) (by omega) ≫
-          (eqToIso (Spider.strandObj_up_eq (n - (n - k)) (by omega) (by omega)).symm).hom) ⊗ₘ
-          𝟙 (𝟙_ (Spider K q n))) = _
-      simpa only [MonoidalCategory.tensorHom_id, MonoidalCategory.comp_whiskerRight,
-        Category.assoc] using hwh.trans hcast_r
-    exact hgen_t _ (spider_whiskerRight_unit_11 (K := K) (q := q)
-      (Spider.tagUpL K q n k hk hkn)).symm
-  rw [h1]
-  simpa using isLadderable_of_cast (K := K) (q := q) (n := n) rfl rfl
-    (fun _ ↦ rfl) (fun i ↦ congrFun hw_eq i)
-    (IsLadderable.id (K := K) (q := q) (n := n) (upWeight_le [Strand.up k hk hkn]))
+end Generic
 
-private theorem isLadderable_webGen_tagDownL {n k : ℕ} (hq : IsGenericQuantumParameter q)
-    (hk : 0 < k) (hkn : k < n) :
-    IsLadderable K q n
-      (upWeight [Strand.down k hk hkn])
-      (upWeight [Strand.up (n - k) (by omega) (by omega)])
-      ((spiderUpIso hq [Strand.down k hk hkn]).inv ≫
-        (toSpider K q n).map ((toFreeSpider K n).map
-          (StrictSpider.mkHom (.gen (.tagDownL k hk hkn)))) ≫
-        (spiderUpIso hq [Strand.up (n - k) (by omega) (by omega)]).hom) := by
-  have hw_eq : upWeight [Strand.down k hk hkn] =
-      upWeight [Strand.up (n - k) (by omega) (by omega)] := by
-    ext ⟨i, hi⟩; dsimp only [List.length_cons, List.length_nil] at hi
-    cases i with | zero => rfl | succ _ => omega
-  have h1 : (spiderUpIso hq [Strand.down k hk hkn]).inv ≫
-      (toSpider K q n).map ((toFreeSpider K n).map
-        (StrictSpider.mkHom (.gen (.tagDownL k hk hkn)))) ≫
-      (spiderUpIso hq [Strand.up (n - k) (by omega) (by omega)]).hom =
-      ((-1 : K) ^ (k * (n - k))) •
-        (eqToIso (congrArg (spiderUpTensor K q n) hw_eq)).hom := by
-    have hstep : (eqToIso (Spider.strandObj_up_eq (n - k) (by omega) (by omega))).hom ≫
-        Spider.tagUpL K q n (n - k) (by omega) (by omega) ≫
-        (eqToIso (spider_down_eq_of_eq (Nat.sub_sub_self hkn.le) (by omega) (by omega)
-          hk hkn)).hom ≫
-        Spider.tagDownL K q n k hk hkn ≫
-        (eqToIso (Spider.strandObj_up_eq (n - k) (by omega) (by omega)).symm).hom =
-        ((-1 : K) ^ (k * (n - k))) • 𝟙 (Spider.strandObj K q n (n - k) .up) := by
-      rw [Spider.switch_down (K := K) (q := q) (n := n) k hk hkn]
-      simp only [Linear.smul_comp, Linear.comp_smul]
-      congr 1
-      have htagR : (eqToIso (spider_down_eq_of_eq (Nat.sub_sub_self hkn.le) (by omega) (by omega)
-          hk hkn)).hom ≫ Spider.tagDownR K q n k hk hkn =
-          Spider.tagDownR K q n (n - (n - k)) (by omega) (by omega) ≫
-          (eqToIso (spider_up_eq_of_eq (Nat.sub_sub_self (by omega : n - k ≤ n))
-            (by omega) (by omega) (by omega) (by omega))).hom := by
-        rw [Spider.tagDownR_eq_of_eq (K := K) (q := q) (n := n)
-          (Nat.sub_sub_self hkn.le) (by omega) (by omega) hk hkn]
-        simp only [Category.assoc, eqToIso.hom, eqToHom_trans, eqToHom_refl, Category.comp_id]
-      rw [← Category.assoc (eqToIso _).hom (Spider.tagDownR _ _ _ _ _ _),
-        htagR, ← Category.assoc (Spider.tagUpL _ _ _ _ _ _)
-          (Spider.tagDownR _ _ _ _ _ _ ≫ (eqToIso _).hom),
-        Spider.cancel_tags (K := K) (q := q) (n := n) hq (n - k) (by omega) (by omega),
-        Category.id_comp, eqToIso.hom, eqToIso.hom, eqToHom_trans, eqToHom_refl]
-    have hwh := congrArg (· ▷ 𝟙_ (Spider K q n)) hstep
-    simp only [MonoidalCategory.comp_whiskerRight, MonoidalLinear.smul_whiskerRight,
-      MonoidalCategory.id_whiskerRight] at hwh
-    have hgen_t : ∀ (f : (toSpider K q n).obj (FreeSpider.ofList K n [Strand.down k hk hkn]) ⟶
-          (toSpider K q n).obj (FreeSpider.ofList K n
-            [Strand.up (n - k) (by omega) (by omega)])),
-        f = Spider.tagDownL K q n k hk hkn ▷ 𝟙_ (Spider K q n) →
-        (spiderUpIso hq [Strand.down k hk hkn]).inv ≫ f ≫
-          (spiderUpIso hq [Strand.up (n - k) (by omega) (by omega)]).hom =
-        ((-1 : K) ^ (k * (n - k))) •
-          (eqToIso (congrArg (spiderUpTensor K q n) hw_eq)).hom := fun f hf ↦ by
-      rw [hf, spiderUpIso_cons, spiderUpIso_cons, spiderUpIso_nil]
-      -- Unfold `spiderStrandIso` on `.down` / `.up` inside `spiderUpIso_cons`.
-      change (((eqToIso (Spider.strandObj_up_eq (n - k) (by omega) (by omega))).hom ≫
-          Spider.tagUpL K q n (n - k) (by omega) (by omega) ≫
-          (eqToIso (spider_down_eq_of_eq (Nat.sub_sub_self hkn.le) (by omega) (by omega)
-            hk hkn)).hom) ⊗ₘ 𝟙 (𝟙_ (Spider K q n))) ≫
-        (Spider.tagDownL K q n k hk hkn ▷ 𝟙_ (Spider K q n)) ≫
-        ((eqToIso (Spider.strandObj_up_eq (n - k) (by omega) (by omega)).symm).hom ⊗ₘ
-          𝟙 (𝟙_ (Spider K q n))) = _
-      have hgoal : (((eqToIso (Spider.strandObj_up_eq (n - k) (by omega) (by omega))).hom ≫
-          Spider.tagUpL K q n (n - k) (by omega) (by omega) ≫
-          (eqToIso (spider_down_eq_of_eq (Nat.sub_sub_self hkn.le) (by omega) (by omega)
-            hk hkn)).hom) ⊗ₘ 𝟙 (𝟙_ (Spider K q n))) ≫
-        (Spider.tagDownL K q n k hk hkn ▷ 𝟙_ (Spider K q n)) ≫
-        ((eqToIso (Spider.strandObj_up_eq (n - k) (by omega) (by omega)).symm).hom ⊗ₘ
-          𝟙 (𝟙_ (Spider K q n))) =
-        ((-1 : K) ^ (k * (n - k))) •
-          𝟙 (Spider.strandObj K q n (n - k) .up ⊗ 𝟙_ (Spider K q n)) := by
-        simpa only [MonoidalCategory.tensorHom_id, MonoidalCategory.comp_whiskerRight,
-          Category.assoc] using hwh
-      exact hgoal
-    exact hgen_t _ (spider_whiskerRight_unit_11 (K := K) (q := q)
-      (Spider.tagDownL K q n k hk hkn)).symm
-  rw [h1]
-  have hid := (IsLadderable.id (K := K) (q := q) (n := n)
-    (upWeight_le [Strand.down k hk hkn])).smul ((-1 : K) ^ (k * (n - k)))
-  simpa [Linear.smul_comp] using isLadderable_of_cast (K := K) (q := q) (n := n) rfl rfl
-    (fun _ ↦ rfl) (fun i ↦ congrFun hw_eq i) hid
+variable {K : Type u} [Field K] {q : K} {n : ℕ}
 
-/-- Every elementary web generator `g : WebGen n xs ys`, conjugated by `spiderUpIso`, is
-ladderable. -/
-theorem isLadderable_webGen {n : ℕ} (hq : IsGenericQuantumParameter q)
-    {xs ys : List (Strand n)} (g : WebGen n xs ys) :
+/-! ### 1. Tuples of upward weights of short lists -/
+
+private theorem upWeight_single (s : Strand n) :
+    upWeight [s] = finCons (strandUpWeight s) (upWeight ([] : List (Strand n))) := by
+  funext i
+  match i with
+  | ⟨0, _⟩ => rfl
+  | ⟨i + 1, hi⟩ => exact absurd hi (by simp)
+
+private theorem upWeight_pair (s t : Strand n) :
+    upWeight [s, t] = finCons (strandUpWeight s)
+      (finCons (strandUpWeight t) (upWeight ([] : List (Strand n)))) := by
+  funext i
+  match i with
+  | ⟨0, _⟩ => rfl
+  | ⟨1, _⟩ => rfl
+  | ⟨i + 2, hi⟩ => exact absurd hi (by simp)
+
+/-- Ladderability does not depend on how the tuples of labels are presented. -/
+private theorem isLadderable_of_tuple_eq {m₁ m₂ : ℕ} {k k' : Fin m₁ → ℕ} {l l' : Fin m₂ → ℕ}
+    (hk : k = k') (hl : l = l') {f : spiderUpTensor K q n k ⟶ spiderUpTensor K q n l}
+    {g f' : spiderUpTensor K q n k' ⟶ spiderUpTensor K q n l'} (e : f' = g) (hfg : f ≍ g)
+    (h : IsLadderable K q n k l f) : IsLadderable K q n k' l' f' := by
+  subst hk hl e
+  exact h.of_eq (eq_of_heq hfg)
+
+/-! ### 2. Vertices, caps and cups as rungs followed by deletions -/
+
+private theorem padIso_one_zero_hom {m : ℕ} (v : Fin m → ℕ) :
+    (padIso K q n 1 0 v).hom =
+      (Spider.strandZeroIso K q n).hom ▷ spiderUpTensor K q n v ≫
+        (λ_ (spiderUpTensor K q n v)).hom :=
+  (Category.comp_id _).trans (Category.comp_id _)
+
+private theorem padIso_one_one_hom {m : ℕ} (v : Fin m → ℕ) :
+    (padIso K q n 1 1 v).hom =
+      ((Spider.strandZeroIso K q n).hom ▷ (Spider.strandObj K q n n ⊗ spiderUpTensor K q n v) ≫
+          (λ_ (Spider.strandObj K q n n ⊗ spiderUpTensor K q n v)).hom) ≫
+        (Spider.strandTopIso K q n).hom ▷ spiderUpTensor K q n v ≫
+          (λ_ (spiderUpTensor K q n v)).hom :=
+  congrArg₂ (· ≫ ·) (Category.comp_id _) (Category.comp_id _)
+
+/-- A merge vertex is ladderable (`arXiv:1210.6437v4`, §5.3): it is the rung $E^{(a)}$ emptying
+its left strand, followed by the deletion of the $0$-strand. -/
+theorem isLadderable_merge {a b m : ℕ} (ha : a ≤ n) (hb : b ≤ n) (hm : m ≤ n) (t : Fin 0 → ℕ) :
+    IsLadderable K q n (finCons a (finCons b t)) (finCons m t)
+      ((α_ (Spider.strandObj K q n a) (Spider.strandObj K q n b) (𝟙_ (Spider K q n))).inv ≫
+        Spider.merge K q n a b m ▷ 𝟙_ (Spider K q n)) := by
+  have ht : ∀ j, t j ≤ n := fun j ↦ j.elim0
+  refine IsLadderable.of_comp_padIso_inv (a := 1) (b := 0) (fun _ ↦ rfl) ?_
+  refine (IsLadderWeb.rungE ⟨0, by omega⟩ a (finCons a (finCons b t))
+    (finCons 0 (finCons m t)) (finCons_le ha (finCons_le hb ht))
+    (finCons_le (Nat.zero_le n) (finCons_le hm ht))).isLadderable.of_eq ?_
+  refine (Iso.eq_comp_inv _).mpr ?_
+  exact ((congrArg₂ (· ≫ ·) (spiderTensorRungE_finCons_zero a a b 0 m t (by omega))
+    (padIso_one_zero_hom (finCons m t))).trans (merge_whisker_unit _ _)).trans
+    (congrArg (fun x ↦ (α_ _ _ _).inv ≫ x ▷ 𝟙_ (Spider K q n)) (Spider.merge_eq_rungE ha).symm)
+
+/-- A split vertex is ladderable (`arXiv:1210.6437v4`, §5.3): it is the insertion of a
+$0$-strand followed by the rung $F^{(a)}$ filling it. -/
+theorem isLadderable_split {a b m : ℕ} (ha : a ≤ n) (hb : b ≤ n) (hm : m ≤ n) (t : Fin 0 → ℕ) :
+    IsLadderable K q n (finCons m t) (finCons a (finCons b t))
+      (Spider.split K q n m a b ▷ 𝟙_ (Spider K q n) ≫
+        (α_ (Spider.strandObj K q n a) (Spider.strandObj K q n b) (𝟙_ (Spider K q n))).hom) := by
+  have ht : ∀ j, t j ≤ n := fun j ↦ j.elim0
+  refine IsLadderable.of_padIso_hom_comp (a := 1) (b := 0) (fun _ ↦ rfl) ?_
+  refine (IsLadderWeb.rungF ⟨0, by omega⟩ a (finCons 0 (finCons m t))
+    (finCons a (finCons b t)) (finCons_le (Nat.zero_le n) (finCons_le hm ht))
+    (finCons_le ha (finCons_le hb ht))).isLadderable.of_eq ?_
+  exact ((spiderTensorRungF_finCons_zero a 0 m a b t (by omega)).trans
+    (split_whisker_unit (Spider.strandZeroIso K q n) _)).trans
+    (congrArg₂ (· ≫ ·) (padIso_one_zero_hom (finCons m t)).symm
+      (congrArg (fun x ↦ x ▷ 𝟙_ (Spider K q n) ≫ (α_ _ _ _).hom)
+        (Spider.split_eq_rungF ha).symm))
+
+/-- A cap is ladderable (`arXiv:1210.6437v4`, §5.3): it is the rung $E^{(a)}$ merging two
+strands into an $n$-strand, followed by the deletion of a $0$-strand and an $n$-strand. -/
+theorem isLadderable_cap {a b : ℕ} (hn : n ≠ 0) (ha : a ≤ n) (hb : b ≤ n) (t : Fin 0 → ℕ) :
+    IsLadderable K q n (finCons a (finCons b t)) t
+      (Spider.strandObj K q n a ◁ (ρ_ (Spider.strandObj K q n b)).hom ≫
+        Spider.merge K q n a b n ≫ (Spider.strandTopIso K q n).hom) := by
+  have ht : ∀ j, t j ≤ n := fun j ↦ j.elim0
+  refine IsLadderable.of_comp_padIso_inv (a := 1) (b := 1) (fun h ↦ absurd h hn) ?_
+  refine (IsLadderWeb.rungE ⟨0, by omega⟩ a (finCons a (finCons b t))
+    (finCons 0 (finCons n t)) (finCons_le ha (finCons_le hb ht))
+    (finCons_le (Nat.zero_le n) (finCons_le le_rfl ht))).isLadderable.of_eq ?_
+  refine (Iso.eq_comp_inv _).mpr ?_
+  exact ((congrArg₂ (· ≫ ·) (spiderTensorRungE_finCons_zero a a b 0 n t (by omega))
+    (padIso_one_one_hom t)).trans (cap_whisker_unit _ _ _)).trans
+    (congrArg (fun x ↦ Spider.strandObj K q n a ◁ (ρ_ (Spider.strandObj K q n b)).hom ≫
+      x ≫ (Spider.strandTopIso K q n).hom) (Spider.merge_eq_rungE ha).symm)
+
+/-- A cup is ladderable (`arXiv:1210.6437v4`, §5.3): it is the insertion of a $0$-strand and an
+$n$-strand followed by the rung $F^{(a)}$ splitting the $n$-strand. -/
+theorem isLadderable_cup {a b : ℕ} (hn : n ≠ 0) (ha : a ≤ n) (hb : b ≤ n) (t : Fin 0 → ℕ) :
+    IsLadderable K q n t (finCons a (finCons b t))
+      (((Spider.strandTopIso K q n).inv ≫ Spider.split K q n n a b) ≫
+        Spider.strandObj K q n a ◁ (ρ_ (Spider.strandObj K q n b)).inv) := by
+  have ht : ∀ j, t j ≤ n := fun j ↦ j.elim0
+  refine IsLadderable.of_padIso_hom_comp (a := 1) (b := 1) (fun h ↦ absurd h hn) ?_
+  refine (IsLadderWeb.rungF ⟨0, by omega⟩ a (finCons 0 (finCons n t))
+    (finCons a (finCons b t)) (finCons_le (Nat.zero_le n) (finCons_le le_rfl ht))
+    (finCons_le ha (finCons_le hb ht))).isLadderable.of_eq ?_
+  exact ((spiderTensorRungF_finCons_zero a 0 n a b t (by omega)).trans
+    (cup_whisker_unit (Spider.strandZeroIso K q n) (Spider.strandTopIso K q n) _)).trans
+    (congrArg₂ (· ≫ ·) (padIso_one_one_hom t).symm
+      (congrArg (fun x ↦ ((Spider.strandTopIso K q n).inv ≫ x) ≫
+        Spider.strandObj K q n a ◁ (ρ_ (Spider.strandObj K q n b)).inv)
+        (Spider.split_eq_rungF ha).symm))
+
+/-! ### 3. The six generating webs -/
+
+/-- Each generating web of the spider category, in upward normal form, is ladderable
+(`arXiv:1210.6437v4`, proof of Theorem 5.3.1). -/
+theorem isLadderable_webGen {xs ys : List (Strand n)} (g : WebGen n xs ys) :
     IsLadderable K q n (upWeight xs) (upWeight ys)
-      ((spiderUpIso hq xs).inv ≫
+      ((spiderUpIso xs).inv ≫
         (toSpider K q n).map ((toFreeSpider K n).map (StrictSpider.mkHom (.gen g))) ≫
-        (spiderUpIso hq ys).hom) := by
+        (spiderUpIso ys).hom) := by
   cases g with
-  | merge k l hk hl hkl => exact isLadderable_webGen_merge hq hk hl hkl
-  | split k l hk hl hkl => exact isLadderable_webGen_split hq hk hl hkl
-  | tagUpL k hk hkn => exact isLadderable_webGen_tagUpL hq hk hkn
-  | tagDownL k hk hkn => exact isLadderable_webGen_tagDownL hq hk hkn
-  | ev s => exact isLadderable_ev hq s
-  | coev s => exact isLadderable_coev hq s
-
-end LadderableGen
+  | merge k l m h =>
+    obtain ⟨k, hk, -⟩ := k
+    obtain ⟨l, hl, -⟩ := l
+    obtain ⟨m, -, hm⟩ := m
+    exact isLadderable_of_tuple_eq (upWeight_pair _ _).symm (upWeight_single _).symm
+      (spiderUpIso_conj_merge hk hl hm h) HEq.rfl
+      (isLadderable_merge (show k ≤ n by omega) (show l ≤ n by omega) hm.le (upWeight []))
+  | split m k l h =>
+    obtain ⟨k, hk, -⟩ := k
+    obtain ⟨l, hl, -⟩ := l
+    obtain ⟨m, -, hm⟩ := m
+    exact isLadderable_of_tuple_eq (upWeight_single _).symm (upWeight_pair _ _).symm
+      (spiderUpIso_conj_split hk hl hm h) HEq.rfl
+      (isLadderable_split (show k ≤ n by omega) (show l ≤ n by omega) hm.le (upWeight []))
+  | tagUpL k l h =>
+    obtain ⟨k, hk, -⟩ := k
+    obtain ⟨l, hl, -⟩ := l
+    replace h : k + l = n := h
+    obtain rfl : k = n - l := by omega
+    exact isLadderable_of_tuple_eq rfl
+      ((upWeight_single (Strand.up ⟨n - l, hk, by omega⟩)).trans
+        (upWeight_single (Strand.down ⟨l, hl, by omega⟩)).symm)
+      ((spiderUpIso_conj_tagUpL hk hl h).trans
+        ((congrArg (fun x : Spider.strandObj K q n (n - l) ≅ Spider.strandObj K q n (n - l) ↦
+          x.hom ▷ 𝟙_ (Spider K q n)) (Spider.strandObjCongr_rfl (n - l))).trans
+          (MonoidalCategory.id_whiskerRight _ _))) HEq.rfl
+      (IsLadderable.id (upWeight_le _) :
+        IsLadderable K q n (upWeight [Strand.up ⟨n - l, hk, by omega⟩]) _ _)
+  | tagDownL k l h =>
+    obtain ⟨k, hk, -⟩ := k
+    obtain ⟨l, hl, -⟩ := l
+    replace h : k + l = n := h
+    obtain rfl : l = n - k := by omega
+    exact isLadderable_of_tuple_eq rfl
+      ((upWeight_single (Strand.down ⟨k, hk, by omega⟩)).trans
+        (upWeight_single (Strand.up ⟨n - k, hl, by omega⟩)).symm)
+      ((spiderUpIso_conj_tagDownL hk hl h).trans
+        (congrArg (((-1 : K) ^ (k * (n - k))) • ·)
+          ((congrArg (fun x : Spider.strandObj K q n (n - k) ≅ Spider.strandObj K q n (n - k) ↦
+            x.hom ▷ 𝟙_ (Spider K q n)) (Spider.strandObjCongr_rfl (n - k))).trans
+            (MonoidalCategory.id_whiskerRight _ _)))) HEq.rfl
+      ((IsLadderable.id (upWeight_le _) :
+        IsLadderable K q n (upWeight [Strand.down ⟨k, hk, by omega⟩]) _ _).smul _)
+  | ev s =>
+    obtain ⟨⟨k, hk, hkn⟩, d⟩ := s
+    have hn : n ≠ 0 := by omega
+    cases d with
+    | up =>
+      exact isLadderable_of_tuple_eq (upWeight_pair _ _).symm rfl
+        (spiderUpIso_conj_ev_up k hk hkn) HEq.rfl
+        (isLadderable_cap hn (Nat.sub_le n k) hkn.le (upWeight []))
+    | down =>
+      exact isLadderable_of_tuple_eq (upWeight_pair _ _).symm rfl
+        (spiderUpIso_conj_ev_down k hk hkn) HEq.rfl
+        (((isLadderable_cap hn hkn.le (Nat.sub_le n k) (upWeight [])).smul _).of_eq
+          (Linear.comp_smul _ _ _ _ _ _).symm)
+  | coev s =>
+    obtain ⟨⟨k, hk, hkn⟩, d⟩ := s
+    have hn : n ≠ 0 := by omega
+    cases d with
+    | up =>
+      exact isLadderable_of_tuple_eq rfl (upWeight_pair _ _).symm
+        (spiderUpIso_conj_coev_up k hk hkn) HEq.rfl
+        (((isLadderable_cup hn hkn.le (Nat.sub_le n k) (upWeight [])).smul _).of_eq
+          (Linear.smul_comp _ _ _ _ _ _).symm)
+    | down =>
+      exact isLadderable_of_tuple_eq rfl (upWeight_pair _ _).symm
+        (spiderUpIso_conj_coev_down k hk hkn) HEq.rfl
+        (isLadderable_cup hn (Nat.sub_le n k) hkn.le (upWeight []))
 
 end Papers.arxiv_1210_6437

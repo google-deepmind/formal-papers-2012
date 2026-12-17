@@ -10,13 +10,19 @@ public import Papers.arxiv_1210_6437.SpiderLemmas
 /-!
 # The Quantum Serre Relation in $\mathcal{S}p(\mathrm{SL}_n)$
 
-Proves **Lemma 2.2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`) in $\mathcal{S}p(\mathrm{SL}_n)$
-(`arXiv:1210.6437v4`, §2.2), in both divided-power (`Spider.serre_web_divided`) and elementary
-(`Spider.serre_web`) forms.
+Proves **Lemma 2.2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`) of `arXiv:1210.6437v4`, §2.2,
+on three upward strands, in divided-power form (`Spider.rungE_serre_010`) and in elementary form
+(`Spider.serre_web`, `Spider.serre_web_zero`).
 
-The divided-power proof is factored through `UpwardLadderData` in an arbitrary $K$-linear monoidal
-category so that opposite and monoidal-opposite duality yield all four Serre variants
-($E_0 E_1 E_0$, $E_1 E_0 E_1$, $F_0 F_1 F_0$, $F_1 F_0 F_1$) without duplicating diagram chases.
+The proof follows the paper: the $I = H$ relation (2.6) along the leftmost upright exposes a
+central square, the square switch (2.10) rewrites it as a sum of two terms, and each term is a
+composite of two rungs.
+
+The argument only uses the vertices `merge` and `split` and the relations among them, so it is
+carried out for `UpwardLadderData` in an arbitrary $K$-linear monoidal category. The mirror image
+and the arrow reversal of an `UpwardLadderData` are again `UpwardLadderData` (in the monoidal
+opposite and the opposite category), which gives the other three Serre relations in
+`SpiderSerreSym.lean` without repeating the diagram chase.
 -/
 
 public noncomputable section
@@ -28,195 +34,78 @@ namespace Papers.arxiv_1210_6437
 
 universe u
 
-/-- Axiomatized upward-strand merge/split/ladder data in a $K$-linear monoidal category `C`
-sufficient to derive the divided-power quantum Serre relation. -/
+/-- A family of objects indexed by labels, with a merge vertex `obj k ⊗ obj l ⟶ obj m` and a
+split vertex `obj m ⟶ obj k ⊗ obj l` for all triples of labels. -/
+structure LadderVertexData (C : Type*) [Category* C] [MonoidalCategory C] where
+  /-- The strand labelled $k$. -/
+  obj : ℕ → C
+  /-- The merge vertex $k \otimes l \to m$. -/
+  merge (k l m : ℕ) : obj k ⊗ obj l ⟶ obj m
+  /-- The split vertex $m \to k \otimes l$. -/
+  split (m k l : ℕ) : obj m ⟶ obj k ⊗ obj l
+
+namespace LadderVertexData
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] (V : LadderVertexData C)
+
+/-- The rung $E^{(s)} : k \otimes l \to k' \otimes l'$: split $s$ off the left strand and merge
+it into the right strand. -/
+@[expose]
+def rungE (s k l k' l' : ℕ) : V.obj k ⊗ V.obj l ⟶ V.obj k' ⊗ V.obj l' :=
+  V.split k k' s ▷ V.obj l ≫ (α_ _ _ _).hom ≫ V.obj k' ◁ V.merge s l l'
+
+/-- The rung $F^{(r)} : k \otimes l \to k' \otimes l'$: split $r$ off the right strand and merge
+it into the left strand. -/
+@[expose]
+def rungF (r k l k' l' : ℕ) : V.obj k ⊗ V.obj l ⟶ V.obj k' ⊗ V.obj l' :=
+  V.obj k ◁ V.split l r l' ≫ (α_ _ _ _).inv ≫ V.merge k r k' ▷ V.obj l'
+
+end LadderVertexData
+
+/-- Merge and split vertices in a $K$-linear monoidal category `C` satisfying the relations of
+$\mathcal{S}p(\mathrm{SL}_n)$ among upward strands that are used in the proof of the Serre
+relation: vertices vanish off their support, a strand labelled $0$ is the unit object, and
+relations (2.6) and (2.10) of `arXiv:1210.6437v4` hold. -/
 structure UpwardLadderData (K : Type u) [Field K] (q : K) (n : ℕ)
     (C : Type*) [Category* C] [Preadditive C] [Linear K C]
-    [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear K C] where
-  /-- Object assigned to each upward label $k \in \mathbb{N}$. -/
-  obj : ℕ → C
-  obj_zero : obj 0 = 𝟙_ C
-  /-- Merge morphism $k^+ \otimes l^+ \to (k + l)^+$. -/
-  merge (k l : ℕ) (hkl : k + l ≤ n) : obj k ⊗ obj l ⟶ obj (k + l)
-  /-- Split morphism $(k + l)^+ \to k^+ \otimes l^+$. -/
-  split (k l : ℕ) (hkl : k + l ≤ n) : obj (k + l) ⟶ obj k ⊗ obj l
-  /-- Ladder rung $E^{(s)} : k^+ \otimes l^+ \to (k - s)^+ \otimes (l + s)^+$. -/
-  ladderE (k l s : ℕ) : obj k ⊗ obj l ⟶ obj (k - s) ⊗ obj (l + s)
-  /-- Ladder rung $F^{(r)} : k^+ \otimes l^+ \to (k + r)^+ \otimes (l - r)^+$. -/
-  ladderF (k l r : ℕ) : obj k ⊗ obj l ⟶ obj (k + r) ⊗ obj (l - r)
-  coassoc_split (k l m : ℕ) (hklm : k + l + m ≤ n) :
-    split (k + l) m hklm ≫ (split k l (by omega) ▷ obj m) =
-      (eqToIso (by rw [Nat.add_assoc])).hom ≫
-        split k (l + m) (by omega) ≫ (obj k ◁ split l m (by omega)) ≫
-        (α_ (obj k) (obj l) (obj m)).inv
-  ladderE_def_valid {k l s : ℕ} (h : k ≤ n ∧ l ≤ n ∧ s ≤ k ∧ l + s ≤ n) :
-    ladderE k l s =
-      (((eqToIso (by rw [Nat.sub_add_cancel h.right.right.left])).hom ≫
-          split (k - s) s (by omega)) ▷ obj l) ≫
-      (α_ _ _ _).hom ≫
-      (obj (k - s) ◁ (merge s l (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom))
-  ladderF_def_valid {k l r : ℕ} (h : k ≤ n ∧ l ≤ n ∧ r ≤ l ∧ k + r ≤ n) :
-    ladderF k l r =
-      (obj k ◁ ((eqToIso (by rw [Nat.add_sub_of_le h.right.right.left])).hom ≫
-          split r (l - r) (by omega))) ≫
-      (α_ _ _ _).inv ≫
-      (merge k r (by omega) ▷ obj (l - r))
-  ladderE_eq_zero {k l s : ℕ} (h : ¬ (k ≤ n ∧ l ≤ n ∧ s ≤ k ∧ l + s ≤ n)) :
-    ladderE k l s = 0
-  ladderE_zero {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) :
-    ladderE k l 0 = ((eqToIso (by simp)).hom ⊗ₘ (eqToIso (by simp)).hom)
-  ladderF_full {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) (hkl : k + l ≤ n) :
-    ladderF k l l =
-      merge k l hkl ≫ (ρ_ (obj (k + l))).inv ≫
-        (obj (k + l) ◁ (eqToIso (by rw [Nat.sub_self]; exact obj_zero.symm)).hom)
-  ladderE_right_zero {k s : ℕ} (hk : k ≤ n) (hs : s ≤ k) :
-    ladderE k 0 s =
-      (obj k ◁ (eqToIso obj_zero).hom) ≫ (ρ_ (obj k)).hom ≫
-        (eqToIso (by rw [Nat.sub_add_cancel hs])).hom ≫
-        split (k - s) s (by omega) ≫ (obj (k - s) ◁ (eqToIso (by simp)).hom)
-  square_switch_FE (k l r s : ℕ) (hk : k ≤ n) (hl : l ≤ n)
-      (hs : s ≤ k) (hls : l + s ≤ n) (hr : r ≤ l + s) (hkr : k - s + r ≤ n) :
-    ladderE k l s ≫ ladderF (k - s) (l + s) r =
-      ∑ t ∈ Finset.range (min r s + 1),
-        if ht : t ≤ min r s ∧ r - t ≤ l ∧ k + (r - t) ≤ n then
-          qBinom q ((k : ℤ) - l + r - s) t •
-            (ladderF k l (r - t) ≫
-              ladderE (k + (r - t)) (l - (r - t)) (s - t) ≫
-              ((eqToIso (by congr 1; omega)).hom ⊗ₘ (eqToIso (by congr 1; omega)).hom))
-        else 0
+    [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear K C]
+    extends LadderVertexData C where
+  /-- The strand labelled $0$ is the unit object. -/
+  zeroIso : obj 0 ≅ 𝟙_ C
+  merge_eq_zero {k l m : ℕ} (h : ¬(k + l = m ∧ m ≤ n)) : merge k l m = 0
+  split_eq_zero {k l m : ℕ} (h : ¬(k + l = m ∧ m ≤ n)) : split m k l = 0
+  merge_zero_left {l : ℕ} (hl : l ≤ n) : merge 0 l l = zeroIso.hom ▷ obj l ≫ (λ_ _).hom
+  split_zero_left {l : ℕ} (hl : l ≤ n) : split l 0 l = (λ_ _).inv ≫ zeroIso.inv ▷ obj l
+  merge_zero_right {k : ℕ} (hk : k ≤ n) : merge k 0 k = obj k ◁ zeroIso.hom ≫ (ρ_ _).hom
+  split_zero_right {k : ℕ} (hk : k ≤ n) : split k k 0 = (ρ_ _).inv ≫ obj k ◁ zeroIso.inv
+  /-- Eq. (2.6): merging is associative. -/
+  merge_assoc {k l m a b c : ℕ} (ha : k + l = a) (hb : l + m = b) (hc : a + m = c)
+      (hcn : c ≤ n) :
+    merge k l a ▷ obj m ≫ merge a m c = (α_ _ _ _).hom ≫ obj k ◁ merge l m b ≫ merge k b c
+  /-- Arrow reversal of Eq. (2.6): splitting is coassociative. -/
+  split_coassoc {k l m a b c : ℕ} (ha : k + l = a) (hb : l + m = b) (hc : a + m = c)
+      (hcn : c ≤ n) :
+    split c a m ≫ split a k l ▷ obj m = split c k b ≫ obj k ◁ split b l m ≫ (α_ _ _ _).inv
+  /-- Eq. (2.10): the square switch. -/
+  rungE_comp_rungF {r s k l k₁ l₁ k₂ l₂ : ℕ} (hk : k₁ + s = k) (hl : l + s = l₁)
+      (hk₂ : k₁ + r = k₂) (hl₂ : l₂ + r = l₁) (hkn : k ≤ n) (hln : l₁ ≤ n) (hk₂n : k₂ ≤ n) :
+    toLadderVertexData.rungE s k l k₁ l₁ ≫ toLadderVertexData.rungF r k₁ l₁ k₂ l₂ =
+      ∑ t ∈ Finset.range (min r s + 1), qBinom q ((k : ℤ) - l + r - s) t •
+        (toLadderVertexData.rungF (r - t) k l (k + (r - t)) (l - (r - t)) ≫
+          toLadderVertexData.rungE (s - t) (k + (r - t)) (l - (r - t)) k₂ l₂)
+  /-- Mirror image of Eq. (2.10). -/
+  rungF_comp_rungE {r s k l k₁ l₁ k₂ l₂ : ℕ} (hk : k + r = k₁) (hl : l₁ + r = l)
+      (hk₂ : k₂ + s = k₁) (hl₂ : l₁ + s = l₂) (hk₁n : k₁ ≤ n) (hln : l ≤ n) (hl₂n : l₂ ≤ n) :
+    toLadderVertexData.rungF r k l k₁ l₁ ≫ toLadderVertexData.rungE s k₁ l₁ k₂ l₂ =
+      ∑ t ∈ Finset.range (min r s + 1), qBinom q ((l : ℤ) - k + s - r) t •
+        (toLadderVertexData.rungE (s - t) k l (k - (s - t)) (l + (s - t)) ≫
+          toLadderVertexData.rungF (r - t) (k - (s - t)) (l + (s - t)) k₂ l₂)
 
 section SerreAbstract
 
 variable {K : Type u} [Field K] {q : K} {n : ℕ}
 variable {C : Type*} [Category* C] [Preadditive C] [Linear K C]
   [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear K C]
-
-/-- Three-strand left ladder operator $E_0^{(s)}$ for `UpwardLadderData`. -/
-@[expose]
-def UpwardLadderData.ladderE0 (D : UpwardLadderData K q n C) (a b c s : ℕ) :
-    (D.obj a ⊗ D.obj b) ⊗ D.obj c ⟶ (D.obj (a - s) ⊗ D.obj (b + s)) ⊗ D.obj c :=
-  D.ladderE a b s ▷ D.obj c
-
-/-- Three-strand right ladder operator $E_1^{(s)}$ for `UpwardLadderData`. -/
-@[expose]
-def UpwardLadderData.ladderE1 (D : UpwardLadderData K q n C) (a b c s : ℕ) :
-    (D.obj a ⊗ D.obj b) ⊗ D.obj c ⟶ (D.obj a ⊗ D.obj (b - s)) ⊗ D.obj (c + s) :=
-  (α_ _ _ _).hom ≫ (D.obj a ◁ D.ladderE b c s) ≫ (α_ _ _ _).inv
-
-private def serreLeftSplit (D : UpwardLadderData K q n C) (a b c : ℕ)
-    (ha : a ≤ n) (ha2 : 2 ≤ a) :
-    (D.obj a ⊗ D.obj b) ⊗
-        D.obj c ⟶
-      D.obj (a - 2) ⊗
-        ((D.obj 2 ⊗ D.obj b) ⊗
-          D.obj c) :=
-  ((((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫
-      D.split (a - 2) 2 (by omega)) ▷
-      D.obj b) ▷ D.obj c) ≫
-    ((α_ _ _ _).hom ▷ D.obj c) ≫ (α_ _ _ _).hom
-
-private def serreRightMerge (D : UpwardLadderData K q n C) (a b c : ℕ)
-    (hc1 : c + 1 ≤ n) :
-    D.obj (a - 2) ⊗
-        ((D.obj (1 + b) ⊗ D.obj (b + 1 - b)) ⊗
-          D.obj c) ⟶
-      (D.obj (a - 2) ⊗ D.obj (b + 1)) ⊗
-        D.obj (c + 1) :=
-  (D.obj (a - 2) ◁
-    (((eqToIso (by congr 1; omega :
-        D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-      (eqToIso (by congr 1; omega :
-        D.obj (b + 1 - b) = D.obj 1)).hom) ▷
-      D.obj c)) ≫
-  (D.obj (a - 2) ◁ (α_ _ _ _).hom) ≫
-  (D.obj (a - 2) ◁
-    (D.obj (b + 1) ◁
-      (D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom))) ≫
-  (α_ _ _ _).inv
-
-private theorem serre_split_a_coassoc (D : UpwardLadderData K q n C) (a : ℕ)
-    (ha : a ≤ n) (ha2 : 2 ≤ a) :
-    ((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
-      D.split (a - 1) 1 (by omega)) ≫
-    (((eqToIso (by congr 1; omega :
-      D.obj (a - 1) = D.obj (a - 2 + 1))).hom ≫
-      D.split (a - 2) 1 (by omega)) ▷ D.obj 1) =
-    ((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫
-      D.split (a - 2) 2 (by omega)) ≫
-    (D.obj (a - 2) ◁ D.split 1 1 (by omega)) ≫
-    (α_ _ _ _).inv := by
-  have hco := D.coassoc_split (a - 2) 1 1 (by omega)
-  have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : x + 1 ≤ n) (hy : y + 1 ≤ n),
-      (eqToIso (by rw [hxy])).hom ≫ D.split y 1 hy =
-        D.split x 1 hx ≫ ((eqToIso (by rw [hxy])).hom ▷ D.obj 1) := by
-    intro x y hxy hx hy; subst hxy
-    simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.id_whiskerRight,
-      Category.id_comp, Category.comp_id]
-  have h2 := hgen (a - 1) (a - 2 + 1) (by omega) (by omega) (by omega)
-  have hco' := congrArg ((eqToIso (by congr 1; omega :
-    D.obj a = D.obj (a - 2 + 1 + 1))).hom ≫ ·) hco
-  simp only [← Category.assoc] at hco'
-  have h3 : (eqToIso (by congr 1; omega :
-        D.obj a = D.obj (a - 2 + 1 + 1))).hom ≫
-      D.split (a - 2 + 1) 1 (by omega) =
-      (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
-      D.split (a - 1) 1 (by omega) ≫
-      ((eqToIso (by congr 1; omega)).hom ▷ D.obj 1) := by
-    rw [← h2]; simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
-  rw [h3] at hco'
-  simp only [Category.assoc] at hco'
-  rw [← MonoidalCategory.comp_whiskerRight] at hco'
-  have h4 : (eqToIso (by congr 1; omega :
-        D.obj a = D.obj (a - 2 + 1 + 1))).hom ≫
-      (eqToIso (by rw [Nat.add_assoc])).hom =
-      (eqToIso (by rw [Nat.sub_add_cancel ha2])).hom := by
-    simp only [eqToIso.hom, eqToHom_trans]
-  rw [← Category.assoc (eqToIso _).hom (eqToIso _).hom, h4] at hco'
-  simpa only [Category.assoc] using hco'
-
-private theorem serre_lhs_inner_square (D : UpwardLadderData K q n C) (b : ℕ)
-    (hb : b ≤ n) (hb1 : b + 1 ≤ n) (h2 : 2 ≤ n) :
-    (D.ladderE 2 b 1 ≫ D.ladderF 1 (b + 1) b) ≫
-      ((eqToIso (by congr 1; omega : D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-       (eqToIso (by congr 1; omega : D.obj (b + 1 - b) = D.obj 1)).hom) =
-    (D.split 1 1 (by omega) ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-      (D.obj 1 ◁
-        ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ≫
-          D.split b 1 (by omega))) ≫ (α_ _ _ _).inv ≫
-      ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ▷ D.obj 1) := by
-  rw [D.ladderE_def_valid (k := 2) (l := b) (s := 1) ⟨h2, hb, by omega, hb1⟩,
-    D.ladderF_def_valid (k := 1) (l := b + 1) (r := b) ⟨by omega, hb1, by omega, by omega⟩]
-  have hsp_b : (eqToIso (by rw [Nat.add_sub_of_le (by omega : b ≤ b + 1)])).hom ≫
-      D.split b (b + 1 - b) (by omega) =
-      D.split b 1 (by omega) ≫
-        (D.obj b ◁ (eqToIso (by congr 1; omega : D.obj 1 = D.obj (b + 1 - b))).hom) := by
-    have hgen : ∀ (y : ℕ) (hy : y = 1) (hle : b + y ≤ n),
-        (eqToIso (by rw [hy])).hom ≫ D.split b y hle =
-          D.split b 1 (by omega) ≫ (D.obj b ◁ (eqToIso (by rw [hy])).hom) := by
-      intro y hy hle; subst hy
-      simp only [eqToIso_refl, Iso.refl_hom, MonoidalCategory.whiskerLeft_id,
-        Category.id_comp, Category.comp_id]
-    exact hgen (b + 1 - b) (by omega) (by omega)
-  rw [hsp_b]
-  have hgen : ∀ (y : ℕ) (hy : y = 1),
-      ((((eqToIso rfl).hom ≫ D.split 1 1 (by omega)) ▷ D.obj b) ≫
-        (α_ _ _ _).hom ≫
-        (D.obj 1 ◁ (D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom))) ≫
-      ((D.obj 1 ◁
-          (D.split b 1 (by omega) ≫ (D.obj b ◁ (eqToIso (by rw [hy])).hom))) ≫
-        (α_ _ _ _).inv ≫ (D.merge 1 b (by omega) ▷ D.obj y)) ≫
-      ((eqToIso (by rw [Nat.add_comm] : D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-        (eqToIso (by rw [hy])).hom) =
-      (D.split 1 1 (by omega) ▷ D.obj b) ≫ (α_ _ _ _).hom ≫
-        (D.obj 1 ◁
-          ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ≫
-            D.split b 1 (by omega))) ≫ (α_ _ _ _).inv ≫
-        ((D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom) ▷ D.obj 1) := by
-    intro y hy; subst hy
-    simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.whiskerLeft_id,
-      Category.id_comp, Category.comp_id, MonoidalCategory.comp_whiskerRight,
-      MonoidalCategory.whiskerLeft_comp, Category.assoc]
-  simpa only [Category.assoc] using hgen (b + 1 - b) (by omega)
 
 omit [Preadditive C] [MonoidalPreadditive C] in
 private theorem serre_lhs_slide_left
@@ -296,270 +185,6 @@ private theorem serre_lhs_monoidal_chase
   rw [hswap]
   monoidal
 
-private theorem serre_lhs_factor (D : UpwardLadderData K q n C) (a b c : ℕ)
-    (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n)
-    (ha2 : 2 ≤ a) (hb1 : b + 1 ≤ n) (hc1 : c + 1 ≤ n) :
-    (D.ladderE0 a b c 1 ≫
-        D.ladderE1 (a - 1) (b + 1) c 1 ≫
-        D.ladderE0 (a - 1) b (c + 1) 1 :
-        _ ⟶ (D.obj (a - 2) ⊗ D.obj (b + 1)) ⊗
-          D.obj (c + 1)) =
-      serreLeftSplit D a b c ha ha2 ≫
-        (D.obj (a - 2) ◁
-          ((D.ladderE 2 b 1 ≫ D.ladderF 1 (b + 1) b) ▷
-            D.obj c)) ≫
-        serreRightMerge D a b c hc1 := by
-  simp only [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, serreLeftSplit,
-    serreRightMerge, Category.assoc]
-  rw [D.ladderE_def_valid (k := a) (l := b) (s := 1) ⟨ha, hb, by omega, hb1⟩,
-    D.ladderE_def_valid (k := b + 1) (l := c) (s := 1) ⟨hb1, hc, by omega, hc1⟩,
-    D.ladderE_def_valid (k := a - 1) (l := b) (s := 1) ⟨by omega, hb, by omega, hb1⟩]
-  rw [← Category.assoc (D.obj (a - 2) ◁ ((D.ladderE 2 b 1 ≫ _) ▷ _)),
-    ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight,
-    serre_lhs_inner_square D b hb hb1 (by omega)]
-  simp only [eqToIso_refl, Iso.refl_hom, Category.id_comp, Category.assoc]
-  have h := serre_lhs_monoidal_chase
-    ((eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ a)])).hom ≫
-      D.split (a - 1) 1 (by omega))
-    ((eqToIso (by congr 1; omega : D.obj (a - 1) = D.obj (a - 2 + 1))).hom ≫
-      D.split (a - 2) 1 (by omega))
-    ((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫ D.split (a - 2) 2 (by omega))
-    (D.split 1 1 (by omega))
-    (D.merge 1 b (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
-    (D.split b 1 (by omega))
-    (D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
-    (serre_split_a_coassoc D a ha ha2)
-  simp only [Category.assoc] at h
-  exact h
-
-private theorem serre_term0 (D : UpwardLadderData K q n C) (a b c : ℕ)
-    (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n)
-    (ha2 : 2 ≤ a) (hc1 : c + 1 ≤ n) :
-    serreLeftSplit D a b c ha ha2 ≫
-        (D.obj (a - 2) ◁
-          ((if _h0 : b + 2 ≤ n then
-              D.ladderF 2 b b ≫ D.ladderE (2 + b) (b - b) 1 ≫
-                ((eqToIso (by congr 1; omega :
-                  D.obj (2 + b - 1) =
-                  D.obj (1 + b))).hom ⊗ₘ
-                 (eqToIso (by congr 1; omega :
-                  D.obj (b - b + 1) =
-                  D.obj (b + 1 - b))).hom)
-            else 0) ▷ D.obj c)) ≫
-        serreRightMerge D a b c hc1 =
-      (D.ladderE0 a b c 2 ≫ D.ladderE1 (a - 2) (b + 2) c 1 :
-        _ ⟶ (D.obj (a - 2) ⊗ D.obj (b + 1)) ⊗
-          D.obj (c + 1)) := by
-  by_cases hb2 : b + 2 ≤ n
-  · simp only [hb2, ↓reduceDIte]
-    rw [D.ladderF_full (by omega) hb (by omega)]
-    have hE_z : D.ladderE (2 + b) (b - b) 1 =
-        (D.obj (2 + b) ◁
-          (eqToIso (by rw [Nat.sub_self]; exact D.obj_zero)).hom) ≫
-        (ρ_ (D.obj (2 + b))).hom ≫
-        (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ 2 + b)])).hom ≫
-        D.split (2 + b - 1) 1 (by omega) ≫
-        (D.obj (2 + b - 1) ◁
-          (eqToIso (by congr 1; omega :
-            D.obj 1 = D.obj (b - b + 1))).hom) := by
-      have hgen : ∀ (z : ℕ) (hz : z = 0),
-          D.ladderE (2 + b) z 1 =
-            (D.obj (2 + b) ◁
-              (eqToIso (by subst hz; exact D.obj_zero)).hom) ≫
-            (ρ_ (D.obj (2 + b))).hom ≫
-            (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ 2 + b)])).hom ≫
-            D.split (2 + b - 1) 1 (by omega) ≫
-            (D.obj (2 + b - 1) ◁
-              (eqToIso (by subst hz; simp)).hom) := by
-        intro z hz; subst hz
-        exact D.ladderE_right_zero (by omega) (by omega)
-      exact hgen (b - b) (Nat.sub_self b)
-    rw [hE_z]
-    simp only [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, serreLeftSplit,
-      serreRightMerge]
-    rw [D.ladderE_def_valid (k := a) (l := b) (s := 2) ⟨ha, hb, ha2, hb2⟩,
-      D.ladderE_def_valid (k := b + 2) (l := c) (s := 1) ⟨hb2, hc, by omega, hc1⟩]
-    have hinner :
-        D.merge 2 b (by omega) ≫
-          (ρ_ (D.obj (2 + b))).inv ≫
-          (D.obj (2 + b) ◁
-            (eqToIso (by rw [Nat.sub_self]; exact (D.obj_zero).symm :
-              𝟙_ C = D.obj (b - b))).hom) ≫
-          (D.obj (2 + b) ◁
-            (eqToIso (by rw [Nat.sub_self]; exact D.obj_zero :
-              D.obj (b - b) = 𝟙_ C)).hom) ≫
-          (ρ_ (D.obj (2 + b))).hom ≫
-          (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ 2 + b)])).hom ≫
-          D.split (2 + b - 1) 1 (by omega) ≫
-          (D.obj (2 + b - 1) ◁
-            (eqToIso (by congr 1; omega :
-              D.obj 1 = D.obj (b - b + 1))).hom) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (2 + b - 1) =
-              D.obj (1 + b))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b - b + 1) =
-              D.obj (b + 1 - b))).hom) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (1 + b) =
-              D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b + 1 - b) =
-              D.obj 1)).hom) =
-        D.merge 2 b (by omega) ≫
-          (eqToIso (by rw [Nat.add_comm])).hom ≫
-          D.split (b + 1) 1 (by omega) := by
-      have h0_cancel :
-          (D.obj (2 + b) ◁
-            (eqToIso (by rw [Nat.sub_self]; exact (D.obj_zero).symm :
-              𝟙_ C = D.obj (b - b))).hom) ≫
-          (D.obj (2 + b) ◁
-            (eqToIso (by rw [Nat.sub_self]; exact D.obj_zero :
-              D.obj (b - b) = 𝟙_ C)).hom) = 𝟙 _ := by
-        rw [← MonoidalCategory.whiskerLeft_comp]
-        simp only [eqToIso.hom, eqToHom_trans, eqToHom_refl, MonoidalCategory.whiskerLeft_id]
-      rw [← Category.assoc (D.obj (2 + b) ◁ _),
-        h0_cancel, Category.id_comp, Iso.inv_hom_id_assoc]
-      have hten : (D.obj (2 + b - 1) ◁
-            (eqToIso (by congr 1; omega :
-              D.obj 1 = D.obj (b - b + 1))).hom) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (2 + b - 1) =
-              D.obj (1 + b))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b - b + 1) =
-              D.obj (b + 1 - b))).hom) ≫
-          ((eqToIso (by congr 1; omega :
-              D.obj (1 + b) =
-              D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b + 1 - b) =
-              D.obj 1)).hom) =
-          ((eqToIso (by congr 1; omega :
-            D.obj (2 + b - 1) =
-            D.obj (b + 1))).hom ▷ D.obj 1) := by
-        simp only [← id_tensorHom, tensorHom_comp_tensorHom, eqToIso.hom, eqToHom_trans,
-          eqToHom_refl, Category.id_comp, tensorHom_id]
-      rw [hten]
-      have hgen : ∀ (x y : ℕ) (hxy : x = y) (hx : x + 1 ≤ n) (hy : y + 1 ≤ n),
-          (eqToIso (by rw [hxy])).hom ≫ D.split y 1 hy =
-            D.split x 1 hx ≫
-              ((eqToIso (by rw [hxy])).hom ▷ D.obj 1) := by
-        intro x y hxy hx hy; subst hxy; simp
-      have hsp := hgen (2 + b - 1) (b + 1) (by omega) (by omega) (by omega)
-      congr 1
-      rw [← hsp]
-      simp only [← Category.assoc, eqToIso.hom, eqToHom_trans]
-    simp only [Category.assoc]
-    have hmerge_inner :
-        (D.obj (a - 2) ◁
-          ((D.merge 2 b (by omega) ≫
-            (ρ_ (D.obj (2 + b))).inv ≫
-            (D.obj (2 + b) ◁
-              (eqToIso (by rw [Nat.sub_self]; exact (D.obj_zero).symm :
-                𝟙_ C = D.obj (b - b))).hom) ≫
-            (D.obj (2 + b) ◁
-              (eqToIso (by rw [Nat.sub_self]; exact D.obj_zero :
-                D.obj (b - b) = 𝟙_ C)).hom) ≫
-            (ρ_ (D.obj (2 + b))).hom ≫
-            (eqToIso (by rw [Nat.sub_add_cancel (by omega : 1 ≤ 2 + b)])).hom ≫
-            D.split (2 + b - 1) 1 (by omega) ≫
-            (D.obj (2 + b - 1) ◁
-              (eqToIso (by congr 1; omega :
-                D.obj 1 =
-                D.obj (b - b + 1))).hom) ≫
-            ((eqToIso (by congr 1; omega :
-                D.obj (2 + b - 1) =
-                D.obj (1 + b))).hom ⊗ₘ
-              (eqToIso (by congr 1; omega :
-                D.obj (b - b + 1) =
-                D.obj (b + 1 - b))).hom)) ▷
-            D.obj c)) ≫
-        (D.obj (a - 2) ◁
-          (((eqToIso (by congr 1; omega :
-              D.obj (1 + b) =
-              D.obj (b + 1))).hom ⊗ₘ
-            (eqToIso (by congr 1; omega :
-              D.obj (b + 1 - b) =
-              D.obj 1)).hom) ▷
-            D.obj c)) =
-        D.obj (a - 2) ◁
-          ((D.merge 2 b (by omega) ≫
-            (eqToIso (by rw [Nat.add_comm])).hom ≫
-            D.split (b + 1) 1 (by omega)) ▷ D.obj c) := by
-      rw [← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight]
-      congr 2
-      simpa only [Category.assoc] using hinner
-    rw [← Category.assoc (D.obj (a - 2) ◁ _), hmerge_inner]
-    simp only [eqToIso_refl, Iso.refl_hom, Category.id_comp,
-      MonoidalCategory.comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc]
-    monoidal
-  · have hz : D.ladderE a b 2 = 0 :=
-      D.ladderE_eq_zero (fun h ↦ hb2 h.right.right.right)
-    simp [hb2, UpwardLadderData.ladderE0, hz]
-
-private theorem serre_term1_inner (D : UpwardLadderData K q n C) (b : ℕ)
-    (hb : b ≤ n) (hb1 : b + 1 ≤ n) (hb_pos : 1 ≤ b) (h2 : 2 ≤ n) :
-    (D.ladderF 2 b (b - 1) ≫
-      D.ladderE (2 + (b - 1)) (b - (b - 1)) 0 ≫
-      ((eqToIso (by congr 1; omega :
-          D.obj (2 + (b - 1) - 0) = D.obj (1 + b))).hom ⊗ₘ
-        (eqToIso (by congr 1; omega :
-          D.obj (b - (b - 1) + 0) = D.obj (b + 1 - b))).hom)) ≫
-    ((eqToIso (by congr 1; omega :
-        D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-      (eqToIso (by congr 1; omega :
-        D.obj (b + 1 - b) = D.obj 1)).hom) =
-    (D.obj 2 ◁
-      ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
-        D.split (b - 1) 1 (by omega))) ≫
-    (α_ _ _ _).inv ≫
-    (((D.merge 2 (b - 1) (by omega) ≫
-      (eqToIso (by rw [Nat.add_comm])).hom) ≫
-      (eqToIso (by congr 1; omega :
-        D.obj (b - 1 + 2) = D.obj (b + 1))).hom) ▷ D.obj 1) := by
-  have hEz : D.ladderE (2 + (b - 1)) (b - (b - 1)) 0 =
-      ((eqToIso (by simp only [Nat.sub_zero])).hom ⊗ₘ
-        (eqToIso (by simp only [Nat.add_zero])).hom) :=
-    D.ladderE_zero (by omega) (by omega)
-  rw [hEz, D.ladderF_def_valid (k := 2) (l := b) (r := b - 1) ⟨h2, hb, by omega, by omega⟩]
-  simp only [Category.assoc]
-  have hten : ((eqToIso (by simp only [Nat.sub_zero])).hom ⊗ₘ
-        (eqToIso (by simp only [Nat.add_zero])).hom) ≫
-      ((eqToIso (by congr 1; omega :
-          D.obj (2 + (b - 1) - 0) = D.obj (1 + b))).hom ⊗ₘ
-        (eqToIso (by congr 1; omega :
-          D.obj (b - (b - 1) + 0) = D.obj (b + 1 - b))).hom) ≫
-      ((eqToIso (by congr 1; omega :
-          D.obj (1 + b) = D.obj (b + 1))).hom ⊗ₘ
-        (eqToIso (by congr 1; omega :
-          D.obj (b + 1 - b) = D.obj 1)).hom) =
-      ((eqToIso (by congr 1; omega :
-          D.obj (2 + (b - 1)) = D.obj (b + 1))).hom ⊗ₘ
-        (eqToIso (by congr 1; omega :
-          D.obj (b - (b - 1)) = D.obj 1)).hom) := by
-    simp only [tensorHom_comp_tensorHom, eqToIso.hom, eqToHom_trans]
-  rw [hten]
-  have hgen : ∀ (y : ℕ) (hy : y = 1) (hle : b - 1 + y ≤ n),
-      (D.obj 2 ◁
-        ((eqToIso (by congr 1; omega : D.obj b = D.obj (b - 1 + y))).hom ≫
-          D.split (b - 1) y hle)) ≫
-      (α_ _ _ _).inv ≫
-      (D.merge 2 (b - 1) (by omega) ▷ D.obj y) ≫
-      ((eqToIso (by congr 1; omega : D.obj (2 + (b - 1)) = D.obj (b + 1))).hom ⊗ₘ
-        (eqToIso (by rw [hy])).hom) =
-      (D.obj 2 ◁
-        ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫
-          D.split (b - 1) 1 (by omega))) ≫
-      (α_ _ _ _).inv ≫
-      (((D.merge 2 (b - 1) (by omega) ≫
-        (eqToIso (by rw [Nat.add_comm])).hom) ≫
-        (eqToIso (by congr 1; omega : D.obj (b - 1 + 2) = D.obj (b + 1))).hom) ▷ D.obj 1) := by
-    intro y hy hle; subst hy
-    simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.comp_whiskerRight,
-      eqToIso.hom, eqToHom_trans, Category.assoc]
-  simpa only [Category.assoc] using hgen (b - (b - 1)) (by omega) (by omega)
-
 omit [Preadditive C] [MonoidalPreadditive C] in
 private theorem serre_term1_monoidal_chase
     {A A2 O1 O2 B Bm1 Bm12 B1 C0 C1 : C}
@@ -623,164 +248,123 @@ private theorem serre_term1_monoidal_chase
   rw [hsw4_ext]
   monoidal
 
-private theorem serre_term1 (D : UpwardLadderData K q n C) (a b c : ℕ)
-    (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n)
-    (ha2 : 2 ≤ a) (hb1 : b + 1 ≤ n) (hc1 : c + 1 ≤ n) :
-    serreLeftSplit D a b c ha ha2 ≫
-        (D.obj (a - 2) ◁
-          ((if h1 : 1 ≤ b then
-              D.ladderF 2 b (b - 1) ≫
-                D.ladderE (2 + (b - 1)) (b - (b - 1)) 0 ≫
-                ((eqToIso (by congr 1; omega :
-                  D.obj (2 + (b - 1) - 0) =
-                  D.obj (1 + b))).hom ⊗ₘ
-                 (eqToIso (by congr 1; omega :
-                  D.obj (b - (b - 1) + 0) =
-                  D.obj (b + 1 - b))).hom)
-            else 0) ▷ D.obj c)) ≫
-        serreRightMerge D a b c hc1 =
-      (if hb0 : 1 ≤ b then
-        D.ladderE1 a b c 1 ≫
-          D.ladderE0 a (b - 1) (c + 1) 2 ≫
-          ((D.obj (a - 2) ◁
-            (eqToIso (by congr 1; omega :
-              D.obj (b - 1 + 2) = D.obj (b + 1))).hom) ▷
-            D.obj (c + 1))
-      else 0) := by
-  by_cases hb_pos : 1 ≤ b
-  · simp only [hb_pos, ↓reduceDIte, UpwardLadderData.ladderE0, UpwardLadderData.ladderE1,
-      serreLeftSplit, serreRightMerge, Category.assoc]
-    rw [D.ladderE_def_valid (k := b) (l := c) (s := 1) ⟨hb, hc, hb_pos, hc1⟩,
-      D.ladderE_def_valid (k := a) (l := b - 1) (s := 2) ⟨ha, by omega, ha2, by omega⟩]
-    rw [← Category.assoc (D.obj (a - 2) ◁ ((D.ladderF 2 b (b - 1) ≫ _) ▷ _)),
-      ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight,
-      serre_term1_inner D b hb hb1 hb_pos (by omega)]
-    simpa only [Category.assoc] using serre_term1_monoidal_chase
-      ((eqToIso (by rw [Nat.sub_add_cancel ha2])).hom ≫ D.split (a - 2) 2 (by omega))
-      ((eqToIso (by rw [Nat.sub_add_cancel hb_pos])).hom ≫ D.split (b - 1) 1 (by omega))
-      (D.merge 2 (b - 1) (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
-      ((eqToIso (by congr 1; omega : D.obj (b - 1 + 2) = D.obj (b + 1))).hom)
-      (D.merge 1 c (by omega) ≫ (eqToIso (by rw [Nat.add_comm])).hom)
-  · simp only [hb_pos, ↓reduceDIte, MonoidalPreadditive.zero_whiskerRight,
-      MonoidalPreadditive.whiskerLeft_zero, Limits.comp_zero, Limits.zero_comp]
+omit [Preadditive C] [MonoidalPreadditive C] in
+private theorem serre_term0_monoidal_chase
+    {A A2 O1 O2 B B1 B2 C0 C1 : C}
+    (spA : A ⟶ A2 ⊗ O2) (m2b : O2 ⊗ B ⟶ B2) (spb : B2 ⟶ B1 ⊗ O1) (m1c : O1 ⊗ C0 ⟶ C1) :
+    ((spA ▷ B) ▷ C0) ≫ ((α_ _ _ _).hom ▷ C0) ≫ (α_ _ _ _).hom ≫
+      (A2 ◁ ((m2b ≫ spb) ▷ C0)) ≫
+      (A2 ◁ (α_ _ _ _).hom) ≫ (A2 ◁ (B1 ◁ m1c)) ≫ (α_ _ _ _).inv =
+    (((spA ▷ B) ≫ (α_ _ _ _).hom ≫ (A2 ◁ m2b)) ▷ C0) ≫ (α_ _ _ _).hom ≫
+      (A2 ◁ ((spb ▷ C0) ≫ (α_ _ _ _).hom ≫ (B1 ◁ m1c))) ≫ (α_ _ _ _).inv := by
+  monoidal
 
-/-- Divided-power Serre relation on three upward strands in `Spider K q n`:
-$E_0 E_1 E_0 = E_0^{(2)} E_1 + E_1 E_0^{(2)}$ (`webs.tex`, lines 479–558).
-Out-of-range terms (when $b = 0$) vanish by the spider zero-label convention (`webs.tex`,
-line 250). -/
-theorem UpwardLadderData.serre_divided (D : UpwardLadderData K q n C)
-    (hq : IsGenericQuantumParameter q)
-    (a b c : ℕ) (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n) :
-    (D.ladderE0 a b c 1 ≫
-        D.ladderE1 (a - 1) (b + 1) c 1 ≫
-        D.ladderE0 (a - 1) b (c + 1) 1 :
-        (D.obj a ⊗ D.obj b) ⊗
-          D.obj c ⟶
-        (D.obj (a - 2) ⊗ D.obj (b + 1)) ⊗
-          D.obj (c + 1)) =
-      (D.ladderE0 a b c 2 ≫
-        D.ladderE1 (a - 2) (b + 2) c 1 :
-        _ ⟶ (D.obj (a - 2) ⊗ D.obj (b + 1)) ⊗
-          D.obj (c + 1)) +
-      (if hb0 : 1 ≤ b then
-        D.ladderE1 a b c 1 ≫
-          D.ladderE0 a (b - 1) (c + 1) 2 ≫
-          ((D.obj (a - 2) ◁
-            (eqToIso (by congr 1; omega :
-              D.obj (b - 1 + 2) = D.obj (b + 1))).hom) ▷
-            D.obj (c + 1))
-      else 0) := by
-  by_cases hvalid : 2 ≤ a ∧ b + 1 ≤ n ∧ c + 1 ≤ n
-  · rcases hvalid with ⟨ha2, hb1, hc1⟩
-    have hsw := D.square_switch_FE
-      2 b b 1 (by omega) hb (by omega) hb1 (by omega) (by omega)
-    have hcoeff0 : qBinom q (((2 : ℕ) : ℤ) - (b : ℕ) + (b : ℕ) - (1 : ℕ)) 0 = 1 :=
-      qBinom_zero_right q _
-    have hcoeff1 : qBinom q (((2 : ℕ) : ℤ) - (b : ℕ) + (b : ℕ) - (1 : ℕ)) 1 = 1 := by
-      have hm : ((2 : ℕ) : ℤ) - (b : ℕ) + (b : ℕ) - (1 : ℕ) = 1 := by omega
-      rw [hm, qBinom_one_right hq.sub_inv_ne_zero]
-      exact quantumInteger_one hq.sub_inv_ne_zero
-    have hsum_split :
-        (∑ t ∈ Finset.range (min b 1 + 1),
-          if ht : t ≤ min b 1 ∧ b - t ≤ b ∧ 2 + (b - t) ≤ n then
-            qBinom q (((2 : ℕ) : ℤ) - (b : ℕ) + (b : ℕ) - (1 : ℕ)) t •
-              (D.ladderF 2 b (b - t) ≫
-                D.ladderE (2 + (b - t)) (b - (b - t)) (1 - t) ≫
-                ((eqToIso (by congr 1; omega :
-                  D.obj (2 + (b - t) - (1 - t)) =
-                  D.obj (1 + b))).hom ⊗ₘ
-                 (eqToIso (by congr 1; omega :
-                  D.obj (b - (b - t) + (1 - t)) =
-                  D.obj (b + 1 - b))).hom))
-          else 0) =
-        (if h0 : b + 2 ≤ n then
-            D.ladderF 2 b b ≫ D.ladderE (2 + b) (b - b) 1 ≫
-              ((eqToIso (by congr 1; omega :
-                D.obj (2 + b - 1) =
-                D.obj (1 + b))).hom ⊗ₘ
-               (eqToIso (by congr 1; omega :
-                D.obj (b - b + 1) =
-                D.obj (b + 1 - b))).hom)
-          else 0) +
-        (if h1 : 1 ≤ b then
-            D.ladderF 2 b (b - 1) ≫
-              D.ladderE (2 + (b - 1)) (b - (b - 1)) 0 ≫
-              ((eqToIso (by congr 1; omega :
-                D.obj (2 + (b - 1) - 0) =
-                D.obj (1 + b))).hom ⊗ₘ
-               (eqToIso (by congr 1; omega :
-                D.obj (b - (b - 1) + 0) =
-                D.obj (b + 1 - b))).hom)
-          else 0) := by
-      by_cases hb0 : b = 0
-      · subst hb0
-        have hmin : min 0 1 = 0 := Nat.min_eq_left (Nat.zero_le 1)
-        rw [Finset.sum_congr (show Finset.range (min 0 1 + 1) = Finset.range 1 by rw [hmin])
-          (fun _ _ ↦ rfl), Finset.sum_range_one]
-        have hnot : ¬ (1 ≤ 0) := by omega
-        simp only [Nat.sub_zero, Nat.add_zero, Nat.zero_le, le_refl, true_and, hcoeff0, one_smul,
-          hnot, ↓reduceDIte, add_zero]
-      · have hb_pos : 1 ≤ b := Nat.one_le_iff_ne_zero.mpr hb0
-        have hmin : min b 1 = 1 := Nat.min_eq_right hb_pos
-        rw [Finset.sum_congr (show Finset.range (min b 1 + 1) = Finset.range 2 by rw [hmin])
-          (fun _ _ ↦ rfl), Finset.sum_range_succ, Finset.sum_range_one]
-        simp only [Nat.zero_le, Nat.sub_zero, le_refl, true_and, hcoeff0, hcoeff1, one_smul,
-          hb_pos, ↓reduceDIte]
-        congr 1
-        · split_ifs <;> first | rfl | omega
-        · split_ifs with hok
-          · rfl
-          · exfalso; apply hok; omega
-    rw [serre_lhs_factor D a b c ha hb hc ha2 hb1 hc1, hsw, hsum_split,
-      MonoidalPreadditive.add_whiskerRight, MonoidalPreadditive.whiskerLeft_add,
-      Preadditive.add_comp, Preadditive.comp_add,
-      serre_term0 D a b c ha hb hc ha2 hc1, serre_term1 D a b c ha hb hc ha2 hb1 hc1]
-  · have hcases : ¬ 2 ≤ a ∨ ¬ b + 1 ≤ n ∨ ¬ c + 1 ≤ n := by omega
-    rcases hcases with h | h | h
-    · have h1 : D.ladderE (a - 1) b 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h (by omega))
-      have h2 : D.ladderE a b 2 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
-      have h3 : D.ladderE a (b - 1) 2 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
-      simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, h3]
-    · have h1 : D.ladderE a b 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
-      have h2 : D.ladderE a b 2 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h (by omega))
-      have h3 : ∀ (hb0 : 1 ≤ b), D.ladderE a (b - 1) 2 = 0 := fun hb0 ↦
-        D.ladderE_eq_zero (fun hv ↦ h (by omega))
-      by_cases hb0 : 1 ≤ b
-      · simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, h3 hb0, hb0]
-      · simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, hb0]
-    · have h1 : D.ladderE (b + 1) c 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
-      have h2 : D.ladderE (b + 2) c 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
-      have h3 : D.ladderE b c 1 = 0 :=
-        D.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
-      simp [UpwardLadderData.ladderE0, UpwardLadderData.ladderE1, h1, h2, h3]
+namespace UpwardLadderData
 
+variable (D : UpwardLadderData K q n C)
+
+/-- The rung $E^{(s)}$ vanishes off its support. -/
+theorem rungE_eq_zero {s k l k' l' : ℕ} (h : ¬(k' + s = k ∧ l + s = l' ∧ k ≤ n ∧ l' ≤ n)) :
+    D.rungE s k l k' l' = 0 := by
+  by_cases hs : k' + s = k ∧ k ≤ n
+  · rw [LadderVertexData.rungE, D.merge_eq_zero (by omega)]
+    simp
+  · rw [LadderVertexData.rungE, D.split_eq_zero hs]
+    simp
+
+/-- The rung $F^{(r)}$ vanishes off its support. -/
+theorem rungF_eq_zero {r k l k' l' : ℕ} (h : ¬(k + r = k' ∧ l' + r = l ∧ k' ≤ n ∧ l ≤ n)) :
+    D.rungF r k l k' l' = 0 := by
+  by_cases hs : r + l' = l ∧ l ≤ n
+  · rw [LadderVertexData.rungF, D.merge_eq_zero (by omega)]
+    simp
+  · rw [LadderVertexData.rungF, D.split_eq_zero hs]
+    simp
+
+/-- The rung $E^{(0)}$ is the identity. -/
+theorem rungE_zero {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) : D.rungE 0 k l k l = 𝟙 _ := by
+  rw [LadderVertexData.rungE, D.split_zero_right hk, D.merge_zero_left hl]
+  simp
+
+/-- The rung $F^{(l)}$ that moves all of the right strand to the left is a merge vertex. -/
+theorem rungF_full {k l m : ℕ} (hl : l ≤ n) :
+    D.rungF l k l m 0 = D.merge k l m ≫ (ρ_ _).inv ≫ D.obj m ◁ D.zeroIso.inv := by
+  rw [LadderVertexData.rungF, D.split_zero_right hl, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc, associator_inv_naturality_right_assoc, whisker_exchange,
+    whiskerLeft_rightUnitor_inv, Category.assoc, Iso.hom_inv_id_assoc,
+    rightUnitor_inv_naturality_assoc]
+
+/-- The rung $E^{(s)}$ into a right strand labelled $0$ is a split vertex. -/
+theorem rungE_right_zero {s k k' : ℕ} (hs : s ≤ n) :
+    D.rungE s k 0 k' s = D.obj k ◁ D.zeroIso.hom ≫ (ρ_ _).hom ≫ D.split k k' s := by
+  rw [LadderVertexData.rungE, D.merge_zero_right hs, MonoidalCategory.whiskerLeft_comp,
+    ← associator_naturality_right_assoc, ← whisker_exchange_assoc, whiskerLeft_rightUnitor,
+    Iso.hom_inv_id_assoc, rightUnitor_naturality]
+
+/-- The central square of the Serre relation: the two terms of the square switch (2.10) for
+$F^{(b)} E^{(1)}$ on $2 \otimes b$. -/
+private theorem serre_inner_square {b : ℕ} (h2 : 2 ≤ n) (hbn : b + 1 ≤ n) :
+    D.rungE 1 2 b 1 (b + 1) ≫ D.rungF b 1 (b + 1) (b + 1) 1 =
+      D.merge 2 b (b + 2) ≫ D.split (b + 2) (b + 1) 1 + D.rungF (b - 1) 2 b (b + 1) 1 := by
+  have hcoeff : ((2 : ℕ) : ℤ) - (b : ℤ) + (b : ℤ) - ((1 : ℕ) : ℤ) = 1 := by omega
+  have hterm0 : D.rungF b 2 b (2 + b) 0 ≫ D.rungE 1 (2 + b) 0 (b + 1) 1 =
+      D.merge 2 b (b + 2) ≫ D.split (b + 2) (b + 1) 1 := by
+    rw [Nat.add_comm 2 b, D.rungF_full (by omega), D.rungE_right_zero (by omega)]
+    simp
+  rw [D.rungE_comp_rungF (r := b) (s := 1) (k := 2) (l := b) rfl rfl (by omega) (by omega)
+    h2 hbn hbn, hcoeff]
+  obtain rfl | hb := Nat.eq_zero_or_pos b
+  · rw [D.rungF_eq_zero (r := 0 - 1) (by omega), add_zero]
+    simpa [qBinom_zero_right] using hterm0
+  · have h11 : qBinom q 1 1 = 1 := mod_cast qBinom_natCast_self q 1
+    rw [Nat.min_eq_right hb, Finset.sum_range_succ, Finset.sum_range_one, qBinom_zero_right,
+      h11, one_smul, one_smul, Nat.sub_zero, Nat.sub_zero, Nat.sub_self, hterm0,
+      show 2 + (b - 1) = b + 1 by omega, show b - (b - 1) = 1 by omega,
+      D.rungE_zero hbn (by omega), Category.comp_id]
+
+/-- **The divided-power Serre relation** on three strands,
+$E_0 E_1 E_0 = E_0^{(2)} E_1 + E_1 E_0^{(2)}$, where $E_0$ acts on the first two strands and
+$E_1$ on the last two (`arXiv:1210.6437v4`, Lemma 2.2.1, Eq. (2.13)). Each term vanishes unless
+its labels are in range. -/
+theorem serre_E010 {a b c a₁ a' b₀ b₁ b₂ c' : ℕ}
+    (ha₁ : a₁ + 1 = a) (hb₁ : b₁ = b + 1) (hb₂ : b₂ = b + 2) (hb₀ : b₀ = b - 1) :
+    D.rungE 1 a b a₁ b₁ ▷ D.obj c ≫ (α_ _ _ _).hom ≫ D.obj a₁ ◁ D.rungE 1 b₁ c b c' ≫
+        (α_ _ _ _).inv ≫ D.rungE 1 a₁ b a' b₁ ▷ D.obj c' =
+      D.rungE 2 a b a' b₂ ▷ D.obj c ≫ (α_ _ _ _).hom ≫ D.obj a' ◁ D.rungE 1 b₂ c b₁ c' ≫
+          (α_ _ _ _).inv +
+        (α_ _ _ _).hom ≫ D.obj a ◁ D.rungE 1 b c b₀ c' ≫ (α_ _ _ _).inv ≫
+          D.rungE 2 a b₀ a' b₁ ▷ D.obj c' := by
+  subst hb₁ hb₂ hb₀
+  by_cases hin : a' + 1 = a₁ ∧ a ≤ n ∧ b + 1 ≤ n
+  · obtain ⟨ha', han, hbn⟩ := hin
+    have hco := D.split_coassoc (k := a') (l := 1) (m := 1) ha' rfl ha₁ han
+    refine (serre_lhs_monoidal_chase (D.split a a₁ 1) (D.split a₁ a' 1) (D.split a a' 2)
+      (D.split 2 1 1) (D.merge 1 b (b + 1)) (D.split (b + 1) b 1) (D.merge 1 c c') hco).trans ?_
+    have hinner : D.split 2 1 1 ▷ D.obj b ≫ (α_ _ _ _).hom ≫
+        D.obj 1 ◁ (D.merge 1 b (b + 1) ≫ D.split (b + 1) b 1) ≫ (α_ _ _ _).inv ≫
+        D.merge 1 b (b + 1) ▷ D.obj 1 =
+        D.rungE 1 2 b 1 (b + 1) ≫ D.rungF b 1 (b + 1) (b + 1) 1 := by
+      simp only [LadderVertexData.rungE, LadderVertexData.rungF,
+        MonoidalCategory.whiskerLeft_comp, Category.assoc]
+    rw [hinner, serre_inner_square D (by omega) hbn, MonoidalPreadditive.add_whiskerRight,
+      MonoidalPreadditive.whiskerLeft_add, Preadditive.add_comp, Preadditive.comp_add,
+      Preadditive.comp_add, Preadditive.comp_add]
+    congr 1
+    · exact serre_term0_monoidal_chase _ _ _ _
+    · have h := serre_term1_monoidal_chase (D.split a a' 2) (D.split b (b - 1) 1)
+        (D.merge 2 (b - 1) (b + 1)) (𝟙 _) (D.merge 1 c c')
+      simp only [Category.comp_id, MonoidalCategory.whiskerLeft_id,
+        MonoidalCategory.id_whiskerRight] at h
+      exact h
+  · have h2 : D.rungE 2 a b a' (b + 2) = 0 := D.rungE_eq_zero (by omega)
+    have h3 : D.rungE 2 a (b - 1) a' (b + 1) = 0 := D.rungE_eq_zero (by omega)
+    have h1 : D.rungE 1 a b a₁ (b + 1) = 0 ∨ D.rungE 1 a₁ b a' (b + 1) = 0 := by
+      by_cases h : a ≤ n ∧ b + 1 ≤ n
+      · exact .inr (D.rungE_eq_zero (by omega))
+      · exact .inl (D.rungE_eq_zero (by omega))
+    obtain h1 | h1 := h1 <;> simp [h1, h2, h3]
+
+end UpwardLadderData
 
 end SerreAbstract
 
@@ -788,172 +372,87 @@ section SerreWeb
 
 variable {K : Type u} [Field K] {q : K} {n : ℕ}
 
-/-- Canonical `UpwardLadderData` for `Spider K q n`. -/
+/-- The upward strands of $\mathcal{S}p(\mathrm{SL}_n)$ with their merge and split vertices. -/
 @[expose]
 def spiderUpwardData (K : Type u) [Field K] (q : K) (n : ℕ) :
     UpwardLadderData K q n (Spider K q n) where
-  obj k := Spider.strandObj K q n k .up
-  obj_zero := Spider.strandObj_zero
-  merge k l hkl := Spider.merge0n K q n k l hkl
-  split k l hkl := Spider.split0n K q n k l hkl
-  ladderE k l s := Spider.ladderE K q n k l s
-  ladderF k l r := Spider.ladderF K q n k l r
-  coassoc_split := Spider.coassoc_split
-  ladderE_def_valid := Spider.ladderE_def_valid
-  ladderF_def_valid := Spider.ladderF_def_valid
-  ladderE_eq_zero := Spider.ladderE_eq_zero
-  ladderE_zero := Spider.ladderE_zero
-  ladderF_full := Spider.ladderF_full
-  ladderE_right_zero := Spider.ladderE_right_zero
-  square_switch_FE := Spider.square_switch_FE
+  obj k := Spider.strandObj K q n k
+  merge := Spider.merge K q n
+  split := Spider.split K q n
+  zeroIso := Spider.strandZeroIso K q n
+  merge_eq_zero := Spider.merge_eq_zero
+  split_eq_zero := Spider.split_eq_zero
+  merge_zero_left := Spider.merge_zero_left
+  split_zero_left := Spider.split_zero_left
+  merge_zero_right := Spider.merge_zero_right
+  split_zero_right := Spider.split_zero_right
+  merge_assoc ha hb hc _ := Spider.merge_assoc ha hb hc
+  split_coassoc ha hb hc _ := Spider.split_coassoc ha hb hc
+  rungE_comp_rungF := Spider.rungE_comp_rungF_of_le
+  rungF_comp_rungE := Spider.rungF_comp_rungE_of_le
 
-/-- Divided-power Serre relation on three upward strands in `Spider K q n`:
-$E_0 E_1 E_0 = E_0^{(2)} E_1 + E_1 E_0^{(2)}$ (`webs.tex`, lines 479–558). -/
-theorem Spider.serre_web_divided (hq : IsGenericQuantumParameter q)
-    (a b c : ℕ) (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n) :
-    (Spider.ladderE0 K q n a b c 1 ≫
-        Spider.ladderE1 K q n (a - 1) (b + 1) c 1 ≫
-        Spider.ladderE0 K q n (a - 1) b (c + 1) 1 :
-        (Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n b .up) ⊗
-          Spider.strandObj K q n c .up ⟶
-        (Spider.strandObj K q n (a - 2) .up ⊗ Spider.strandObj K q n (b + 1) .up) ⊗
-          Spider.strandObj K q n (c + 1) .up) =
-      (Spider.ladderE0 K q n a b c 2 ≫
-        Spider.ladderE1 K q n (a - 2) (b + 2) c 1 :
-        _ ⟶ (Spider.strandObj K q n (a - 2) .up ⊗ Spider.strandObj K q n (b + 1) .up) ⊗
-          Spider.strandObj K q n (c + 1) .up) +
-      (if hb0 : 1 ≤ b then
-        Spider.ladderE1 K q n a b c 1 ≫
-          Spider.ladderE0 K q n a (b - 1) (c + 1) 2 ≫
-          ((Spider.strandObj K q n (a - 2) .up ◁
-            (eqToIso (by congr 1; omega :
-              Spider.strandObj K q n (b - 1 + 2) .up = Spider.strandObj K q n (b + 1) .up)).hom) ▷
-            Spider.strandObj K q n (c + 1) .up)
-      else 0) :=
-  (spiderUpwardData K q n).serre_divided hq a b c ha hb hc
+namespace Spider
 
-/-- **Lemma 2.2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`): the quantum Serre relation on
-three upward strands in $\mathcal{S}p(\mathrm{SL}_n)$:
-$E_0 E_0 E_1 - [2]_q E_0 E_1 E_0 + E_1 E_0 E_0 = 0$. -/
-theorem Spider.serre_web (hq : IsGenericQuantumParameter q)
-    (a b c : ℕ) (ha : a ≤ n) (hb : b ≤ n) (hc : c ≤ n) :
-    (Spider.ladderE0 K q n a b c 1 ≫
-        Spider.ladderE0 K q n (a - 1) (b + 1) c 1 ≫
-        Spider.ladderE1 K q n (a - 2) (b + 2) c 1 :
-        (Spider.strandObj K q n a .up ⊗ Spider.strandObj K q n b .up) ⊗
-          Spider.strandObj K q n c .up ⟶
-        (Spider.strandObj K q n (a - 2) .up ⊗ Spider.strandObj K q n (b + 1) .up) ⊗
-          Spider.strandObj K q n (c + 1) .up) -
-      quantumInteger q 2 •
-        (Spider.ladderE0 K q n a b c 1 ≫
-          Spider.ladderE1 K q n (a - 1) (b + 1) c 1 ≫
-          Spider.ladderE0 K q n (a - 1) b (c + 1) 1 :
-          _ ⟶ (Spider.strandObj K q n (a - 2) .up ⊗ Spider.strandObj K q n (b + 1) .up) ⊗
-            Spider.strandObj K q n (c + 1) .up) +
-      (if hb0 : 1 ≤ b then
-        Spider.ladderE1 K q n a b c 1 ≫
-          Spider.ladderE0 K q n a (b - 1) (c + 1) 1 ≫
-          Spider.ladderE0 K q n (a - 1) (b - 1 + 1) (c + 1) 1 ≫
-          ((Spider.strandObj K q n (a - 2) .up ◁
-            (eqToIso (by congr 1; omega :
-              Spider.strandObj K q n (b - 1 + 1 + 1) .up =
-                Spider.strandObj K q n (b + 1) .up)).hom) ▷
-            Spider.strandObj K q n (c + 1) .up)
-      else 0) = 0 := by
-  have hdiv := Spider.serre_web_divided (K := K) (q := q) (n := n) hq a b c ha hb hc
+/-- **Lemma 2.2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`) of `arXiv:1210.6437v4` in
+divided-power form: on three upward strands $a \otimes b \otimes c$,
+$E_0 E_1 E_0 = E_0^{(2)} E_1 + E_1 E_0^{(2)}$, where $E_0$ acts on the first two strands and
+$E_1$ on the last two. Each term vanishes unless its labels are in range. -/
+theorem rungE_serre_010 {a b c a₁ a' b₀ b₁ b₂ c' : ℕ}
+    (ha₁ : a₁ + 1 = a) (hb₁ : b₁ = b + 1) (hb₂ : b₂ = b + 2) (hb₀ : b₀ = b - 1) :
+    rungE K q n 1 a b a₁ b₁ ▷ strandObj K q n c ≫ (α_ _ _ _).hom ≫
+        strandObj K q n a₁ ◁ rungE K q n 1 b₁ c b c' ≫ (α_ _ _ _).inv ≫
+        rungE K q n 1 a₁ b a' b₁ ▷ strandObj K q n c' =
+      rungE K q n 2 a b a' b₂ ▷ strandObj K q n c ≫ (α_ _ _ _).hom ≫
+          strandObj K q n a' ◁ rungE K q n 1 b₂ c b₁ c' ≫ (α_ _ _ _).inv +
+        (α_ _ _ _).hom ≫ strandObj K q n a ◁ rungE K q n 1 b c b₀ c' ≫ (α_ _ _ _).inv ≫
+          rungE K q n 2 a b₀ a' b₁ ▷ strandObj K q n c' :=
+  (spiderUpwardData K q n).serre_E010 ha₁ hb₁ hb₂ hb₀
+
+/-- **Lemma 2.2.1, Eq. (2.13)** (`lem:consequences`, `eq:serre`) of `arXiv:1210.6437v4`: the
+quantum Serre relation $E_0 E_0 E_1 - [2]_q E_0 E_1 E_0 + E_1 E_0 E_0 = 0$ for webs, where $E_0$
+is the rung labelled $1$ from the first to the second strand and $E_1$ the rung labelled $1$ from
+the second to the third. The three terms are the three ladders of (2.13), read from bottom to
+top, from $(a + 2)^+ \otimes (b + 1)^+ \otimes c^+$ to $a^+ \otimes (b + 2)^+ \otimes (c + 1)^+$;
+every web vanishes when one of its labels exceeds $n$. The case in which the middle strand at the
+bottom is labelled $0$, where the third ladder does not exist, is `Spider.serre_web_zero`. -/
+theorem serre_web (hq : q - q⁻¹ ≠ 0) (a b c : ℕ) :
+    (rungE K q n 1 (a + 2) (b + 1) (a + 1) (b + 2) ≫ rungE K q n 1 (a + 1) (b + 2) a (b + 3)) ▷
+            strandObj K q n c ≫ (α_ _ _ _).hom ≫
+          strandObj K q n a ◁ rungE K q n 1 (b + 3) c (b + 2) (c + 1) ≫ (α_ _ _ _).inv -
+        quantumInteger q 2 •
+          (rungE K q n 1 (a + 2) (b + 1) (a + 1) (b + 2) ▷ strandObj K q n c ≫ (α_ _ _ _).hom ≫
+            strandObj K q n (a + 1) ◁ rungE K q n 1 (b + 2) c (b + 1) (c + 1) ≫ (α_ _ _ _).inv ≫
+            rungE K q n 1 (a + 1) (b + 1) a (b + 2) ▷ strandObj K q n (c + 1)) +
+        (α_ _ _ _).hom ≫ strandObj K q n (a + 2) ◁ rungE K q n 1 (b + 1) c b (c + 1) ≫
+          (α_ _ _ _).inv ≫
+          (rungE K q n 1 (a + 2) b (a + 1) (b + 1) ≫ rungE K q n 1 (a + 1) (b + 1) a (b + 2)) ▷
+            strandObj K q n (c + 1) = 0 := by
   have hq2 : qBinom q ((1 + 1 : ℕ) : ℤ) 1 = quantumInteger q 2 := by
-    simpa using qBinom_one_right hq.sub_inv_ne_zero (2 : ℤ)
-  have hterm1 : (Spider.ladderE0 K q n a b c 1 ≫
-        Spider.ladderE0 K q n (a - 1) (b + 1) c 1 ≫
-        Spider.ladderE1 K q n (a - 2) (b + 2) c 1 :
-        _ ⟶ (Spider.strandObj K q n (a - 2) .up ⊗ Spider.strandObj K q n (b + 1) .up) ⊗
-          Spider.strandObj K q n (c + 1) .up) =
-      quantumInteger q 2 • (Spider.ladderE0 K q n a b c 2 ≫
-        Spider.ladderE1 K q n (a - 2) (b + 2) c 1 :
-        _ ⟶ (Spider.strandObj K q n (a - 2) .up ⊗ Spider.strandObj K q n (b + 1) .up) ⊗
-          Spider.strandObj K q n (c + 1) .up) := by
-    by_cases hvalid : 2 ≤ a ∧ b + 2 ≤ n
-    · have hsq := Spider.square_removal_E (K := K) (q := q) (n := n) a b 1 1
-        ha hb hvalid.left hvalid.right
-      rw [hq2] at hsq
-      simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.id_whiskerRight,
-        Category.comp_id] at hsq
-      have hsq' : Spider.ladderE0 K q n a b c 1 ≫ Spider.ladderE0 K q n (a - 1) (b + 1) c 1 =
-          quantumInteger q 2 • Spider.ladderE0 K q n a b c 2 := by
-        simp only [Spider.ladderE0, ← MonoidalCategory.comp_whiskerRight, hsq,
-          MonoidalLinear.smul_whiskerRight]
-      rw [← Category.assoc, hsq', Linear.smul_comp]
-    · have hcases : ¬ 2 ≤ a ∨ ¬ b + 2 ≤ n := by omega
-      rcases hcases with h | h
-      · have hz1 : Spider.ladderE K q n (a - 1) (b + 1) 1 = 0 :=
-          Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
-        have hz2 : Spider.ladderE K q n a b 2 = 0 :=
-          Spider.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
-        simp [Spider.ladderE0, hz1, hz2]
-      · have hz1 : Spider.ladderE K q n (a - 1) (b + 1) 1 = 0 :=
-          Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
-        have hz2 : Spider.ladderE K q n a b 2 = 0 :=
-          Spider.ladderE_eq_zero (fun hv ↦ h hv.right.right.right)
-        simp [Spider.ladderE0, hz1, hz2]
-  have hterm3 : (if hb0 : 1 ≤ b then
-        Spider.ladderE1 K q n a b c 1 ≫
-          Spider.ladderE0 K q n a (b - 1) (c + 1) 1 ≫
-          Spider.ladderE0 K q n (a - 1) (b - 1 + 1) (c + 1) 1 ≫
-          ((Spider.strandObj K q n (a - 2) .up ◁
-            (eqToIso (by congr 1; omega :
-              Spider.strandObj K q n (b - 1 + 1 + 1) .up =
-                Spider.strandObj K q n (b + 1) .up)).hom) ▷
-            Spider.strandObj K q n (c + 1) .up)
-      else 0) =
-      quantumInteger q 2 • (if hb0 : 1 ≤ b then
-        Spider.ladderE1 K q n a b c 1 ≫
-          Spider.ladderE0 K q n a (b - 1) (c + 1) 2 ≫
-          ((Spider.strandObj K q n (a - 2) .up ◁
-            (eqToIso (by congr 1; omega :
-              Spider.strandObj K q n (b - 1 + 2) .up = Spider.strandObj K q n (b + 1) .up)).hom) ▷
-            Spider.strandObj K q n (c + 1) .up)
-      else 0) := by
-    by_cases hb0 : 1 ≤ b
-    · simp only [hb0, ↓reduceDIte]
-      by_cases hvalid : 2 ≤ a ∧ b + 1 ≤ n
-      · have hsq := Spider.square_removal_E (K := K) (q := q) (n := n) a (b - 1) 1 1
-          ha (by omega) hvalid.left (by omega)
-        rw [hq2] at hsq
-        simp only [eqToIso_refl, Iso.refl_hom, tensorHom_id, MonoidalCategory.id_whiskerRight,
-          Category.comp_id] at hsq
-        have hsq' : Spider.ladderE0 K q n a (b - 1) (c + 1) 1 ≫
-            Spider.ladderE0 K q n (a - 1) (b - 1 + 1) (c + 1) 1 ≫
-            ((Spider.strandObj K q n (a - 2) .up ◁
-              (eqToIso (by congr 1; omega :
-                Spider.strandObj K q n (b - 1 + 1 + 1) .up =
-                  Spider.strandObj K q n (b + 1) .up)).hom) ▷
-              Spider.strandObj K q n (c + 1) .up) =
-            quantumInteger q 2 • (Spider.ladderE0 K q n a (b - 1) (c + 1) 2 ≫
-              ((Spider.strandObj K q n (a - 2) .up ◁
-                (eqToIso (by congr 1; omega :
-                  Spider.strandObj K q n (b - 1 + 2) .up =
-                    Spider.strandObj K q n (b + 1) .up)).hom) ▷
-                Spider.strandObj K q n (c + 1) .up)) := by
-          simp only [Spider.ladderE0, ← MonoidalCategory.comp_whiskerRight,
-            ← MonoidalLinear.smul_whiskerRight]
-          congr 1
-          rw [← Category.assoc, hsq, Linear.smul_comp]
-        rw [hsq', Linear.comp_smul]
-      · have hcases : ¬ 2 ≤ a ∨ ¬ b + 1 ≤ n := by omega
-        rcases hcases with h | h
-        · have hz1 : Spider.ladderE K q n (a - 1) (b - 1 + 1) 1 = 0 :=
-            Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
-          have hz2 : Spider.ladderE K q n a (b - 1) 2 = 0 :=
-            Spider.ladderE_eq_zero (fun hv ↦ h hv.right.right.left)
-          simp [Spider.ladderE0, hz1, hz2]
-        · have hz1 : Spider.ladderE K q n (a - 1) (b - 1 + 1) 1 = 0 :=
-            Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
-          have hz2 : Spider.ladderE K q n a (b - 1) 2 = 0 :=
-            Spider.ladderE_eq_zero (fun hv ↦ h (by omega))
-          simp [Spider.ladderE0, hz1, hz2]
-    · simp [hb0]
-  rw [hterm1, hterm3, hdiv, smul_add]
+    simpa using qBinom_one_right hq (2 : ℤ)
+  rw [rungE_comp_rungE rfl rfl, rungE_comp_rungE rfl rfl, hq2,
+    rungE_serre_010 (c' := c + 1) (b₀ := b) rfl rfl rfl rfl]
+  simp only [MonoidalLinear.smul_whiskerRight, Linear.smul_comp, Linear.comp_smul, smul_add]
   abel
+
+/-- **Lemma 2.2.1, Eq. (2.13)** of `arXiv:1210.6437v4` when the middle strand at the bottom is
+labelled $0$: no rung leaves that strand, the third ladder of (2.13) does not exist, and the
+relation reads $E_0 E_0 E_1 = [2]_q E_0 E_1 E_0$ from $(a + 2)^+ \otimes 0^+ \otimes c^+$ to
+$a^+ \otimes 1^+ \otimes (c + 1)^+$. -/
+theorem serre_web_zero (hq : q - q⁻¹ ≠ 0) (a c : ℕ) :
+    (rungE K q n 1 (a + 2) 0 (a + 1) 1 ≫ rungE K q n 1 (a + 1) 1 a 2) ▷ strandObj K q n c ≫
+        (α_ _ _ _).hom ≫ strandObj K q n a ◁ rungE K q n 1 2 c 1 (c + 1) ≫ (α_ _ _ _).inv =
+      quantumInteger q 2 •
+        (rungE K q n 1 (a + 2) 0 (a + 1) 1 ▷ strandObj K q n c ≫ (α_ _ _ _).hom ≫
+          strandObj K q n (a + 1) ◁ rungE K q n 1 1 c 0 (c + 1) ≫ (α_ _ _ _).inv ≫
+          rungE K q n 1 (a + 1) 0 a 1 ▷ strandObj K q n (c + 1)) := by
+  have hq2 : qBinom q ((1 + 1 : ℕ) : ℤ) 1 = quantumInteger q 2 := by
+    simpa using qBinom_one_right hq (2 : ℤ)
+  rw [rungE_comp_rungE rfl rfl, hq2,
+    rungE_serre_010 (c' := c + 1) (b₀ := 0) rfl rfl rfl rfl,
+    rungE_eq_zero (s := 1) (k := 0) (l := c) (k' := 0) (by omega)]
+  simp
+
+end Spider
 
 end SerreWeb
 

@@ -18,9 +18,10 @@ import Mathlib.Tactic.Ring
 Formalizes the first half of §5.2 of Cautis–Kamnitzer–Morrison, *Webs and quantum skew Howe
 duality* (`arXiv:1210.6437v4`):
 
-1. **`ladderToSpider`** and **`ladderToSpider_vanishes`**: lifts the $K$-linear functor
-   `LadderCat K m n ⥤ Spider K q n` sending $\underline{k}$ to `spiderUpTensor K q n k` and
-   verifies that it kills every defining relation of `LadderRelPred K q m n`.
+1. **`ladderToSpider`** and **`ladderToSpider_map_eq`**: the $K$-linear functor
+   `LadderCat K m n ⥤ Spider K q n` sending $\underline{k}$ to `spiderUpTensor K q n k` and the
+   single-rung ladders to the multi-strand rungs `spiderTensorRungF` and `spiderTensorRungE`,
+   and the verification that it respects every relation of `LadderRel K q m n`.
 2. **`psiFunctor`** (**Proposition 5.2.1 `prop:psi`**): composes `dotNBoundedToLadderQuot`
    (Proposition 5.1.2) with `ladderQuotToSpider` to obtain the $K$-linear functor
    $\Psi_m^n : \dot{U}^n(\mathfrak{gl}_m) \to \mathcal{S}p(\mathrm{SL}_n)$ on $n$-bounded
@@ -137,243 +138,254 @@ theorem eqToIso_hom_comp_hom {C : Type*} [Category* C] {X Y Z : C}
 
 end WeightArith
 
-/-! ### 2. `ladderToSpider` and Relation Vanishing -/
+/-! ### 2. The functor `ladderToSpider` and the ladder relations -/
 
 section PsiFunctor
 
-variable {K : Type u} [Field K] {q : K}
+variable {K : Type u}
 
-/-- Generating data for the $K$-linear functor `ladderToSpider : LadderCat K m n ⥤ Spider K q n`
-sending $\underline{k}$ to `spiderUpTensor K q n (fun j ↦ (k j).toNat)`. -/
-@[expose]
+namespace LadderCat
+
+variable {m n : ℕ}
+
+/-- The labels of an object of `LadderCat K m n`, as natural numbers. -/
+abbrev labels (X : LadderCat K m n) : Fin m → ℕ := fun j ↦ (X.weight j).toNat
+
+theorem labels_le (X : LadderCat K m n) (j : Fin m) : X.labels j ≤ n :=
+  toNat_le_of_isNBounded X.isNBounded j
+
+theorem labels_eq_natWeightAddR {X Y : LadderCat K m n} {i : Fin (m - 1)} {r : ℕ}
+    (h : Y.weight = X.weight + r • simpleRoot i) : Y.labels = natWeightAddR X.labels i r :=
+  (congrArg (fun (w : GlWeight m) j ↦ (w j).toNat) h).trans
+    (toNat_add_nsmul_simpleRoot X.isNBounded (isNBounded_of_eq h.symm Y.isNBounded))
+
+theorem labels_eq_natWeightSubR {X Y : LadderCat K m n} {i : Fin (m - 1)} {r : ℕ}
+    (h : Y.weight = X.weight - r • simpleRoot i) : Y.labels = natWeightSubR X.labels i r :=
+  (congrArg (fun (w : GlWeight m) j ↦ (w j).toNat) h).trans
+    (toNat_sub_nsmul_simpleRoot X.isNBounded (isNBounded_of_eq h.symm Y.isNBounded))
+
+theorem weight_eq_add_of_labels {X Y : LadderCat K m n} {i : Fin (m - 1)} {r : ℕ}
+    (h : Y.labels = natWeightAddR X.labels i r) (hr : r ≤ X.labels ⟨i.val + 1, by omega⟩) :
+    Y.weight = X.weight + r • simpleRoot i := by
+  have hi : i.val + 1 < m := by omega
+  ext j
+  have hj := congrFun h j
+  have hY := (Y.isNBounded j).left
+  have hX := (X.isNBounded j).left
+  rw [natWeightAddR_apply] at hj
+  rw [add_nsmul_simpleRoot_apply]
+  dsimp only [labels] at hj hr
+  by_cases h1 : j = ⟨i.val + 1, hi⟩
+  · subst h1
+    simp only [Fin.ext_iff] at hj ⊢
+    split_ifs at hj ⊢ <;> omega
+  · by_cases h2 : j = ⟨i.val, Nat.lt_of_succ_lt hi⟩
+    · subst h2
+      simp only [Fin.ext_iff] at hj ⊢
+      split_ifs at hj ⊢ <;> omega
+    · simp only [h1, h2, ↓reduceIte] at hj ⊢
+      omega
+
+theorem weight_eq_sub_of_labels {X Y : LadderCat K m n} {i : Fin (m - 1)} {r : ℕ}
+    (h : Y.labels = natWeightSubR X.labels i r) (hr : r ≤ X.labels ⟨i.val, by omega⟩) :
+    Y.weight = X.weight - r • simpleRoot i := by
+  have hi : i.val + 1 < m := by omega
+  ext j
+  have hj := congrFun h j
+  have hY := (Y.isNBounded j).left
+  have hX := (X.isNBounded j).left
+  rw [natWeightSubR_apply] at hj
+  rw [sub_nsmul_simpleRoot_apply]
+  dsimp only [labels] at hj hr
+  by_cases h1 : j = ⟨i.val + 1, hi⟩
+  · subst h1
+    simp only [Fin.ext_iff] at hj ⊢
+    split_ifs at hj ⊢ <;> omega
+  · by_cases h2 : j = ⟨i.val, Nat.lt_of_succ_lt hi⟩
+    · subst h2
+      simp only [Fin.ext_iff] at hj ⊢
+      split_ifs at hj ⊢ <;> omega
+    · simp only [h1, h2, ↓reduceIte] at hj ⊢
+      omega
+
+variable [Field K] {q : K}
+
+/-- The rung $F_i^{(r)}$ between the labels of two objects vanishes unless their labels differ by
+$r\alpha_i$. -/
+theorem spiderTensorRungF_labels_eq_zero {X Y : LadderCat K m n} (i : Fin (m - 1)) (r : ℕ)
+    (h : Y.weight ≠ X.weight + r • simpleRoot i) :
+    spiderTensorRungF K q n i r X.labels Y.labels = 0 :=
+  spiderTensorRungF_eq_zero i r fun hc ↦ h (weight_eq_add_of_labels hc.left hc.right.left)
+
+/-- The rung $E_i^{(r)}$ between the labels of two objects vanishes unless their labels differ by
+$-r\alpha_i$. -/
+theorem spiderTensorRungE_labels_eq_zero {X Y : LadderCat K m n} (i : Fin (m - 1)) (r : ℕ)
+    (h : Y.weight ≠ X.weight - r • simpleRoot i) :
+    spiderTensorRungE K q n i r X.labels Y.labels = 0 :=
+  spiderTensorRungE_eq_zero i r fun hc ↦ h (weight_eq_sub_of_labels hc.left hc.right.left)
+
+/-- A composite through an object at $\underline{k} + r\alpha_i$ whose first factor is the rung
+$F_i^{(r)}$ is the composite through the tuple of natural numbers `natWeightAddR X.labels i r`.
+Both vanish when $\underline{k} + r\alpha_i$ is not $n$-bounded. -/
+theorem spiderTensorRungF_comp_of_isAt {X A : LadderCat K m n} (i : Fin (m - 1)) (r : ℕ)
+    (hA : A.IsAt (X.weight + r • simpleRoot i)) {Z : Spider K q n}
+    (g : ∀ l : Fin m → ℕ, spiderUpTensor K q n l ⟶ Z) :
+    spiderTensorRungF K q n i r X.labels A.labels ≫ g A.labels =
+      spiderTensorRungF K q n i r X.labels (natWeightAddR X.labels i r) ≫
+        g (natWeightAddR X.labels i r) := by
+  by_cases h : A.weight = X.weight + r • simpleRoot i
+  · rw [labels_eq_natWeightAddR h]
+  · rw [spiderTensorRungF_labels_eq_zero i r h, Limits.zero_comp,
+      spiderTensorRungF_eq_zero i r fun hc ↦ hA.not_isNBounded h
+        ((isNBounded_add_nsmul_iff X.isNBounded i r).mpr ⟨hc.right.left, hc.right.right.left⟩),
+      Limits.zero_comp]
+
+/-- A composite through an object at $\underline{k} - r\alpha_i$ whose first factor is the rung
+$E_i^{(r)}$ is the composite through the tuple of natural numbers `natWeightSubR X.labels i r`.
+Both vanish when $\underline{k} - r\alpha_i$ is not $n$-bounded. -/
+theorem spiderTensorRungE_comp_of_isAt {X A : LadderCat K m n} (i : Fin (m - 1)) (r : ℕ)
+    (hA : A.IsAt (X.weight - r • simpleRoot i)) {Z : Spider K q n}
+    (g : ∀ l : Fin m → ℕ, spiderUpTensor K q n l ⟶ Z) :
+    spiderTensorRungE K q n i r X.labels A.labels ≫ g A.labels =
+      spiderTensorRungE K q n i r X.labels (natWeightSubR X.labels i r) ≫
+        g (natWeightSubR X.labels i r) := by
+  by_cases h : A.weight = X.weight - r • simpleRoot i
+  · rw [labels_eq_natWeightSubR h]
+  · rw [spiderTensorRungE_labels_eq_zero i r h, Limits.zero_comp,
+      spiderTensorRungE_eq_zero i r fun hc ↦ hA.not_isNBounded h
+        ((isNBounded_sub_nsmul_iff X.isNBounded i r).mpr ⟨hc.right.left, hc.right.right.right⟩),
+      Limits.zero_comp]
+
+end LadderCat
+
+variable [Field K] {q : K}
+
+/-- The images in the spider of the generators of `LadderCat K m n` (`arXiv:1210.6437v4`, §5.2):
+the object with labels $\underline{k}$ goes to $k_1^+ \otimes \cdots \otimes k_m^+$, and the
+single-rung ladders `ladderF i r X Y` and `ladderE i r X Y` go to the multi-strand rungs
+`spiderTensorRungF` and `spiderTensorRungE` between the labels of `X` and `Y`. -/
+@[expose, simps]
 def ladderToSpiderData (K : Type u) [Field K] (q : K) (m n : ℕ) :
-    LadderCat.LiftData K m n (Spider K q n) where
-  obj k _ := spiderUpTensor K q n (fun j ↦ (k j).toNat)
-  mapF i r k hk hl :=
-    spiderTensorLadderF K q n (fun j ↦ (k j).toNat) i r ≫
-      (eqToIso (congrArg (spiderUpTensor K q n) (toNat_add_nsmul_simpleRoot hk hl).symm)).hom
-  mapE i r k hk hl :=
-    spiderTensorLadderE K q n (fun j ↦ (k j).toNat) i r ≫
-      (eqToIso (congrArg (spiderUpTensor K q n) (toNat_sub_nsmul_simpleRoot hk hl).symm)).hom
+    LadderGeneratorData K m n (Spider K q n) where
+  obj X := spiderUpTensor K q n X.labels
+  mapF i r X Y := spiderTensorRungF K q n i r X.labels Y.labels
+  mapE i r X Y := spiderTensorRungE K q n i r X.labels Y.labels
 
-/-- The $K$-linear functor `LadderCat K m n ⥤ Spider K q n` sending elementary ladders to
-multi-strand spider ladder webs. -/
+/-- The $K$-linear functor `LadderCat K m n ⥤ Spider K q n` sending single-rung ladders to
+multi-strand rungs. -/
 @[expose]
 def ladderToSpider (K : Type u) [Field K] (q : K) (m n : ℕ) :
     LadderCat K m n ⥤ Spider K q n :=
-  LadderCat.lift (ladderToSpiderData K q m n)
+  (ladderToSpiderData K q m n).functor
 
 instance ladderToSpider_additive (K : Type u) [Field K] (q : K) (m n : ℕ) :
     (ladderToSpider K q m n).Additive :=
-  LadderCat.lift_additive _
+  LadderGeneratorData.functor_additive _
 
 instance ladderToSpider_linear (K : Type u) [Field K] (q : K) (m n : ℕ) :
     (ladderToSpider K q m n).Linear K :=
-  LadderCat.lift_linear _
+  LadderGeneratorData.functor_linear _
 
-theorem ladderToSpider_map_rungF {m n : ℕ} (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k + r • simpleRoot i)) :
-    (ladderToSpider K q m n).map (LadderCat.rungF i r k hk hl) =
-      spiderTensorLadderF K q n (fun j ↦ (k j).toNat) i r ≫
-        (eqToIso (congrArg (spiderUpTensor K q n) (toNat_add_nsmul_simpleRoot hk hl).symm)).hom :=
-  LadderCat.lift_map_rungF (ladderToSpiderData K q m n) i r k hk hl
+section Relations
 
-theorem ladderToSpider_map_rungE {m n : ℕ} (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k - r • simpleRoot i)) :
-    (ladderToSpider K q m n).map (LadderCat.rungE i r k hk hl) =
-      spiderTensorLadderE K q n (fun j ↦ (k j).toNat) i r ≫
-        (eqToIso (congrArg (spiderUpTensor K q n) (toNat_sub_nsmul_simpleRoot hk hl).symm)).hom :=
-  LadderCat.lift_map_rungE (ladderToSpiderData K q m n) i r k hk hl
+variable {m n : ℕ}
 
-private theorem ladderToSpider_map_eqToHom {m n : ℕ} {k l : GlWeight m} (h : k = l)
-    (hk : IsNBounded n k) (hl : IsNBounded n l) :
-    (ladderToSpider K q m n).map (eqToHom (ladder_ofWeight_eq h hk hl)) =
-      (eqToIso (congrArg (spiderUpTensor K q n)
-        (congrArg (fun w j ↦ (w j).toNat) h))).hom := by
-  subst h
-  simp only [eqToHom_refl, CategoryTheory.Functor.map_id, eqToIso_refl, Iso.refl_hom]; rfl
+open LadderCat
 
-private theorem eq_spider_hom {m n : ℕ} {k l : GlWeight m} (hk : IsNBounded n k)
-    (hl : IsNBounded n l)
-    {f g : (ladderToSpider K q m n).obj (LadderCat.ofWeight k hk) ⟶
-      (ladderToSpider K q m n).obj (LadderCat.ofWeight l hl)}
-    (h : (f : spiderUpTensor K q n (fun j ↦ (k j).toNat) ⟶
-      spiderUpTensor K q n (fun j ↦ (l j).toNat)) = g) : f = g := h
+theorem ladderToSpider_map_ladderF (i : Fin (m - 1)) (r : ℕ) (X Y : LadderCat K m n) :
+    (ladderToSpider K q m n).map (ladderF i r X Y) =
+      spiderTensorRungF K q n i r X.labels Y.labels :=
+  LadderGeneratorData.functor_map_ladderF_of_eq_zero _ i r X Y
+    (spiderTensorRungF_labels_eq_zero i r)
 
-private theorem spider_smul_eq {m n : ℕ} {k l : GlWeight m}
-    {hk : IsNBounded n k} {hl : IsNBounded n l} (c : K)
-    (f : LadderCat.ofWeight k hk ⟶ (LadderCat.ofWeight l hl : LadderCat K m n))
-    (f' : spiderUpTensor K q n (fun j ↦ (k j).toNat) ⟶
-      spiderUpTensor K q n (fun j ↦ (l j).toNat))
-    (hf : (ladderToSpider K q m n).map f = f') :
-    (ladderToSpider K q m n).map (c • f) = c • f' := by
-  rw [Functor.map_smul, hf]; rfl
+theorem ladderToSpider_map_ladderE (i : Fin (m - 1)) (r : ℕ) (X Y : LadderCat K m n) :
+    (ladderToSpider K q m n).map (ladderE i r X Y) =
+      spiderTensorRungE K q n i r X.labels Y.labels :=
+  LadderGeneratorData.functor_map_ladderE_of_eq_zero _ i r X Y
+    (spiderTensorRungE_labels_eq_zero i r)
 
-private theorem spider_comp_eq {m n : ℕ} {k₁ k₂ k₃ : GlWeight m}
-    {hk₁ : IsNBounded n k₁} {hk₂ : IsNBounded n k₂} {hk₃ : IsNBounded n k₃}
-    (f : LadderCat.ofWeight k₁ hk₁ ⟶ (LadderCat.ofWeight k₂ hk₂ : LadderCat K m n))
-    (g : LadderCat.ofWeight k₂ hk₂ ⟶ (LadderCat.ofWeight k₃ hk₃ : LadderCat K m n))
-    (f' : spiderUpTensor K q n (fun j ↦ (k₁ j).toNat) ⟶
-      spiderUpTensor K q n (fun j ↦ (k₂ j).toNat))
-    (g' : spiderUpTensor K q n (fun j ↦ (k₂ j).toNat) ⟶
-      spiderUpTensor K q n (fun j ↦ (k₃ j).toNat))
+private theorem map_comp_eq {X A Y : LadderCat K m n} {f : X ⟶ A} {g : A ⟶ Y}
+    {f' : spiderUpTensor K q n X.labels ⟶ spiderUpTensor K q n A.labels}
+    {g' : spiderUpTensor K q n A.labels ⟶ spiderUpTensor K q n Y.labels}
     (hf : (ladderToSpider K q m n).map f = f') (hg : (ladderToSpider K q m n).map g = g') :
     (ladderToSpider K q m n).map (f ≫ g) = f' ≫ g' := by
-  rw [Functor.map_comp, hf, hg]; rfl
+  subst hf hg
+  exact Functor.map_comp _ _ _
 
-private theorem spider_comp3_eq {m n : ℕ} {k₁ k₂ k₃ k₄ : GlWeight m}
-    {hk₁ : IsNBounded n k₁} {hk₂ : IsNBounded n k₂}
-    {hk₃ : IsNBounded n k₃} {hk₄ : IsNBounded n k₄}
-    (f : LadderCat.ofWeight k₁ hk₁ ⟶ (LadderCat.ofWeight k₂ hk₂ : LadderCat K m n))
-    (g : LadderCat.ofWeight k₂ hk₂ ⟶ (LadderCat.ofWeight k₃ hk₃ : LadderCat K m n))
-    (h : LadderCat.ofWeight k₃ hk₃ ⟶ (LadderCat.ofWeight k₄ hk₄ : LadderCat K m n))
-    (f' : spiderUpTensor K q n (fun j ↦ (k₁ j).toNat) ⟶
-      spiderUpTensor K q n (fun j ↦ (k₂ j).toNat))
-    (g' : spiderUpTensor K q n (fun j ↦ (k₂ j).toNat) ⟶
-      spiderUpTensor K q n (fun j ↦ (k₃ j).toNat))
-    (h' : spiderUpTensor K q n (fun j ↦ (k₃ j).toNat) ⟶
-      spiderUpTensor K q n (fun j ↦ (k₄ j).toNat))
-    (hf : (ladderToSpider K q m n).map f = f') (hg : (ladderToSpider K q m n).map g = g')
-    (hh : (ladderToSpider K q m n).map h = h') :
-    (ladderToSpider K q m n).map (f ≫ g ≫ h) = f' ≫ g' ≫ h' := by
-  rw [Functor.map_comp, Functor.map_comp, hf, hg, hh]; rfl
+private theorem map_smul_eq {X Y : LadderCat K m n} (c : K) {f : X ⟶ Y}
+    {f' : spiderUpTensor K q n X.labels ⟶ spiderUpTensor K q n Y.labels}
+    (hf : (ladderToSpider K q m n).map f = f') :
+    (ladderToSpider K q m n).map (c • f) = c • f' := by
+  subst hf
+  exact Functor.map_smul _ _ _
 
-private theorem spiderTensorLadderF_eq_conj {n m : ℕ} {k₁ k₂ : Fin m → ℕ} (hk : k₁ = k₂)
-    (p : Fin (m - 1)) (r : ℕ) :
-    (eqToIso (congrArg (spiderUpTensor K q n) hk)).hom ≫
-      spiderTensorLadderF K q n k₂ p r =
-    spiderTensorLadderF K q n k₁ p r ≫
-      (eqToIso (congrArg (spiderUpTensor K q n)
-        (congrArg (fun k ↦ natWeightAddR k p r) hk))).hom := by
-  subst hk; simp
+private theorem map_add_eq {X Y : LadderCat K m n} {f g : X ⟶ Y}
+    {f' g' : spiderUpTensor K q n X.labels ⟶ spiderUpTensor K q n Y.labels}
+    (hf : (ladderToSpider K q m n).map f = f') (hg : (ladderToSpider K q m n).map g = g') :
+    (ladderToSpider K q m n).map (f + g) = f' + g' := by
+  subst hf hg
+  exact Functor.map_add _
 
-private theorem spiderTensorLadderE_eq_conj {n m : ℕ} {k₁ k₂ : Fin m → ℕ} (hk : k₁ = k₂)
-    (p : Fin (m - 1)) (r : ℕ) :
-    (eqToIso (congrArg (spiderUpTensor K q n) hk)).hom ≫
-      spiderTensorLadderE K q n k₂ p r =
-    spiderTensorLadderE K q n k₁ p r ≫
-      (eqToIso (congrArg (spiderUpTensor K q n)
-        (congrArg (fun k ↦ natWeightSubR k p r) hk))).hom := by
-  subst hk; simp
+private theorem map_sum_eq {X Y : LadderCat K m n} (S : Finset ℕ) {f : ℕ → (X ⟶ Y)}
+    {f' : ℕ → (spiderUpTensor K q n X.labels ⟶ spiderUpTensor K q n Y.labels)}
+    (hf : ∀ t, (ladderToSpider K q m n).map (f t) = f' t) :
+    (ladderToSpider K q m n).map (∑ t ∈ S, f t) = ∑ t ∈ S, f' t := by
+  obtain rfl : f' = fun t ↦ (ladderToSpider K q m n).map (f t) := funext fun t ↦ (hf t).symm
+  exact Functor.map_sum _ _ _
 
-private theorem ladderToSpider_vanishes_switch (hq : IsGenericQuantumParameter q) {m n : ℕ}
-    (i : Fin (m - 1)) (r s : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k - s • simpleRoot i + r • simpleRoot i)) :
-    (ladderToSpider K q m n).map
-      ((if hmid : IsNBounded n (k - s • simpleRoot i) then
-          LadderCat.rungE i s k hk hmid ≫ LadderCat.rungF i r (k - s • simpleRoot i) hmid hl
-        else 0) -
-        ∑ t ∈ Finset.range (min r s + 1),
-          qBinom q (weightPairing k i + (r : ℤ) - (s : ℤ)) t •
-            (if ht : t ≤ r ∧ t ≤ s ∧ IsNBounded n (k + (r - t) • simpleRoot i) then
-              LadderCat.rungF i (r - t) k hk ht.right.right ≫
-              LadderCat.rungE i (s - t) (k + (r - t) • simpleRoot i) ht.right.right
-                (isNBounded_of_eq (by
-                  ext j; simp only [Pi.add_apply, Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply,
-                    Pi.natCast_apply]
-                  rw [Nat.cast_sub ht.left, Nat.cast_sub ht.right.left]; ring) hl) ≫
-              eqToHom (ladder_ofWeight_eq (by
-                ext j; simp only [Pi.add_apply, Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply,
-                  Pi.natCast_apply]
-                rw [Nat.cast_sub ht.left, Nat.cast_sub ht.right.left]; ring) _ hl)
-            else 0)) = 0 := by
-  rw [Functor.map_sub, sub_eq_zero]
-  let kn : Fin m → ℕ := fun j ↦ (k j).toNat
-  let ln : Fin m → ℕ := fun j ↦ ((k - s • simpleRoot i + r • simpleRoot i) j).toNat
-  have hkn : ∀ j, kn j ≤ n := toNat_le_of_isNBounded hk
-  have hln_def : ∀ j, ln j =
-      if j = ⟨i.val + 1, by omega⟩ then ((kn j : ℤ) + s - r).toNat
-      else if j = ⟨i.val, by omega⟩ then ((kn j : ℤ) - s + r).toNat
-      else kn j := by
-    intro j
-    dsimp only [ln]
-    rw [add_nsmul_simpleRoot_apply, sub_nsmul_simpleRoot_apply]
-    have hj := toNat_cast_of_isNBounded hk j
-    rw [← hj]
-    have hne : (⟨i.val, by omega⟩ : Fin m) ≠ ⟨i.val + 1, by omega⟩ := by
-      intro heq; simp only [Fin.mk.injEq] at heq; omega
-    by_cases h1 : j = ⟨i.val + 1, by omega⟩
-    · simp only [h1, hne.symm, ↓reduceIte, kn]
-    · by_cases h2 : j = ⟨i.val, by omega⟩
-      · simp only [h2, hne, ↓reduceIte, kn]
-      · simp only [h1, h2, ↓reduceIte, kn, Int.toNat_natCast]
-  have hkr0 : (0 : ℤ) ≤ (kn ⟨i.val, by omega⟩ : ℤ) - s + r := by
-    have h0 := (hl ⟨i.val, by omega⟩).left
-    rw [add_nsmul_simpleRoot_apply, sub_nsmul_simpleRoot_apply] at h0
-    simp only [↓reduceIte] at h0
-    have := toNat_cast_of_isNBounded hk ⟨i.val, by omega⟩
-    dsimp only [kn]; omega
-  have hkrn : (kn ⟨i.val, by omega⟩ : ℤ) - s + r ≤ n := by
-    have h0 := (hl ⟨i.val, by omega⟩).right
-    rw [add_nsmul_simpleRoot_apply, sub_nsmul_simpleRoot_apply] at h0
-    simp only [↓reduceIte] at h0
-    have := toNat_cast_of_isNBounded hk ⟨i.val, by omega⟩
-    dsimp only [kn]; omega
-  have hls0 : (0 : ℤ) ≤ (kn ⟨i.val + 1, by omega⟩ : ℤ) + s - r := by
-    have h0 := (hl ⟨i.val + 1, by omega⟩).left
-    rw [add_nsmul_simpleRoot_apply, sub_nsmul_simpleRoot_apply] at h0
-    have hne : (⟨i.val + 1, by omega⟩ : Fin m) ≠ ⟨i.val, by omega⟩ := by
-      intro heq; simp only [Fin.mk.injEq] at heq; omega
-    simp only [hne, ↓reduceIte] at h0
-    have := toNat_cast_of_isNBounded hk ⟨i.val + 1, by omega⟩
-    dsimp only [kn]; omega
-  have hlsn : (kn ⟨i.val + 1, by omega⟩ : ℤ) + s - r ≤ n := by
-    have h0 := (hl ⟨i.val + 1, by omega⟩).right
-    rw [add_nsmul_simpleRoot_apply, sub_nsmul_simpleRoot_apply] at h0
-    have hne : (⟨i.val + 1, by omega⟩ : Fin m) ≠ ⟨i.val, by omega⟩ := by
-      intro heq; simp only [Fin.mk.injEq] at heq; omega
-    simp only [hne, ↓reduceIte] at h0
-    have := toNat_cast_of_isNBounded hk ⟨i.val + 1, by omega⟩
-    dsimp only [kn]; omega
-  have hsw := spiderTensorLadder_switch (K := K) (q := q) hq kn ln hkn i r s
-    hln_def hkr0 hkrn hls0 hlsn
-  have hLHS : (ladderToSpider K q m n).map
-      (if hmid : IsNBounded n (k - s • simpleRoot i) then
-        LadderCat.rungE i s k hk hmid ≫ LadderCat.rungF i r (k - s • simpleRoot i) hmid hl
-      else 0) =
-      if hmid : s ≤ kn ⟨i.val, by omega⟩ ∧ kn ⟨i.val + 1, by omega⟩ + s ≤ n then
-        spiderTensorLadderE K q n kn i s ≫
-          spiderTensorLadderF K q n (natWeightSubR kn i s) i r ≫
-          (eqToIso (congrArg (spiderUpTensor K q n)
-            (natWeight_switch_lhs_eq hln_def hmid.left hls0))).hom
-      else 0 := by
-    by_cases hmid : IsNBounded n (k - s • simpleRoot i)
-    · have hmid' : s ≤ kn ⟨i.val, by omega⟩ ∧ kn ⟨i.val + 1, by omega⟩ + s ≤ n :=
-        (isNBounded_sub_nsmul_iff hk i s).mp hmid
-      rw [dite_eq_left_of_eq_true (eq_true hmid), dite_eq_left_of_eq_true (eq_true hmid'),
-        Functor.map_comp, ladderToSpider_map_rungE, ladderToSpider_map_rungF]
-      dsimp only [ladderToSpider, LadderCat.lift, ladderToSpiderData, LadderCat.ofWeight]
-      rw [Category.assoc, ← Category.assoc (eqToIso _).hom,
-        spiderTensorLadderF_eq_conj (toNat_sub_nsmul_simpleRoot hk hmid).symm i r,
-        Category.assoc, eqToIso_hom_comp_hom]
-    · have hmid' : ¬ (s ≤ kn ⟨i.val, by omega⟩ ∧ kn ⟨i.val + 1, by omega⟩ + s ≤ n) :=
-        fun h ↦ hmid ((isNBounded_sub_nsmul_iff hk i s).mpr h)
-      rw [dite_eq_right_of_eq_false (eq_false hmid),
-        dite_eq_right_of_eq_false (eq_false hmid'), Functor.map_zero]; rfl
-  rw [hLHS, hsw, Functor.map_sum]
-  refine Finset.sum_congr rfl fun t _ ↦ ?_
-  rw [Functor.map_smul, weightPairing_eq_toNat_sub hk i]
-  by_cases ht : t ≤ r ∧ t ≤ s ∧ IsNBounded n (k + (r - t) • simpleRoot i)
-  · have ht' : t ≤ min r s ∧ r - t ≤ kn ⟨i.val + 1, by omega⟩ ∧
-        kn ⟨i.val, by omega⟩ + (r - t) ≤ n :=
-      ⟨le_min ht.left ht.right.left, (isNBounded_add_nsmul_iff hk i (r - t)).mp ht.right.right⟩
-    rw [dite_eq_left_of_eq_true (eq_true ht), dite_eq_left_of_eq_true (eq_true ht')]
-    congr 1
-    rw [spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-      (ladderToSpider_map_rungE _ _ _ _ _) (ladderToSpider_map_eqToHom (by
-        ext j; simp only [Pi.add_apply, Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply]
-        rw [Nat.cast_sub ht.left, Nat.cast_sub ht.right.left]; ring) _ _)]
-    refine eq_spider_hom hk hl ?_
-    simp only [Category.assoc]
-    rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ _ _),
-      spiderTensorLadderE_eq_conj (toNat_add_nsmul_simpleRoot hk ht.right.right).symm i (s - t),
-      Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-  · have ht' : ¬ (t ≤ min r s ∧ r - t ≤ kn ⟨i.val + 1, by omega⟩ ∧
-        kn ⟨i.val, by omega⟩ + (r - t) ≤ n) := fun h ↦
-      ht ⟨le_trans h.left (min_le_left _ _), le_trans h.left (min_le_right _ _),
-        (isNBounded_add_nsmul_iff hk i (r - t)).mpr h.right⟩
-    rw [dite_eq_right_of_eq_false (eq_false ht), dite_eq_right_of_eq_false (eq_false ht'),
-      Functor.map_zero, smul_zero]; rfl
+omit [Field K] in
+/-- The labels of the top of a ladder with a rung $s$ to the right followed by a rung $r$ to the
+left between the uprights $i$ and $i + 1$. -/
+private theorem switch_labels {X Y : LadderCat K m n} (i : Fin (m - 1)) (r s : ℕ)
+    (hY : Y.weight = X.weight - s • simpleRoot i + r • simpleRoot i) :
+    Y.labels ⟨i.val, by omega⟩ + s = X.labels ⟨i.val, by omega⟩ + r ∧
+      Y.labels ⟨i.val + 1, by omega⟩ + r = X.labels ⟨i.val + 1, by omega⟩ + s ∧
+      ∀ j : Fin m, j.val ≠ i.val → j.val ≠ i.val + 1 → Y.labels j = X.labels j := by
+  have e : ∀ j, Y.weight j = (X.weight - s • simpleRoot i + r • simpleRoot i) j :=
+    fun j ↦ congrFun hY j
+  simp only [add_nsmul_simpleRoot_apply, sub_nsmul_simpleRoot_apply, Fin.ext_iff] at e
+  have hX := fun j ↦ (X.isNBounded j).left
+  have hY' := fun j ↦ (Y.isNBounded j).left
+  dsimp only [labels]
+  refine ⟨?_, ?_, fun j h1 h2 ↦ ?_⟩
+  · have h := e ⟨i.val, by omega⟩
+    have := hX ⟨i.val, by omega⟩
+    have := hY' ⟨i.val, by omega⟩
+    dsimp only at h
+    split_ifs at h <;> omega
+  · have h := e ⟨i.val + 1, by omega⟩
+    have := hX ⟨i.val + 1, by omega⟩
+    have := hY' ⟨i.val + 1, by omega⟩
+    dsimp only at h
+    split_ifs at h <;> omega
+  · have h := e j
+    have := hX j
+    have := hY' j
+    split_ifs at h <;> omega
+
+private theorem isNBounded_add_of_add_far {i j : Fin (m - 1)}
+    (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) (r s : ℕ) {k : GlWeight m}
+    (hk : IsNBounded n k) (hl : IsNBounded n (k + s • simpleRoot j + r • simpleRoot i)) :
+    IsNBounded n (k + s • simpleRoot j) := by
+  rw [isNBounded_add_nsmul_iff hk j s]
+  have h0 := hl ⟨j.val, by omega⟩
+  have h1 := hl ⟨j.val + 1, by omega⟩
+  simp only [add_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
+  have := toNat_cast_of_isNBounded hk ⟨j.val, by omega⟩
+  have := toNat_cast_of_isNBounded hk ⟨j.val + 1, by omega⟩
+  split_ifs at h0 h1 <;> omega
+
+private theorem isNBounded_sub_of_sub_far {i j : Fin (m - 1)}
+    (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val) (r s : ℕ) {k : GlWeight m}
+    (hk : IsNBounded n k) (hl : IsNBounded n (k - s • simpleRoot j - r • simpleRoot i)) :
+    IsNBounded n (k - s • simpleRoot j) := by
+  rw [isNBounded_sub_nsmul_iff hk j s]
+  have h0 := hl ⟨j.val, by omega⟩
+  have h1 := hl ⟨j.val + 1, by omega⟩
+  simp only [sub_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
+  have := toNat_cast_of_isNBounded hk ⟨j.val, by omega⟩
+  have := toNat_cast_of_isNBounded hk ⟨j.val + 1, by omega⟩
+  split_ifs at h0 h1 <;> omega
 
 private theorem comm_EF_bounds {m n : ℕ} {i j : Fin (m - 1)} (hne : i ≠ j)
     (r s : ℕ) (k : GlWeight m) (hk : IsNBounded n k)
@@ -424,71 +436,13 @@ private theorem comm_EF_bounds {m n : ℕ} {i j : Fin (m - 1)} (hne : i ≠ j)
         e_ij, e_ij.symm, ↓reduceIte] at hi0 hi1 hj0 hj1
       exact ⟨by omega, by omega, by omega, by omega, fun h ↦ absurd h c1, fun h ↦ absurd h c2⟩
 
-private theorem ladderToSpider_vanishes_comm_EF {m n : ℕ} {i j : Fin (m - 1)} (hne : i ≠ j)
-    (r s : ℕ) (k : GlWeight m) (hk : IsNBounded n k)
-    (hl : IsNBounded n (k - s • simpleRoot j + r • simpleRoot i)) :
-    (ladderToSpider K q m n).map
-      ((if h1 : IsNBounded n (k - s • simpleRoot j) then
-          LadderCat.rungE j s k hk h1 ≫ LadderCat.rungF i r (k - s • simpleRoot j) h1 hl
-        else 0) -
-        (if h2 : IsNBounded n (k + r • simpleRoot i) then
-          LadderCat.rungF i r k hk h2 ≫
-            LadderCat.rungE j s (k + r • simpleRoot i) h2
-              (isNBounded_of_eq (by abel) hl) ≫
-            eqToHom (ladder_ofWeight_eq (by abel) _ hl)
-        else 0)) = 0 := by
-  rw [Functor.map_sub, sub_eq_zero]
-  let kn : Fin m → ℕ := fun x ↦ (k x).toNat
-  have hkn : ∀ x, kn x ≤ n := toNat_le_of_isNBounded hk
-  have h1 := comm_EF_bounds hne r s k hk hl
-  have hm1 : IsNBounded n (k - s • simpleRoot j) :=
-    (isNBounded_sub_nsmul_iff hk j s).mpr ⟨h1.left, h1.right.left⟩
-  have hm2 : IsNBounded n (k + r • simpleRoot i) :=
-    (isNBounded_add_nsmul_iff hk i r).mpr ⟨h1.right.right.left, h1.right.right.right.left⟩
-  rw [dite_eq_left_of_eq_true (eq_true hm1), dite_eq_left_of_eq_true (eq_true hm2),
-    spider_comp_eq _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-      (ladderToSpider_map_rungF _ _ _ _ _),
-    spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-      (ladderToSpider_map_rungE _ _ _ _ _)
-      (ladderToSpider_map_eqToHom (by abel) _ _)]
-  refine eq_spider_hom hk hl ?_
-  simp only [Category.assoc]
-  rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ _ _),
-    spiderTensorLadderF_eq_conj (toNat_sub_nsmul_simpleRoot hk hm1).symm i r,
-    Category.assoc, eqToIso_hom_comp_hom,
-    ← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ _ _),
-    spiderTensorLadderE_eq_conj (toNat_add_nsmul_simpleRoot hk hm2).symm j s,
-    Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-  have hcomm := spiderTensorLadder_comm_EF (K := K) (q := q) kn hkn i j hne r s
-    h1.left h1.right.left h1.right.right.left h1.right.right.right.left
-    h1.right.right.right.right.left h1.right.right.right.right.right
-  rw [← Category.assoc (spiderTensorLadderE _ _ _ _ _ _), hcomm, Category.assoc, Category.assoc,
-    eqToIso_hom_comp_hom]
-
-private theorem ladderToSpider_vanishes_serre_F (hq : IsGenericQuantumParameter q) {m n : ℕ}
-    {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m)
-    (hk : IsNBounded n k)
+/-- The intermediate weights of the left-hand side of the Serre relation for rungs to the left
+are $n$-bounded. -/
+private theorem serre_F_bounds {m n : ℕ} {i j : Fin (m - 1)}
+    (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m) (hk : IsNBounded n k)
     (hl : IsNBounded n (k + 1 • simpleRoot i + 1 • simpleRoot j + 1 • simpleRoot i)) :
-    (ladderToSpider K q m n).map
-      ((if h1 : IsNBounded n (k + 1 • simpleRoot i) ∧
-            IsNBounded n (k + 1 • simpleRoot i + 1 • simpleRoot j) then
-          LadderCat.rungF i 1 k hk h1.left ≫
-            LadderCat.rungF j 1 (k + 1 • simpleRoot i) h1.left h1.right ≫
-            LadderCat.rungF i 1 (k + 1 • simpleRoot i + 1 • simpleRoot j) h1.right hl
-        else 0) -
-        ((if h2 : IsNBounded n (k + 1 • simpleRoot j) then
-            LadderCat.rungF j 1 k hk h2 ≫
-              LadderCat.rungF i 2 (k + 1 • simpleRoot j) h2
-                (isNBounded_of_eq (by abel) hl) ≫
-              eqToHom (ladder_ofWeight_eq (by abel) _ hl)
-          else 0) +
-          (if h3 : IsNBounded n (k + 2 • simpleRoot i) then
-            LadderCat.rungF i 2 k hk h3 ≫
-              LadderCat.rungF j 1 (k + 2 • simpleRoot i) h3
-                (isNBounded_of_eq (by abel) hl) ≫
-              eqToHom (ladder_ofWeight_eq (by abel) _ hl)
-          else 0))) = 0 := by
-  rw [Functor.map_sub, sub_eq_zero]
+    IsNBounded n (k + 1 • simpleRoot i) ∧ IsNBounded n (k + 1 • simpleRoot i + 1 • simpleRoot j) ∧
+      1 ≤ (k ⟨i.val + 1, by omega⟩).toNat := by
   let kn : Fin m → ℕ := fun x ↦ (k x).toNat
   have hkn : ∀ x, kn x ≤ n := toNat_le_of_isNBounded hk
   have hbd : i.val + 1 = j.val →
@@ -535,98 +489,18 @@ private theorem ladderToSpider_vanishes_serre_F (hq : IsGenericQuantumParameter 
       have := hkn ⟨j.val + 1, by omega⟩
       have heqk : kn ⟨j.val + 1, by omega⟩ = kn ⟨i.val, by omega⟩ := congrArg kn (Fin.ext heq)
       simp only [Fin.ext_iff]; split_ifs <;> omega
-  have h1 : IsNBounded n (k + 1 • simpleRoot i) ∧
-      IsNBounded n (k + 1 • simpleRoot i + 1 • simpleRoot j) := ⟨hm1, hm2⟩
-  have hLHS : (ladderToSpider K q m n).map
-      (if h1 : IsNBounded n (k + 1 • simpleRoot i) ∧
-          IsNBounded n (k + 1 • simpleRoot i + 1 • simpleRoot j) then
-        LadderCat.rungF i 1 k hk h1.left ≫
-          LadderCat.rungF j 1 (k + 1 • simpleRoot i) h1.left h1.right ≫
-          LadderCat.rungF i 1 (k + 1 • simpleRoot i + 1 • simpleRoot j) h1.right hl
-      else 0) =
-      (spiderTensorLadderF K q n kn i 1 ≫
-        spiderTensorLadderF K q n (natWeightAddR kn i 1) j 1 ≫
-        spiderTensorLadderF K q n (natWeightAddR (natWeightAddR kn i 1) j 1) i 1) ≫
-      (eqToIso (congrArg (spiderUpTensor K q n)
-        (show natWeightAddR (natWeightAddR (natWeightAddR kn i 1) j 1) i 1 =
-          fun x ↦ ((k + 1 • simpleRoot i + 1 • simpleRoot j + 1 • simpleRoot i) x).toNat by
-          rw [← toNat_add_nsmul_simpleRoot hk hm1, ← toNat_add_nsmul_simpleRoot hm1 hm2,
-            ← toNat_add_nsmul_simpleRoot hm2 hl]))).hom := by
-    rw [dite_eq_left_of_eq_true (eq_true h1),
-      spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-        (ladderToSpider_map_rungF _ _ _ _ _) (ladderToSpider_map_rungF _ _ _ _ _)]
-    refine eq_spider_hom hk hl ?_
-    simp only [Category.assoc]
-    rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ i 1),
-      spiderTensorLadderF_eq_conj (toNat_add_nsmul_simpleRoot hm1 hm2).symm i 1,
-      ← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ j 1),
-      spiderTensorLadderF_eq_conj (toNat_add_nsmul_simpleRoot hk hm1).symm j 1,
-      Category.assoc, Category.assoc,
-      ← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ i 1),
-      spiderTensorLadderF_eq_conj
-        (congrArg (fun w ↦ natWeightAddR w j 1) (toNat_add_nsmul_simpleRoot hk hm1).symm) i 1,
-      Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-  rw [hLHS, Functor.map_add]
-  have hser := spiderTensorLadder_serre_F (K := K) (q := q) hq kn hkn i j hadj hbd hbd'
-  rw [hser, Preadditive.add_comp]
-  congr 1
-  · by_cases h2 : IsNBounded n (k + 1 • simpleRoot j)
-    · have h2' : 1 ≤ kn ⟨j.val + 1, by omega⟩ ∧ kn ⟨j.val, by omega⟩ + 1 ≤ n :=
-        (isNBounded_add_nsmul_iff hk j 1).mp h2
-      rw [dite_eq_left_of_eq_true (eq_true h2), dite_eq_left_of_eq_true (eq_true h2'),
-        spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-          (ladderToSpider_map_rungF _ _ _ _ _)
-          (ladderToSpider_map_eqToHom (by abel) _ _)]
-      refine eq_spider_hom hk hl ?_
-      simp only [Category.assoc]
-      rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ i 2),
-        spiderTensorLadderF_eq_conj (toNat_add_nsmul_simpleRoot hk h2).symm i 2,
-        Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-    · have h2' : ¬ (1 ≤ kn ⟨j.val + 1, by omega⟩ ∧ kn ⟨j.val, by omega⟩ + 1 ≤ n) :=
-        fun h ↦ h2 ((isNBounded_add_nsmul_iff hk j 1).mpr h)
-      rw [dite_eq_right_of_eq_false (eq_false h2), dite_eq_right_of_eq_false (eq_false h2'),
-        Functor.map_zero, Limits.zero_comp]; rfl
-  · by_cases h3 : IsNBounded n (k + 2 • simpleRoot i)
-    · have h3' : 2 ≤ kn ⟨i.val + 1, by omega⟩ ∧ kn ⟨i.val, by omega⟩ + 2 ≤ n :=
-        (isNBounded_add_nsmul_iff hk i 2).mp h3
-      rw [dite_eq_left_of_eq_true (eq_true h3), dite_eq_left_of_eq_true (eq_true h3'),
-        spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-          (ladderToSpider_map_rungF _ _ _ _ _)
-          (ladderToSpider_map_eqToHom (by abel) _ _)]
-      refine eq_spider_hom hk hl ?_
-      simp only [Category.assoc]
-      rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ j 1),
-        spiderTensorLadderF_eq_conj (toNat_add_nsmul_simpleRoot hk h3).symm j 1,
-        Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-    · have h3' : ¬ (2 ≤ kn ⟨i.val + 1, by omega⟩ ∧ kn ⟨i.val, by omega⟩ + 2 ≤ n) :=
-        fun h ↦ h3 ((isNBounded_add_nsmul_iff hk i 2).mpr h)
-      rw [dite_eq_right_of_eq_false (eq_false h3), dite_eq_right_of_eq_false (eq_false h3'),
-        Functor.map_zero, Limits.zero_comp]; rfl
+  refine ⟨hm1, hm2, ?_⟩
+  rcases hadj with heq | heq
+  · have := hbd heq; dsimp only [kn] at this; omega
+  · have := hbd' heq; dsimp only [kn] at this; omega
 
-private theorem ladderToSpider_vanishes_serre_E (hq : IsGenericQuantumParameter q) {m n : ℕ}
-    {i j : Fin (m - 1)} (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m)
-    (hk : IsNBounded n k)
+/-- The intermediate weights of the left-hand side of the Serre relation for rungs to the right
+are $n$-bounded. -/
+private theorem serre_E_bounds {m n : ℕ} {i j : Fin (m - 1)}
+    (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) (k : GlWeight m) (hk : IsNBounded n k)
     (hl : IsNBounded n (k - 1 • simpleRoot i - 1 • simpleRoot j - 1 • simpleRoot i)) :
-    (ladderToSpider K q m n).map
-      ((if h1 : IsNBounded n (k - 1 • simpleRoot i) ∧
-            IsNBounded n (k - 1 • simpleRoot i - 1 • simpleRoot j) then
-          LadderCat.rungE i 1 k hk h1.left ≫
-            LadderCat.rungE j 1 (k - 1 • simpleRoot i) h1.left h1.right ≫
-            LadderCat.rungE i 1 (k - 1 • simpleRoot i - 1 • simpleRoot j) h1.right hl
-        else 0) -
-        ((if h2 : IsNBounded n (k - 1 • simpleRoot j) then
-            LadderCat.rungE j 1 k hk h2 ≫
-              LadderCat.rungE i 2 (k - 1 • simpleRoot j) h2
-                (isNBounded_of_eq (by abel) hl) ≫
-              eqToHom (ladder_ofWeight_eq (by abel) _ hl)
-          else 0) +
-          (if h3 : IsNBounded n (k - 2 • simpleRoot i) then
-            LadderCat.rungE i 2 k hk h3 ≫
-              LadderCat.rungE j 1 (k - 2 • simpleRoot i) h3
-                (isNBounded_of_eq (by abel) hl) ≫
-              eqToHom (ladder_ofWeight_eq (by abel) _ hl)
-          else 0))) = 0 := by
-  rw [Functor.map_sub, sub_eq_zero]
+    IsNBounded n (k - 1 • simpleRoot i) ∧ IsNBounded n (k - 1 • simpleRoot i - 1 • simpleRoot j) ∧
+      1 ≤ (k ⟨i.val, by omega⟩).toNat := by
   let kn : Fin m → ℕ := fun x ↦ (k x).toNat
   have hkn : ∀ x, kn x ≤ n := toNat_le_of_isNBounded hk
   have hbd : i.val + 1 = j.val →
@@ -672,322 +546,223 @@ private theorem ladderToSpider_vanishes_serre_E (hq : IsGenericQuantumParameter 
       have := hkn ⟨j.val + 1, by omega⟩
       have heqk : kn ⟨j.val + 1, by omega⟩ = kn ⟨i.val, by omega⟩ := congrArg kn (Fin.ext heq)
       simp only [Fin.ext_iff]; split_ifs <;> omega
-  have h1 : IsNBounded n (k - 1 • simpleRoot i) ∧
-      IsNBounded n (k - 1 • simpleRoot i - 1 • simpleRoot j) := ⟨hm1, hm2⟩
-  have hLHS : (ladderToSpider K q m n).map
-      (if h1 : IsNBounded n (k - 1 • simpleRoot i) ∧
-          IsNBounded n (k - 1 • simpleRoot i - 1 • simpleRoot j) then
-        LadderCat.rungE i 1 k hk h1.left ≫
-          LadderCat.rungE j 1 (k - 1 • simpleRoot i) h1.left h1.right ≫
-          LadderCat.rungE i 1 (k - 1 • simpleRoot i - 1 • simpleRoot j) h1.right hl
-      else 0) =
-      (spiderTensorLadderE K q n kn i 1 ≫
-        spiderTensorLadderE K q n (natWeightSubR kn i 1) j 1 ≫
-        spiderTensorLadderE K q n (natWeightSubR (natWeightSubR kn i 1) j 1) i 1) ≫
-      (eqToIso (congrArg (spiderUpTensor K q n)
-        (show natWeightSubR (natWeightSubR (natWeightSubR kn i 1) j 1) i 1 =
-          fun x ↦ ((k - 1 • simpleRoot i - 1 • simpleRoot j - 1 • simpleRoot i) x).toNat by
-          rw [← toNat_sub_nsmul_simpleRoot hk hm1, ← toNat_sub_nsmul_simpleRoot hm1 hm2,
-            ← toNat_sub_nsmul_simpleRoot hm2 hl]))).hom := by
-    rw [dite_eq_left_of_eq_true (eq_true h1),
-      spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-        (ladderToSpider_map_rungE _ _ _ _ _) (ladderToSpider_map_rungE _ _ _ _ _)]
-    refine eq_spider_hom hk hl ?_
-    simp only [Category.assoc]
-    rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ i 1),
-      spiderTensorLadderE_eq_conj (toNat_sub_nsmul_simpleRoot hm1 hm2).symm i 1,
-      ← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ j 1),
-      spiderTensorLadderE_eq_conj (toNat_sub_nsmul_simpleRoot hk hm1).symm j 1,
-      Category.assoc, Category.assoc,
-      ← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ i 1),
-      spiderTensorLadderE_eq_conj
-        (congrArg (fun w ↦ natWeightSubR w j 1) (toNat_sub_nsmul_simpleRoot hk hm1).symm) i 1,
-      Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-  rw [hLHS, Functor.map_add]
-  have hser := spiderTensorLadder_serre_E (K := K) (q := q) hq kn hkn i j hadj hbd hbd'
-  rw [hser, Preadditive.add_comp]
-  congr 1
-  · by_cases h2 : IsNBounded n (k - 1 • simpleRoot j)
-    · have h2' : 1 ≤ kn ⟨j.val, by omega⟩ ∧ kn ⟨j.val + 1, by omega⟩ + 1 ≤ n :=
-        (isNBounded_sub_nsmul_iff hk j 1).mp h2
-      rw [dite_eq_left_of_eq_true (eq_true h2), dite_eq_left_of_eq_true (eq_true h2'),
-        spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-          (ladderToSpider_map_rungE _ _ _ _ _)
-          (ladderToSpider_map_eqToHom (by abel) _ _)]
-      refine eq_spider_hom hk hl ?_
-      simp only [Category.assoc]
-      rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ i 2),
-        spiderTensorLadderE_eq_conj (toNat_sub_nsmul_simpleRoot hk h2).symm i 2,
-        Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-    · have h2' : ¬ (1 ≤ kn ⟨j.val, by omega⟩ ∧ kn ⟨j.val + 1, by omega⟩ + 1 ≤ n) :=
-        fun h ↦ h2 ((isNBounded_sub_nsmul_iff hk j 1).mpr h)
-      rw [dite_eq_right_of_eq_false (eq_false h2), dite_eq_right_of_eq_false (eq_false h2'),
-        Functor.map_zero, Limits.zero_comp]; rfl
-  · by_cases h3 : IsNBounded n (k - 2 • simpleRoot i)
-    · have h3' : 2 ≤ kn ⟨i.val, by omega⟩ ∧ kn ⟨i.val + 1, by omega⟩ + 2 ≤ n :=
-        (isNBounded_sub_nsmul_iff hk i 2).mp h3
-      rw [dite_eq_left_of_eq_true (eq_true h3), dite_eq_left_of_eq_true (eq_true h3'),
-        spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-          (ladderToSpider_map_rungE _ _ _ _ _)
-          (ladderToSpider_map_eqToHom (by abel) _ _)]
-      refine eq_spider_hom hk hl ?_
-      simp only [Category.assoc]
-      rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ j 1),
-        spiderTensorLadderE_eq_conj (toNat_sub_nsmul_simpleRoot hk h3).symm j 1,
-        Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-    · have h3' : ¬ (2 ≤ kn ⟨i.val, by omega⟩ ∧ kn ⟨i.val + 1, by omega⟩ + 2 ≤ n) :=
-        fun h ↦ h3 ((isNBounded_sub_nsmul_iff hk i 2).mpr h)
-      rw [dite_eq_right_of_eq_false (eq_false h3), dite_eq_right_of_eq_false (eq_false h3'),
-        Functor.map_zero, Limits.zero_comp]; rfl
+  refine ⟨hm1, hm2, ?_⟩
+  rcases hadj with heq | heq
+  · have := hbd heq; dsimp only [kn] at this; omega
+  · have := hbd' heq; dsimp only [kn] at this; omega
 
-/-- `ladderToSpider` kills every defining relation of `LadderRelPred K q m n`. -/
-theorem ladderToSpider_vanishes (hq : IsGenericQuantumParameter q) (m n : ℕ)
-    {X Y : LadderCat K m n} {f : X ⟶ Y} (h : LadderRelPred K q m n f) :
-    (ladderToSpider K q m n).map f = 0 := by
+/-- The functor `ladderToSpider` respects the ladder relations (`arXiv:1210.6437v4`,
+Proposition 5.2.1): each of the relations (5.1) to (5.5) holds for the multi-strand rungs in the
+spider. -/
+theorem ladderToSpider_map_eq {X Y : LadderCat K m n}
+    {f g : X ⟶ Y} (h : LadderRel K q m n f g) :
+    (ladderToSpider K q m n).map f = (ladderToSpider K q m n).map g := by
   cases h with
-  | rungF_zero i k hk =>
-    rw [Functor.map_sub, sub_eq_zero, CategoryTheory.Functor.map_id,
-      spider_comp_eq _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-        (ladderToSpider_map_eqToHom (by simp) _ _),
-      spiderTensorLadderF_zero_r (fun j ↦ (k j).toNat) (toNat_le_of_isNBounded hk) i]
-    simp only [eqToIso_hom_comp_hom, eqToIso_refl, Iso.refl_hom]; rfl
-  | rungE_zero i k hk =>
-    rw [Functor.map_sub, sub_eq_zero, CategoryTheory.Functor.map_id,
-      spider_comp_eq _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-        (ladderToSpider_map_eqToHom (by simp) _ _),
-      spiderTensorLadderE_zero_r (fun j ↦ (k j).toNat) (toNat_le_of_isNBounded hk) i]
-    simp only [eqToIso_hom_comp_hom, eqToIso_refl, Iso.refl_hom]; rfl
-  | rel_switch i r s k hk hl => exact ladderToSpider_vanishes_switch hq i r s k hk hl
-  | rel_comm_EF hne r s k hk hl => exact ladderToSpider_vanishes_comm_EF hne r s k hk hl
-  | rel_serre_F hadj k hk hl => exact ladderToSpider_vanishes_serre_F hq hadj k hk hl
-  | rel_serre_E hadj k hk hl => exact ladderToSpider_vanishes_serre_E hq hadj k hk hl
-  | @rel_comm_F i j hfar r s k hk hl =>
-    rw [Functor.map_sub, sub_eq_zero]
-    let kn : Fin m → ℕ := fun x ↦ (k x).toNat
-    have hm1 : IsNBounded n (k + s • simpleRoot j) := by
-      rw [isNBounded_add_nsmul_iff hk j s]
-      have h0 := hl ⟨j.val, by omega⟩; have h1 := hl ⟨j.val + 1, by omega⟩
-      simp only [add_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
-      have := toNat_cast_of_isNBounded hk ⟨j.val, by omega⟩
-      have := toNat_cast_of_isNBounded hk ⟨j.val + 1, by omega⟩
-      split_ifs at h0 h1 <;> omega
-    have hm2 : IsNBounded n (k + r • simpleRoot i) := by
-      rw [isNBounded_add_nsmul_iff hk i r]
-      have h0 := hl ⟨i.val, by omega⟩; have h1 := hl ⟨i.val + 1, by omega⟩
-      simp only [add_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
-      have := toNat_cast_of_isNBounded hk ⟨i.val, by omega⟩
-      have := toNat_cast_of_isNBounded hk ⟨i.val + 1, by omega⟩
-      split_ifs at h0 h1 <;> omega
-    rw [dite_eq_left_of_eq_true (eq_true hm1), dite_eq_left_of_eq_true (eq_true hm2),
-      spider_comp_eq _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-        (ladderToSpider_map_rungF _ _ _ _ _),
-      spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-        (ladderToSpider_map_rungF _ _ _ _ _)
-        (ladderToSpider_map_eqToHom (by abel) _ _)]
-    refine eq_spider_hom hk hl ?_
-    simp only [Category.assoc]
-    rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ i r),
-      spiderTensorLadderF_eq_conj (toNat_add_nsmul_simpleRoot hk hm1).symm i r,
-      Category.assoc, eqToIso_hom_comp_hom,
-      ← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ j s),
-      spiderTensorLadderF_eq_conj (toNat_add_nsmul_simpleRoot hk hm2).symm j s,
-      Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom,
-      ← Category.assoc (spiderTensorLadderF _ _ _ _ _ _),
-      spiderTensorLadderF_comm_far kn i j hfar r s, Category.assoc, Category.assoc,
-      eqToIso_hom_comp_hom]
-  | @rel_comm_E i j hfar r s k hk hl =>
-    rw [Functor.map_sub, sub_eq_zero]
-    let kn : Fin m → ℕ := fun x ↦ (k x).toNat
-    have hm1 : IsNBounded n (k - s • simpleRoot j) := by
-      rw [isNBounded_sub_nsmul_iff hk j s]
-      have h0 := hl ⟨j.val, by omega⟩; have h1 := hl ⟨j.val + 1, by omega⟩
-      simp only [sub_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
-      have := toNat_cast_of_isNBounded hk ⟨j.val, by omega⟩
-      have := toNat_cast_of_isNBounded hk ⟨j.val + 1, by omega⟩
-      split_ifs at h0 h1 <;> omega
-    have hm2 : IsNBounded n (k - r • simpleRoot i) := by
-      rw [isNBounded_sub_nsmul_iff hk i r]
-      have h0 := hl ⟨i.val, by omega⟩; have h1 := hl ⟨i.val + 1, by omega⟩
-      simp only [sub_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
-      have := toNat_cast_of_isNBounded hk ⟨i.val, by omega⟩
-      have := toNat_cast_of_isNBounded hk ⟨i.val + 1, by omega⟩
-      split_ifs at h0 h1 <;> omega
-    rw [dite_eq_left_of_eq_true (eq_true hm1), dite_eq_left_of_eq_true (eq_true hm2),
-      spider_comp_eq _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-        (ladderToSpider_map_rungE _ _ _ _ _),
-      spider_comp3_eq _ _ _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-        (ladderToSpider_map_rungE _ _ _ _ _)
-        (ladderToSpider_map_eqToHom (by abel) _ _)]
-    refine eq_spider_hom hk hl ?_
-    simp only [Category.assoc]
-    rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ i r),
-      spiderTensorLadderE_eq_conj (toNat_sub_nsmul_simpleRoot hk hm1).symm i r,
-      Category.assoc, eqToIso_hom_comp_hom,
-      ← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ j s),
-      spiderTensorLadderE_eq_conj (toNat_sub_nsmul_simpleRoot hk hm2).symm j s,
-      Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom,
-      ← Category.assoc (spiderTensorLadderE _ _ _ _ _ _),
-      spiderTensorLadderE_comm_far kn i j hfar r s, Category.assoc, Category.assoc,
-      eqToIso_hom_comp_hom]
-  | rel_div_F i r s k hk hl =>
-    rw [Functor.map_sub, sub_eq_zero]
-    let kn : Fin m → ℕ := fun x ↦ (k x).toNat
-    have hrs : r + s ≤ kn ⟨i.val + 1, by omega⟩ ∧ kn ⟨i.val, by omega⟩ + (r + s) ≤ n := by
-      have h0 := hl ⟨i.val, by omega⟩; have h1 := hl ⟨i.val + 1, by omega⟩
-      simp only [add_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
-      have := toNat_cast_of_isNBounded hk ⟨i.val, by omega⟩
-      have := toNat_cast_of_isNBounded hk ⟨i.val + 1, by omega⟩
-      dsimp only [kn]; split_ifs at h0 h1 <;> omega
-    have hm1 : IsNBounded n (k + r • simpleRoot i) := by
-      rw [isNBounded_add_nsmul_iff hk i r]; dsimp only [kn] at hrs; omega
-    rw [dite_eq_left_of_eq_true (eq_true hm1),
-      spider_comp_eq _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-        (ladderToSpider_map_rungF _ _ _ _ _),
-      spider_smul_eq _ _ _ (spider_comp_eq _ _ _ _ (ladderToSpider_map_rungF _ _ _ _ _)
-        (ladderToSpider_map_eqToHom (by rw [add_nsmul, add_assoc]) _ _))]
-    refine eq_spider_hom hk hl ?_
-    simp only [Category.assoc]
-    rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderF _ _ _ _ i s),
-      spiderTensorLadderF_eq_conj (toNat_add_nsmul_simpleRoot hk hm1).symm i s,
-      Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-    have hcomp := spiderTensorLadderF_comp_F (K := K) (q := q) hq kn
-      (toNat_le_of_isNBounded hk) i r s hrs.left hrs.right
-    have hpost := congrArg (· ≫ (eqToIso (congrArg (spiderUpTensor K q n)
-      (show natWeightAddR kn i (r + s) =
-        fun x ↦ ((k + r • simpleRoot i + s • simpleRoot i) x).toNat by
-        rw [← natWeightAddR_add, ← toNat_add_nsmul_simpleRoot hk hm1,
-          ← toNat_add_nsmul_simpleRoot hm1 hl]))).hom) hcomp
-    simp only [Category.assoc, eqToIso_hom_comp_hom, Linear.smul_comp] at hpost
-    exact hpost
-  | rel_div_E i r s k hk hl =>
-    rw [Functor.map_sub, sub_eq_zero]
-    let kn : Fin m → ℕ := fun x ↦ (k x).toNat
-    have hrs : r + s ≤ kn ⟨i.val, by omega⟩ ∧ kn ⟨i.val + 1, by omega⟩ + (r + s) ≤ n := by
-      have h0 := hl ⟨i.val, by omega⟩; have h1 := hl ⟨i.val + 1, by omega⟩
-      simp only [sub_nsmul_simpleRoot_apply, Fin.ext_iff] at h0 h1
-      have := toNat_cast_of_isNBounded hk ⟨i.val, by omega⟩
-      have := toNat_cast_of_isNBounded hk ⟨i.val + 1, by omega⟩
-      dsimp only [kn]; split_ifs at h0 h1 <;> omega
-    have hm1 : IsNBounded n (k - r • simpleRoot i) := by
-      rw [isNBounded_sub_nsmul_iff hk i r]; dsimp only [kn] at hrs; omega
-    rw [dite_eq_left_of_eq_true (eq_true hm1),
-      spider_comp_eq _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-        (ladderToSpider_map_rungE _ _ _ _ _),
-      spider_smul_eq _ _ _ (spider_comp_eq _ _ _ _ (ladderToSpider_map_rungE _ _ _ _ _)
-        (ladderToSpider_map_eqToHom (by rw [add_nsmul, sub_add_eq_sub_sub]) _ _))]
-    refine eq_spider_hom hk hl ?_
-    simp only [Category.assoc]
-    rw [← Category.assoc (eqToIso _).hom (spiderTensorLadderE _ _ _ _ i s),
-      spiderTensorLadderE_eq_conj (toNat_sub_nsmul_simpleRoot hk hm1).symm i s,
-      Category.assoc, eqToIso_hom_comp_hom, eqToIso_hom_comp_hom]
-    have hcomp := spiderTensorLadderE_comp_E (K := K) (q := q) hq kn
-      (toNat_le_of_isNBounded hk) i r s hrs.left hrs.right
-    have hpost := congrArg (· ≫ (eqToIso (congrArg (spiderUpTensor K q n)
-      (show natWeightSubR kn i (r + s) =
-        fun x ↦ ((k - r • simpleRoot i - s • simpleRoot i) x).toNat by
-        rw [← natWeightSubR_add, ← toNat_sub_nsmul_simpleRoot hk hm1,
-          ← toNat_sub_nsmul_simpleRoot hm1 hl]))).hom) hcomp
-    simp only [Category.assoc, eqToIso_hom_comp_hom, Linear.smul_comp] at hpost
-    exact hpost
+  | zero_F i X =>
+    rw [ladderToSpider_map_ladderF, CategoryTheory.Functor.map_id]
+    exact spiderTensorRungF_zero i _ X.labels_le
+  | zero_E i X =>
+    rw [ladderToSpider_map_ladderE, CategoryTheory.Functor.map_id]
+    exact spiderTensorRungE_zero i _ X.labels_le
+  | switch i r s B hA hB hY =>
+    obtain ⟨hp, hp', hj⟩ := switch_labels i r s hY
+    refine (map_comp_eq (ladderToSpider_map_ladderE i s _ _)
+      (ladderToSpider_map_ladderF i r _ _)).trans (((spiderTensorRungE_comp_of_isAt i s hA
+        fun l ↦ spiderTensorRungF K q n i r l Y.labels).trans
+      (spiderTensorRung_switch i r s (X.labels_le _) (X.labels_le _) (Y.labels_le _)
+        (Y.labels_le _) hp hp' hj rfl)).trans (.symm ?_))
+    rw [weightPairing_eq_toNat_sub X.isNBounded i]
+    exact map_sum_eq _ fun t ↦ (map_smul_eq _ (map_comp_eq
+      (ladderToSpider_map_ladderF i (r - t) _ _) (ladderToSpider_map_ladderE i (s - t) _ _))).trans
+      (congrArg _ (spiderTensorRungF_comp_of_isAt i (r - t) (hB t)
+        fun l ↦ spiderTensorRungE K q n i (s - t) l Y.labels))
+  | @comm_EF i j hij r s _ A B _ hA hB hY =>
+    obtain ⟨h1, h2, -, -, h5, h6⟩ := comm_EF_bounds hij r s X.weight X.isNBounded
+      (isNBounded_of_eq hY.symm Y.isNBounded)
+    obtain rfl := hA.eq_ofWeight ((isNBounded_sub_nsmul_iff X.isNBounded j s).mpr ⟨h1, h2⟩)
+    exact (map_comp_eq (ladderToSpider_map_ladderE j s _ _)
+      (ladderToSpider_map_ladderF i r _ _)).trans (((spiderTensorRung_comm_EF i j hij r s
+        (fun h ↦ ⟨h5 h, X.labels_le _⟩) h6 (labels_eq_natWeightSubR rfl) rfl
+        (labels_eq_natWeightAddR hY)).trans (spiderTensorRungF_comp_of_isAt i r hB
+          fun l ↦ spiderTensorRungE K q n j s l Y.labels).symm).trans
+      (map_comp_eq (ladderToSpider_map_ladderF i r _ _)
+        (ladderToSpider_map_ladderE j s _ _)).symm)
+  | @serre_F i j hadj _ A B C D _ hA hB hC hD hY =>
+    rw [← one_nsmul (simpleRoot i)] at hA hB hY
+    rw [← one_nsmul (simpleRoot j)] at hB hC hY
+    obtain ⟨hw₁, hw₂, hpos⟩ := serre_F_bounds hadj X.weight X.isNBounded
+      (isNBounded_of_eq hY.symm Y.isNBounded)
+    obtain rfl := hA.eq_ofWeight hw₁
+    obtain rfl := hB.eq_ofWeight hw₂
+    exact (map_comp_eq (ladderToSpider_map_ladderF i 1 _ _) (map_comp_eq
+      (ladderToSpider_map_ladderF j 1 _ _) (ladderToSpider_map_ladderF i 1 _ _))).trans
+      (((spiderTensorRungF_serre i j hadj hpos (labels_eq_natWeightAddR rfl)
+        (labels_eq_natWeightAddR rfl) (labels_eq_natWeightAddR hY) rfl rfl).trans
+        (congrArg₂ (· + ·)
+          (spiderTensorRungF_comp_of_isAt j 1 hC
+            fun l ↦ spiderTensorRungF K q n i 2 l Y.labels).symm
+          (spiderTensorRungF_comp_of_isAt i 2 hD
+            fun l ↦ spiderTensorRungF K q n j 1 l Y.labels).symm)).trans
+      (map_add_eq
+        (map_comp_eq (ladderToSpider_map_ladderF j 1 _ _) (ladderToSpider_map_ladderF i 2 _ _))
+        (map_comp_eq (ladderToSpider_map_ladderF i 2 _ _)
+          (ladderToSpider_map_ladderF j 1 _ _))).symm)
+  | @serre_E i j hadj _ A B C D _ hA hB hC hD hY =>
+    rw [← one_nsmul (simpleRoot i)] at hA hB hY
+    rw [← one_nsmul (simpleRoot j)] at hB hC hY
+    obtain ⟨hw₁, hw₂, hpos⟩ := serre_E_bounds hadj X.weight X.isNBounded
+      (isNBounded_of_eq hY.symm Y.isNBounded)
+    obtain rfl := hA.eq_ofWeight hw₁
+    obtain rfl := hB.eq_ofWeight hw₂
+    exact (map_comp_eq (ladderToSpider_map_ladderE i 1 _ _) (map_comp_eq
+      (ladderToSpider_map_ladderE j 1 _ _) (ladderToSpider_map_ladderE i 1 _ _))).trans
+      (((spiderTensorRungE_serre i j hadj hpos (labels_eq_natWeightSubR rfl)
+        (labels_eq_natWeightSubR rfl) (labels_eq_natWeightSubR hY) rfl rfl).trans
+        (congrArg₂ (· + ·)
+          (spiderTensorRungE_comp_of_isAt j 1 hC
+            fun l ↦ spiderTensorRungE K q n i 2 l Y.labels).symm
+          (spiderTensorRungE_comp_of_isAt i 2 hD
+            fun l ↦ spiderTensorRungE K q n j 1 l Y.labels).symm)).trans
+      (map_add_eq
+        (map_comp_eq (ladderToSpider_map_ladderE j 1 _ _) (ladderToSpider_map_ladderE i 2 _ _))
+        (map_comp_eq (ladderToSpider_map_ladderE i 2 _ _)
+          (ladderToSpider_map_ladderE j 1 _ _))).symm)
+  | @comm_F i j hfar r s _ A B _ hA hB hY =>
+    obtain rfl := hA.eq_ofWeight (isNBounded_add_of_add_far hfar r s X.isNBounded
+      (isNBounded_of_eq hY.symm Y.isNBounded))
+    exact (map_comp_eq (ladderToSpider_map_ladderF j s _ _)
+      (ladderToSpider_map_ladderF i r _ _)).trans (((spiderTensorRungF_comm_far i j hfar r s
+        (labels_eq_natWeightAddR rfl) rfl (labels_eq_natWeightAddR hY)).trans
+        (spiderTensorRungF_comp_of_isAt i r hB
+          fun l ↦ spiderTensorRungF K q n j s l Y.labels).symm).trans
+      (map_comp_eq (ladderToSpider_map_ladderF i r _ _)
+        (ladderToSpider_map_ladderF j s _ _)).symm)
+  | @comm_E i j hfar r s _ A B _ hA hB hY =>
+    obtain rfl := hA.eq_ofWeight (isNBounded_sub_of_sub_far hfar r s X.isNBounded
+      (isNBounded_of_eq hY.symm Y.isNBounded))
+    exact (map_comp_eq (ladderToSpider_map_ladderE j s _ _)
+      (ladderToSpider_map_ladderE i r _ _)).trans (((spiderTensorRungE_comm_far i j hfar r s
+        (labels_eq_natWeightSubR rfl) rfl (labels_eq_natWeightSubR hY)).trans
+        (spiderTensorRungE_comp_of_isAt i r hB
+          fun l ↦ spiderTensorRungE K q n j s l Y.labels).symm).trans
+      (map_comp_eq (ladderToSpider_map_ladderE i r _ _)
+        (ladderToSpider_map_ladderE j s _ _)).symm)
+  | div_F i r s hA hY =>
+    exact (map_comp_eq (ladderToSpider_map_ladderF i r _ _)
+      (ladderToSpider_map_ladderF i s _ _)).trans (((spiderTensorRungF_comp_of_isAt i r hA
+        fun l ↦ spiderTensorRungF K q n i s l Y.labels).trans
+      (spiderTensorRungF_comp i r s rfl)).trans
+      (map_smul_eq _ (ladderToSpider_map_ladderF i (r + s) _ _)).symm)
+  | div_E i r s hA hY =>
+    exact (map_comp_eq (ladderToSpider_map_ladderE i r _ _)
+      (ladderToSpider_map_ladderE i s _ _)).trans (((spiderTensorRungE_comp_of_isAt i r hA
+        fun l ↦ spiderTensorRungE K q n i s l Y.labels).trans
+      (spiderTensorRungE_comp i r s rfl)).trans
+      (map_smul_eq _ (ladderToSpider_map_ladderE i (r + s) _ _)).symm)
+
+end Relations
 
 /-! ### 3. The Functor $\Psi_m^n$ (Proposition 5.2.1 `prop:psi`) -/
 
 /-- Induced $K$-linear functor `LadderQuot K q m n ⥤ Spider K q n`. -/
 @[expose]
-def ladderQuotToSpider (hq : IsGenericQuantumParameter q) (m n : ℕ) :
+def ladderQuotToSpider (K : Type u) [Field K] (q : K) (m n : ℕ) :
     LadderQuot K q m n ⥤ Spider K q n :=
-  LinearIdealQuot.lift (K := K) (LadderRelPred K q m n) (ladderToSpider K q m n)
-    (fun h ↦ ladderToSpider_vanishes hq m n h)
+  LinearRelQuot.lift (LadderRel K q m n) (ladderToSpider K q m n) fun _ _ _ _ h ↦
+    ladderToSpider_map_eq h
 
-instance ladderQuotToSpider_additive (hq : IsGenericQuantumParameter q) (m n : ℕ) :
-    (ladderQuotToSpider hq m n).Additive :=
-  LinearIdealQuot.lift_additive (K := K) _ _ _
+instance ladderQuotToSpider_additive (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    (ladderQuotToSpider K q m n).Additive := by
+  unfold ladderQuotToSpider
+  infer_instance
 
-instance ladderQuotToSpider_linear (hq : IsGenericQuantumParameter q) (m n : ℕ) :
-    (ladderQuotToSpider hq m n).Linear K :=
-  LinearIdealQuot.lift_linear (K := K) _ _ _
+instance ladderQuotToSpider_linear (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    (ladderQuotToSpider K q m n).Linear K := by
+  unfold ladderQuotToSpider
+  infer_instance
 
 /-- **Proposition 5.2.1 (`prop:psi`)** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`):
 there is a well-defined $K$-linear functor
 $$\Psi_m^n : \dot{U}^n(\mathfrak{gl}_m) \to \mathcal{S}p(\mathrm{SL}_n)$$
 on $n$-bounded weights sending $\underline{k} = (k_1, \ldots, k_m)$ to $k_1^+ \otimes \cdots \otimes
-k_m^+$, $E_i^{(r)} \mathbf{1}_{\underline{k}}$ to `spiderTensorLadderF`, and
-$F_i^{(r)} \mathbf{1}_{\underline{k}}$ to `spiderTensorLadderE`. -/
-def psiFunctor (hq : IsGenericQuantumParameter q) (m n : ℕ) :
+k_m^+$, $E_i^{(r)} \mathbf{1}_{\underline{k}}$ to `spiderTensorRungF`, and
+$F_i^{(r)} \mathbf{1}_{\underline{k}}$ to `spiderTensorRungE`. -/
+def psiFunctor (K : Type u) [Field K] (q : K) (m n : ℕ) :
     DotUqGlNBounded K q m n ⥤ Spider K q n :=
-  dotNBoundedToLadderQuot K q m n ⋙ ladderQuotToSpider hq m n
+  dotNBoundedToLadderQuot K q m n ⋙ ladderQuotToSpider K q m n
 
-instance psiFunctor_additive (hq : IsGenericQuantumParameter q) (m n : ℕ) :
-    (psiFunctor hq m n).Additive := by
+instance psiFunctor_additive (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    (psiFunctor K q m n).Additive := by
   dsimp only [psiFunctor]; infer_instance
 
-instance psiFunctor_linear (hq : IsGenericQuantumParameter q) (m n : ℕ) :
-    (psiFunctor hq m n).Linear K := by
+instance psiFunctor_linear (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    (psiFunctor K q m n).Linear K := by
   dsimp only [psiFunctor]; infer_instance
 
 /-- Left square of diagram (5.6) (`diag:main2`):
 `ladderToDotNBounded ⋙ psiFunctor ≅ ladderToSpider`. -/
-def ladderToDotNBoundedCompPsiFunctorIso (hq : IsGenericQuantumParameter q) (m n : ℕ) :
-    (ladderToDotNBounded K q m n ⋙ psiFunctor hq m n) ≅ ladderToSpider K q m n :=
+def ladderToDotNBoundedCompPsiFunctorIso (K : Type u) [Field K] (q : K) (m n : ℕ) :
+    (ladderToDotNBounded K q m n ⋙ psiFunctor K q m n) ≅ ladderToSpider K q m n :=
   Functor.isoWhiskerRight (ladderToDotNBoundedCompInverseIso K q m n)
-    (ladderQuotToSpider hq m n)
+    (ladderQuotToSpider K q m n)
 
-/-- Canonical isomorphism identifying `(psiFunctor hq m n).obj X` with
-`spiderUpTensor K q n (fun j ↦ (dotTruncWeight X.obj j).toNat)`. -/
-def psiFunctorObjIso (hq : IsGenericQuantumParameter q) {m n : ℕ}
-    (X : DotUqGlNBounded K q m n) :
-    (psiFunctor hq m n).obj X ≅
-      spiderUpTensor K q n (fun j ↦ (dotTruncWeight X.obj j).toNat) :=
-  (psiFunctor hq m n).mapIso
-      (eqToIso (by rcases X with ⟨⟨⟨⟨⟨k⟩⟩⟩⟩, hk⟩; rfl)) ≪≫
-    (ladderToDotNBoundedCompPsiFunctorIso hq m n).app
-      (LadderCat.ofWeight (dotTruncWeight X.obj) X.property)
+/-- Canonical isomorphism identifying $\Psi_m^n(\underline{k})$ with
+$k_1^+ \otimes \cdots \otimes k_m^+$: `(psiFunctor K q m n).obj X` is isomorphic to
+`spiderUpTensor K q n (fun j ↦ (X.weight j).toNat)`. -/
+def psiFunctorObjIso {m n : ℕ} (X : DotUqGlNBounded K q m n) :
+    (psiFunctor K q m n).obj X ≅ spiderUpTensor K q n (fun j ↦ (X.weight j).toNat) :=
+  (psiFunctor K q m n).mapIso (eqToIso X.ofWeight_weight.symm) ≪≫
+    (ladderToDotNBoundedCompPsiFunctorIso K q m n).app
+      (LadderCat.ofWeight X.weight X.isNBounded_weight)
 
-theorem psiFunctor_map_ladderToDot (hq : IsGenericQuantumParameter q) {m n : ℕ}
-    {X Y : LadderCat K m n} (f : X ⟶ Y) :
-    (psiFunctorObjIso hq ((ladderToDotNBounded K q m n).obj X)).inv ≫
-      (psiFunctor hq m n).map ((ladderToDotNBounded K q m n).map f) ≫
-      (psiFunctorObjIso hq ((ladderToDotNBounded K q m n).obj Y)).hom =
+theorem psiFunctor_map_ladderToDot {m n : ℕ} {X Y : LadderCat K m n} (f : X ⟶ Y) :
+    (psiFunctorObjIso ((ladderToDotNBounded K q m n).obj X)).inv ≫
+      (psiFunctor K q m n).map ((ladderToDotNBounded K q m n).map f) ≫
+      (psiFunctorObjIso ((ladderToDotNBounded K q m n).obj Y)).hom =
     (ladderToSpider K q m n).map f := by
   rcases X with ⟨⟨kX, hkX⟩⟩; rcases Y with ⟨⟨kY, hkY⟩⟩
-  have hnat := (ladderToDotNBoundedCompPsiFunctorIso hq m n).hom.naturality f
-  have hinv := congrArg ((ladderToDotNBoundedCompPsiFunctorIso hq m n).inv.app _ ≫ ·) hnat
+  have hnat := (ladderToDotNBoundedCompPsiFunctorIso K q m n).hom.naturality f
+  have hinv := congrArg ((ladderToDotNBoundedCompPsiFunctorIso K q m n).inv.app _ ≫ ·) hnat
   simp only [Functor.comp_map, Iso.inv_hom_id_app_assoc] at hinv
   -- Unfold `psiFunctorObjIso` and reduce the proof-irrelevant `eqToIso` to `eqToIso rfl`.
-  change ((psiFunctor hq m n).mapIso (eqToIso rfl) ≪≫
-      (ladderToDotNBoundedCompPsiFunctorIso hq m n).app ⟨⟨kX, hkX⟩⟩).inv ≫
-    (psiFunctor hq m n).map ((ladderToDotNBounded K q m n).map f) ≫
-    ((psiFunctor hq m n).mapIso (eqToIso rfl) ≪≫
-      (ladderToDotNBoundedCompPsiFunctorIso hq m n).app ⟨⟨kY, hkY⟩⟩).hom = _
+  change ((psiFunctor K q m n).mapIso (eqToIso rfl) ≪≫
+      (ladderToDotNBoundedCompPsiFunctorIso K q m n).app ⟨⟨kX, hkX⟩⟩).inv ≫
+    (psiFunctor K q m n).map ((ladderToDotNBounded K q m n).map f) ≫
+    ((psiFunctor K q m n).mapIso (eqToIso rfl) ≪≫
+      (ladderToDotNBoundedCompPsiFunctorIso K q m n).app ⟨⟨kY, hkY⟩⟩).hom = _
   simp only [Iso.trans_hom, Iso.trans_inv, eqToIso_refl,
     CategoryTheory.Functor.mapIso_refl, Iso.refl_hom, Iso.refl_inv, Category.id_comp,
     Category.comp_id]
   exact hinv
 
-theorem psiFunctor_map_eDiv (hq : IsGenericQuantumParameter q) {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k + r • simpleRoot i)) :
-    (psiFunctorObjIso hq (DotUqGlNBounded.ofWeight k hk)).inv ≫
-      (psiFunctor hq m n).map (DotUqGlNBounded.eDiv i r k hk hl) ≫
-      (psiFunctorObjIso hq (DotUqGlNBounded.ofWeight (k + r • simpleRoot i) hl)).hom =
-    spiderTensorLadderF K q n (fun j ↦ (k j).toNat) i r ≫
-      (eqToIso (congrArg (spiderUpTensor K q n) (toNat_add_nsmul_simpleRoot hk hl).symm)).hom := by
-  have h := psiFunctor_map_ladderToDot hq (LadderCat.rungF i r k hk hl)
-  dsimp only [ladderToDotNBounded] at h
-  rw [LadderCat.lift_map_rungF, ladderToSpider_map_rungF] at h
+/-- **$\Psi_m^n$ on the generators $E_i^{(r)}$** (`arXiv:1210.6437v4`, Proposition 5.2.1): up to
+the identifications `psiFunctorObjIso` of objects, $\Psi_m^n$ sends
+$E_i^{(r)} \mathbf{1}_{\underline{k}} : \underline{k} \to \underline{l}$ to the rung
+`spiderTensorRungF` moving `r` from strand $i + 1$ to strand $i$. -/
+theorem psiFunctor_map_divE {m n : ℕ} (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m)
+    (hk : IsNBounded n k) (hl : IsNBounded n l) :
+    (psiFunctorObjIso (DotUqGlNBounded.ofWeight k hk)).inv ≫
+        (psiFunctor K q m n).map (DotUqGlNBounded.divE i r k l hk hl) ≫
+        (psiFunctorObjIso (DotUqGlNBounded.ofWeight l hl)).hom =
+      spiderTensorRungF K q n i r (fun j ↦ (k j).toNat) (fun j ↦ (l j).toNat) := by
+  have h := psiFunctor_map_ladderToDot (K := K) (q := q)
+    (LadderCat.ladderF i r (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl))
+  rw [ladderToDotNBounded_map_ladderF, ladderToSpider_map_ladderF] at h
   exact h
 
-theorem psiFunctor_map_fDiv (hq : IsGenericQuantumParameter q) {m n : ℕ}
-    (i : Fin (m - 1)) (r : ℕ) (k : GlWeight m)
-    (hk : IsNBounded n k) (hl : IsNBounded n (k - r • simpleRoot i)) :
-    (psiFunctorObjIso hq (DotUqGlNBounded.ofWeight k hk)).inv ≫
-      (psiFunctor hq m n).map (DotUqGlNBounded.fDiv i r k hk hl) ≫
-      (psiFunctorObjIso hq (DotUqGlNBounded.ofWeight (k - r • simpleRoot i) hl)).hom =
-    spiderTensorLadderE K q n (fun j ↦ (k j).toNat) i r ≫
-      (eqToIso (congrArg (spiderUpTensor K q n) (toNat_sub_nsmul_simpleRoot hk hl).symm)).hom := by
-  have h := psiFunctor_map_ladderToDot hq (LadderCat.rungE i r k hk hl)
-  dsimp only [ladderToDotNBounded] at h
-  rw [LadderCat.lift_map_rungE, ladderToSpider_map_rungE] at h
+/-- **$\Psi_m^n$ on the generators $F_i^{(r)}$** (`arXiv:1210.6437v4`, Proposition 5.2.1): up to
+the identifications `psiFunctorObjIso` of objects, $\Psi_m^n$ sends
+$F_i^{(r)} \mathbf{1}_{\underline{k}} : \underline{k} \to \underline{l}$ to the rung
+`spiderTensorRungE` moving `r` from strand $i$ to strand $i + 1$. -/
+theorem psiFunctor_map_divF {m n : ℕ} (i : Fin (m - 1)) (r : ℕ) (k l : GlWeight m)
+    (hk : IsNBounded n k) (hl : IsNBounded n l) :
+    (psiFunctorObjIso (DotUqGlNBounded.ofWeight k hk)).inv ≫
+        (psiFunctor K q m n).map (DotUqGlNBounded.divF i r k l hk hl) ≫
+        (psiFunctorObjIso (DotUqGlNBounded.ofWeight l hl)).hom =
+      spiderTensorRungE K q n i r (fun j ↦ (k j).toNat) (fun j ↦ (l j).toNat) := by
+  have h := psiFunctor_map_ladderToDot (K := K) (q := q)
+    (LadderCat.ladderE i r (LadderCat.ofWeight k hk) (LadderCat.ofWeight l hl))
+  rw [ladderToDotNBounded_map_ladderE, ladderToSpider_map_ladderE] at h
   exact h
 
 end PsiFunctor

@@ -6,20 +6,78 @@ module
 
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Powerset
-public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+public import Mathlib.FieldTheory.RatFunc.Basic
+public import PaperLib.Algebra.QuantumGroup.QuantumInteger.Catalan
+public import PaperLib.Algebra.QuantumGroup.QuantumInteger.Chebyshev
+public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
-# Signed Quantum Binomials and Subset Inversion Counts
+# Signed quantum binomials and subset inversion counts
 
-Formalizes the signed quantum binomial coefficients $\begin{bmatrix} m \\ k \end{bmatrix}_q$ for
-$m \in \mathbb{Z}$ and $k \in \mathbb{N}$, the subset inversion count $\ell(S, T)$, Lemma 3.2.2
-(`lem:binom`), and the subset-cancellation identity Eq. (3.7) (`toprove`) from Cautis–Kamnitzer–
-Morrison, *Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`).
+The signed quantum binomial coefficients $\begin{bmatrix} m \\ k \end{bmatrix}_q$ for
+$m \in \mathbb{Z}$ and $k \in \mathbb{N}$, the subset inversion count $\ell(S, T)$ of §3.1,
+Lemma 3.2.2 (`lem:binom`), and the subset-cancellation identity Eq. (3.7) (`toprove`) of
+Cautis, Kamnitzer and Morrison, *Webs and quantum skew Howe duality* (`arXiv:1210.6437v4`).
+
+The quantum integers `[r]_q` and quantum factorials `[k]_q!` are `TauCeti.quantumInteger` and
+`TauCeti.quantumFactorial`. The quantum binomial `qBinom q m k` is the value at `v = q` of the
+Laurent polynomial `TauCeti.signedLaurentQuantumBinomial m k` in `ℤ[v, v⁻¹]`, and its identities
+are the images of the corresponding identities in `ℤ[v, v⁻¹]`.
+
+## Hypotheses on the quantum parameter
+
+Three hypotheses on the parameter `q` of a field `K` are in use in this formalization, each
+implying the next.
+
+* `Transcendental ℚ q` (with `CharZero K`) is the hypothesis of the main theorems. It implies
+  that `q` is generic: `isGenericQuantumParameter_of_transcendental`. The instance `CharZero K`
+  provides the `ℚ`-algebra structure on `K` that the statement refers to.
+* `TauCeti.IsGenericQuantumParameter q` says that `q ≠ 0` and that `q` is not a root of unity.
+  It is equivalent to the non-vanishing of all `[k]_q!`
+  (`TauCeti.forall_quantumFactorial_ne_zero_iff`), so it is what dividing by quantum integers
+  needs. It implies `q - q⁻¹ ≠ 0`: `TauCeti.IsGenericQuantumParameter.sub_inv_ne_zero`.
+* `q - q⁻¹ ≠ 0`, that is `q ∉ {0, 1, -1}`, is what the quotient formula
+  `[r]_q = (q ^ r - q ^ (-r)) / (q - q⁻¹)` needs in order to agree with the Laurent polynomial
+  `[r]_v`. It implies `q ≠ 0`: `TauCeti.ne_zero_of_sub_inv_ne_zero`.
+
+Each identity of `qBinom` below is stated under the weakest of these that it needs:
+
+* no hypothesis for identities among the `qBinom q m k` with integer coefficients (`qBinom_inv`,
+  `qBinom_neg`, `qBinom_natCast_eq_zero_of_lt`, `qBinom_natCast_self`, `qBinom_natCast_symm`), and
+  for `qBinom_succ_right_eq`, both sides of which vanish when `q - q⁻¹ = 0`;
+* `q ≠ 0` for identities with powers of `q` as coefficients (`qBinom_succ_succ`,
+  `qBinom_succ_succ'`) and for the comparison `qBinom_natCast_of_ne_zero` with
+  `TauCeti.quantumBinomial`;
+* `q - q⁻¹ ≠ 0` for identities with quantum integers as coefficients (`qBinom_one_right`,
+  `qBinom_mul_quantumFactorial`);
+* `[k]_q! ≠ 0` for the quotient formula `qBinom_eq_prod_div`.
+
+All are images under `qBinom_eq_laurentEval` of identities in `ℤ[v, v⁻¹]`.
+
+## Main definitions
+
+* `qBinom q m k`: the signed quantum binomial coefficient
+  $\begin{bmatrix} m \\ k \end{bmatrix}_q$.
+* `invCount S T`: the number $\ell(S, T)$ of pairs `(i, j) ∈ S × T` with `i < j`.
+
+## Main results
+
+* `qBinom_eq_laurentEval`: `qBinom u m k` is the value at a unit `u` of
+  `TauCeti.signedLaurentQuantumBinomial m k`.
+* `qBinom_natCast_of_ne_zero`: for a natural upper argument and `q ≠ 0`, `qBinom` is
+  `TauCeti.quantumBinomial`.
+* `qBinom_mul_quantumFactorial`: `[m choose k]_q [k]_q! = [m]_q [m - 1]_q ⋯ [m - k + 1]_q`.
+* `qBinom_succ_succ`, `qBinom_succ_succ'`: the two Pascal rules.
+* `qBinom_neg`: the reflection `[-m choose k]_q = (-1) ^ k [m + k - 1 choose k]_q`.
+* `qBinom_eq_sum_invCount`, `qBinom_eq_sum_invCount_neg`: Lemma 3.2.2, the quantum binomial as a
+  sum over `k`-element subsets weighted by inversion counts.
+* `commutator_subset_sum`: Eq. (3.7).
 -/
 
 public section
@@ -33,123 +91,228 @@ section SignedQBinom
 
 variable {K : Type*} [Field K]
 
-/-- Signed quantum binomial coefficient $\begin{bmatrix} m \\ k \end{bmatrix}_q$ for
-$m \in \mathbb{Z}$ and $k \in \mathbb{N}$, defined by
-`∏ j ∈ range k, [m - j]_q / [k]_q!`. -/
-noncomputable def qBinom (q : K) (m : ℤ) (k : ℕ) : K :=
-  (∏ j ∈ range k, quantumInteger q (m - j)) / quantumFactorial q k
+/-- A parameter transcendental over `ℚ` is generic: it is nonzero and not a root of unity. -/
+theorem isGenericQuantumParameter_of_transcendental [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) : IsGenericQuantumParameter q :=
+  isGenericQuantumParameter_iff.mpr ⟨hq.ne_zero, fun n hn h ↦
+    hq ⟨.X ^ n - .C 1, Polynomial.X_pow_sub_C_ne_zero hn 1, by simp [h]⟩⟩
 
+/-- A parameter `q` transcendental over `ℚ` satisfies `q - q⁻¹ ≠ 0`. -/
+theorem sub_inv_ne_zero_of_transcendental [CharZero K] {q : K}
+    (hq : Transcendental ℚ q) : q - q⁻¹ ≠ 0 :=
+  (isGenericQuantumParameter_of_transcendental hq).sub_inv_ne_zero
+
+open Classical in
+/-- The signed quantum binomial coefficient $\begin{bmatrix} m \\ k \end{bmatrix}_q$ for
+$m \in \mathbb{Z}$ and $k \in \mathbb{N}$: the value at `v = q` of the Laurent polynomial
+`TauCeti.signedLaurentQuantumBinomial m k`, for every `q ≠ 0`. In particular at a root of unity
+it is the value of that Laurent polynomial, where the quotient
+`[m]_q [m - 1]_q ⋯ [m - k + 1]_q / [k]_q!` may be `0 / 0`. At `q = 0`, where Laurent polynomials
+have no value, it is the integer binomial coefficient `Ring.choose m k`, the value at `v = 1`. -/
+noncomputable def qBinom (q : K) (m : ℤ) (k : ℕ) : K :=
+  laurentEval (if hq : q = 0 then 1 else Units.mk0 q hq) (signedLaurentQuantumBinomial m k)
+
+/-- At a unit `u`, `qBinom u m k` is the value of `TauCeti.signedLaurentQuantumBinomial m k`. -/
+theorem qBinom_eq_laurentEval (u : Kˣ) (m : ℤ) (k : ℕ) :
+    qBinom (u : K) m k = laurentEval u (signedLaurentQuantumBinomial m k) := by
+  simp [qBinom]
+
+/-- At `q = 0`, `qBinom` is the integer binomial coefficient. -/
+theorem qBinom_zero_left (m : ℤ) (k : ℕ) : qBinom (0 : K) m k = (Ring.choose m k : ℤ) := by
+  simp [qBinom]
+
+/-- `[m choose 0]_q = 1`. -/
 @[simp]
 theorem qBinom_zero_right (q : K) (m : ℤ) : qBinom q m 0 = 1 := by
   simp [qBinom]
 
+/-- The quantum binomial coefficients are invariant under `q ↦ q⁻¹`. -/
+@[simp]
+theorem qBinom_inv (q : K) (m : ℤ) (k : ℕ) : qBinom q⁻¹ m k = qBinom q m k := by
+  obtain rfl | hq := eq_or_ne q 0
+  · rw [inv_zero]
+  lift q to Kˣ using hq.isUnit
+  rw [← Units.val_inv_eq_inv_val, qBinom_eq_laurentEval, qBinom_eq_laurentEval,
+    ← laurentEval_invert, invert_signedLaurentQuantumBinomial]
+
+/-- The reflection `[-m choose k]_q = (-1) ^ k [m + k - 1 choose k]_q`. -/
+theorem qBinom_neg (q : K) (m : ℤ) (k : ℕ) :
+    qBinom q (-m) k = (-1 : K) ^ k * qBinom q (m + k - 1) k := by
+  simp only [qBinom, signedLaurentQuantumBinomial_neg, map_mul, map_pow, map_neg, map_one]
+
+/-! ### Natural upper argument -/
+
+/-- `[n choose k]_q = 0` for natural numbers `n < k`. -/
+theorem qBinom_natCast_eq_zero_of_lt (q : K) {n k : ℕ} (h : n < k) : qBinom q (n : ℤ) k = 0 := by
+  simp [qBinom, laurentQuantumBinomial_eq_zero_of_lt h]
+
+/-- `[n choose n]_q = 1`. -/
+@[simp]
+theorem qBinom_natCast_self (q : K) (n : ℕ) : qBinom q (n : ℤ) n = 1 := by
+  simp [qBinom]
+
+/-- The symmetry `[n choose n - k]_q = [n choose k]_q` for natural numbers `k ≤ n`. -/
+theorem qBinom_natCast_symm (q : K) {n k : ℕ} (h : k ≤ n) :
+    qBinom q (n : ℤ) (n - k) = qBinom q (n : ℤ) k := by
+  simp only [qBinom, signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_symm h]
+
+/-- For a natural upper argument and `q ≠ 0`, `qBinom q n k` is `TauCeti.quantumBinomial q n k`.
+(At `q = 0` the Pascal recurrence defining `TauCeti.quantumBinomial` degenerates, and the two
+differ: `qBinom 0 2 1 = 2` and `quantumBinomial 0 2 1 = 0`.) -/
+theorem qBinom_natCast_of_ne_zero {q : K} (hq : q ≠ 0) (n k : ℕ) :
+    qBinom q (n : ℤ) k = quantumBinomial q n k := by
+  lift q to Kˣ using hq.isUnit
+  rw [qBinom_eq_laurentEval, signedLaurentQuantumBinomial_natCast,
+    laurentEval_laurentQuantumBinomial]
+
+/-! ### The Pascal rules -/
+
+/-- The Pascal rule
+`[m + 1 choose k + 1]_q = q ^ (-(k + 1)) [m choose k + 1]_q + q ^ (m - k) [m choose k]_q`
+for `q ≠ 0`. -/
+theorem qBinom_succ_succ {q : K} (hq : q ≠ 0) (m : ℤ) (k : ℕ) :
+    qBinom q (m + 1) (k + 1) =
+      q ^ (-(k + 1 : ℤ)) * qBinom q m (k + 1) + q ^ (m - k) * qBinom q m k := by
+  lift q to Kˣ using hq.isUnit
+  simp only [qBinom_eq_laurentEval, signedLaurentQuantumBinomial_succ_succ, map_add, map_mul,
+    laurentEval_T, Units.val_zpow_eq_zpow_val]
+  exact add_comm _ _
+
+/-- The Pascal rule
+`[m + 1 choose k + 1]_q = q ^ (k + 1) [m choose k + 1]_q + q ^ (-(m - k)) [m choose k]_q`
+for `q ≠ 0`, the image of `qBinom_succ_succ` under `q ↦ q⁻¹`. -/
+theorem qBinom_succ_succ' {q : K} (hq : q ≠ 0) (m : ℤ) (k : ℕ) :
+    qBinom q (m + 1) (k + 1) =
+      q ^ (k + 1 : ℤ) * qBinom q m (k + 1) + q ^ (-(m - k)) * qBinom q m k := by
+  simpa only [qBinom_inv, inv_zpow', neg_neg] using qBinom_succ_succ (inv_ne_zero hq) m k
+
+/-! ### Identities involving quantum integers -/
+
+/-- `[m choose 1]_q = [m]_q`. -/
 @[simp]
 theorem qBinom_one_right {q : K} (hq : q - q⁻¹ ≠ 0) (m : ℤ) :
     qBinom q m 1 = quantumInteger q m := by
-  simp [qBinom, quantumFactorial_def, hq]
+  lift q to Kˣ using (ne_zero_of_sub_inv_ne_zero hq).isUnit
+  rw [qBinom_eq_laurentEval, signedLaurentQuantumBinomial_one_right,
+    laurentEval_laurentQuantumInteger hq]
 
-theorem qBinom_succ_right {q : K} (hq : IsGenericQuantumParameter q) (m : ℤ) (k : ℕ) :
+/-- The quantum integer identity $[a]_q^2 - 1 = [a - 1]_q [a + 1]_q$. -/
+theorem quantumInteger_sq_sub_one {q : K} (hq : q - q⁻¹ ≠ 0) (a : ℤ) :
+    quantumInteger q a ^ 2 - 1 = quantumInteger q (a - 1) * quantumInteger q (a + 1) := by
+  have h := quantumInteger_mul_add_sub q a (a - 1) 1
+  rw [show a - 1 + 1 = a by ring, show a - (a - 1) = 1 by ring, quantumInteger_one hq] at h
+  linear_combination h
+
+/-- The quantum integer identity $q [r]_q - [r - 1]_q = q^r$. -/
+theorem quantumInteger_mul_q_sub_pred {q : K} (hq : q - q⁻¹ ≠ 0) (r : ℤ) :
+    q * quantumInteger q r - quantumInteger q (r - 1) = q ^ r := by
+  have h := quantumInteger_add q r (-1)
+  rw [show r + (-1) = r - 1 by ring, quantumInteger_neg, quantumInteger_one hq,
+    neg_neg, zpow_one] at h
+  linear_combination -h
+
+/-- The quantum integer identity $[r]_q - q^{-1} [r + 1]_q = -q^{-(r + 1)}$. -/
+theorem quantumInteger_sub_q_inv_succ {q : K} (hq : q - q⁻¹ ≠ 0) (r : ℤ) :
+    quantumInteger q r - q⁻¹ * quantumInteger q (r + 1) = -(q ^ (-(r + 1))) := by
+  have h := quantumInteger_add q (-1) (r + 1)
+  rw [show (-1 : ℤ) + (r + 1) = r by ring, quantumInteger_neg,
+    quantumInteger_one hq, zpow_neg_one] at h
+  linear_combination h
+
+/-- The quantum integer identity $q^{m+1} - q [m+1]_q = -[m]_q$. -/
+theorem pow_succ_sub_mul_quantumInteger {q : K} (hq : q - q⁻¹ ≠ 0) (m : ℕ) :
+    q ^ (m + 1) - q * quantumInteger q ((m + 1 : ℕ) : ℤ) = -quantumInteger q (m : ℤ) := by
+  have h := quantumInteger_mul_q_sub_pred hq ((m + 1 : ℕ) : ℤ)
+  rw [show ((m + 1 : ℕ) : ℤ) - 1 = m by push_cast; ring, zpow_natCast] at h
+  linear_combination -h
+
+/-- $\binom{r + 1}{r}_q = [r + 1]_q$. -/
+theorem qBinom_succ_self {q : K} (hq : q - q⁻¹ ≠ 0) (r : ℕ) :
+    qBinom q ((r + 1 : ℕ) : ℤ) r = quantumInteger q ((r + 1 : ℕ) : ℤ) := by
+  rw [← qBinom_one_right hq, ← qBinom_natCast_symm q (Nat.le_add_left 1 r), Nat.add_sub_cancel]
+
+/-- $\binom{r + 1}{r}_q \neq 0$ for generic $q$. -/
+theorem qBinom_succ_ne_zero {q : K} (hq : IsGenericQuantumParameter q) (r : ℕ) :
+    qBinom q ((r + 1 : ℕ) : ℤ) r ≠ 0 := by
+  rw [qBinom_succ_self hq.sub_inv_ne_zero]
+  exact quantumInteger_ne_zero hq (by omega)
+
+/-- The alternating $q$-binomial sum of Lemma 6.1.1 (`le:singlesum`):
+$\sum_{t=0}^c (-1)^t q^{(c-1)t} \begin{bmatrix} c \\ t \end{bmatrix}_q = \delta_{c,0}$. -/
+theorem qBinom_alt_sum {q : K} (hq : q ≠ 0) (c : ℕ) :
+    ∑ t ∈ range (c + 1),
+      (-1 : K) ^ t * q ^ (((c : ℤ) - 1) * (t : ℤ)) * qBinom q (c : ℤ) t =
+      if c = 0 then 1 else 0 := by
+  rw [← sum_alternating_quantumBinomial hq c]
+  refine sum_congr rfl fun t _ ↦ ?_
+  rw [qBinom_natCast_of_ne_zero hq, mul_comm ((c : ℤ) - 1)]
+
+/-- $\binom{r + 1}{r}_q = [r + 1]_q$ for `TauCeti.quantumBinomial`. -/
+theorem quantumBinomial_succ_self {q : K} (hq : q - q⁻¹ ≠ 0) (r : ℕ) :
+    quantumBinomial q (r + 1) r = quantumInteger q ((r + 1 : ℕ) : ℤ) := by
+  rw [← quantumBinomial_symm q (Nat.le_add_right r 1), Nat.add_sub_cancel_left,
+    quantumBinomial_one_right hq]
+
+/-- The product formula `[m choose k]_q [k]_q! = [m]_q [m - 1]_q ⋯ [m - k + 1]_q`. -/
+theorem qBinom_mul_quantumFactorial {q : K} (hq : q - q⁻¹ ≠ 0) (m : ℤ) (k : ℕ) :
+    qBinom q m k * quantumFactorial q k = ∏ j ∈ range k, quantumInteger q (m - j) := by
+  lift q to Kˣ using (ne_zero_of_sub_inv_ne_zero hq).isUnit
+  rw [qBinom_eq_laurentEval, ← laurentEval_laurentQuantumFactorial hq, ← map_mul,
+    signedLaurentQuantumBinomial_mul_laurentQuantumFactorial, map_prod]
+  simp only [laurentEval_laurentQuantumInteger hq]
+
+/-- Whenever `[k]_q! ≠ 0`, `[m choose k]_q = [m]_q [m - 1]_q ⋯ [m - k + 1]_q / [k]_q!`. -/
+theorem qBinom_eq_prod_div {q : K} {k : ℕ} (hk : quantumFactorial q k ≠ 0) (m : ℤ) :
+    qBinom q m k = (∏ j ∈ range k, quantumInteger q (m - j)) / quantumFactorial q k := by
+  obtain rfl | hk₀ := eq_or_ne k 0
+  · simp
+  · exact eq_div_of_mul_eq hk
+      (qBinom_mul_quantumFactorial (sub_inv_ne_zero_of_quantumFactorial_ne_zero hk₀ hk) m k)
+
+/-- The absorption identity `[m choose k + 1]_v [k + 1]_v = [m choose k]_v [m - k]_v` in
+`ℤ[v, v⁻¹]`, for every integer upper argument. -/
+private theorem signedLaurentQuantumBinomial_succ_right_eq (m : ℤ) (k : ℕ) :
+    signedLaurentQuantumBinomial m (k + 1) * laurentQuantumInteger (k + 1) =
+      signedLaurentQuantumBinomial m k * laurentQuantumInteger (m - k) := by
+  have h := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m (k + 1)
+  rw [prod_range_succ, ← signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m k,
+    laurentQuantumFactorial_succ] at h
+  exact mul_right_cancel₀ (laurentQuantumFactorial_ne_zero k) (by linear_combination h)
+
+/-- The absorption identity `[m choose k + 1]_q [k + 1]_q = [m choose k]_q [m - k]_q`, for every
+`q`. (When `q - q⁻¹ = 0` both quantum integers are `0`.) -/
+theorem qBinom_succ_right_eq (q : K) (m : ℤ) (k : ℕ) :
     qBinom q m (k + 1) * quantumInteger q (k + 1) =
       qBinom q m k * quantumInteger q (m - k) := by
-  have hfk : quantumFactorial q k ≠ 0 := (forall_quantumFactorial_ne_zero_iff.mpr hq) k
-  have hik : quantumInteger q (k + 1) ≠ 0 := quantumInteger_ne_zero hq (by omega)
-  simp only [qBinom, prod_range_succ, quantumFactorial_succ]
-  field_simp [hfk, hik]
+  by_cases hq : q - q⁻¹ = 0
+  · simp [quantumInteger_def, hq]
+  lift q to Kˣ using (ne_zero_of_sub_inv_ne_zero hq).isUnit
+  simp only [qBinom_eq_laurentEval, ← laurentEval_laurentQuantumInteger hq, ← map_mul,
+    signedLaurentQuantumBinomial_succ_right_eq]
 
-/-- Pascal recursion for signed quantum binomials:
-`[m + 1 choose k + 1]_q = q ^ (k + 1) * [m choose k + 1]_q + q ^ (-(m - k)) * [m choose k]_q`. -/
-theorem qBinom_add_one_succ {q : K} (hq : IsGenericQuantumParameter q) (m : ℤ) (k : ℕ) :
-    qBinom q (m + 1) (k + 1) =
-      q ^ (k + 1 : ℤ) * qBinom q m (k + 1) + q ^ (-(m - k)) * qBinom q m k := by
-  have hk1 : quantumInteger q (k + 1) ≠ 0 := quantumInteger_ne_zero hq (by omega)
-  have hfk : quantumFactorial q k ≠ 0 := (forall_quantumFactorial_ne_zero_iff.mpr hq) k
-  have h1 : ∏ j ∈ range (k + 1), quantumInteger q (m + 1 - j) =
-      quantumInteger q (m + 1) * ∏ j ∈ range k, quantumInteger q (m - j) := by
-    rw [prod_range_succ']
-    simp only [Nat.cast_zero, sub_zero, Nat.cast_add, Nat.cast_one]
-    rw [mul_comm]
-    refine congrArg (quantumInteger q (m + 1) * ·) (prod_congr rfl fun j _ ↦ ?_)
-    congr 1; ring
-  have h2 : ∏ j ∈ range (k + 1), quantumInteger q (m - j) =
-      (∏ j ∈ range k, quantumInteger q (m - j)) * quantumInteger q (m - k) :=
-    prod_range_succ _ k
-  have hadd : quantumInteger q (m + 1) =
-      q ^ (k + 1 : ℤ) * quantumInteger q (m - k) +
-        q ^ (-(m - k)) * quantumInteger q (k + 1) := by
-    have := quantumInteger_add q (k + 1) (m - k)
-    rwa [show (k + 1 : ℤ) + (m - k) = m + 1 by ring] at this
-  simp only [qBinom, h1, h2, quantumFactorial_succ]
-  rw [hadd]
-  field_simp [hfk, hk1]
-
-/-- Alternate Pascal recursion obtained by swapping `q` and `q⁻¹`. -/
-theorem qBinom_add_one_succ' {q : K} (hq : IsGenericQuantumParameter q) (m : ℤ) (k : ℕ) :
-    qBinom q (m + 1) (k + 1) =
-      q ^ (-(k + 1 : ℤ)) * qBinom q m (k + 1) + q ^ (m - k) * qBinom q m k := by
-  have hinv := qBinom_add_one_succ hq.inv m k
-  have hqB : ∀ a b, qBinom q⁻¹ a b = qBinom q a b := fun a b ↦ by
-    simp [qBinom, quantumFactorial_def, quantumInteger_inv]
-  rw [hqB, hqB, hqB] at hinv
-  simpa [inv_zpow', zpow_neg] using hinv
-
-/-- For natural `n`, `qBinom q n k` agrees with `TauCeti.quantumBinomial q n k`. -/
-theorem qBinom_natCast {q : K} (hq : IsGenericQuantumParameter q) (n k : ℕ) :
-    qBinom q (n : ℤ) k = quantumBinomial q n k := by
-  induction n generalizing k with
-  | zero =>
-    cases k with
-    | zero => simp
-    | succ k =>
-      simp only [Nat.cast_zero, qBinom, quantumBinomial_zero_succ]
-      have h0 : ∏ j ∈ range (k + 1), quantumInteger q (0 - (j : ℤ)) = 0 := by
-        rw [prod_range_succ']; simp
-      rw [h0, zero_div]
-  | succ n ih =>
-    cases k with
-    | zero => simp
-    | succ k =>
-      rw [Nat.cast_add, Nat.cast_one, qBinom_add_one_succ' hq (n : ℤ) k,
-        ih (k + 1), ih k, quantumBinomial_succ_succ]
-      by_cases hkn : k ≤ n
-      · have hsub : ((n - k : ℕ) : ℤ) = (n : ℤ) - (k : ℤ) := Nat.cast_sub hkn
-        have hk1 : q ^ (-(k + 1 : ℤ)) = q⁻¹ ^ (k + 1) := by
-          rw [show -(k + 1 : ℤ) = -((k + 1 : ℕ) : ℤ) by push_cast; ring,
-            zpow_neg, zpow_natCast, inv_pow]
-        rw [← hsub, zpow_natCast, hk1, add_comm]
-      · have hlt : n < k := Nat.lt_of_not_ge hkn
-        rw [quantumBinomial_eq_zero_of_lt q hlt,
-          quantumBinomial_eq_zero_of_lt q (Nat.lt_succ_of_lt hlt)]
-        simp
-
-/-- Negation symmetry: `[-m choose k]_q = (-1)^k * [m + k - 1 choose k]_q`. -/
-theorem qBinom_neg (q : K) (m : ℤ) (k : ℕ) :
-    qBinom q (-m) k = (-1 : K) ^ k * qBinom q (m + k - 1) k := by
-  simp only [qBinom]
-  rw [← mul_div_assoc]
-  congr 1
-  have h1 : ∏ j ∈ range k, quantumInteger q (-m - j) =
-      ∏ j ∈ range k, (-1 : K) * quantumInteger q (m + j) := by
-    refine prod_congr rfl fun j _ ↦ ?_
-    rw [show -m - (j : ℤ) = -(m + (j : ℤ)) by ring, quantumInteger_neg, neg_one_mul]
-  rw [h1, prod_mul_distrib, prod_const, card_range]
-  congr 1
-  rw [← prod_range_reflect (fun j ↦ quantumInteger q (m + j)) k]
-  refine prod_congr rfl fun j hj ↦ ?_
-  rw [mem_range] at hj
-  congr 1; omega
-
-theorem qBinom_eq_zero_of_nat_lt {q : K} (hq : IsGenericQuantumParameter q)
-    {n k : ℕ} (h : n < k) : qBinom q (n : ℤ) k = 0 := by
-  rw [qBinom_natCast hq, quantumBinomial_eq_zero_of_lt q h]
-
-theorem qBinom_self {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
-    qBinom q (n : ℤ) n = 1 := by
-  rw [qBinom_natCast hq, quantumBinomial_self]
-
-theorem qBinom_symm {q : K} (hq : IsGenericQuantumParameter q) {n k : ℕ} (h : k ≤ n) :
-    qBinom q (n : ℤ) (n - k) = qBinom q (n : ℤ) k := by
-  rw [qBinom_natCast hq, qBinom_natCast hq]
-  exact quantumBinomial_symm (q := q) h
+/-- The Pascal-type identity behind the commutation relation of divided powers (Eq. (4.1) of
+`arXiv:1210.6437v4` and the square switch `eq:commutation`):
+`[r - k]_q [m choose k + 1]_q + [m + r + 1 - k]_q [m choose k]_q =
+[r + 1]_q [m + 1 choose k + 1]_q`, for `q ≠ 0`. -/
+theorem quantumInteger_mul_qBinom_succ_succ {q : K} (hq : q ≠ 0) (m : ℤ) (r k : ℕ) :
+    quantumInteger q (r - k) * qBinom q m (k + 1) +
+      quantumInteger q (m + r + 1 - k) * qBinom q m k =
+    quantumInteger q ((r + 1 : ℕ) : ℤ) * qBinom q (m + 1) (k + 1) := by
+  have h₁ : quantumInteger q (r + 1) * q ^ (k + 1 : ℤ) =
+      q ^ (r + 1 : ℤ) * quantumInteger q (k + 1) + quantumInteger q (r - k) := by
+    have h := quantumInteger_add q ((r : ℤ) - k) (k + 1)
+    rw [show (r : ℤ) - k + (k + 1) = r + 1 by ring] at h
+    have e₁ : q ^ (-(k + 1 : ℤ)) * q ^ (k + 1 : ℤ) = 1 := by
+      rw [← zpow_add₀ hq, neg_add_cancel, zpow_zero]
+    have e₂ : q ^ ((r : ℤ) - k) * q ^ (k + 1 : ℤ) = q ^ (r + 1 : ℤ) := by
+      rw [← zpow_add₀ hq]; congr 1; ring
+    linear_combination q ^ (k + 1 : ℤ) * h + quantumInteger q (r - k) * e₁ +
+      quantumInteger q (k + 1) * e₂
+  have h₂ : quantumInteger q (m + r + 1 - k) =
+      q ^ (r + 1 : ℤ) * quantumInteger q (m - k) + q ^ (-(m - k)) * quantumInteger q (r + 1) := by
+    rw [← quantumInteger_add]; congr 1; ring
+  rw [qBinom_succ_succ' hq, h₂, Nat.cast_succ]
+  linear_combination -qBinom q m (k + 1) * h₁ - q ^ (r + 1 : ℤ) * qBinom_succ_right_eq q m k
 
 end SignedQBinom
 
@@ -159,6 +322,7 @@ section InvCount
 def invCount {n : ℕ} (S T : Finset (Fin n)) : ℕ :=
   ((S ×ˢ T).filter fun p ↦ p.fst < p.snd).card
 
+/-- `ℓ(S, T)` as a sum over `i ∈ S` of the number of `j ∈ T` with `i < j`. -/
 theorem invCount_eq_sum {n : ℕ} (S T : Finset (Fin n)) :
     invCount S T = ∑ i ∈ S, (T.filter fun j ↦ i < j).card := by
   unfold invCount
@@ -166,28 +330,34 @@ theorem invCount_eq_sum {n : ℕ} (S T : Finset (Fin n)) :
   refine sum_congr rfl fun i _ ↦ ?_
   rw [card_eq_sum_ones, sum_filter]
 
+/-- `ℓ(∅, T) = 0`. -/
 @[simp]
 theorem invCount_empty_left {n : ℕ} (T : Finset (Fin n)) : invCount ∅ T = 0 := by
   simp [invCount]
 
+/-- `ℓ(S, ∅) = 0`. -/
 @[simp]
 theorem invCount_empty_right {n : ℕ} (S : Finset (Fin n)) : invCount S ∅ = 0 := by
   simp [invCount]
 
+/-- `ℓ({r}, T)` is the number of elements of `T` above `r`. -/
 theorem invCount_singleton_left {n : ℕ} (r : Fin n) (T : Finset (Fin n)) :
     invCount {r} T = (T.filter fun j ↦ r < j).card := by
   simp [invCount_eq_sum]
 
+/-- `ℓ(S, {r})` is the number of elements of `S` below `r`. -/
 theorem invCount_singleton_right {n : ℕ} (S : Finset (Fin n)) (r : Fin n) :
     invCount S {r} = (S.filter fun i ↦ i < r).card := by
   rw [invCount_eq_sum, card_eq_sum_ones, sum_filter]
   refine sum_congr rfl fun i _ ↦ ?_
   by_cases h : i < r <;> simp [filter_singleton, h]
 
+/-- `ℓ` is additive over disjoint unions in its first argument. -/
 theorem invCount_union_left {n : ℕ} {S₁ S₂ T : Finset (Fin n)} (h : Disjoint S₁ S₂) :
     invCount (S₁ ∪ S₂) T = invCount S₁ T + invCount S₂ T := by
   simp only [invCount_eq_sum, sum_union h]
 
+/-- `ℓ` is additive over disjoint unions in its second argument. -/
 theorem invCount_union_right {n : ℕ} {S T₁ T₂ : Finset (Fin n)} (h : Disjoint T₁ T₂) :
     invCount S (T₁ ∪ T₂) = invCount S T₁ + invCount S T₂ := by
   simp only [invCount_eq_sum]
@@ -228,10 +398,12 @@ theorem invCount_add_swap {n : ℕ} {S T : Finset (Fin n)} (h : Disjoint S T) :
     simp only [mem_filter] at hp1 hp2
     exact lt_asymm hp1.right hp2.right
 
+/-- For `T ⊆ S`, `ℓ(S \ T, U) + ℓ(T, U) = ℓ(S, U)`. -/
 theorem invCount_sdiff_left {n : ℕ} {S T : Finset (Fin n)} (U : Finset (Fin n)) (h : T ⊆ S) :
     invCount (S \ T) U + invCount T U = invCount S U := by
   rw [← invCount_union_left disjoint_sdiff_self_left, sdiff_union_of_subset h]
 
+/-- For `U ⊆ T`, `ℓ(S, T \ U) + ℓ(S, U) = ℓ(S, T)`. -/
 theorem invCount_sdiff_right {n : ℕ} (S : Finset (Fin n)) {T U : Finset (Fin n)} (h : U ⊆ T) :
     invCount S (T \ U) + invCount S U = invCount S T := by
   rw [← invCount_union_right disjoint_sdiff_self_left, sdiff_union_of_subset h]
@@ -251,6 +423,15 @@ private theorem invCount_map_orderEmb {m n : ℕ} (emb : Fin m ↪ Fin n)
     simp only [mem_filter, mem_map] at hy
     rcases hy.left with ⟨j, hj, rfl⟩
     exact ⟨j, mem_filter.mpr ⟨hj, (hemb i j).mp hy.right⟩, rfl⟩
+
+/-- Reversing the order of `Fin n` exchanges the two arguments of `ℓ`. -/
+theorem invCount_map_rev {n : ℕ} (S T : Finset (Fin n)) :
+    invCount (S.map Fin.revPerm.toEmbedding) (T.map Fin.revPerm.toEmbedding) = invCount T S := by
+  unfold invCount
+  refine card_bij' (fun p _ ↦ (p.snd.rev, p.fst.rev)) (fun p _ ↦ (p.snd.rev, p.fst.rev))
+    (fun p hp ↦ ?_) (fun p hp ↦ ?_) (fun p _ ↦ by simp) (fun p _ ↦ by simp)
+  · simpa [and_comm] using hp
+  · simpa [and_comm] using hp
 
 private theorem invCount_map_castSucc {n : ℕ} (S T : Finset (Fin n)) :
     invCount (S.map Fin.castSuccEmb) (T.map Fin.castSuccEmb) = invCount S T :=
@@ -310,13 +491,8 @@ private theorem map_castSucc_preimage_union_last {n : ℕ} {S : Finset (Fin (n +
         Fin.castSucc_castPred x hlast⟩
 
 private theorem powersetCard_univ_eq_empty_of_lt {n k : ℕ} (h : n < k) :
-    powersetCard k (univ : Finset (Fin n)) = ∅ := by
-  ext S
-  simp only [mem_powersetCard, notMem_empty, iff_false]
-  intro hS
-  have hle := card_le_univ S
-  rw [Fintype.card_fin] at hle
-  omega
+    powersetCard k (univ : Finset (Fin n)) = ∅ :=
+  powersetCard_eq_empty.mpr (by rwa [card_univ, Fintype.card_fin])
 
 private theorem sum_invCount_filter_notMem_last {K : Type*} [Field K] {q : K} (hq : q ≠ 0)
     (n m : ℕ) :
@@ -423,10 +599,11 @@ private theorem sum_invCount_filter_mem_last {K : Type*} [Field K] (q : K) (n k 
 $$\begin{bmatrix} n \\ k \end{bmatrix}_q = q^{-k(n-k)} \sum_{S \subseteq \{1,\dots,n\},\, |S|=k}
 q^{2\ell(S, S^c)}.$$ -/
 theorem qBinom_eq_sum_invCount {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k : ℕ) :
-    quantumBinomial q n k =
+    qBinom q (n : ℤ) k =
       q ^ (-(k * (n - k) : ℤ)) *
         ∑ S ∈ powersetCard k (univ : Finset (Fin n)),
           q ^ (2 * (invCount S (univ \ S) : ℤ)) := by
+  rw [qBinom_natCast_of_ne_zero hq]
   induction n generalizing k with
   | zero =>
     cases k with
@@ -470,12 +647,12 @@ theorem qBinom_eq_sum_invCount {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k
 
 /-- **Lemma 3.2.2 (`lem:binom`)**, second identity (obtained by `q ↦ q⁻¹`). -/
 theorem qBinom_eq_sum_invCount_neg {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k : ℕ) :
-    quantumBinomial q n k =
+    qBinom q (n : ℤ) k =
       q ^ ((k : ℤ) * ((n : ℤ) - k)) *
         ∑ S ∈ powersetCard k (univ : Finset (Fin n)),
           q ^ (-(2 * (invCount S (univ \ S) : ℤ))) := by
   have h := qBinom_eq_sum_invCount (inv_ne_zero hq) n k
-  rw [quantumBinomial_inv] at h
+  rw [qBinom_inv] at h
   rw [h]
   congr 1
   · rw [inv_zpow', neg_neg]
@@ -485,7 +662,7 @@ theorem qBinom_eq_sum_invCount_neg {K : Type*} [Field K] {q : K} (hq : q ≠ 0) 
 /-- Generalization of `qBinom_eq_sum_invCount` to an arbitrary finite subset `U ⊆ Fin n`. -/
 theorem qBinom_eq_sum_invCount_subset {K : Type*} [Field K] {q : K} (hq : q ≠ 0)
     {n : ℕ} (U : Finset (Fin n)) (k : ℕ) :
-    quantumBinomial q U.card k =
+    qBinom q (U.card : ℤ) k =
       q ^ (-(k * (U.card - k) : ℤ)) *
         ∑ S ∈ powersetCard k U, q ^ (2 * (invCount S (U \ S) : ℤ)) := by
   rw [qBinom_eq_sum_invCount hq U.card k]
@@ -537,11 +714,11 @@ theorem qBinom_eq_sum_invCount_subset {K : Type*} [Field K] {q : K} (hq : q ≠ 
 /-- Second identity of `lem:binom` for an arbitrary subset `U ⊆ Fin n`. -/
 theorem qBinom_eq_sum_invCount_neg_subset {K : Type*} [Field K] {q : K} (hq : q ≠ 0)
     {n : ℕ} (U : Finset (Fin n)) (k : ℕ) :
-    quantumBinomial q U.card k =
+    qBinom q (U.card : ℤ) k =
       q ^ ((k : ℤ) * ((U.card : ℤ) - k)) *
         ∑ S ∈ powersetCard k U, q ^ (-(2 * (invCount S (U \ S) : ℤ))) := by
   have h := qBinom_eq_sum_invCount_subset (inv_ne_zero hq) U k
-  rw [quantumBinomial_inv] at h
+  rw [qBinom_inv] at h
   rw [h]
   congr 1
   · rw [inv_zpow', neg_neg]
@@ -602,37 +779,27 @@ private lemma exists_adjacent_pair {n : ℕ} {S T : Finset (Fin n)}
       rw [this]; simp [it]
     rw [ht_eq] at ht_mem
     exact Finset.disjoint_left.mp hdisj ht_mem ht0
-  rcases hex with ⟨i, ⟨hs, ht⟩ | ⟨ht, hs⟩⟩
-  · refine ⟨(e ⟨i.val, by omega⟩).val, hs, (e ⟨i.val + 1, by omega⟩).val, ht, Or.inl ⟨?_, ?_⟩⟩
-    · exact e.lt_iff_lt.mpr (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
-    · intro x hx ⟨hlt1, hlt2⟩
-      set j := e.symm ⟨x, hx⟩
-      have h1 : (⟨i.val, by omega⟩ : Fin m) < j := by
-        rw [← e.lt_iff_lt]
-        simp only [j, OrderIso.apply_symm_apply]
-        exact Subtype.mk_lt_mk.mpr hlt1
-      have h2 : j < (⟨i.val + 1, by omega⟩ : Fin m) := by
-        rw [← e.lt_iff_lt]
-        simp only [j, OrderIso.apply_symm_apply]
-        exact Subtype.mk_lt_mk.mpr hlt2
-      have h1' : i.val < j.val := h1
-      have h2' : j.val < i.val + 1 := h2
-      omega
-  · refine ⟨(e ⟨i.val + 1, by omega⟩).val, hs, (e ⟨i.val, by omega⟩).val, ht, Or.inr ⟨?_, ?_⟩⟩
-    · exact e.lt_iff_lt.mpr (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
-    · intro x hx ⟨hlt1, hlt2⟩
-      set j := e.symm ⟨x, hx⟩
-      have h1 : (⟨i.val, by omega⟩ : Fin m) < j := by
-        rw [← e.lt_iff_lt]
-        simp only [j, OrderIso.apply_symm_apply]
-        exact Subtype.mk_lt_mk.mpr hlt1
-      have h2 : j < (⟨i.val + 1, by omega⟩ : Fin m) := by
-        rw [← e.lt_iff_lt]
-        simp only [j, OrderIso.apply_symm_apply]
-        exact Subtype.mk_lt_mk.mpr hlt2
-      have h1' : i.val < j.val := h1
-      have h2' : j.val < i.val + 1 := h2
-      omega
+  obtain ⟨i, h⟩ := hex
+  have hlt : (e ⟨i.val, by omega⟩).val < (e ⟨i.val + 1, by omega⟩).val :=
+    e.lt_iff_lt.mpr (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
+  have hno : ∀ x ∈ S ∪ T,
+      ¬((e ⟨i.val, by omega⟩).val < x ∧ x < (e ⟨i.val + 1, by omega⟩).val) := by
+    intro x hx ⟨hlt1, hlt2⟩
+    set j := e.symm ⟨x, hx⟩
+    have h1 : (⟨i.val, by omega⟩ : Fin m) < j := by
+      rw [← e.lt_iff_lt]
+      simp only [j, OrderIso.apply_symm_apply]
+      exact Subtype.mk_lt_mk.mpr hlt1
+    have h2 : j < (⟨i.val + 1, by omega⟩ : Fin m) := by
+      rw [← e.lt_iff_lt]
+      simp only [j, OrderIso.apply_symm_apply]
+      exact Subtype.mk_lt_mk.mpr hlt2
+    have h1' : i.val < j.val := h1
+    have h2' : j.val < i.val + 1 := h2
+    omega
+  rcases h with ⟨hs, ht⟩ | ⟨ht, hs⟩
+  · exact ⟨_, hs, _, ht, Or.inl ⟨hlt, hno⟩⟩
+  · exact ⟨_, hs, _, ht, Or.inr ⟨hlt, hno⟩⟩
 
 private lemma invCount_singleton_erase_eq_sub {n : ℕ} (S : Finset (Fin n)) (r : Fin n)
     (hr : r ∈ S) :

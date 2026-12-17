@@ -6,1117 +6,907 @@ module
 
 public import Papers.arxiv_1210_6437.QuantumSkewHoweAlg
 
+import TauCeti.KnotTheory.Jimbo.Basic
+
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Signed Jimbo Crossing and Column Yang–Baxter Relations
+# Column operators on the model of $\bigwedge_q^\bullet(\mathbb{C}_q^n \otimes \mathbb{C}_q^m)$
 
-Establishes the Yang–Baxter equation for the signed Jimbo crossing $\sigma$, the exterior
-relations for `leftInsertCol`, compatibility `(L2)` between `crossCol` and `leftInsertCol`,
-and the column Yang–Baxter relation `(L3)` for `crossCol`.
+The model `QExtNM K n m` of §4.2 of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`) is the tensor
+product over the columns $j$ of the quantum exterior algebras $\bigwedge_q^\bullet(K^n)$, with
+basis the tuples of subsets of `Fin n`. Following Berenstein–Zwicknagl, this file makes it a
+module over `BZExtAlg K q n m` by operators built from two endomorphisms of one column
+`Finset (Fin n) →₀ K`:
+
+* `leftInsertCol q i` is left multiplication by $e_i$ in $\bigwedge_q^\bullet(K^n)$. Its pair
+  products are `q`-skew (`isSkew_leftInsertCol`): they vanish on the $-q^{-1}$-eigenspace of the
+  signed crossing $\sigma$ (`sigmaBZPair`, `isSkew_iff`).
+* `crossCol q` is the crossing $K^n \otimes \bigwedge_q^\bullet(K^n) \to
+  \bigwedge_q^\bullet(K^n) \otimes K^n$ induced by $\sigma$, as a matrix of endomorphisms:
+  $e_i \otimes s \mapsto \sum_l (\mathtt{crossCol}\ q\ i\ l)(s) \otimes e_l$. It is compatible
+  with the multiplication of $\bigwedge_q^\bullet(K^n)$ (`crossCol_mul_leftInsertCol`) and
+  satisfies the Yang–Baxter equation with $\sigma$ (`isRTT_crossCol`, in the form of the relation
+  $R\,T_1 T_2 = T_1 T_2\,R$ of Faddeev–Reshetikhin–Takhtajan).
+
+The operator `colEnd c f` applies an endomorphism `f` to column `c` of the model, and
+`leftMulFrom q j p i` crosses $e_i$ past the columns `p, …, j - 1` and multiplies it into
+column `j`. These operators satisfy the defining relations of `BZExtAlg K q n m`
+(`isSkew_leftMulFrom`, `leftMulFrom_mul_leftMulFrom`), which gives the action used in
+`QuantumSkewHoweBasis.lean` to prove Theorem 4.2.2(1).
 -/
 
 public noncomputable section
 
-open scoped BigOperators
+open scoped BigOperators Matrix
 open Finset
+open Finsupp (linearCombination)
 
 namespace Papers.arxiv_1210_6437
 
 universe u
 
+/-! ### Linear combinations indexed by finitely supported functions
+
+This section is independent of the paper. -/
+
+section General
+
+variable {R α M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- Scalars pull out of a linear combination `f.sum fun x d ↦ d • g x`. -/
+theorem finsupp_sum_smul (c : R) (f : α →₀ R) (g : α → M) :
+    ((c • f).sum fun x d ↦ d • g x) = c • f.sum fun x d ↦ d • g x := by
+  simpa only [Finsupp.linearCombination_apply] using
+    map_smul (Finsupp.linearCombination R g) c f
+
+/-- A product of rescaled elements of an algebra is the rescaled product. -/
+theorem list_prod_map_smul {ι A : Type*} [Semiring A] [Algebra R A] (L : List ι) (c : ι → R)
+    (f : ι → A) :
+    (L.map fun i ↦ c i • f i).prod = (L.map c).prod • (L.map f).prod := by
+  induction L with
+  | nil => simp
+  | cons i L ih =>
+    simp only [List.map_cons, List.prod_cons, ih, smul_mul_assoc, mul_smul_comm, smul_smul]
+    rw [mul_comm]
+
+/-- A linear map on finitely supported functions is the linear combination of its values on the
+basis vectors. -/
+theorem linearMap_eq_linearCombination (φ : (α →₀ R) →ₗ[R] M) (v : α →₀ R) :
+    φ v = linearCombination R (fun a ↦ φ (Finsupp.single a 1)) v := by
+  refine LinearMap.congr_fun (Finsupp.lhom_ext' fun a ↦ LinearMap.ext_ring ?_) v
+  simp
+
+/-- A linear combination over a finite type is a sum over the type. -/
+theorem linearCombination_eq_sum [Fintype α] (g : α → M) (v : α →₀ R) :
+    linearCombination R g v = ∑ a, v a • g a := by
+  rw [Finsupp.linearCombination_apply]
+  exact Finsupp.sum_fintype v (fun i a ↦ a • g i) fun _ ↦ zero_smul _ _
+
+/-- A linear combination of pointwise sums is the sum of the linear combinations. -/
+theorem linearCombination_fun_sum {ι : Type*} (s : Finset ι) (F : ι → α → M) (v : α →₀ R) :
+    linearCombination R (fun a ↦ ∑ i ∈ s, F i a) v = ∑ i ∈ s, linearCombination R (F i) v := by
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, Finset.smul_sum]
+  exact Finset.sum_comm
+
+/-- A linear combination of rescaled vectors is the rescaled linear combination. -/
+theorem linearCombination_fun_smul (c : R) (F : α → M) (v : α →₀ R) :
+    linearCombination R (fun a ↦ c • F a) v = c • linearCombination R F v := by
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, Finset.smul_sum, smul_comm c]
+
+/-- A linear combination of linear maps is evaluated pointwise. -/
+theorem linearCombination_apply_apply {N : Type*} [AddCommMonoid N] [Module R N]
+    (F : α → M →ₗ[R] N) (v : α →₀ R) (x : M) :
+    linearCombination R F v x = linearCombination R (fun a ↦ F a x) v := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, LinearMap.sum_apply]
+
+/-- Right multiplication distributes over a linear combination. -/
+theorem linearCombination_mul {A : Type*} [Semiring A] [Algebra R A] (F : α → A) (v : α →₀ R)
+    (b : A) : linearCombination R F v * b = linearCombination R (fun a ↦ F a * b) v := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_mul]
+
+/-- Left multiplication distributes over a linear combination. -/
+theorem mul_linearCombination {A : Type*} [Semiring A] [Algebra R A] (F : α → A) (v : α →₀ R)
+    (b : A) : b * linearCombination R F v = linearCombination R (fun a ↦ b * F a) v := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, Finset.mul_sum]
+
+end General
+
 section SigmaBZ
 
 variable {K : Type u} [Field K]
 
-theorem finsupp_sum_smul {α M : Type*} [AddCommMonoid M] [Module K M]
-    (c : K) (f : α →₀ K) (g : α → M) :
-    (c • f).sum (fun x d ↦ d • g x) = c • f.sum (fun x d ↦ d • g x) := by
-  rw [Finsupp.sum_smul_index' (by simp), Finsupp.smul_sum]
-  refine Finsupp.sum_congr fun x _ ↦ ?_
-  rw [smul_eq_mul, mul_smul]
+/-! ### The Yang–Baxter equation for the signed crossing -/
 
-theorem finsupp_lsum_toSpan {α M : Type*} [AddCommMonoid M] [Module K M]
-    (g : α → M) (f : α →₀ K) :
-    Finsupp.lsum K (fun x ↦ LinearMap.toSpanSingleton K M (g x)) f =
-      f.sum fun x c ↦ c • g x := by
-  simp only [Finsupp.lsum_apply]
-  refine Finsupp.sum_congr fun _ _ ↦ rfl
+/-- The image of the signed crossing $\sigma(e_i \otimes e_l)$ under a map of basis vectors. -/
+private theorem lmapDomain_sigmaBZPair (q : K) {n : ℕ} {β : Type*} (f : Fin n × Fin n → β)
+    (i l : Fin n) :
+    Finsupp.lmapDomain K K f (sigmaBZPair q i l) =
+      if i = l then (-q⁻¹) • Finsupp.single (f (i, i)) 1
+      else if i < l then -Finsupp.single (f (l, i)) 1 + (q - q⁻¹) • Finsupp.single (f (i, l)) 1
+      else -Finsupp.single (f (l, i)) 1 := by
+  rcases lt_trichotomy i l with h | rfl | h
+  · simp only [sigmaBZPair_lt q h, h.ne, h, ↓reduceIte, map_add, map_neg, map_smul,
+      Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+  · simp only [sigmaBZPair_eq, ↓reduceIte, map_smul, Finsupp.lmapDomain_apply,
+      Finsupp.mapDomain_single]
+  · simp only [sigmaBZPair_gt q h, h.ne', h.asymm, ↓reduceIte, map_neg, Finsupp.lmapDomain_apply,
+      Finsupp.mapDomain_single]
 
-theorem linearMap_finsuppSum_apply {α M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
-    [Module K M] [Module K N] (f : α →₀ K) (g : α → K → M →ₗ[K] N) (x : M) :
-    (f.sum g) x = f.sum fun a c ↦ g a c x := by
-  simp [Finsupp.sum, LinearMap.sum_apply]
-
-/-! #### Signed Jimbo Crossing $\sigma$, Yang–Baxter Equation, and Flatness (`bzExtAlgEquiv`) -/
-
-/-- Signed Jimbo $R$-matrix $\sigma(e_i \otimes e_l)$ on `(Fin n × Fin n) →₀ K` governing
-cross-column commutations in `BZExtAlg K q n m`. -/
-def sigmaBZPair (q : K) {n : ℕ} (i l : Fin n) : (Fin n × Fin n) →₀ K :=
-  if i = l then (-q⁻¹) • Finsupp.single (i, i) 1
-  else if i < l then -Finsupp.single (l, i) 1 + (q - q⁻¹) • Finsupp.single (i, l) 1
-  else -Finsupp.single (l, i) 1
-
-theorem sigmaBZPair_eq (q : K) {n : ℕ} (i : Fin n) :
-    sigmaBZPair q i i = (-q⁻¹) • Finsupp.single (i, i) 1 := by
-  simp [sigmaBZPair]
-
-theorem sigmaBZPair_lt (q : K) {n : ℕ} {i l : Fin n} (h : i < l) :
-    sigmaBZPair q i l = -Finsupp.single (l, i) 1 + (q - q⁻¹) • Finsupp.single (i, l) 1 := by
-  simp [sigmaBZPair, ne_of_lt h, h]
-
-theorem sigmaBZPair_gt (q : K) {n : ℕ} {i l : Fin n} (h : l < i) :
-    sigmaBZPair q i l = -Finsupp.single (l, i) 1 := by
-  simp [sigmaBZPair, ne_of_gt h, not_lt.mpr (le_of_lt h)]
-
-/-- Linear endomorphism $\sigma$ on `(Fin n × Fin n) →₀ K`. -/
-def sigmaBZ (q : K) {n : ℕ} : Module.End K ((Fin n × Fin n) →₀ K) :=
-  Finsupp.lsum K fun p ↦ LinearMap.toSpanSingleton K _ (sigmaBZPair q p.fst p.snd)
-
-@[simp] theorem sigmaBZ_single (q : K) {n : ℕ} (i l : Fin n) (c : K) :
-    sigmaBZ q (Finsupp.single (i, l) c) = c • sigmaBZPair q i l := by
-  simp [sigmaBZ]
-
-theorem sigmaBZ_eq (q : K) {n : ℕ} :
-    sigmaBZ q (n := n) =
-      Finsupp.lsum K fun p ↦ LinearMap.toSpanSingleton K _ (sigmaBZPair q p.fst p.snd) := by rfl
-
-/-- Action of $\sigma$ on slots `(1, 2)` of `(Fin n × Fin n × Fin n) →₀ K`. -/
-def sigmaBZ12 (q : K) {n : ℕ} : Module.End K ((Fin n × Fin n × Fin n) →₀ K) :=
+/-- The crossing $\sigma$ on the first two factors of $K^n \otimes K^n \otimes K^n$. -/
+private def sigmaBZ12 (q : K) {n : ℕ} : Module.End K ((Fin n × Fin n × Fin n) →₀ K) :=
   Finsupp.lsum K fun t ↦ LinearMap.toSpanSingleton K _ <|
-    (sigmaBZPair q t.fst t.snd.fst).sum fun ab c ↦ c • Finsupp.single (ab.fst, ab.snd, t.snd.snd) 1
+    Finsupp.lmapDomain K K (fun p : Fin n × Fin n ↦ (p.fst, p.snd, t.snd.snd))
+      (sigmaBZPair q t.fst t.snd.fst)
 
-/-- Action of $\sigma$ on slots `(2, 3)` of `(Fin n × Fin n × Fin n) →₀ K`. -/
-def sigmaBZ23 (q : K) {n : ℕ} : Module.End K ((Fin n × Fin n × Fin n) →₀ K) :=
+/-- The crossing $\sigma$ on the last two factors of $K^n \otimes K^n \otimes K^n$. -/
+private def sigmaBZ23 (q : K) {n : ℕ} : Module.End K ((Fin n × Fin n × Fin n) →₀ K) :=
   Finsupp.lsum K fun t ↦ LinearMap.toSpanSingleton K _ <|
-    (sigmaBZPair q t.snd.fst t.snd.snd).sum fun bc c ↦ c • Finsupp.single (t.fst, bc.fst, bc.snd) 1
+    Finsupp.lmapDomain K K (fun p : Fin n × Fin n ↦ (t.fst, p.fst, p.snd))
+      (sigmaBZPair q t.snd.fst t.snd.snd)
 
-theorem sigmaBZ12_single_eq (q : K) {n : ℕ} (i k : Fin n) :
-    sigmaBZ12 q (Finsupp.single (i, i, k) 1) = (-q⁻¹) • Finsupp.single (i, i, k) 1 := by
-  simp only [sigmaBZ12, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-    sigmaBZPair_eq]
-  rw [Finsupp.sum_smul_index' (by simp), Finsupp.sum_single_index (by simp)]
-  simp
-
-theorem sigmaBZ12_single_lt (q : K) {n : ℕ} {i j : Fin n} (h : i < j) (k : Fin n) :
+private theorem sigmaBZ12_single (q : K) {n : ℕ} (i j k : Fin n) :
     sigmaBZ12 q (Finsupp.single (i, j, k) 1) =
-      -Finsupp.single (j, i, k) 1 + (q - q⁻¹) • Finsupp.single (i, j, k) 1 := by
-  simp only [sigmaBZ12, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-    sigmaBZPair_lt q h]
-  rw [Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ add_smul _ _ _),
-    Finsupp.sum_neg_index (by simp), Finsupp.sum_smul_index' (by simp),
-    Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
-  simp
+      Finsupp.lmapDomain K K (fun p : Fin n × Fin n ↦ (p.fst, p.snd, k)) (sigmaBZPair q i j) := by
+  simp [sigmaBZ12]
 
-theorem sigmaBZ12_single_gt (q : K) {n : ℕ} {i j : Fin n} (h : j < i) (k : Fin n) :
-    sigmaBZ12 q (Finsupp.single (i, j, k) 1) = -Finsupp.single (j, i, k) 1 := by
-  simp only [sigmaBZ12, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-    sigmaBZPair_gt q h]
-  rw [Finsupp.sum_neg_index (by simp), Finsupp.sum_single_index (by simp)]
-  simp
-
-theorem sigmaBZ23_single_eq (q : K) {n : ℕ} (i j : Fin n) :
-    sigmaBZ23 q (Finsupp.single (i, j, j) 1) = (-q⁻¹) • Finsupp.single (i, j, j) 1 := by
-  simp only [sigmaBZ23, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-    sigmaBZPair_eq]
-  rw [Finsupp.sum_smul_index' (by simp), Finsupp.sum_single_index (by simp)]
-  simp
-
-theorem sigmaBZ23_single_lt (q : K) {n : ℕ} (i : Fin n) {j k : Fin n} (h : j < k) :
+private theorem sigmaBZ23_single (q : K) {n : ℕ} (i j k : Fin n) :
     sigmaBZ23 q (Finsupp.single (i, j, k) 1) =
-      -Finsupp.single (i, k, j) 1 + (q - q⁻¹) • Finsupp.single (i, j, k) 1 := by
-  simp only [sigmaBZ23, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-    sigmaBZPair_lt q h]
-  rw [Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ add_smul _ _ _),
-    Finsupp.sum_neg_index (by simp), Finsupp.sum_smul_index' (by simp),
-    Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
-  simp
+      Finsupp.lmapDomain K K (fun p : Fin n × Fin n ↦ (i, p.fst, p.snd)) (sigmaBZPair q j k) := by
+  simp [sigmaBZ23]
 
-theorem sigmaBZ23_single_gt (q : K) {n : ℕ} (i : Fin n) {j k : Fin n} (h : k < j) :
-    sigmaBZ23 q (Finsupp.single (i, j, k) 1) = -Finsupp.single (i, k, j) 1 := by
-  simp only [sigmaBZ23, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-    sigmaBZPair_gt q h]
-  rw [Finsupp.sum_neg_index (by simp), Finsupp.sum_single_index (by simp)]
-  simp
+/-- A linear map applied to $\sigma_{12}(e_i \otimes e_j \otimes e_k)$ is the contraction of its
+values on basis vectors with $\sigma(e_i \otimes e_j)$. -/
+private theorem apply_sigmaBZ12 (q : K) {n : ℕ} {N : Type*} [AddCommGroup N] [Module K N]
+    (φ : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K] N) (i j k : Fin n) :
+    φ (sigmaBZ12 q (Finsupp.single (i, j, k) 1)) =
+      linearCombination K (fun p : Fin n × Fin n ↦ φ (Finsupp.single (p.fst, p.snd, k) 1))
+        (sigmaBZPair q i j) := by
+  rw [sigmaBZ12_single, Finsupp.lmapDomain_apply, linearMap_eq_linearCombination φ,
+    Finsupp.linearCombination_mapDomain]
+  rfl
+
+/-- A linear map applied to $\sigma_{23}(e_i \otimes e_j \otimes e_k)$ is the contraction of its
+values on basis vectors with $\sigma(e_j \otimes e_k)$. -/
+private theorem apply_sigmaBZ23 (q : K) {n : ℕ} {N : Type*} [AddCommGroup N] [Module K N]
+    (φ : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K] N) (i j k : Fin n) :
+    φ (sigmaBZ23 q (Finsupp.single (i, j, k) 1)) =
+      linearCombination K (fun p : Fin n × Fin n ↦ φ (Finsupp.single (i, p.fst, p.snd) 1))
+        (sigmaBZPair q j k) := by
+  rw [sigmaBZ23_single, Finsupp.lmapDomain_apply, linearMap_eq_linearCombination φ,
+    Finsupp.linearCombination_mapDomain]
+  rfl
+
+/-- Words of length three in `Fin n` as triples. -/
+private def tripleEquiv (n : ℕ) : (Fin 3 → Fin n) ≃ Fin n × Fin n × Fin n where
+  toFun w := (w 0, w 1, w 2)
+  invFun t := ![t.fst, t.snd.fst, t.snd.snd]
+  left_inv w := by ext i; fin_cases i <;> rfl
+  right_inv _ := rfl
+
+/-- The inverse $T^{-1} = T + (q^{-1} - q)$ of the Jimbo $R$-matrix
+`TauCeti.KnotTheory.jimboGenerator` on the strands `j` and `k` of words of length three,
+transported to triples. -/
+private def jimboInv (u : Kˣ) {n : ℕ} (j k : Fin 3) :
+    Module.End K ((Fin n × Fin n × Fin n) →₀ K) :=
+  (Finsupp.domLCongr (tripleEquiv n)).conjAlgEquiv K
+    (TauCeti.KnotTheory.jimboGenerator u j k + (((u⁻¹ : Kˣ) : K) - u) • 1)
+
+private theorem jimboInv_single (u : Kˣ) {n : ℕ} (j k : Fin 3) (w : Fin 3 → Fin n) :
+    jimboInv u j k (Finsupp.single (w 0, w 1, w 2) 1) =
+      if w j = w k then (u : K)⁻¹ • Finsupp.single (w 0, w 1, w 2) 1
+      else if w j < w k then
+        Finsupp.single (w (Equiv.swap j k 0), w (Equiv.swap j k 1), w (Equiv.swap j k 2)) 1 +
+          ((u : K)⁻¹ - u) • Finsupp.single (w 0, w 1, w 2) 1
+      else Finsupp.single (w (Equiv.swap j k 0), w (Equiv.swap j k 1), w (Equiv.swap j k 2)) 1 := by
+  rw [show (w 0, w 1, w 2) = tripleEquiv n w from rfl,
+    show (w (Equiv.swap j k 0), w (Equiv.swap j k 1), w (Equiv.swap j k 2)) =
+      tripleEquiv n (w ∘ Equiv.swap j k) from rfl]
+  simp only [jimboInv, LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    Finsupp.domLCongr_symm, Finsupp.domLCongr_single, Equiv.symm_apply_apply,
+    LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self,
+    TauCeti.KnotTheory.jimboGenerator_single_one, Units.val_inv_eq_inv_val]
+  split_ifs
+  · rw [← add_smul, map_smul, Finsupp.domLCongr_single]
+    congr 1
+    ring
+  · rw [map_add, map_smul, Finsupp.domLCongr_single, Finsupp.domLCongr_single]
+  · rw [add_assoc, ← add_smul, map_add, map_smul, Finsupp.domLCongr_single,
+      Finsupp.domLCongr_single]
+    simp
+
+
+/-- In a monoid, the inverses of two elements satisfying the braid relation satisfy the braid
+relation. -/
+private theorem braid_of_mul_eq_one {M : Type*} [Monoid M] {a b a' b' : M} (ha : a * a' = 1)
+    (ha' : a' * a = 1) (hb : b * b' = 1) (hb' : b' * b = 1) (h : a * b * a = b * a * b) :
+    a' * b' * a' = b' * a' * b' := by
+  have hu : (⟨a, a', ha, ha'⟩ * ⟨b, b', hb, hb'⟩ * ⟨a, a', ha, ha'⟩ : Mˣ) =
+      ⟨b, b', hb, hb'⟩ * ⟨a, a', ha, ha'⟩ * ⟨b, b', hb, hb'⟩ := Units.ext h
+  simpa [mul_assoc] using congrArg (fun x : Mˣ ↦ ((x⁻¹ : Mˣ) : M)) hu
+
+/-- The crossing on slots `(1, 2)` is minus the inverse of the Jimbo $R$-matrix. -/
+private theorem sigmaBZ12_eq_neg_jimboInv (u : Kˣ) {n : ℕ} :
+    sigmaBZ12 (u : K) (n := n) = -jimboInv u 0 1 := by
+  refine Finsupp.lhom_ext' fun ⟨i, j, k⟩ ↦ LinearMap.ext_ring ?_
+  have h : jimboInv u 0 1 (Finsupp.single (i, j, k) 1) =
+      if i = j then (u : K)⁻¹ • Finsupp.single (i, j, k) 1
+      else if i < j then Finsupp.single (j, i, k) 1 + ((u : K)⁻¹ - u) • Finsupp.single (i, j, k) 1
+      else Finsupp.single (j, i, k) 1 := by
+    simpa [Equiv.swap_apply_def] using jimboInv_single u 0 1 ![i, j, k]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.neg_apply, h,
+    sigmaBZ12_single, lmapDomain_sigmaBZPair]
+  split_ifs with h₁ h₂
+  · rw [h₁, neg_smul]
+  · rw [neg_add, ← neg_smul, neg_sub]
+  · rfl
+
+/-- The crossing on slots `(2, 3)` is minus the inverse of the Jimbo $R$-matrix. -/
+private theorem sigmaBZ23_eq_neg_jimboInv (u : Kˣ) {n : ℕ} :
+    sigmaBZ23 (u : K) (n := n) = -jimboInv u 1 2 := by
+  refine Finsupp.lhom_ext' fun ⟨i, j, k⟩ ↦ LinearMap.ext_ring ?_
+  have h : jimboInv u 1 2 (Finsupp.single (i, j, k) 1) =
+      if j = k then (u : K)⁻¹ • Finsupp.single (i, j, k) 1
+      else if j < k then Finsupp.single (i, k, j) 1 + ((u : K)⁻¹ - u) • Finsupp.single (i, j, k) 1
+      else Finsupp.single (i, k, j) 1 := by
+    simpa [Equiv.swap_apply_def] using jimboInv_single u 1 2 ![i, j, k]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.neg_apply, h,
+    sigmaBZ23_single, lmapDomain_sigmaBZPair]
+  split_ifs with h₁ h₂
+  · rw [h₁, neg_smul]
+  · rw [neg_add, ← neg_smul, neg_sub]
+  · rfl
 
 /-- Yang–Baxter equation $\sigma_{12} \sigma_{23} \sigma_{12} = \sigma_{23} \sigma_{12} \sigma_{23}$
-for the signed Jimbo crossing $\sigma$. -/
-theorem sigmaBZ_ybe (q : K) (hq0 : q ≠ 0) {n : ℕ} :
+for the signed Jimbo crossing $\sigma$: it is minus the inverse of the Jimbo $R$-matrix, which
+satisfies the braid relation `TauCeti.KnotTheory.jimboGenerator_braid`. -/
+private theorem sigmaBZ_ybe (q : K) (hq : q ≠ 0) {n : ℕ} :
     sigmaBZ12 q (n := n) ∘ₗ sigmaBZ23 q ∘ₗ sigmaBZ12 q =
       sigmaBZ23 q ∘ₗ sigmaBZ12 q ∘ₗ sigmaBZ23 q := by
-  ext ⟨i, j, k⟩ t
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply]
-  rcases lt_trichotomy i j with hij | hij | hij <;>
-    rcases lt_trichotomy j k with hjk | hjk | hjk
-  · have hik : i < k := lt_trans hij hjk
-    simp only [sigmaBZ12_single_lt q hij, sigmaBZ23_single_lt q _ hjk, map_add, map_neg,
-      map_smul, sigmaBZ23_single_lt q _ hik, sigmaBZ12_single_lt q hjk,
-      sigmaBZ12_single_gt q hij, sigmaBZ12_single_lt q hik, sigmaBZ23_single_gt q _ hjk,
-      sigmaBZ23_single_lt q _ hij, Finsupp.coe_add, Finsupp.coe_neg, Finsupp.coe_smul,
-      Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  · subst hjk
-    simp only [sigmaBZ12_single_lt q hij, sigmaBZ23_single_eq, map_add, map_neg, map_smul,
-      sigmaBZ23_single_lt q _ hij, sigmaBZ12_single_eq, sigmaBZ12_single_gt q hij,
-      Finsupp.coe_add, Finsupp.coe_neg, Finsupp.coe_smul,
-      Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-    field_simp [hq0]; ring
-  · rcases lt_trichotomy i k with hik | hik | hik
-    · simp only [sigmaBZ12_single_lt q hij, sigmaBZ23_single_gt q _ hjk, map_add, map_neg,
-        map_smul, sigmaBZ23_single_lt q _ hik, sigmaBZ12_single_gt q hjk,
-        sigmaBZ12_single_gt q hij, sigmaBZ12_single_lt q hik, sigmaBZ23_single_lt q _ hjk,
-        sigmaBZ23_single_lt q _ hij, Finsupp.coe_add, Finsupp.coe_neg, Finsupp.coe_smul,
-        Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    · subst hik
-      simp only [sigmaBZ12_single_lt q hij, sigmaBZ23_single_gt q _ hjk, map_add, map_neg,
-        map_smul, sigmaBZ23_single_eq, sigmaBZ12_single_gt q hjk,
-        sigmaBZ12_single_eq, sigmaBZ23_single_lt q _ hjk, Finsupp.coe_add, Finsupp.coe_neg,
-        Finsupp.coe_smul, Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-      field_simp [hq0]
-    · simp only [sigmaBZ12_single_lt q hij, sigmaBZ23_single_gt q _ hjk, map_add, map_neg,
-        map_smul, sigmaBZ23_single_gt q _ hik, sigmaBZ12_single_gt q hjk,
-        sigmaBZ12_single_gt q hik, sigmaBZ23_single_lt q _ hij, Finsupp.coe_add, Finsupp.coe_neg,
-        Finsupp.coe_smul, Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-  · subst hij
-    simp only [sigmaBZ12_single_eq, sigmaBZ23_single_lt q _ hjk, map_add, map_neg, map_smul,
-      sigmaBZ12_single_lt q hjk, sigmaBZ23_single_eq, sigmaBZ23_single_gt q _ hjk,
-      Finsupp.coe_add, Finsupp.coe_neg, Finsupp.coe_smul, Pi.add_apply, Pi.neg_apply,
-      Pi.smul_apply, smul_eq_mul]
-    field_simp [hq0]; ring
-  · subst hij; subst hjk
-    simp only [sigmaBZ12_single_eq, sigmaBZ23_single_eq, map_smul, Finsupp.coe_smul,
-      Pi.smul_apply, smul_eq_mul]
-  · subst hij
-    simp only [sigmaBZ12_single_eq, sigmaBZ23_single_gt q _ hjk, map_neg, map_smul,
-      sigmaBZ12_single_gt q hjk, sigmaBZ23_single_eq, Finsupp.coe_neg, Finsupp.coe_smul,
-      Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  · rcases lt_trichotomy i k with hik | hik | hik
-    · simp only [sigmaBZ12_single_gt q hij, sigmaBZ23_single_lt q _ hjk, map_add, map_neg,
-        map_smul, sigmaBZ23_single_lt q _ hik, sigmaBZ12_single_lt q hjk,
-        sigmaBZ12_single_lt q hij, sigmaBZ12_single_lt q hik, sigmaBZ23_single_gt q _ hjk,
-        sigmaBZ23_single_gt q _ hij, Finsupp.coe_add, Finsupp.coe_neg, Finsupp.coe_smul,
-        Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    · subst hik
-      simp only [sigmaBZ12_single_gt q hij, sigmaBZ23_single_lt q _ hjk, map_add, map_neg,
-        map_smul, sigmaBZ23_single_eq, sigmaBZ12_single_lt q hjk,
-        sigmaBZ12_single_eq, sigmaBZ23_single_gt q _ hjk, Finsupp.coe_add, Finsupp.coe_neg,
-        Finsupp.coe_smul, Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-      field_simp [hq0]
-    · simp only [sigmaBZ12_single_gt q hij, sigmaBZ23_single_lt q _ hjk, map_add, map_neg,
-        map_smul, sigmaBZ23_single_gt q _ hik, sigmaBZ12_single_lt q hjk,
-        sigmaBZ12_single_gt q hik,
-        sigmaBZ23_single_gt q _ hij, Finsupp.coe_add, Finsupp.coe_neg, Finsupp.coe_smul,
-        Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-  · subst hjk
-    simp only [sigmaBZ12_single_gt q hij, sigmaBZ23_single_eq, map_neg, map_smul,
-      sigmaBZ23_single_gt q _ hij, sigmaBZ12_single_eq, Finsupp.coe_neg, Finsupp.coe_smul,
-      Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  · have hik : k < i := lt_trans hjk hij
-    simp only [sigmaBZ12_single_gt q hij, sigmaBZ23_single_gt q _ hjk, map_neg,
-      sigmaBZ23_single_gt q _ hik, sigmaBZ12_single_gt q hjk, sigmaBZ12_single_gt q hik,
-      sigmaBZ23_single_gt q _ hij, Finsupp.coe_neg, Pi.neg_apply]
+  obtain ⟨u, rfl⟩ : ∃ u : Kˣ, (u : K) = q := ⟨Units.mk0 q hq, rfl⟩
+  have h := braid_of_mul_eq_one
+    (TauCeti.KnotTheory.jimboGenerator_mul_add (ι := Fin n) u (show (0 : Fin 3) ≠ 1 by decide))
+    (TauCeti.KnotTheory.add_mul_jimboGenerator u (by decide))
+    (TauCeti.KnotTheory.jimboGenerator_mul_add u (show (1 : Fin 3) ≠ 2 by decide))
+    (TauCeti.KnotTheory.add_mul_jimboGenerator u (by decide))
+    (TauCeti.KnotTheory.jimboGenerator_braid u (by decide) (by decide) (by decide))
+  have h' := congrArg ((Finsupp.domLCongr (tripleEquiv n)).conjAlgEquiv K) h
+  simp only [map_mul] at h'
+  rw [sigmaBZ12_eq_neg_jimboInv, sigmaBZ23_eq_neg_jimboInv, ← Module.End.mul_eq_comp,
+    ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp]
+  simp only [neg_mul, mul_neg, neg_neg, ← mul_assoc]
+  exact congrArg Neg.neg h'
 
-/-- Single-column left insertion as a linear endomorphism of `Finset (Fin n) →₀ K`. -/
-def leftInsertColLin (q : K) {n : ℕ} (i : Fin n) : Module.End K (Finset (Fin n) →₀ K) :=
-  Finsupp.lsum K fun S ↦ LinearMap.toSpanSingleton K _ (leftInsertCol q i S)
 
-theorem leftInsertColLin_eq (q : K) {n : ℕ} (i : Fin n) :
-    leftInsertColLin q i (n := n) =
-      Finsupp.lsum K fun S ↦ LinearMap.toSpanSingleton K _ (leftInsertCol q i S) := by rfl
-
-@[simp] theorem leftInsertColLin_single (q : K) {n : ℕ} (i : Fin n) (S : Finset (Fin n)) (c : K) :
-    leftInsertColLin q i (Finsupp.single S c) = c • leftInsertCol q i S := by
-  simp [leftInsertColLin]
-
-theorem leftInsertColLin_self (q : K) {n : ℕ} (i : Fin n) :
-    leftInsertColLin q i ∘ₗ leftInsertColLin q i = 0 := by
-  ext S T
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, leftInsertColLin_single, one_smul,
-    LinearMap.zero_apply, Finsupp.zero_apply, leftInsertCol_eq]
-  by_cases hi : i ∈ S
-  · simp [hi]
-  · simp only [hi, ↓reduceIte, leftInsertColLin_single, leftInsertCol_eq,
-      Finset.mem_insert_self, smul_zero, Finsupp.zero_apply]
-
-theorem leftInsertColLin_lt (q : K) {n : ℕ} {i l : Fin n} (h : i < l) :
-    leftInsertColLin q i ∘ₗ leftInsertColLin q l =
-      (-q) • (leftInsertColLin q l ∘ₗ leftInsertColLin q i) := by
-  refine Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring ?_
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, leftInsertColLin_single, one_smul,
-    LinearMap.smul_apply, leftInsertCol_eq]
-  have hne : i ≠ l := ne_of_lt h
-  by_cases hi : i ∈ S <;> by_cases hl : l ∈ S
-  · simp [hi, hl]
-  · simp only [hi, hl, ↓reduceIte, leftInsertColLin_single, leftInsertCol_eq,
-      Finset.mem_insert, hne, false_or, smul_zero, map_zero]
-  · simp only [hi, hl, ↓reduceIte, leftInsertColLin_single, leftInsertCol_eq,
-      Finset.mem_insert, hne.symm, false_or, smul_zero, map_zero]
-  · simp only [hi, hl, ↓reduceIte, leftInsertColLin_single, leftInsertCol_eq,
-      Finset.mem_insert, hne, hne.symm, false_or, smul_smul, Finset.insert_comm i l S,
-      Finsupp.smul_single]
-    have hfilt1 : (insert l S).filter (i < ·) = insert l (S.filter (i < ·)) := by
-      ext x; simp only [Finset.mem_filter, Finset.mem_insert]
-      constructor
-      · rintro ⟨rfl | hx, hix⟩
-        · exact Or.inl rfl
-        · exact Or.inr ⟨hx, hix⟩
-      · rintro (rfl | ⟨hx, hix⟩)
-        · exact ⟨Or.inl rfl, h⟩
-        · exact ⟨Or.inr hx, hix⟩
-    have hfilt2 : (insert i S).filter (l < ·) = S.filter (l < ·) := by
-      ext x; simp only [Finset.mem_filter, Finset.mem_insert]
-      constructor
-      · rintro ⟨rfl | hx, hlx⟩
-        · exact (lt_asymm h hlx).elim
-        · exact ⟨hx, hlx⟩
-      · rintro ⟨hx, hlx⟩; exact ⟨Or.inr hx, hlx⟩
-    have hlnot : l ∉ S.filter (i < ·) := fun hx ↦ hl (Finset.mem_filter.mp hx).left
-    rw [hfilt1, hfilt2, Finset.card_insert_of_notMem hlnot, pow_succ]
-    congr 1; ring
-
-/-- Any `y` in the `(-q⁻¹)`-eigenspace of `sigmaBZ q` annihilates double column insertion. -/
-theorem leftInsertCol2_of_sigma (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    (y : (Fin n × Fin n) →₀ K) (hy : sigmaBZ q y = (-q⁻¹) • y)
-    (v : Finset (Fin n) →₀ K) :
-    y.sum (fun ab c ↦ c • leftInsertColLin q ab.fst (leftInsertColLin q ab.snd v)) = 0 := by
-  have hrel : ∀ {a b : Fin n}, a < b → y (b, a) = q * y (a, b) := by
-    intro a b hab
-    have hba := DFunLike.congr_fun hy (b, a)
-    have hba' : (y.sum fun p c ↦ c • sigmaBZPair q p.fst p.snd) (b, a) = -q⁻¹ * y (b, a) := by
-      have hs : sigmaBZ q y = y.sum fun p c ↦ c • sigmaBZPair q p.fst p.snd :=
-        finsupp_lsum_toSpan _ y
-      rw [hs] at hba
-      simpa only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] using hba
-    rw [Finsupp.sum_apply] at hba'
-    have hsum : (y.sum fun p c ↦ (c • sigmaBZPair q p.fst p.snd) (b, a)) =
-        -y (a, b) := by
-      rw [Finsupp.sum_eq_single (a, b)]
-      · simp [sigmaBZPair_lt q hab, ne_of_lt hab]
-      · rintro ⟨i, l⟩ _ hne
-        simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
-        rcases lt_trichotomy i l with hil | rfl | hil
-        · rw [sigmaBZPair_lt q hil]
-          have h1 : (l, i) ≠ (b, a) := fun h ↦
-            hne (Prod.ext (Prod.mk.inj h).right (Prod.mk.inj h).left)
-          have h2 : (i, l) ≠ (b, a) := fun h ↦
-            lt_asymm hab (by rcases Prod.mk.inj h with ⟨rfl, rfl⟩; exact hil)
-          simp [Finsupp.single_eq_of_ne h1.symm, Finsupp.single_eq_of_ne h2.symm]
-        · rw [sigmaBZPair_eq]
-          have h1 : (i, i) ≠ (b, a) := fun h ↦
-            ne_of_gt hab ((Prod.mk.inj h).left.symm.trans (Prod.mk.inj h).right)
-          simp [Finsupp.single_eq_of_ne h1.symm]
-        · rw [sigmaBZPair_gt q hil]
-          have h1 : (l, i) ≠ (b, a) := fun h ↦
-            lt_asymm hab (by rcases Prod.mk.inj h with ⟨rfl, rfl⟩; exact hil)
-          simp [Finsupp.single_eq_of_ne h1.symm]
-      · simp
-    rw [hsum] at hba'
-    calc y (b, a) = q * (q⁻¹ * y (b, a)) := by rw [← mul_assoc, mul_inv_cancel₀ hq0, one_mul]
-      _ = q * (-(-q⁻¹ * y (b, a))) := by ring
-      _ = q * y (a, b) := by rw [← hba', neg_neg]
-  rw [Finsupp.sum_fintype _ _ (by intro _; simp)]
-  have hsplit : (∑ p : Fin n × Fin n,
-      y p • leftInsertColLin q p.fst (leftInsertColLin q p.snd v)) =
-      (∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.fst = p.snd),
-        y p • leftInsertColLin q p.fst (leftInsertColLin q p.snd v)) +
-      (∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.fst < p.snd),
-        y p • leftInsertColLin q p.fst (leftInsertColLin q p.snd v)) +
-      (∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.snd < p.fst),
-        y p • leftInsertColLin q p.fst (leftInsertColLin q p.snd v)) := by
-    rw [← Finset.sum_union, ← Finset.sum_union]
-    · refine Finset.sum_congr ?_ (fun _ _ ↦ rfl)
-      ext ⟨a, b⟩
-      simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and, true_iff]
-      rcases lt_trichotomy a b with h | h | h
-      · exact Or.inl (Or.inr h)
-      · exact Or.inl (Or.inl h)
-      · exact Or.inr h
-    · rw [Finset.disjoint_left]; intro ⟨a, b⟩ h1 h2
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
-      rcases h1 with rfl | h1
-      · exact lt_irrefl a h2
-      · exact lt_asymm h1 h2
-    · rw [Finset.disjoint_filter]; intro ⟨a, b⟩ _ h1 h2; exact ne_of_lt h2 h1
-  rw [hsplit]
-  have hdiag : (∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.fst = p.snd),
-      y p • leftInsertColLin q p.fst (leftInsertColLin q p.snd v)) = 0 := by
-    refine Finset.sum_eq_zero fun ⟨a, b⟩ hp ↦ ?_
-    have hab : a = b := (Finset.mem_filter.mp hp).right
-    subst hab
-    have h0 := LinearMap.congr_fun (leftInsertColLin_self q a) v
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply] at h0
-    rw [h0, smul_zero]
-  have hswap : (∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.snd < p.fst),
-      y p • leftInsertColLin q p.fst (leftInsertColLin q p.snd v)) =
-      ∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.fst < p.snd),
-        y (p.snd, p.fst) • leftInsertColLin q p.snd (leftInsertColLin q p.fst v) := by
-    refine Finset.sum_bij (fun p _ ↦ (p.snd, p.fst)) ?_ ?_ ?_ ?_
-    · intro ⟨a, b⟩ hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢; exact hp
-    · intro ⟨a₁, b₁⟩ _ ⟨a₂, b₂⟩ _ h; rcases Prod.mk.inj h with ⟨rfl, rfl⟩; rfl
-    · intro ⟨a, b⟩ hp
-      exact ⟨(b, a), by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢; exact hp,
-        rfl⟩
-    · intro ⟨a, b⟩ _; rfl
-  rw [hdiag, zero_add, hswap, ← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun ⟨a, b⟩ hp ↦ ?_
-  have hab : a < b := (Finset.mem_filter.mp hp).right
-  have hlt := LinearMap.congr_fun (leftInsertColLin_lt q hab) v
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply] at hlt
-  rw [hlt, hrel hab, smul_smul, ← add_smul]
-  have h0 : y (a, b) * (-q) + q * y (a, b) = 0 := by ring
-  rw [h0, zero_smul]
-
-/-- The right-hand side of compatibility (L2) between `crossCol` and `leftInsertCol`:
-first braid `(i, a)` via `sigmaBZPair`, then cross the second leg past `S`, then insert the first
-leg into the resulting subset. -/
-def stepInsCross (q : K) {n : ℕ} (i a : Fin n) (S : Finset (Fin n)) :
-    (Finset (Fin n) × Fin n) →₀ K :=
-  (sigmaBZPair q i a).sum fun p c ↦
-    c • (crossCol q p.snd S).sum fun tl d ↦
-      d • (leftInsertCol q p.fst tl.fst).sum fun T e ↦
-        e • Finsupp.single (T, tl.snd) 1
-
-theorem stepInsCross_eq (q : K) {n : ℕ} (i a : Fin n) (S : Finset (Fin n)) :
-    stepInsCross q i a S =
-      (sigmaBZPair q i a).sum fun p c ↦
-        c • (crossCol q p.snd S).sum fun tl d ↦
-          d • (leftInsertCol q p.fst tl.fst).sum fun T e ↦
-            e • Finsupp.single (T, tl.snd) (1 : K) := by rfl
-
-theorem crossCol_insert_max (q : K) {n : ℕ} (i a : Fin n) {S : Finset (Fin n)}
-    (hmax : ∀ x ∈ S, x < a) :
-    crossCol q i (insert a S) = stepInsCross q i a S := by
-  have hanot : a ∉ S := fun h ↦ lt_irrefl a (hmax a h)
-  have hcard : (insert a S).card = S.card + 1 := Finset.card_insert_of_notMem hanot
-  have hcross_gt : ∀ (b : Fin n), (∀ x ∈ S, x < b) →
-      crossCol q b S = (-1 : K) ^ S.card • Finsupp.single (S, b) 1 := by
-    intro b hb
-    have hbnot : b ∉ S := fun h ↦ lt_irrefl b (hb b h)
-    have hfilt : S.filter (b < ·) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]; intro x hx; exact not_lt.mpr (le_of_lt (hb x hx))
-    simp [crossCol_eq, hbnot, hfilt, Finsupp.smul_single]
-  have hins_gt : ∀ (T : Finset (Fin n)), (∀ x ∈ T, x < a) →
-      leftInsertCol q a T = Finsupp.single (insert a T) 1 := by
-    intro T hT
-    have haT : a ∉ T := fun h ↦ lt_irrefl a (hT a h)
-    have hfilt : T.filter (a < ·) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]; intro x hx; exact not_lt.mpr (le_of_lt (hT x hx))
-    simp [leftInsertCol_eq, haT, hfilt]
-  rcases lt_trichotomy i a with hlt | rfl | hgt
-  · simp only [stepInsCross, sigmaBZPair_lt q hlt]
-    rw [Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ add_smul _ _ _),
-      Finsupp.sum_neg_index (by simp), Finsupp.sum_smul_index' (by simp),
-      Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
-    simp only [smul_eq_mul, mul_one, hcross_gt a hmax]
-    rw [Finsupp.sum_smul_index' (by simp), Finsupp.sum_single_index (by simp)]
-    simp only [smul_eq_mul, mul_one]
-    have hmem_iff : i ∈ insert a S ↔ i ∈ S := by simp [ne_of_lt hlt]
-    by_cases hiS : i ∈ S
-    · have hhi : i ∈ insert a S := hmem_iff.mpr hiS
-      rw [crossCol_eq q i (insert a S), crossCol_eq q i S, leftInsertCol_eq q i S]
-      simp only [hiS, hhi, ↓reduceIte, add_zero, hcard, Finsupp.sum_single_index, zero_smul,
-        Finsupp.sum_zero_index, smul_zero, hins_gt S hmax, one_smul, Finsupp.smul_single,
-        smul_eq_mul, mul_one, Finsupp.single_zero, neg_smul, ← Finsupp.single_neg]
-      congr 1; rw [pow_succ]; ring
-    · have hhi : i ∉ insert a S := fun h ↦ hiS (hmem_iff.mp h)
-      have hsum_fin : ∀ (U : Finset (Fin n)) (g : Fin n → (Finset (Fin n) × Fin n) →₀ K),
-          (∑ l ∈ U, g l).sum (fun tl d ↦
-            d • (leftInsertCol q a tl.fst).sum fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K)) =
-          ∑ l ∈ U, (g l).sum (fun tl d ↦
-            d • (leftInsertCol q a tl.fst).sum fun T e ↦
-              e • Finsupp.single (T, tl.snd) (1 : K)) := by
-        intro U g
-        induction U using Finset.cons_induction with
-        | empty => simp
-        | cons x s hx ihs =>
-          rw [Finset.sum_cons, Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ add_smul _ _ _),
-            ihs, Finset.sum_cons]
-      rw [crossCol_eq q i (insert a S), crossCol_eq q i S, leftInsertCol_eq q i S]
-      simp only [hiS, hhi, ↓reduceIte, mul_one, hcard]
-      rw [Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ add_smul _ _ _), hsum_fin,
-        Finsupp.sum_single_index (by simp), hins_gt S hmax, Finsupp.sum_single_index (by simp),
-        Finsupp.sum_single_index (by simp)]
-      simp only [neg_smul, one_smul, smul_smul, neg_add, ← Finset.sum_neg_distrib]
-      have hfilt_eq : (insert a S).filter (i < ·) = insert a (S.filter (i < ·)) := by
-        ext x; simp only [Finset.mem_filter, Finset.mem_insert]
-        constructor
-        · rintro ⟨rfl | hx, hix⟩
-          · exact Or.inl rfl
-          · exact Or.inr ⟨hx, hix⟩
-        · rintro (rfl | ⟨hx, hix⟩)
-          · exact ⟨Or.inl rfl, hlt⟩
-          · exact ⟨Or.inr hx, hix⟩
-      have hanot_f : a ∉ S.filter (i < ·) := fun h ↦ hanot (Finset.mem_filter.mp h).left
-      rw [hfilt_eq, Finset.sum_insert hanot_f]
-      have ht0 : -((-1 : K) ^ S.card • Finsupp.single (insert a S, i) (1 : K)) =
-          Finsupp.single (insert a S, i) ((-1 : K) ^ (S.card + 1)) := by
-        rw [Finsupp.smul_single, smul_eq_mul, mul_one, ← Finsupp.single_neg]
-        congr 1; rw [pow_succ]; ring
-      have hta :
-          ((q - q⁻¹) * ((-1 : K) ^ S.card * (-q) ^ (S.filter (i < ·)).card)) •
-            Finsupp.single (insert i S, a) (1 : K) =
-          Finsupp.single (insert i ((insert a S).erase a), a)
-            ((-1 : K) ^ (S.card + 1 - 1) * (q - q⁻¹) *
-              (-q) ^ ((insert a S).filter fun s ↦ i < s ∧ s < a).card) := by
-        have her : (insert a S).erase a = S := Finset.erase_insert hanot
-        have hfa : (insert a S).filter (fun s ↦ i < s ∧ s < a) = S.filter (i < ·) := by
-          ext x; simp only [Finset.mem_filter, Finset.mem_insert]
-          constructor
-          · rintro ⟨rfl | hx, h1, h2⟩
-            · exact (lt_irrefl x h2).elim
-            · exact ⟨hx, h1⟩
-          · rintro ⟨hx, h1⟩; exact ⟨Or.inr hx, h1, hmax x hx⟩
-        rw [her, hfa, Nat.add_sub_cancel, Finsupp.smul_single, smul_eq_mul, mul_one]
-        congr 1; ring
-      have htsum :
-          (∑ l ∈ S.filter (i < ·),
-            -((Finsupp.single (insert i (S.erase l), l)
-                ((-1 : K) ^ (S.card - 1) * (q - q⁻¹) *
-                  (-q) ^ (S.filter fun s ↦ i < s ∧ s < l).card)).sum fun tl d ↦
-              d • (leftInsertCol q a tl.fst).sum fun T e ↦
-                e • Finsupp.single (T, tl.snd) (1 : K))) =
-          ∑ l ∈ S.filter (i < ·),
-            Finsupp.single (insert i ((insert a S).erase l), l)
-              ((-1 : K) ^ (S.card + 1 - 1) * (q - q⁻¹) *
-                (-q) ^ ((insert a S).filter fun s ↦ i < s ∧ s < l).card) := by
-        refine Finset.sum_congr rfl fun l hl ↦ ?_
-        have hlS : l ∈ S := (Finset.mem_filter.mp hl).left
-        have hne_la : l ≠ a := ne_of_lt (hmax l hlS)
-        have hmax_er : ∀ x ∈ insert i (S.erase l), x < a := fun x hx ↦ by
-          rcases Finset.mem_insert.mp hx with rfl | hx'
-          · exact hlt
-          · exact hmax x (Finset.mem_of_mem_erase hx')
-        rw [Finsupp.sum_single_index (by simp), hins_gt _ hmax_er,
-          Finsupp.sum_single_index (by simp), one_smul, Finsupp.smul_single, smul_eq_mul,
-          mul_one, ← Finsupp.single_neg]
-        have hins_eq : insert a (insert i (S.erase l)) = insert i ((insert a S).erase l) := by
-          ext x; simp only [Finset.mem_insert, Finset.mem_erase]
-          constructor
-          · rintro (rfl | rfl | ⟨hxl, hxS⟩)
-            · exact Or.inr ⟨hne_la.symm, Or.inl rfl⟩
-            · exact Or.inl rfl
-            · exact Or.inr ⟨hxl, Or.inr hxS⟩
-          · rintro (rfl | ⟨hxl, rfl | hxS⟩)
-            · exact Or.inr (Or.inl rfl)
-            · exact Or.inl rfl
-            · exact Or.inr (Or.inr ⟨hxl, hxS⟩)
-        have hfl : (insert a S).filter (fun s ↦ i < s ∧ s < l) =
-            S.filter (fun s ↦ i < s ∧ s < l) := by
-          ext x; simp only [Finset.mem_filter, Finset.mem_insert]
-          constructor
-          · rintro ⟨rfl | hx, h1, h2⟩
-            · exact (lt_asymm (hmax l hlS) h2).elim
-            · exact ⟨hx, h1, h2⟩
-          · rintro ⟨hx, h1, h2⟩; exact ⟨Or.inr hx, h1, h2⟩
-        have hpos : 1 ≤ S.card := Finset.card_pos.mpr ⟨l, hlS⟩
-        have hpow : (-1 : K) ^ S.card = -((-1 : K) ^ (S.card - 1)) := by
-          conv_lhs => rw [← Nat.sub_add_cancel hpos, pow_succ]
-          ring
-        rw [hins_eq, hfl, Nat.add_sub_cancel]
-        congr 1; rw [hpow]; ring
-      rw [ht0, htsum, ← hta]
-      abel
-  · simp only [stepInsCross, sigmaBZPair_eq]
-    rw [Finsupp.sum_smul_index' (by simp), Finsupp.sum_single_index (by simp),
-      hcross_gt i hmax, Finsupp.sum_smul_index' (by simp), Finsupp.sum_single_index (by simp),
-      hins_gt S hmax, Finsupp.sum_single_index (by simp), crossCol_eq]
-    simp only [Finset.mem_insert_self, ↓reduceIte, add_zero, hcard, one_smul, smul_eq_mul, mul_one,
-      Finsupp.smul_single]
-    congr 1; rw [pow_succ]; ring
-  · have hmax_i : ∀ x ∈ insert a S, x < i := fun x hx ↦ by
-      rcases Finset.mem_insert.mp hx with rfl | hx'
-      · exact hgt
-      · exact lt_trans (hmax x hx') hgt
-    have hi_not : i ∉ insert a S := fun h ↦ lt_irrefl i (hmax_i i h)
-    have hfilt : (insert a S).filter (i < ·) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]; intro x hx; exact not_lt.mpr (le_of_lt (hmax_i x hx))
-    simp only [stepInsCross, sigmaBZPair_gt q hgt]
-    rw [Finsupp.sum_neg_index (by simp), Finsupp.sum_single_index (by simp),
-      hcross_gt i (fun x hx ↦ lt_trans (hmax x hx) hgt), Finsupp.sum_smul_index' (by simp),
-      Finsupp.sum_single_index (by simp), hins_gt S hmax, Finsupp.sum_single_index (by simp),
-      crossCol_eq]
-    simp only [hi_not, ↓reduceIte, mul_one, hfilt, Finset.sum_empty, add_zero, hcard, one_smul,
-      smul_eq_mul, Finsupp.smul_single]
-    congr 1; rw [pow_succ]; ring
-
-/-- Expanding a double insertion-crossing `(leftInsertCol q b₁ S')` followed by
-`stepInsCross q i a₁` using the induction hypothesis on `S'`. -/
-private theorem leftInsertCol_stepInsCross_eq (q : K) {n : ℕ}
-    (S' : Finset (Fin n)) (i a₁ b₁ : Fin n)
-    (hih : ∀ i' a', (leftInsertCol q a' S').sum (fun T c ↦ c • crossCol q i' T) =
-      stepInsCross q i' a' S') :
-    (leftInsertCol q b₁ S').sum (fun T d ↦ d • stepInsCross q i a₁ T) =
-      (sigmaBZ23 q (sigmaBZ12 q (Finsupp.single (i, a₁, b₁) (1 : K)))).sum fun t c ↦
-        c • (crossCol q t.snd.snd S').sum fun tl d ↦
-          d • (leftInsertColLin q t.fst
-            (leftInsertColLin q t.snd.fst (Finsupp.single tl.fst (1 : K)))).sum
-            fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K) := by
-  let Φ : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K] ((Finset (Fin n) × Fin n) →₀ K) :=
-    Finsupp.lsum K fun t ↦ LinearMap.toSpanSingleton K _ <|
-      (crossCol q t.snd.snd S').sum fun tl d ↦
-        d • (leftInsertColLin q t.fst
-          (leftInsertColLin q t.snd.fst (Finsupp.single tl.fst (1 : K)))).sum
-          fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K)
-  -- Fold the RHS `Finsupp.sum` into the linear map `Φ` via `Finsupp.lsum_apply`
-  change (leftInsertCol q b₁ S').sum (fun T d ↦ d • stepInsCross q i a₁ T) =
-    Φ (sigmaBZ23 q (sigmaBZ12 q (Finsupp.single (i, a₁, b₁) (1 : K))))
-  let Ψ : Fin n → ((Finset (Fin n) × Fin n) →₀ K) →ₗ[K] ((Finset (Fin n) × Fin n) →₀ K) :=
-    fun u ↦ Finsupp.lsum K fun tl ↦ LinearMap.toSpanSingleton K _ <|
-      (leftInsertCol q u tl.fst).sum fun U e ↦ e • Finsupp.single (U, tl.snd) (1 : K)
-  have hlhs : (leftInsertCol q b₁ S').sum (fun T d ↦ d • stepInsCross q i a₁ T) =
-      (sigmaBZPair q i a₁).sum fun p c ↦ c • Ψ p.fst (stepInsCross q p.snd b₁ S') := by
-    have h1 : ∀ T, stepInsCross q i a₁ T =
-        (sigmaBZPair q i a₁).sum fun p c ↦ c • Ψ p.fst (crossCol q p.snd T) := fun T ↦ by
-      simp only [stepInsCross]
-      refine Finsupp.sum_congr fun p _ ↦ ?_
-      exact congrArg (fun v ↦ (sigmaBZPair q i a₁) p • v)
-        (finsupp_lsum_toSpan _ (crossCol q p.snd T)).symm
-    simp_rw [h1, Finsupp.smul_sum]
-    rw [Finsupp.sum_comm]
-    refine Finsupp.sum_congr fun p _ ↦ ?_
-    rw [← hih p.snd b₁, map_finsuppSum, Finsupp.smul_sum]
-    refine Finsupp.sum_congr fun T _ ↦ ?_
-    rw [map_smul, smul_comm]
-  rw [hlhs]
-  have hphi12 : Φ (sigmaBZ23 q (sigmaBZ12 q (Finsupp.single (i, a₁, b₁) (1 : K)))) =
-      (sigmaBZPair q i a₁).sum fun p c ↦
-        c • Φ (sigmaBZ23 q (Finsupp.single (p.fst, p.snd, b₁) (1 : K))) := by
-    simp only [sigmaBZ12, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-    rw [map_finsuppSum, map_finsuppSum]
-    refine Finsupp.sum_congr fun p _ ↦ ?_
-    rw [map_smul, map_smul]
-  rw [hphi12]
-  refine Finsupp.sum_congr fun p _ ↦ ?_
-  congr 1
-  have hphi23 : Φ (sigmaBZ23 q (Finsupp.single (p.fst, p.snd, b₁) (1 : K))) =
-      (sigmaBZPair q p.snd b₁).sum fun qr c ↦
-        c • (crossCol q qr.snd S').sum fun tl d ↦
-          d • (leftInsertColLin q p.fst (leftInsertCol q qr.fst tl.fst)).sum fun U e ↦
-            e • Finsupp.single (U, tl.snd) (1 : K) := by
-    simp only [sigmaBZ23, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-    rw [map_finsuppSum]
-    refine Finsupp.sum_congr fun qr _ ↦ ?_
-    rw [map_smul]
-    simp only [Φ, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul,
-      leftInsertColLin_single]
-  rw [hphi23]
-  simp only [stepInsCross]
-  rw [map_finsuppSum]
-  refine Finsupp.sum_congr fun qr _ ↦ ?_
-  rw [map_smul]; congr 1
-  rw [map_finsuppSum]
-  refine Finsupp.sum_congr fun tl _ ↦ ?_
-  rw [map_smul]; congr 1
-  rw [map_finsuppSum]
-  have hlsum_eq : leftInsertColLin q p.fst (leftInsertCol q qr.fst tl.fst) =
-      (leftInsertCol q qr.fst tl.fst).sum fun U e ↦ e • leftInsertCol q p.fst U :=
-    finsupp_lsum_toSpan _ (leftInsertCol q qr.fst tl.fst)
-  rw [hlsum_eq, Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-  refine Finsupp.sum_congr fun U _ ↦ ?_
-  rw [map_smul, finsupp_sum_smul]
-  simp [Ψ]
-
-/-- Transporting a `(-q⁻¹)`-eigenvector `y` of `sigmaBZ q` through `sigmaBZ23 ∘ sigmaBZ12` and
-slicing by the third leg yields a `(-q⁻¹)`-eigenvector of `sigmaBZ q`. -/
-private theorem sigmaBZ23_sigmaBZ12_slice_eig (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    (i w : Fin n) (y : (Fin n × Fin n) →₀ K) (hy : sigmaBZ q y = (-q⁻¹) • y) :
-    let Y : (Fin n × Fin n × Fin n) →₀ K :=
-      y.sum fun ab c ↦ c • Finsupp.single (i, ab.fst, ab.snd) (1 : K)
-    let Z : (Fin n × Fin n × Fin n) →₀ K := sigmaBZ23 q (sigmaBZ12 q Y)
-    sigmaBZ q (Z.sum fun t c ↦ if t.snd.snd = w then Finsupp.single (t.fst, t.snd.fst) c else 0) =
-      (-q⁻¹) •
-        (Z.sum fun t c ↦ if t.snd.snd = w then Finsupp.single (t.fst, t.snd.fst) c else 0) := by
-  intro Y Z
-  have h23Y : sigmaBZ23 q Y = (-q⁻¹) • Y := by
-    let emb : ((Fin n × Fin n) →₀ K) →ₗ[K] ((Fin n × Fin n × Fin n) →₀ K) :=
-      Finsupp.lsum K fun ab ↦
-        LinearMap.toSpanSingleton K _ (Finsupp.single (i, ab.fst, ab.snd) (1 : K))
-    have hY_emb : Y = emb y := (finsupp_lsum_toSpan _ y).symm
-    have hcomm : sigmaBZ23 q ∘ₗ emb = emb ∘ₗ sigmaBZ q := by
-      ext ⟨a₁, b₁⟩ t
-      simp [emb, sigmaBZ23, sigmaBZ, LinearMap.toSpanSingleton_apply]
-    rw [hY_emb]
-    have h1 := LinearMap.congr_fun hcomm y
-    simp only [LinearMap.comp_apply] at h1
-    rw [h1, hy, map_smul]
-  have h12Z : sigmaBZ12 q Z = (-q⁻¹) • Z := by
-    have hybe := LinearMap.congr_fun (sigmaBZ_ybe q hq0) Y
-    simp only [LinearMap.comp_apply] at hybe
-    dsimp only [Z]
-    rw [hybe, h23Y, map_smul, map_smul]
-  let proj : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K] ((Fin n × Fin n) →₀ K) :=
-    Finsupp.lsum K fun t ↦ LinearMap.toSpanSingleton K _ <|
-      if t.snd.snd = w then Finsupp.single (t.fst, t.snd.fst) (1 : K) else 0
-  have hsw : (Z.sum fun t c ↦ if t.snd.snd = w then Finsupp.single (t.fst, t.snd.fst) c else 0) =
-      proj Z := by
-    simp only [proj, Finsupp.lsum_apply]
-    refine Finsupp.sum_congr fun t _ ↦ ?_
-    split_ifs <;> simp [Finsupp.smul_single]
-  have hcomm : sigmaBZ q ∘ₗ proj = proj ∘ₗ sigmaBZ12 q := by
-    ext ⟨a₁, b₁, c₁⟩ p
-    simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, proj, Finsupp.lsum_single,
-      LinearMap.toSpanSingleton_apply, one_smul]
-    by_cases hc : c₁ = w
-    · subst hc
-      simp only [↓reduceIte, sigmaBZ_single, one_smul, sigmaBZ12, Finsupp.lsum_single,
-        LinearMap.toSpanSingleton_apply]
-      rw [map_finsuppSum]
-      simp [Finsupp.lsum_single, Finsupp.smul_single]
-    · simp only [hc, ↓reduceIte, map_zero, sigmaBZ12, Finsupp.lsum_single,
-        LinearMap.toSpanSingleton_apply, one_smul]
-      rw [map_finsuppSum]
-      simp [hc]
-  rw [hsw]
-  have h1 := LinearMap.congr_fun hcomm Z
-  simp only [LinearMap.comp_apply] at h1
-  rw [h1, h12Z, map_smul]
-
-/-- Annihilation of `∑ (a, b), y(a, b) • (leftInsertCol q b S' ↦ stepInsCross q i a)` for any
-`(-q⁻¹)`-eigenvector `y` of `sigmaBZ q`, given the induction hypothesis on `S'`. -/
-private theorem sum_stepInsCross_eq_zero_of_sigma_eig (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    (S' : Finset (Fin n)) (i : Fin n)
-    (hih : ∀ i' a', (leftInsertCol q a' S').sum (fun T c ↦ c • crossCol q i' T) =
-      stepInsCross q i' a' S')
-    (y : (Fin n × Fin n) →₀ K) (hy : sigmaBZ q y = (-q⁻¹) • y) :
-    y.sum (fun ab c ↦ c • (leftInsertCol q ab.snd S').sum fun T d ↦
-      d • stepInsCross q i ab.fst T) = 0 := by
-  simp_rw [leftInsertCol_stepInsCross_eq q S' i _ _ hih]
-  let Φ : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K] ((Finset (Fin n) × Fin n) →₀ K) :=
-    Finsupp.lsum K fun t ↦ LinearMap.toSpanSingleton K _ <|
-      (crossCol q t.snd.snd S').sum fun tl d ↦
-        d • (leftInsertColLin q t.fst
-          (leftInsertColLin q t.snd.fst (Finsupp.single tl.fst (1 : K)))).sum
-          fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K)
-  let Y : (Fin n × Fin n × Fin n) →₀ K :=
-    y.sum fun ab c ↦ c • Finsupp.single (i, ab.fst, ab.snd) (1 : K)
-  let Z : (Fin n × Fin n × Fin n) →₀ K := sigmaBZ23 q (sigmaBZ12 q Y)
-  have hLHS_eq : (y.sum fun ab c ↦
-      c • (sigmaBZ23 q (sigmaBZ12 q (Finsupp.single (i, ab.fst, ab.snd) (1 : K)))).sum
-        fun t e ↦
-        e • (crossCol q t.snd.snd S').sum fun tl d ↦
-          d • (leftInsertColLin q t.fst
-            (leftInsertColLin q t.snd.fst (Finsupp.single tl.fst (1 : K)))).sum
-            fun T f ↦ f • Finsupp.single (T, tl.snd) (1 : K)) = Φ Z := by
-    simp only [Z, Y, map_finsuppSum, map_smul]
-    refine Finsupp.sum_congr fun ab _ ↦ ?_
-    exact congrArg (fun v ↦ y ab • v) (finsupp_lsum_toSpan _ _).symm
-  rw [hLHS_eq]
-  let slice : Fin n → (Fin n × Fin n) →₀ K := fun w ↦
-    Z.sum fun t c ↦ if t.snd.snd = w then Finsupp.single (t.fst, t.snd.fst) c else 0
-  have hZ_decomp : Φ Z = ∑ w : Fin n,
-      (crossCol q w S').sum fun tl d ↦
-        d • ((slice w).sum fun ab c ↦
-          c • leftInsertColLin q ab.fst
-            (leftInsertColLin q ab.snd (Finsupp.single tl.fst (1 : K)))).sum
-            fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K) := by
-    rw [finsupp_lsum_toSpan _ Z]
-    have h1 : ∀ w : Fin n,
-        (crossCol q w S').sum (fun tl d ↦
-          d • ((slice w).sum fun ab c ↦
-            c • leftInsertColLin q ab.fst
-              (leftInsertColLin q ab.snd (Finsupp.single tl.fst (1 : K)))).sum
-              fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K)) =
-        Z.sum fun t c ↦ if t.snd.snd = w then
-          c • (crossCol q t.snd.snd S').sum fun tl d ↦
-            d • (leftInsertColLin q t.fst
-              (leftInsertColLin q t.snd.fst (Finsupp.single tl.fst (1 : K)))).sum
-              fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K)
-        else 0 := fun w ↦ by
-      have hlin : ∀ (tl : Finset (Fin n) × Fin n),
-          ((slice w).sum fun ab c ↦
-            c • leftInsertColLin q ab.fst
-              (leftInsertColLin q ab.snd (Finsupp.single tl.fst (1 : K)))).sum
-              (fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K)) =
-          Z.sum fun t c ↦ if t.snd.snd = w then
-            c • (leftInsertColLin q t.fst
-              (leftInsertColLin q t.snd.fst (Finsupp.single tl.fst (1 : K)))).sum
-              fun T e ↦ e • Finsupp.single (T, tl.snd) (1 : K)
-          else 0 := fun tl ↦ by
-        let Ltl : (Finset (Fin n) →₀ K) →ₗ[K] (Finset (Fin n) × Fin n) →₀ K :=
-          Finsupp.lsum K fun T ↦
-            LinearMap.toSpanSingleton K _ (Finsupp.single (T, tl.snd) (1 : K))
-        rw [← finsupp_lsum_toSpan _ _, map_finsuppSum]
-        simp only [slice]
-        rw [Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ by rw [add_smul, map_add])]
-        refine Finsupp.sum_congr fun t _ ↦ ?_
-        split_ifs with htw
-        · rw [Finsupp.sum_single_index (by simp), map_smul]
-          exact congrArg (fun v ↦ Z t • v) (finsupp_lsum_toSpan _ _)
-        · simp
-      simp_rw [hlin, Finsupp.smul_sum]
-      rw [Finsupp.sum_comm]
-      refine Finsupp.sum_congr fun t _ ↦ ?_
-      split_ifs with htw
-      · subst htw
-        refine Finsupp.sum_congr fun tl _ ↦ ?_
-        rw [Finsupp.smul_sum]
-        refine Finsupp.sum_congr fun T _ ↦ ?_
-        exact smul_comm _ _ _
-      · simp
-    simp_rw [h1]
-    simp only [Finsupp.sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    simp
-  rw [hZ_decomp]
-  refine Finset.sum_eq_zero fun w _ ↦ ?_
-  rw [Finsupp.sum]
-  refine Finset.sum_eq_zero fun tl _ ↦ ?_
-  rw [leftInsertCol2_of_sigma q hq0 (slice w)
-    (sigmaBZ23_sigmaBZ12_slice_eig q hq0 i w y hy) (Finsupp.single tl.fst (1 : K))]
-  simp
-
-/-- The `a < b` branch of `crossCol_leftInsertCol` when `S = insert b S'` with `b > S'`. -/
-private theorem crossCol_leftInsertCol_lt_max (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    {S S' : Finset (Fin n)} {i a b : Fin n} (hab : a < b)
-    (hbnot : b ∉ S') (hmax : ∀ x ∈ S', x < b) (hS_eq : S = insert b S')
-    (hkill_y : ∀ y : (Fin n × Fin n) →₀ K, sigmaBZ q y = (-q⁻¹) • y →
-      y.sum (fun ab c ↦ c • (leftInsertCol q ab.snd S').sum fun T d ↦
-        d • stepInsCross q i ab.fst T) = 0) :
-    (leftInsertCol q a S).sum (fun T c ↦ c • crossCol q i T) = stepInsCross q i a S := by
-  have hins_b : leftInsertCol q b S' = Finsupp.single S (1 : K) := by
-    have hfilt : S'.filter (b < ·) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]; intro x hx; exact not_lt.mpr (le_of_lt (hmax x hx))
-    rw [hS_eq]; simp [leftInsertCol_eq, hbnot, hfilt]
-  have hmaxT_of_supp : ∀ T ∈ (leftInsertCol q a S').support, ∀ x ∈ T, x < b := fun T hT ↦ by
-    simp only [leftInsertCol_eq] at hT
-    by_cases ha : a ∈ S'
-    · simp [ha] at hT
-    · simp only [ha, ↓reduceIte, Finsupp.mem_support_iff] at hT
-      have hTeq : T = insert a S' := by
-        by_contra hne; exact hT (Finsupp.single_eq_of_ne hne)
-      rw [hTeq]; intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx'
-      · exact hab
-      · exact hmax x hx'
-  have hleft : leftInsertCol q a S =
-      (-q) • (leftInsertCol q a S').sum fun T c ↦
-        c • Finsupp.single (insert b T) (1 : K) := by
-    have h1 := LinearMap.congr_fun (leftInsertColLin_lt q hab) (Finsupp.single S' 1)
-    simp only [LinearMap.comp_apply, leftInsertColLin_single, one_smul,
-      LinearMap.smul_apply] at h1
-    rw [hins_b, leftInsertColLin_single, one_smul] at h1
-    rw [h1]; congr 1
-    simp only [leftInsertColLin, Finsupp.lsum_apply]
-    refine Finsupp.sum_congr fun T hT ↦ ?_
-    have hmaxT := hmaxT_of_supp T hT
-    have hfilt : T.filter (b < ·) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]; intro x hx; exact not_lt.mpr (le_of_lt (hmaxT x hx))
-    have hbT : b ∉ T := fun h ↦ lt_irrefl b (hmaxT b h)
-    simp [leftInsertCol_eq, hbT, hfilt]
-  have hy_eig :
-      sigmaBZ q (Finsupp.single (a, b) (1 : K) + q • Finsupp.single (b, a) (1 : K)) =
-      (-q⁻¹) • (Finsupp.single (a, b) (1 : K) + q • Finsupp.single (b, a) (1 : K)) := by
-    simp only [map_add, map_smul, sigmaBZ_single, one_smul, sigmaBZPair_lt q hab,
-      sigmaBZPair_gt q hab, smul_add, smul_neg, smul_smul]
-    ext p
-    simp only [Finsupp.coe_add, Finsupp.coe_neg, Finsupp.coe_smul, Pi.add_apply,
-      Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-    field_simp [hq0]; ring
-  have hkill := hkill_y _ hy_eig
-  rw [Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ add_smul _ _ _),
-    Finsupp.sum_single_index (by simp), finsupp_sum_smul, Finsupp.sum_single_index (by simp),
-    hins_b, Finsupp.sum_single_index (by simp), one_smul, one_smul, one_smul] at hkill
-  have hstep_eq : stepInsCross q i a S =
-      (-q) • (leftInsertCol q a S').sum fun T d ↦ d • stepInsCross q i b T := by
-    rw [neg_smul]; exact eq_neg_of_add_eq_zero_left hkill
-  rw [hleft, hstep_eq, finsupp_sum_smul]
-  congr 1
-  rw [Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-  refine Finsupp.sum_congr fun T hT ↦ ?_
-  rw [finsupp_sum_smul, Finsupp.sum_single_index (by simp), one_smul]
-  rw [crossCol_insert_max q i b (hmaxT_of_supp T hT)]
-
-/-- Compatibility (L2): crossing `i` past an inserted column `leftInsertCol q a S` equals
-braiding `(i, a)` via `sigmaBZ`, crossing the second leg past `S`, and inserting the first leg. -/
-theorem crossCol_leftInsertCol (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    (i a : Fin n) (S : Finset (Fin n)) :
-    (leftInsertCol q a S).sum (fun T c ↦ c • crossCol q i T) = stepInsCross q i a S := by
-  induction hn : S.card using Nat.strongRecOn generalizing S i a with
-  | ind k ih =>
-    by_cases hE : S = ∅
-    · subst hE
-      have hmax : ∀ x ∈ (∅ : Finset (Fin n)), x < a := by simp
-      simpa [leftInsertCol_eq] using crossCol_insert_max q i a hmax
-    · have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hE
-      let b := S.max' hne
-      let S' := S.erase b
-      have hbS : b ∈ S := Finset.max'_mem S hne
-      have hbnot : b ∉ S' := Finset.notMem_erase b S
-      have hmax : ∀ x ∈ S', x < b := fun x hx ↦
-        lt_of_le_of_ne (Finset.le_max' S x (Finset.mem_of_mem_erase hx)) (Finset.ne_of_mem_erase hx)
-      have hS_eq : S = insert b S' := (Finset.insert_erase hbS).symm
-      have hcard' : S'.card < k := by rw [← hn]; exact Finset.card_erase_lt_of_mem hbS
-      have hih : ∀ i' a', (leftInsertCol q a' S').sum (fun T c ↦ c • crossCol q i' T) =
-          stepInsCross q i' a' S' := fun i' a' ↦ ih S'.card hcard' i' a' S' rfl
-      have hkill_y := sum_stepInsCross_eq_zero_of_sigma_eig q hq0 S' i hih
-      rcases lt_trichotomy a b with hab | rfl | hab
-      · exact crossCol_leftInsertCol_lt_max q hq0 hab hbnot hmax hS_eq hkill_y
-      · have hlhs : leftInsertCol q b S = 0 := by simp [leftInsertCol_eq, hbS]
-        rw [hlhs, Finsupp.sum_zero_index]
-        have hy_eig : sigmaBZ q (Finsupp.single (b, b) (1 : K)) =
-            (-q⁻¹) • Finsupp.single (b, b) (1 : K) := by simp [sigmaBZPair_eq]
-        have hkill := hkill_y _ hy_eig
-        have hins_b : leftInsertCol q b S' = Finsupp.single S (1 : K) := by
-          have hfilt : S'.filter (b < ·) = ∅ := by
-            rw [Finset.filter_eq_empty_iff]; intro x hx; exact not_lt.mpr (le_of_lt (hmax x hx))
-          rw [hS_eq]; simp [leftInsertCol_eq, hbnot, hfilt]
-        simp only [Finsupp.sum_single_index, zero_smul, one_smul, hins_b] at hkill
-        exact hkill.symm
-      · have hmax_a : ∀ x ∈ S, x < a := fun x hx ↦ by
-          rw [hS_eq] at hx
-          rcases Finset.mem_insert.mp hx with rfl | hx'
-          · exact hab
-          · exact lt_trans (hmax x hx') hab
-        have hins_a : leftInsertCol q a S = Finsupp.single (insert a S) (1 : K) := by
-          have haS : a ∉ S := fun h ↦ lt_irrefl a (hmax_a a h)
-          have hfilt : S.filter (a < ·) = ∅ := by
-            rw [Finset.filter_eq_empty_iff]; intro x hx; exact not_lt.mpr (le_of_lt (hmax_a x hx))
-          simp [leftInsertCol_eq, haS, hfilt]
-        rw [hins_a, Finsupp.sum_single_index (by simp), one_smul]
-        exact crossCol_insert_max q i a hmax_a
-
-/-- Double-crossing operator on `(Fin n × Fin n)` past a single column `S`:
-crosses the second leg `l` past `S` to `(S', l')`, then crosses the first leg `i` past `S'` to
-`(S'', i')`, returning a formal linear combination of `(S'', (i', l'))`. -/
-def crossCol2 (q : K) {n : ℕ} (i l : Fin n) (S : Finset (Fin n)) :
-    (Finset (Fin n) × (Fin n × Fin n)) →₀ K :=
-  (crossCol q l S).sum fun tl c ↦
-    c • (crossCol q i tl.fst).sum fun ui d ↦
-      d • Finsupp.single (ui.fst, (ui.snd, tl.snd)) (1 : K)
-
-theorem crossCol2_eq (q : K) {n : ℕ} (i l : Fin n) (S : Finset (Fin n)) :
-    crossCol2 q i l S =
-      (crossCol q l S).sum fun tl c ↦
-        c • (crossCol q i tl.fst).sum fun ui d ↦
-          d • Finsupp.single (ui.fst, (ui.snd, tl.snd)) (1 : K) := by rfl
-
-/-- Single-term rearrangement for `crossCol2_insert_max`: crossing `u` past a column built by
-`leftInsertCol q p1 tl.fst` using `crossCol_leftInsertCol`. -/
-private theorem crossCol_leftInsertCol_pair (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    (u p1 : Fin n) (tl : Finset (Fin n) × Fin n) :
-    ((leftInsertCol q p1 tl.fst).sum fun T e ↦
-      e • Finsupp.single (T, tl.snd) (1 : K)).sum
-      (fun tl' c ↦ c • (crossCol q u tl'.fst).sum fun ui d ↦
-        d • Finsupp.single (ui.fst, (ui.snd, tl'.snd)) (1 : K)) =
-    (sigmaBZPair q u p1).sum fun qr c ↦
-      c • (crossCol q qr.snd tl.fst).sum fun ui d ↦
-        d • (leftInsertCol q qr.fst ui.fst).sum fun T e ↦
-          e • Finsupp.single (T, (ui.snd, tl.snd)) (1 : K) := by
-  rw [Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-  have hcl : ((leftInsertCol q p1 tl.fst).sum fun T e ↦ e • crossCol q u T) =
-      stepInsCross q u p1 tl.fst :=
-    crossCol_leftInsertCol q hq0 u p1 tl.fst
-  let L : ((Finset (Fin n) × Fin n) →₀ K) →ₗ[K]
-      ((Finset (Fin n) × (Fin n × Fin n)) →₀ K) :=
-    Finsupp.lsum K fun ui ↦ LinearMap.toSpanSingleton K _ <|
-      Finsupp.single (ui.fst, (ui.snd, tl.snd)) (1 : K)
-  have hL1 : ((leftInsertCol q p1 tl.fst).sum fun T e ↦
-      (e • Finsupp.single (T, tl.snd) (1 : K)).sum fun tl' c ↦
-        c • (crossCol q u tl'.fst).sum fun ui d ↦
-          d • Finsupp.single (ui.fst, (ui.snd, tl'.snd)) (1 : K)) =
-      L ((leftInsertCol q p1 tl.fst).sum fun T e ↦ e • crossCol q u T) := by
-    rw [map_finsuppSum]
-    refine Finsupp.sum_congr fun T _ ↦ ?_
-    rw [finsupp_sum_smul, Finsupp.sum_single_index (by simp), one_smul, map_smul]
-    exact congrArg (fun v ↦ (leftInsertCol q p1 tl.fst) T • v)
-      (finsupp_lsum_toSpan _ (crossCol q u T)).symm
-  rw [hL1, hcl]
-  simp only [stepInsCross]
-  rw [map_finsuppSum]
-  refine Finsupp.sum_congr fun qr _ ↦ ?_
-  rw [map_smul, map_finsuppSum]; congr 1
-  refine Finsupp.sum_congr fun ui _ ↦ ?_
-  rw [map_smul, map_finsuppSum]; congr 1
-  refine Finsupp.sum_congr fun T _ ↦ ?_
-  simp [L]
-
-/-- Peeling the maximum element `a` out of `crossCol2 q u v (insert a S')` via
-`sigmaBZ12 ∘ sigmaBZ23`. -/
-private theorem crossCol2_insert_max (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    {S' : Finset (Fin n)} {a : Fin n} (hmax : ∀ x ∈ S', x < a) (u v : Fin n) :
-    crossCol2 q u v (insert a S') =
-      (sigmaBZ12 q (sigmaBZ23 q (Finsupp.single (u, v, a) (1 : K)))).sum fun t c ↦
-        c • (crossCol2 q t.snd.fst t.snd.snd S').sum fun sp d ↦
-          d • (leftInsertCol q t.fst sp.fst).sum fun T e ↦
-            e • Finsupp.single (T, sp.snd) (1 : K) := by
-  simp only [crossCol2, crossCol_insert_max q v a hmax, stepInsCross]
-  rw [Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-  have h12 : ∀ (p : Fin n × Fin n),
-      ((crossCol q p.snd S').sum fun tl d ↦
-        d • (leftInsertCol q p.fst tl.fst).sum fun T e ↦
-          e • Finsupp.single (T, tl.snd) (1 : K)).sum
-        (fun tl c ↦ c • (crossCol q u tl.fst).sum fun ui d ↦
-          d • Finsupp.single (ui.fst, (ui.snd, tl.snd)) (1 : K)) =
-      (sigmaBZPair q u p.fst).sum fun qr c ↦
-        c • (crossCol2 q qr.snd p.snd S').sum fun sp d ↦
-          d • (leftInsertCol q qr.fst sp.fst).sum fun T e ↦
-            e • Finsupp.single (T, sp.snd) (1 : K) := by
-    intro p
-    rw [Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-    have h2 : ((crossCol q p.snd S').sum fun tl d ↦
-        (d • (leftInsertCol q p.fst tl.fst).sum fun T e ↦
-          e • Finsupp.single (T, tl.snd) (1 : K)).sum
-          fun tl' c ↦ c • (crossCol q u tl'.fst).sum fun ui d' ↦
-            d' • Finsupp.single (ui.fst, (ui.snd, tl'.snd)) (1 : K)) =
-        (crossCol q p.snd S').sum fun tl d ↦
-          d • (sigmaBZPair q u p.fst).sum fun qr c ↦
-            c • (crossCol q qr.snd tl.fst).sum fun ui e ↦
-              e • (leftInsertCol q qr.fst ui.fst).sum fun T f ↦
-                f • Finsupp.single (T, (ui.snd, tl.snd)) (1 : K) := by
-      refine Finsupp.sum_congr fun tl _ ↦ ?_
-      rw [finsupp_sum_smul, crossCol_leftInsertCol_pair q hq0 u p.fst tl]
-    rw [h2]
-    simp_rw [Finsupp.smul_sum]
-    rw [Finsupp.sum_comm]
-    refine Finsupp.sum_congr fun qr _ ↦ ?_
-    simp only [crossCol2]
-    rw [Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ by
-      simp [add_smul, smul_add, Finsupp.sum_add])]
-    refine Finsupp.sum_congr fun tl _ ↦ ?_
-    rw [Finsupp.sum_smul_index' (by simp),
-      Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ by
-        simp only [smul_eq_mul, Finsupp.smul_single, mul_one]
-        rw [← Finsupp.sum_add]
-        refine Finsupp.sum_congr fun _ _ ↦ ?_
-        rw [← Finsupp.single_add]; congr 1; ring)]
-    refine Finsupp.sum_congr fun ui _ ↦ ?_
-    rw [Finsupp.sum_smul_index' (by simp), Finsupp.sum_single_index (by simp)]
-    refine Finsupp.sum_congr fun T _ ↦ ?_
-    simp only [smul_eq_mul, mul_one, smul_smul]
-    congr 1; ring
-  have htot : ((sigmaBZPair q v a).sum fun p c ↦
-      (c • (crossCol q p.snd S').sum fun tl d ↦
-        d • (leftInsertCol q p.fst tl.fst).sum fun T e ↦
-          e • Finsupp.single (T, tl.snd) (1 : K)).sum
-        fun tl c' ↦ c' • (crossCol q u tl.fst).sum fun ui d ↦
-          d • Finsupp.single (ui.fst, (ui.snd, tl.snd)) (1 : K)) =
-      (sigmaBZPair q v a).sum fun p c ↦
-        c • (sigmaBZPair q u p.fst).sum fun qr d ↦
-          d • (crossCol2 q qr.snd p.snd S').sum fun sp e ↦
-            e • (leftInsertCol q qr.fst sp.fst).sum fun T f ↦
-              f • Finsupp.single (T, sp.snd) (1 : K) := by
-    refine Finsupp.sum_congr fun p _ ↦ ?_
-    rw [finsupp_sum_smul, h12 p]
-  rw [htot]
-  let Φ : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K]
-      ((Finset (Fin n) × (Fin n × Fin n)) →₀ K) :=
-    Finsupp.lsum K fun t ↦ LinearMap.toSpanSingleton K _ <|
-      (crossCol2 q t.snd.fst t.snd.snd S').sum fun sp d ↦
-        d • (leftInsertCol q t.fst sp.fst).sum fun T e ↦
-          e • Finsupp.single (T, sp.snd) (1 : K)
-  -- Fold the RHS `Finsupp.sum` into the linear map `Φ` via `Finsupp.lsum_apply`
-  change _ = Φ (sigmaBZ12 q (sigmaBZ23 q (Finsupp.single (u, v, a) (1 : K))))
-  simp only [sigmaBZ23, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-  rw [map_finsuppSum, map_finsuppSum]
-  refine Finsupp.sum_congr fun p _ ↦ ?_
-  rw [map_smul, map_smul]; congr 1
-  simp only [sigmaBZ12, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-  rw [map_finsuppSum]
-  refine Finsupp.sum_congr fun qr _ ↦ ?_
-  rw [map_smul]
-  simp [Φ]
-
-/-- Yang–Baxter equation (L3) for `crossCol`: crossing two generators past a column `S` commutes
-with the signed Jimbo crossing `sigmaBZ`. -/
-theorem crossCol_ybe (q : K) (hq0 : q ≠ 0) {n : ℕ}
-    (i l : Fin n) (S : Finset (Fin n)) :
-    (sigmaBZPair q i l).sum (fun ab c ↦ c • crossCol2 q ab.fst ab.snd S) =
-      (crossCol2 q i l S).sum fun sp c ↦
-        c • (sigmaBZPair q sp.snd.fst sp.snd.snd).sum fun ab d ↦
-          d • Finsupp.single (sp.fst, ab) (1 : K) := by
-  induction hn : S.card using Nat.strongRecOn generalizing S i l with
-  | ind k ih =>
-    by_cases hE : S = ∅
-    · subst hE
-      simp only [crossCol2, crossCol_eq, Finset.notMem_empty, ↓reduceIte, Finset.card_empty,
-        pow_zero, mul_one, Finset.filter_empty, Finset.sum_empty, add_zero,
-        Finsupp.sum_single_index, zero_smul, one_smul]
-    · have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hE
-      let a := S.max' hne
-      let S' := S.erase a
-      have haS : a ∈ S := Finset.max'_mem S hne
-      have hmax : ∀ x ∈ S', x < a := fun x hx ↦
-        lt_of_le_of_ne (Finset.le_max' S x (Finset.mem_of_mem_erase hx)) (Finset.ne_of_mem_erase hx)
-      have hS_eq : S = insert a S' := (Finset.insert_erase haS).symm
-      have hcard' : S'.card < k := by rw [← hn]; exact Finset.card_erase_lt_of_mem haS
-      rw [hS_eq]
-      let Φ : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K]
-          ((Finset (Fin n) × (Fin n × Fin n)) →₀ K) :=
-        Finsupp.lsum K fun t ↦ LinearMap.toSpanSingleton K _ <|
-          (crossCol2 q t.snd.fst t.snd.snd S').sum fun sp d ↦
-            d • (leftInsertCol q t.fst sp.fst).sum fun T e ↦
-              e • Finsupp.single (T, sp.snd) (1 : K)
-      let Ψ : ((Finset (Fin n) × (Fin n × Fin n)) →₀ K) →ₗ[K]
-          ((Finset (Fin n) × (Fin n × Fin n)) →₀ K) :=
-        Finsupp.lsum K fun sp ↦ LinearMap.toSpanSingleton K _ <|
-          (sigmaBZPair q sp.snd.fst sp.snd.snd).sum fun ab d ↦
-            d • Finsupp.single (sp.fst, ab) (1 : K)
-      have hLHS : (sigmaBZPair q i l).sum (fun ab c ↦ c • crossCol2 q ab.fst ab.snd (insert a S')) =
-          Φ (sigmaBZ12 q (sigmaBZ23 q (sigmaBZ12 q (Finsupp.single (i, l, a) (1 : K))))) := by
-        simp_rw [crossCol2_insert_max q hq0 hmax]
-        simp only [sigmaBZ12, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-        rw [map_finsuppSum, map_finsuppSum, map_finsuppSum]
-        refine Finsupp.sum_congr fun ab _ ↦ ?_
-        rw [map_smul, map_smul, map_smul]
-        exact congrArg (fun v ↦ (sigmaBZPair q i l) ab • v) (finsupp_lsum_toSpan _ _).symm
-      have hRHS : (crossCol2 q i l (insert a S')).sum (fun sp c ↦
-            c • (sigmaBZPair q sp.snd.fst sp.snd.snd).sum fun ab d ↦
-              d • Finsupp.single (sp.fst, ab) (1 : K)) =
-          Ψ (Φ (sigmaBZ12 q (sigmaBZ23 q (Finsupp.single (i, l, a) (1 : K))))) := by
-        rw [crossCol2_insert_max q hq0 hmax, finsupp_lsum_toSpan (f :=
-          sigmaBZ12 q (sigmaBZ23 q (Finsupp.single (i, l, a) (1 : K))))]
-        exact (finsupp_lsum_toSpan _ _).symm
-      have hcomm : Ψ ∘ₗ Φ = Φ ∘ₗ sigmaBZ23 q := by
-        refine Finsupp.lhom_ext' fun ⟨t1, t2, t3⟩ ↦ LinearMap.ext_ring ?_
-        simp only [LinearMap.comp_apply, Finsupp.lsingle_apply]
-        have hΨΦ : Ψ (Φ (Finsupp.single (t1, t2, t3) (1 : K))) =
-            (crossCol2 q t2 t3 S').sum fun sp d ↦
-              d • (leftInsertCol q t1 sp.fst).sum fun T e ↦
-                e • (sigmaBZPair q sp.snd.fst sp.snd.snd).sum fun ab f ↦
-                  f • Finsupp.single (T, ab) (1 : K) := by
-          simp only [Φ, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-          rw [map_finsuppSum]
-          refine Finsupp.sum_congr fun sp _ ↦ ?_
-          rw [map_smul, map_finsuppSum]; congr 1
-          refine Finsupp.sum_congr fun T _ ↦ ?_
-          rw [map_smul]; simp [Ψ]
-        have hΦ23 : Φ (sigmaBZ23 q (Finsupp.single (t1, t2, t3) (1 : K))) =
-            ((sigmaBZPair q t2 t3).sum fun ab c ↦ c • crossCol2 q ab.fst ab.snd S').sum fun sp d ↦
-              d • (leftInsertCol q t1 sp.fst).sum fun T e ↦
-                e • Finsupp.single (T, sp.snd) (1 : K) := by
-          simp only [sigmaBZ23, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
-          rw [map_finsuppSum, Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-          refine Finsupp.sum_congr fun ab _ ↦ ?_
-          rw [map_smul, finsupp_sum_smul]; simp [Φ]
-        rw [hΨΦ, hΦ23, ih S'.card hcard' t2 t3 S' rfl,
-          Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-        refine Finsupp.sum_congr fun sp _ ↦ ?_
-        rw [finsupp_sum_smul, Finsupp.sum_sum_index (by simp) (fun _ _ _ ↦ add_smul _ _ _)]
-        congr 1
-        simp_rw [Finsupp.smul_sum]
-        rw [Finsupp.sum_comm]
-        refine Finsupp.sum_congr fun ab _ ↦ ?_
-        rw [Finsupp.sum_smul_index' (by simp), Finsupp.sum_single_index (by simp)]
-        refine Finsupp.sum_congr fun T _ ↦ ?_
-        simp only [smul_eq_mul, mul_one]
-        exact smul_comm _ _ _
-      have hcomm_ap := LinearMap.congr_fun hcomm
-        (sigmaBZ12 q (sigmaBZ23 q (Finsupp.single (i, l, a) (1 : K))))
-      simp only [LinearMap.comp_apply] at hcomm_ap
-      have hybe := LinearMap.congr_fun (sigmaBZ_ybe q hq0) (Finsupp.single (i, l, a) (1 : K))
-      simp only [LinearMap.comp_apply] at hybe
-      rw [hLHS, hRHS, hcomm_ap, ← hybe]
-
+/-- The Yang–Baxter equation for $\sigma$, with $\sigma + q^{-1}$ in the outer position. -/
+private theorem sigmaBZ_ybe_add (q : K) (hq : q ≠ 0) {n : ℕ} (w : (Fin n × Fin n × Fin n) →₀ K) :
+    sigmaBZ12 q (sigmaBZ23 q (sigmaBZ12 q w)) + q⁻¹ • sigmaBZ23 q (sigmaBZ12 q w) =
+      sigmaBZ23 q (sigmaBZ12 q (sigmaBZ23 q w + q⁻¹ • w)) := by
+  rw [map_add, map_add, map_smul, map_smul]
+  exact congrArg (· + _) (LinearMap.congr_fun (sigmaBZ_ybe q hq) w)
 
 end SigmaBZ
+
+/-! ### Skew pairings and the relation $R\,T_1 T_2 = T_1 T_2\,R$ -/
+
+section Skew
+
+variable {K : Type u} [Field K] {n : ℕ} {N : Type*} [AddCommGroup N] [Module K N]
+
+/-- A family `g` indexed by pairs is `q`-skew when $g(a, a) = 0$ and $g(a, b) = -q\, g(b, a)$ for
+$a < b$: these are the relations $z_{a,j}^2 = 0$ and $z_{a,j} z_{b,j} = -q\, z_{b,j} z_{a,j}$ of
+§4.2 between the generators of one column. Equivalently, `g` as a linear map on
+$K^n \otimes K^n$ factors through $\sigma + q^{-1}$ (`isSkew_iff`), that is, through the exterior
+square $\bigwedge_q^2(K^n)$. -/
+structure IsSkew (q : K) (g : Fin n × Fin n → N) : Prop where
+  /-- A `q`-skew family vanishes on the diagonal. -/
+  self : ∀ a, g (a, a) = 0
+  /-- A `q`-skew family satisfies $g(a, b) = -q\, g(b, a)$ for $a < b$. -/
+  of_lt : ∀ a b, a < b → g (a, b) = (-q) • g (b, a)
+
+/-- A family is `q`-skew if and only if it factors through $\sigma + q^{-1}$. -/
+theorem isSkew_iff (q : K) (hq : q ≠ 0) (g : Fin n × Fin n → N) :
+    IsSkew q g ↔ ∃ h : Fin n × Fin n → N, ∀ p,
+      g p = linearCombination K h (sigmaBZPair q p.fst p.snd) + q⁻¹ • h p := by
+  constructor
+  · intro hg
+    refine ⟨fun p ↦ if p.fst < p.snd then q⁻¹ • g p else 0, fun ⟨a, b⟩ ↦ ?_⟩
+    rcases lt_trichotomy a b with hab | rfl | hab
+    · simp only [sigmaBZPair_lt q hab, map_add, map_neg, map_smul,
+        Finsupp.linearCombination_single, one_smul, hab, hab.asymm, ↓reduceIte, neg_zero,
+        zero_add, smul_smul, ← add_smul]
+      rw [show (q - q⁻¹) * (1 * q⁻¹) + q⁻¹ * q⁻¹ = 1 by field_simp; ring, one_smul]
+    · simp [sigmaBZPair_eq, hg.self]
+    · simp [sigmaBZPair_gt q hab, hab, hab.asymm, hg.of_lt b a hab, smul_smul, hq]
+  · rintro ⟨h, hh⟩
+    refine ⟨fun a ↦ ?_, fun a b hab ↦ ?_⟩
+    · simp [hh, sigmaBZPair_eq]
+    · simp only [hh, sigmaBZPair_lt q hab, sigmaBZPair_gt q hab, map_add, map_neg, map_smul,
+        Finsupp.linearCombination_single, one_smul]
+      rw [smul_add, smul_neg, neg_smul, neg_neg, neg_smul, smul_smul, mul_inv_cancel₀ hq, one_smul,
+        sub_smul]
+      abel
+
+end Skew
+
+section RTT
+
+variable {K : Type u} [Field K] {n : ℕ} {B : Type*} [Ring B] [Algebra K B]
+
+/-- The relation $R\,T_1 T_2 = T_1 T_2\,R$ of Faddeev–Reshetikhin–Takhtajan for a matrix `T` with
+entries in a `K`-algebra, where $R$ is the signed crossing $\sigma$: for all pairs `p`, `r`,
+$\sum_s \sigma(e_p)_s\, T_{s_1 r_1} T_{s_2 r_2} = \sum_s \sigma(e_s)_r\, T_{p_1 s_1} T_{p_2 s_2}$.
+For the crossing `e_i ⊗ v ↦ ∑ l, T i l v ⊗ e_l` of a vector past a module, this is the
+Yang–Baxter equation: crossing two vectors past the module commutes with crossing them with each
+other. -/
+def IsRTT (q : K) (T : Matrix (Fin n) (Fin n) B) : Prop :=
+  ∀ p r : Fin n × Fin n,
+    linearCombination K (fun s : Fin n × Fin n ↦ T s.fst r.fst * T s.snd r.snd)
+        (sigmaBZPair q p.fst p.snd) =
+      ∑ s : Fin n × Fin n, sigmaBZPair q s.fst s.snd r • (T p.fst s.fst * T p.snd s.snd)
+
+/-- The relation $R\,T_1 T_2 = T_1 T_2\,R$ is preserved by algebra homomorphisms. -/
+theorem IsRTT.map {B' : Type*} [Ring B'] [Algebra K B'] {q : K} {T : Matrix (Fin n) (Fin n) B}
+    (hT : IsRTT q T) (φ : B →ₐ[K] B') : IsRTT q (T.map φ) := by
+  intro p r
+  have h := congrArg φ.toLinearMap (hT p r)
+  rw [Finsupp.apply_linearCombination] at h
+  simpa [Function.comp_def] using h
+
+/-- A `q`-skew family of pair products is mapped to one by an algebra homomorphism. -/
+theorem IsSkew.map_mul {B' : Type*} [Ring B'] [Algebra K B'] {q : K} {f : Fin n → B}
+    (h : IsSkew q fun s : Fin n × Fin n ↦ f s.fst * f s.snd) (φ : B →ₐ[K] B') :
+    IsSkew q fun s : Fin n × Fin n ↦ φ (f s.fst) * φ (f s.snd) :=
+  ⟨fun a ↦ by simpa using congrArg φ (h.self a),
+    fun a b hab ↦ by simpa using congrArg φ (h.of_lt a b hab)⟩
+
+/-- The matrix $T_1 T_2$ on pairs, with entries $T_{p_1 r_1} T_{p_2 r_2}$. -/
+private def pairMat (T : Matrix (Fin n) (Fin n) B) :
+    Matrix (Fin n × Fin n) (Fin n × Fin n) B :=
+  Matrix.of fun p r ↦ T p.fst r.fst * T p.snd r.snd
+
+/-- The relation $R\,T_1 T_2 = T_1 T_2\,R$ applied to a family indexed by pairs. -/
+private theorem IsRTT.pairMat_mulVec {q : K} {T : Matrix (Fin n) (Fin n) B} (hT : IsRTT q T)
+    (g : Fin n × Fin n → B) (p : Fin n × Fin n) :
+    (pairMat T *ᵥ fun r ↦ linearCombination K g (sigmaBZPair q r.fst r.snd)) p =
+      linearCombination K (pairMat T *ᵥ g) (sigmaBZPair q p.fst p.snd) := by
+  simp only [Matrix.mulVec, dotProduct, pairMat, Matrix.of_apply, linearCombination_eq_sum,
+    Finset.mul_sum, Finset.smul_sum, mul_smul_comm]
+  refine Finset.sum_comm.trans (Eq.trans (Finset.sum_congr rfl fun s _ ↦ ?_) Finset.sum_comm)
+  have h := congrArg (· * g s) (hT p s)
+  simpa only [linearCombination_eq_sum, Finset.sum_mul, smul_mul_assoc] using h.symm
+
+/-- A product of two families transformed by a matrix whose entries commute with the first
+family is the transformation by $T_1 T_2$ of the products. -/
+private theorem mulVec_mul_mulVec_eq_pairMat {T : Matrix (Fin n) (Fin n) B} {f g : Fin n → B}
+    (hf : ∀ i l y, Commute (T i l) (f y)) (y u : Fin n) :
+    (T *ᵥ f) y * (T *ᵥ g) u =
+      (pairMat T *ᵥ fun r : Fin n × Fin n ↦ f r.fst * g r.snd) (y, u) := by
+  simp only [Matrix.mulVec, dotProduct, Finset.sum_mul_sum, pairMat, Matrix.of_apply,
+    Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [mul_assoc, ← mul_assoc (f a), ← (hf u b a).eq, mul_assoc, mul_assoc]
+
+/-- If `T` satisfies $R\,T_1 T_2 = T_1 T_2\,R$ and commutes with a family `f` whose pair products
+are `q`-skew, the pair products of the transformed family `T *ᵥ f` are `q`-skew. -/
+theorem IsRTT.isSkew_mulVec {q : K} (hq : q ≠ 0) {T : Matrix (Fin n) (Fin n) B}
+    (hT : IsRTT q T) {f : Fin n → B} (hf : ∀ i l y, Commute (T i l) (f y))
+    (h : IsSkew q fun s : Fin n × Fin n ↦ f s.fst * f s.snd) :
+    IsSkew q fun s : Fin n × Fin n ↦ (T *ᵥ f) s.fst * (T *ᵥ f) s.snd := by
+  obtain ⟨J, hJ⟩ := (isSkew_iff q hq _).mp h
+  refine (isSkew_iff q hq _).mpr ⟨pairMat T *ᵥ J, fun ⟨a, b⟩ ↦ ?_⟩
+  have hfun : (fun r : Fin n × Fin n ↦ f r.fst * f r.snd) =
+      (fun r ↦ linearCombination K J (sigmaBZPair q r.fst r.snd)) + q⁻¹ • J := funext hJ
+  rw [mulVec_mul_mulVec_eq_pairMat hf, hfun, Matrix.mulVec_add, Matrix.mulVec_smul, Pi.add_apply,
+    Pi.smul_apply, hT.pairMat_mulVec]
+
+/-- If `T` satisfies $R\,T_1 T_2 = T_1 T_2\,R$ and commutes with two families `f`, `g` that are
+exchanged by $\sigma$, the transformed families `T *ᵥ f`, `T *ᵥ g` are exchanged by $\sigma$. -/
+theorem IsRTT.mulVec_mul_mulVec {q : K} {T : Matrix (Fin n) (Fin n) B} (hT : IsRTT q T)
+    {f g : Fin n → B} (hf : ∀ i l y, Commute (T i l) (f y)) (hg : ∀ i l y, Commute (T i l) (g y))
+    (h : ∀ y u, f y * g u =
+      linearCombination K (fun s : Fin n × Fin n ↦ g s.fst * f s.snd) (sigmaBZPair q y u))
+    (y u : Fin n) :
+    (T *ᵥ f) y * (T *ᵥ g) u =
+      linearCombination K (fun s : Fin n × Fin n ↦ (T *ᵥ g) s.fst * (T *ᵥ f) s.snd)
+        (sigmaBZPair q y u) := by
+  have hfun : (fun r : Fin n × Fin n ↦ f r.fst * g r.snd) =
+      fun r ↦ linearCombination K (fun s : Fin n × Fin n ↦ g s.fst * f s.snd)
+        (sigmaBZPair q r.fst r.snd) := funext fun r ↦ h r.fst r.snd
+  rw [mulVec_mul_mulVec_eq_pairMat hf, hfun, hT.pairMat_mulVec]
+  exact congrArg (fun F ↦ linearCombination K F _)
+    (funext fun s ↦ (mulVec_mul_mulVec_eq_pairMat hg s.fst s.snd).symm)
+
+/-- If the entries of a matrix `X` are exchanged with a family `g` by $\sigma$, and `g` commutes
+with a family `f`, then the transformed family `X *ᵥ f` is exchanged with `g` by $\sigma$. -/
+theorem mulVec_mul_eq_linearCombination {q : K} {X : Matrix (Fin n) (Fin n) B} {f g : Fin n → B}
+    (hX : ∀ y z u, X y z * g u =
+      linearCombination K (fun s : Fin n × Fin n ↦ g s.fst * X s.snd z) (sigmaBZPair q y u))
+    (hfg : ∀ z u, Commute (f z) (g u)) (y u : Fin n) :
+    (X *ᵥ f) y * g u =
+      linearCombination K (fun s : Fin n × Fin n ↦ g s.fst * (X *ᵥ f) s.snd)
+        (sigmaBZPair q y u) := by
+  simp only [Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
+  rw [linearCombination_fun_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [mul_assoc, (hfg z u).eq, ← mul_assoc, hX, linearCombination_mul]
+  simp only [mul_assoc]
+
+end RTT
+
+/-! ### Multiplication and crossing operators on one column -/
+
+section Column
+
+variable {K : Type u} [Field K]
+
+/-- Left multiplication by $e_i$ on the quantum exterior algebra $\bigwedge_q^\bullet(K^n)$ of
+one column, with basis the subsets of `Fin n`: it sends $e_S$ to `0` if $i \in S$ and to
+$(-q)^{\#\{s \in S \mid i < s\}}\, e_{S \cup \{i\}}$ otherwise. -/
+def leftInsertCol (q : K) {n : ℕ} (i : Fin n) : Module.End K (Finset (Fin n) →₀ K) :=
+  Finsupp.lsum K fun S ↦ LinearMap.toSpanSingleton K _ <|
+    if i ∈ S then 0 else Finsupp.single (insert i S) ((-q) ^ (S.filter (i < ·)).card)
+
+/-- The operator `leftInsertCol q i` on a basis vector. -/
+theorem leftInsertCol_single (q : K) {n : ℕ} (i : Fin n) (S : Finset (Fin n)) (c : K) :
+    leftInsertCol q i (Finsupp.single S c) =
+      if i ∈ S then 0 else Finsupp.single (insert i S) (c * (-q) ^ (S.filter (i < ·)).card) := by
+  simp only [leftInsertCol, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply]
+  split_ifs <;> simp
+
+/-- Multiplying by an element larger than every element of `S` inserts it without a sign. -/
+theorem leftInsertCol_single_of_forall_lt (q : K) {n : ℕ} {a : Fin n} {S : Finset (Fin n)}
+    (hmax : ∀ x ∈ S, x < a) (c : K) :
+    leftInsertCol q a (Finsupp.single S c) = Finsupp.single (insert a S) c := by
+  have hnot : a ∉ S := fun h ↦ lt_irrefl a (hmax a h)
+  have hfilt : S.filter (a < ·) = ∅ :=
+    Finset.filter_eq_empty_iff.mpr fun x hx ↦ lt_asymm (hmax x hx)
+  simp [leftInsertCol_single, hnot, hfilt]
+
+/-- The relations $e_a e_a = 0$ and $e_a e_b = -q\, e_b e_a$ for $a < b$ of the quantum exterior
+algebra of one column. -/
+theorem isSkew_leftInsertCol (q : K) {n : ℕ} :
+    IsSkew q fun p : Fin n × Fin n ↦ leftInsertCol q p.fst * leftInsertCol q p.snd := by
+  refine ⟨fun a ↦ Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring ?_,
+    fun a b hab ↦ Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring ?_⟩
+  · by_cases ha : a ∈ S <;> simp [leftInsertCol_single, ha]
+  · have hf₁ : ((insert b S).filter (a < ·)).card =
+        (S.filter (a < ·)).card + if b ∈ S then 0 else 1 := by
+      simp only [Finset.filter_insert, hab, ↓reduceIte]
+      split_ifs with hb
+      · rw [Finset.insert_eq_of_mem (Finset.mem_filter.mpr ⟨hb, hab⟩), add_zero]
+      · exact Finset.card_insert_of_notMem fun h ↦ hb (Finset.mem_filter.mp h).left
+    have hf₂ : (insert a S).filter (b < ·) = S.filter (b < ·) := by
+      simp only [Finset.filter_insert, hab.asymm, ↓reduceIte]
+    by_cases ha : a ∈ S <;> by_cases hb : b ∈ S <;>
+      simp [leftInsertCol_single, ha, hb, hab.ne, hab.ne', hf₁, hf₂, Finset.insert_comm a b,
+        pow_succ, mul_assoc, mul_comm]
+
+/-- The crossing of $e_i$ past the monomial $e_{a_1} \cdots e_{a_k}$ of a word, with the vector
+leaving as $e_l$: cross the first letter by $\sigma$, cross the rest of the word, and multiply the
+first letter back. -/
+private def crossWord (q : K) {n : ℕ} : List (Fin n) → Fin n → Fin n → (Finset (Fin n) →₀ K)
+  | [], i, l => if i = l then Finsupp.single ∅ 1 else 0
+  | a :: w, i, l =>
+    linearCombination K (fun p : Fin n × Fin n ↦ leftInsertCol q p.fst (crossWord q w p.snd l))
+      (sigmaBZPair q i a)
+
+/-- The crossing $K^n \otimes \bigwedge_q^\bullet(K^n) \to \bigwedge_q^\bullet(K^n) \otimes K^n$
+of a vector past one column, as a matrix of endomorphisms of the column:
+$e_i \otimes s \mapsto \sum_l (\mathtt{crossCol}\ q\ i\ l)(s) \otimes e_l$. In `BZExtAlg K q n m`
+it expresses $z_{i,j} z_{S,p} = \sum_l z_{(\mathtt{crossCol}\ q\ i\ l)(S), p}\, z_{l,j}$ for
+$p < j$ (`bzGen_mul_bzCol_of_lt`). It is defined on $e_S$ by crossing the elements of `S` one at
+a time by the signed crossing $\sigma$, starting with the largest. -/
+def crossCol (q : K) {n : ℕ} : Matrix (Fin n) (Fin n) (Module.End K (Finset (Fin n) →₀ K)) :=
+  Matrix.of fun i l ↦ Finsupp.lsum K fun S ↦
+    LinearMap.toSpanSingleton K _ (crossWord q (S.sort (· ≥ ·)) i l)
+
+/-- A vector crosses the empty column unchanged. -/
+theorem crossCol_single_empty (q : K) {n : ℕ} (i l : Fin n) (c : K) :
+    crossCol q i l (Finsupp.single ∅ c) = if i = l then Finsupp.single ∅ c else 0 := by
+  simp only [crossCol, Matrix.of_apply, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply,
+    Finset.sort_empty, crossWord]
+  split_ifs <;> simp
+
+/-- Crossing past a column whose largest element is `a`: cross `a` by $\sigma$, cross the rest of
+the column, and multiply the first leg back. -/
+theorem crossCol_single_insert (q : K) {n : ℕ} {a : Fin n} {S : Finset (Fin n)}
+    (hmax : ∀ x ∈ S, x < a) (i l : Fin n) :
+    crossCol q i l (Finsupp.single (insert a S) 1) =
+      linearCombination K
+        (fun p : Fin n × Fin n ↦ leftInsertCol q p.fst (crossCol q p.snd l (Finsupp.single S 1)))
+        (sigmaBZPair q i a) := by
+  simp only [crossCol, Matrix.of_apply, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply,
+    one_smul]
+  rw [Finset.sort_insert (r := (· ≥ ·)) (fun b hb ↦ (hmax b hb).le)
+    fun h ↦ lt_irrefl a (hmax a h), crossWord]
+
+/-- If the crossing of a vector past `v` is compatible with multiplication, then the crossing
+past the products $e_a e_b v$, computed through that compatibility, is `q`-skew in `(a, b)`: by
+the Yang–Baxter equation, the crossing maps the $-q^{-1}$-eigenspace of $\sigma$ on the last two
+factors of $K^n \otimes K^n \otimes K^n$ to the one on the first two. -/
+private theorem isSkew_crossCol_step (q : K) (hq : q ≠ 0) {n : ℕ} (l : Fin n)
+    (v : Finset (Fin n) →₀ K)
+    (hv : ∀ i a, crossCol q i l (leftInsertCol q a v) =
+      linearCombination K (fun p : Fin n × Fin n ↦ leftInsertCol q p.fst (crossCol q p.snd l v))
+        (sigmaBZPair q i a)) (i : Fin n) :
+    IsSkew q fun ab : Fin n × Fin n ↦
+      linearCombination K (fun p : Fin n × Fin n ↦
+        leftInsertCol q p.fst (crossCol q p.snd l (leftInsertCol q ab.snd v)))
+        (sigmaBZPair q i ab.fst) := by
+  obtain ⟨J, hJ⟩ := (isSkew_iff q hq _).mp (isSkew_leftInsertCol q (n := n))
+  let Z : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K] (Finset (Fin n) →₀ K) :=
+    linearCombination K fun t ↦ J (t.fst, t.snd.fst) (crossCol q t.snd.snd l v)
+  have hZ : ∀ x y z, leftInsertCol q x (leftInsertCol q y (crossCol q z l v)) =
+      (Z ∘ₗ (sigmaBZ12 q + q⁻¹ • LinearMap.id)) (Finsupp.single (x, y, z) 1) := fun x y z ↦ by
+    have h := LinearMap.congr_fun (hJ (x, y)) (crossCol q z l v)
+    simp only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply,
+      linearCombination_apply_apply] at h
+    simp only [h, LinearMap.comp_apply, LinearMap.add_apply, LinearMap.smul_apply,
+      LinearMap.id_apply, map_add, map_smul, apply_sigmaBZ12, Z, Finsupp.linearCombination_single,
+      one_smul]
+  have hG : ∀ a b, linearCombination K (fun p : Fin n × Fin n ↦
+        leftInsertCol q p.fst (crossCol q p.snd l (leftInsertCol q b v))) (sigmaBZPair q i a) =
+      (Z ∘ₗ (sigmaBZ12 q + q⁻¹ • LinearMap.id) ∘ₗ sigmaBZ23 q)
+        (sigmaBZ12 q (Finsupp.single (i, a, b) 1)) := fun a b ↦ by
+    rw [apply_sigmaBZ12]
+    refine congrArg (fun F ↦ linearCombination K F _) (funext fun p ↦ ?_)
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.comp_apply (f := Z),
+      apply_sigmaBZ23, hv, Finsupp.apply_linearCombination]
+    exact congrArg (fun F ↦ linearCombination K F _) (funext fun s ↦ hZ _ _ _)
+  refine (isSkew_iff q hq _).mpr
+    ⟨fun s ↦ Z (sigmaBZ23 q (sigmaBZ12 q (Finsupp.single (i, s.fst, s.snd) 1))), fun ⟨a, b⟩ ↦ ?_⟩
+  rw [hG]
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply]
+  rw [sigmaBZ_ybe_add q hq, map_add, map_add, map_smul, map_smul, map_add, map_smul,
+    ← LinearMap.comp_apply (f := Z), ← LinearMap.comp_apply (f := Z ∘ₗ sigmaBZ23 q),
+    apply_sigmaBZ23]
+  rfl
+
+/-- Crossing past a product $e_a e_S$ with `a` larger than every element of `S`, for a multiple
+of the basis vector $e_S$. -/
+private theorem crossCol_leftInsertCol_single_of_forall_lt (q : K) {n : ℕ} {a : Fin n}
+    {S : Finset (Fin n)} (hmax : ∀ x ∈ S, x < a) (i l : Fin n) (c : K) :
+    crossCol q i l (leftInsertCol q a (Finsupp.single S c)) =
+      linearCombination K
+        (fun p : Fin n × Fin n ↦ leftInsertCol q p.fst (crossCol q p.snd l (Finsupp.single S c)))
+        (sigmaBZPair q i a) := by
+  rw [← Finsupp.smul_single_one S c]
+  simp only [map_smul]
+  rw [linearCombination_fun_smul, leftInsertCol_single_of_forall_lt q hmax,
+    crossCol_single_insert q hmax]
+
+/-- Compatibility of the crossing with multiplication, on basis vectors. -/
+private theorem crossCol_leftInsertCol_single (q : K) (hq : q ≠ 0) {n : ℕ} (l : Fin n)
+    (S : Finset (Fin n)) (i a : Fin n) :
+    crossCol q i l (leftInsertCol q a (Finsupp.single S 1)) =
+      linearCombination K
+        (fun p : Fin n × Fin n ↦ leftInsertCol q p.fst (crossCol q p.snd l (Finsupp.single S 1)))
+        (sigmaBZPair q i a) := by
+  induction S using Finset.induction_on_max generalizing i a with
+  | empty => exact crossCol_leftInsertCol_single_of_forall_lt q (by simp) i l 1
+  | insert b S hmax ih =>
+    have hskew := isSkew_crossCol_step q hq l (Finsupp.single S 1) (fun i a ↦ ih i a) i
+    have hb := leftInsertCol_single_of_forall_lt q hmax (1 : K)
+    rcases lt_trichotomy a b with hab | rfl | hab
+    · obtain ⟨c, hc⟩ : ∃ c, leftInsertCol q a (Finsupp.single S 1) =
+          Finsupp.single (insert a S) c := by
+        rw [leftInsertCol_single]
+        split_ifs
+        exacts [⟨0, (Finsupp.single_zero _).symm⟩, ⟨_, rfl⟩]
+      have hmax' : ∀ x ∈ insert a S, x < b := fun x hx ↦
+        (Finset.mem_insert.mp hx).elim (fun h ↦ h ▸ hab) (hmax x)
+      have hswap := LinearMap.congr_fun ((isSkew_leftInsertCol q).of_lt a b hab)
+        (Finsupp.single S 1)
+      simp only [mul_apply_eq_comp, LinearMap.smul_apply] at hswap
+      have h := hskew.of_lt a b hab
+      simp only [hc, ← crossCol_leftInsertCol_single_of_forall_lt q hmax'] at h
+      rw [← hb, hswap, map_smul, hc, ← h]
+    · have h := hskew.self a
+      have hzero := LinearMap.congr_fun ((isSkew_leftInsertCol q).self a) (Finsupp.single S 1)
+      simp only [mul_apply_eq_comp, LinearMap.zero_apply] at hzero
+      rw [← hb, hzero, map_zero]
+      exact h.symm
+    · exact crossCol_leftInsertCol_single_of_forall_lt q
+        (fun x hx ↦ (Finset.mem_insert.mp hx).elim (fun h ↦ h ▸ hab) fun h ↦ (hmax x h).trans hab)
+        i l 1
+
+/-- The crossing of a vector past a column is compatible with the multiplication of the column:
+crossing $e_i$ past $e_a s$ is crossing $e_i \otimes e_a$ by $\sigma$, crossing the second leg
+past $s$, and multiplying by the first leg. -/
+theorem crossCol_mul_leftInsertCol (q : K) (hq : q ≠ 0) {n : ℕ} (i l a : Fin n) :
+    crossCol q i l * leftInsertCol q a =
+      linearCombination K (fun p : Fin n × Fin n ↦ leftInsertCol q p.fst * crossCol q p.snd l)
+        (sigmaBZPair q i a) := by
+  refine Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring ?_
+  simpa [linearCombination_apply_apply] using crossCol_leftInsertCol_single q hq l S i a
+
+/-- A family `Y` of endomorphisms of a column indexed by pairs behaves like the crossing of two
+vectors past the column with respect to multiplication: `Y (i, l)` composed with multiplication
+by $e_a$ is the crossing of $e_l$ and then $e_i$ past $e_a$ by $\sigma$, followed by `Y` on the
+last two legs and multiplication by the first. -/
+private def CrossesMul (q : K) {n : ℕ}
+    (Y : Fin n × Fin n → Module.End K (Finset (Fin n) →₀ K)) : Prop :=
+  ∀ (p : Fin n × Fin n) (a : Fin n), Y p * leftInsertCol q a =
+    linearCombination K (fun t : Fin n × Fin n × Fin n ↦ leftInsertCol q t.fst * Y t.snd)
+      (sigmaBZ12 q (sigmaBZ23 q (Finsupp.single (p.fst, p.snd, a) 1)))
+
+/-- Two families crossing multiplication agree as soon as they agree on $e_\emptyset$, because
+$\bigwedge_q^\bullet(K^n)$ is generated by $e_\emptyset$ under multiplication. -/
+private theorem CrossesMul.ext {q : K} {n : ℕ}
+    {Y Y' : Fin n × Fin n → Module.End K (Finset (Fin n) →₀ K)} (hY : CrossesMul q Y)
+    (hY' : CrossesMul q Y') (h : ∀ p, Y p (Finsupp.single ∅ 1) = Y' p (Finsupp.single ∅ 1)) :
+    Y = Y' := by
+  funext p
+  refine Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring ?_
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply]
+  induction S using Finset.induction_on_max generalizing p with
+  | empty => exact h p
+  | insert a S hmax ih =>
+    rw [← leftInsertCol_single_of_forall_lt q hmax, ← mul_apply_eq_comp, ← mul_apply_eq_comp, hY,
+      hY', linearCombination_apply_apply, linearCombination_apply_apply]
+    simp only [mul_apply_eq_comp, ih]
+
+/-- The pair products of the entries of `crossCol` cross multiplication. -/
+private theorem crossesMul_crossCol (q : K) (hq : q ≠ 0) {n : ℕ} (r : Fin n × Fin n) :
+    CrossesMul q fun s : Fin n × Fin n ↦ crossCol q s.fst r.fst * crossCol q s.snd r.snd := by
+  intro p a
+  rw [← LinearMap.comp_apply, apply_sigmaBZ23, mul_assoc, crossCol_mul_leftInsertCol q hq,
+    mul_linearCombination]
+  refine congrArg (fun F ↦ linearCombination K F _) (funext fun s ↦ ?_)
+  rw [LinearMap.comp_apply, apply_sigmaBZ12, ← mul_assoc, crossCol_mul_leftInsertCol q hq,
+    linearCombination_mul]
+  simp only [Finsupp.linearCombination_single, one_smul, mul_assoc]
+
+/-- Crossing multiplication is preserved by applying $\sigma$ to the two vectors first: this is
+the Yang–Baxter equation for $\sigma$. -/
+private theorem CrossesMul.sigma {q : K} (hq : q ≠ 0) {n : ℕ}
+    {Y : Fin n × Fin n → Module.End K (Finset (Fin n) →₀ K)} (hY : CrossesMul q Y) :
+    CrossesMul q fun p ↦ linearCombination K Y (sigmaBZPair q p.fst p.snd) := by
+  intro p a
+  let Z : ((Fin n × Fin n × Fin n) →₀ K) →ₗ[K] Module.End K (Finset (Fin n) →₀ K) :=
+    linearCombination K fun t ↦ leftInsertCol q t.fst * Y t.snd
+  have hZ : (linearCombination K fun t : Fin n × Fin n × Fin n ↦
+      leftInsertCol q t.fst * linearCombination K Y (sigmaBZPair q t.snd.fst t.snd.snd)) =
+      Z ∘ₗ sigmaBZ23 q := by
+    refine Finsupp.lhom_ext' fun ⟨i, j, k⟩ ↦ LinearMap.ext_ring ?_
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
+      apply_sigmaBZ23]
+    simp only [Finsupp.linearCombination_single, one_smul, mul_linearCombination, Z]
+  have hybe := LinearMap.congr_fun (sigmaBZ_ybe q hq) (Finsupp.single (p.fst, p.snd, a) 1)
+  simp only [LinearMap.comp_apply] at hybe
+  rw [hZ, linearCombination_mul, LinearMap.comp_apply, ← hybe, ← LinearMap.comp_apply (f := Z),
+    ← LinearMap.comp_apply (f := Z ∘ₗ sigmaBZ12 q), apply_sigmaBZ12]
+  exact congrArg (fun F ↦ linearCombination K F _) (funext fun s ↦ hY s a)
+
+/-- Crossing multiplication is preserved by linear combinations. -/
+private theorem CrossesMul.sum_smul {q : K} {n : ℕ} {ι : Type*} [Fintype ι] (c : ι → K)
+    {Y : ι → Fin n × Fin n → Module.End K (Finset (Fin n) →₀ K)} (hY : ∀ s, CrossesMul q (Y s)) :
+    CrossesMul q fun p ↦ ∑ s, c s • Y s p := by
+  intro p a
+  simp only [Finset.sum_mul, smul_mul_assoc, hY _ p a, Finset.mul_sum, mul_smul_comm]
+  rw [linearCombination_fun_sum]
+  exact Finset.sum_congr rfl fun s _ ↦ (linearCombination_fun_smul _ _ _).symm
+
+/-- The crossing of a vector past a column satisfies the Yang–Baxter equation with $\sigma$:
+crossing two vectors past the column commutes with crossing them with each other. -/
+theorem isRTT_crossCol (q : K) (hq : q ≠ 0) {n : ℕ} : IsRTT q (crossCol q (n := n)) := by
+  intro p r
+  refine congrFun (CrossesMul.ext (CrossesMul.sigma hq (crossesMul_crossCol q hq r))
+    (CrossesMul.sum_smul (fun s : Fin n × Fin n ↦ sigmaBZPair q s.fst s.snd r)
+      fun s ↦ crossesMul_crossCol q hq s) fun p ↦ ?_) p
+  have h : ∀ s t : Fin n × Fin n, (crossCol q s.fst t.fst * crossCol q s.snd t.snd)
+      (Finsupp.single ∅ 1) = if s = t then Finsupp.single ∅ 1 else 0 := fun s t ↦ by
+    simp only [mul_apply_eq_comp, crossCol_single_empty, Prod.ext_iff]
+    split_ifs <;> simp_all [crossCol_single_empty]
+  simp [linearCombination_eq_sum, LinearMap.sum_apply, h]
+
+/-- Crossing a vector past a column preserves the number of elements of the column. -/
+theorem crossCol_single_mem_supported (q : K) {n : ℕ} (i l : Fin n) (S : Finset (Fin n)) :
+    crossCol q i l (Finsupp.single S 1) ∈
+      Finsupp.supported K K {T : Finset (Fin n) | T.card = S.card} := by
+  induction S using Finset.induction_on_max generalizing i with
+  | empty =>
+    rw [crossCol_single_empty]
+    split_ifs
+    exacts [Finsupp.single_mem_supported K _ rfl, zero_mem _]
+  | insert a S hmax ih =>
+    have hins : ∀ (x : Fin n) (v : Finset (Fin n) →₀ K),
+        v ∈ Finsupp.supported K K {T : Finset (Fin n) | T.card = S.card} →
+        leftInsertCol q x v ∈
+          Finsupp.supported K K {T : Finset (Fin n) | T.card = (insert a S).card} := fun x v hv ↦ by
+      rw [Finsupp.supported_eq_span_single] at hv
+      refine (Submodule.map_span_le (leftInsertCol q x) _ _).mpr ?_ (Submodule.mem_map_of_mem hv)
+      rintro _ ⟨T, hT, rfl⟩
+      obtain hT : T.card = S.card := hT
+      rw [leftInsertCol_single]
+      split_ifs with hx
+      · exact zero_mem _
+      · refine Finsupp.single_mem_supported K _ (?_ : (insert x T).card = (insert a S).card)
+        rw [Finset.card_insert_of_notMem hx, hT,
+          Finset.card_insert_of_notMem fun h ↦ lt_irrefl a (hmax a h)]
+    rw [crossCol_single_insert q hmax, Finsupp.linearCombination_apply]
+    exact Submodule.sum_mem _ fun p _ ↦ Submodule.smul_mem _ _ (hins _ _ (ih _))
+
+end Column
+
+/-! ### Operators on the model -/
+
+section Model
+
+variable {K : Type u} [Field K] {n m : ℕ}
+
+/-- The endomorphism of the model acting by `f` on column `c`, before it is known to be
+multiplicative. -/
+private def colEndAux (c : Fin m) (f : Module.End K (Finset (Fin n) →₀ K)) :
+    Module.End K (QExtNM K n m) :=
+  Finsupp.lsum K fun S ↦
+    Finsupp.lmapDomain K K (Function.update S c) ∘ₗ f ∘ₗ Finsupp.lsingle (S c)
+
+private theorem colEndAux_single (c : Fin m) (f : Module.End K (Finset (Fin n) →₀ K))
+    (S : Fin m → Finset (Fin n)) (a : K) :
+    colEndAux c f (Finsupp.single S a) =
+      (f (Finsupp.single (S c) a)).mapDomain (Function.update S c) := by
+  simp [colEndAux]
+
+private theorem colEndAux_mapDomain (c : Fin m) (f : Module.End K (Finset (Fin n) →₀ K))
+    (S : Fin m → Finset (Fin n)) (v : Finset (Fin n) →₀ K) :
+    colEndAux c f (v.mapDomain (Function.update S c)) =
+      (f v).mapDomain (Function.update S c) := by
+  induction v using Finsupp.induction_linear with
+  | zero => simp
+  | add v w hv hw => simp [Finsupp.mapDomain_add, hv, hw]
+  | single T a => simp [Finsupp.mapDomain_single, colEndAux_single]
+
+/-- The endomorphism `colEnd c f` of the model `QExtNM K n m`, the tensor product of the columns,
+acting by `f` on column `c` and by the identity on the other columns. -/
+def colEnd (c : Fin m) :
+    Module.End K (Finset (Fin n) →₀ K) →ₐ[K] Module.End K (QExtNM K n m) :=
+  AlgHom.ofLinearMap
+    { toFun := colEndAux c
+      map_add' := fun f g ↦ Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring <| by
+        simp [colEndAux_single, Finsupp.mapDomain_add]
+      map_smul' := fun a f ↦ Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring <| by
+        simp [colEndAux_single, Finsupp.mapDomain_smul] }
+    (Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring <| by
+      simp [colEndAux_single, Finsupp.mapDomain_single])
+    fun f g ↦ Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring <| by
+      simp [colEndAux_single, colEndAux_mapDomain]
+
+/-- The operator `colEnd c f` on a basis vector: apply `f` to the entry of column `c`. -/
+theorem colEnd_single (c : Fin m) (f : Module.End K (Finset (Fin n) →₀ K))
+    (S : Fin m → Finset (Fin n)) (a : K) :
+    colEnd c f (Finsupp.single S a) =
+      (f (Finsupp.single (S c) a)).mapDomain (Function.update S c) :=
+  colEndAux_single c f S a
+
+/-- Operators acting on different columns commute. -/
+theorem commute_colEnd {c c' : Fin m} (h : c ≠ c') (f g : Module.End K (Finset (Fin n) →₀ K)) :
+    Commute (colEnd (m := m) c f) (colEnd c' g) := by
+  have hsum : ∀ (c : Fin m) (f : Module.End K (Finset (Fin n) →₀ K)) (S : Fin m → Finset (Fin n)),
+      colEnd c f (Finsupp.single S 1) =
+        ∑ T, f (Finsupp.single (S c) 1) T • Finsupp.single (Function.update S c T) (1 : K) :=
+    fun c f S ↦ by
+      rw [colEnd_single, Finsupp.mapDomain, Finsupp.sum_fintype _ _ fun _ ↦ Finsupp.single_zero _]
+      simp
+  refine Finsupp.lhom_ext' fun S ↦ LinearMap.ext_ring ?_
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, hsum, map_sum,
+    map_smul, Function.update_of_ne h, Function.update_of_ne h.symm, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun T _ ↦ Finset.sum_congr rfl fun U _ ↦ ?_
+  rw [Function.update_comm h, mul_comm]
+
+/-- Left multiplication by the generators $z_{i,j}$, $i \in \mathrm{Fin}\,n$, on the model, on
+vectors whose columns before `p` are empty: the vector $e_i$ crosses the columns
+`p, p + 1, …, j - 1` by `crossCol` and is then multiplied into column `j` by `leftInsertCol`.
+The generator $z_{i,j}$ acts by `leftMulFrom q j 0 i` (`bzLeftAction_bzGen`). -/
+def leftMulFrom (q : K) (j : Fin m) (p : ℕ) : Fin n → Module.End K (QExtNM K n m) :=
+  if h : p < j.val then
+    (crossCol q).map (colEnd ⟨p, h.trans j.isLt⟩) *ᵥ leftMulFrom q j (p + 1)
+  else fun i ↦ colEnd j (leftInsertCol q i)
+termination_by j.val - p
+
+/-- From a column `p ≥ j` on, `leftMulFrom` is multiplication into column `j`. -/
+theorem leftMulFrom_of_le (q : K) (j : Fin m) {p : ℕ} (hp : j.val ≤ p) :
+    leftMulFrom (n := n) q j p = fun i ↦ colEnd j (leftInsertCol q i) := by
+  rw [leftMulFrom]
+  simp only [not_lt.mpr hp, ↓reduceDIte]
+
+/-- At a column `p < j`, `leftMulFrom` crosses column `p` and continues at column `p + 1`. -/
+theorem leftMulFrom_of_lt (q : K) (j : Fin m) {p : ℕ} (hp : p < j.val) :
+    leftMulFrom (n := n) q j p =
+      (crossCol q).map (colEnd ⟨p, hp.trans j.isLt⟩) *ᵥ leftMulFrom q j (p + 1) := by
+  rw [leftMulFrom]
+  simp only [hp, ↓reduceDIte]
+
+/-- Operators on a column before `p` commute with `leftMulFrom q j p`, for `p ≤ j`. -/
+theorem commute_colEnd_leftMulFrom (q : K) (j : Fin m) {p : ℕ} {c : Fin m} (hc : c.val < p)
+    (hp : p ≤ j.val) (g : Module.End K (Finset (Fin n) →₀ K)) (i : Fin n) :
+    Commute (colEnd c g) (leftMulFrom q j p i) := by
+  induction hd : j.val - p generalizing p i with
+  | zero =>
+    rw [leftMulFrom_of_le q j (by omega)]
+    exact commute_colEnd (Fin.ne_of_val_ne (by omega)) _ _
+  | succ d ih =>
+    have hlt : p < j.val := by omega
+    rw [leftMulFrom_of_lt q j hlt]
+    exact Commute.sum_right _ _ _ fun z _ ↦
+      (commute_colEnd (Fin.ne_of_val_ne hc.ne) _ _).mul_right
+        (ih (by omega) (by omega) z (by omega))
+
+/-- The relations $z_{a,j}^2 = 0$ and $z_{a,j} z_{b,j} = -q\, z_{b,j} z_{a,j}$ for $a < b$ of
+§4.2 for the operators `leftMulFrom q j p`. -/
+theorem isSkew_leftMulFrom (q : K) (hq : q ≠ 0) (j : Fin m) (p : ℕ) :
+    IsSkew q fun s : Fin n × Fin n ↦ leftMulFrom q j p s.fst * leftMulFrom q j p s.snd := by
+  induction hd : j.val - p generalizing p with
+  | zero =>
+    rw [leftMulFrom_of_le q j (by omega)]
+    exact (isSkew_leftInsertCol q).map_mul (colEnd j)
+  | succ d ih =>
+    have hlt : p < j.val := by omega
+    rw [leftMulFrom_of_lt q j hlt]
+    exact ((isRTT_crossCol q hq).map _).isSkew_mulVec hq
+      (fun i l y ↦ commute_colEnd_leftMulFrom q j (Nat.lt_succ_self p) hlt _ y)
+      (ih (p + 1) (by omega))
+
+/-- The relations of §4.2 between generators of two columns `p < j`, in terms of the signed
+crossing, for the operators `leftMulFrom`:
+$z_{y,j} z_{u,p} = \sum_{s} \sigma(e_y \otimes e_u)_s\, z_{s_1,p} z_{s_2,j}$. -/
+theorem leftMulFrom_mul_leftMulFrom (q : K) (hq : q ≠ 0) {p j : Fin m} (hpj : p < j) (c : ℕ)
+    (hc : c ≤ p.val) (y u : Fin n) :
+    leftMulFrom q j c y * leftMulFrom q p c u =
+      linearCombination K
+        (fun s : Fin n × Fin n ↦ leftMulFrom q p c s.fst * leftMulFrom q j c s.snd)
+        (sigmaBZPair q y u) := by
+  have hpj' : p.val < j.val := hpj
+  induction hd : p.val - c generalizing c y u with
+  | zero =>
+    obtain rfl : c = p.val := by omega
+    rw [leftMulFrom_of_lt q j hpj', leftMulFrom_of_le q p le_rfl]
+    refine mulVec_mul_eq_linearCombination (fun y z u ↦ ?_)
+      (fun z u ↦ (commute_colEnd_leftMulFrom q j (Nat.lt_succ_self p.val) hpj' _ z).symm) y u
+    simp only [Matrix.map_apply, ← map_mul, crossCol_mul_leftInsertCol q hq]
+    exact Finsupp.apply_linearCombination K (colEnd p).toLinearMap _ _
+  | succ d ih =>
+    have hlt : c < p.val := by omega
+    rw [leftMulFrom_of_lt q j (hlt.trans hpj'), leftMulFrom_of_lt q p hlt]
+    exact ((isRTT_crossCol q hq).map _).mulVec_mul_mulVec
+      (fun i l y ↦ commute_colEnd_leftMulFrom q j (Nat.lt_succ_self c) (by omega) _ y)
+      (fun i l y ↦ commute_colEnd_leftMulFrom q p (Nat.lt_succ_self c) hlt _ y)
+      (fun y u ↦ ih (c + 1) hlt y u (by omega)) y u
+
+/-- A vector crosses an empty column of the model unchanged. -/
+theorem colEnd_crossCol_single (q : K) {c : Fin m} {T : Fin m → Finset (Fin n)} (hT : T c = ∅)
+    (i l : Fin n) :
+    colEnd c (crossCol q i l) (Finsupp.single T 1) = if i = l then Finsupp.single T 1 else 0 := by
+  rw [colEnd_single, hT, crossCol_single_empty]
+  split_ifs
+  · rw [Finsupp.mapDomain_single, ← hT, Function.update_eq_self]
+  · exact Finsupp.mapDomain_zero
+
+/-- Past empty columns a vector crosses unchanged: if the columns of `T` before `j` are empty,
+`leftMulFrom` is multiplication into column `j`. -/
+theorem leftMulFrom_single (q : K) (j : Fin m) (p : ℕ) (a : Fin n)
+    (T : Fin m → Finset (Fin n)) (hT : ∀ c : Fin m, c < j → T c = ∅) :
+    leftMulFrom q j p a (Finsupp.single T 1) =
+      colEnd j (leftInsertCol q a) (Finsupp.single T 1) := by
+  induction hd : j.val - p generalizing p a with
+  | zero => rw [leftMulFrom_of_le q j (by omega)]
+  | succ d ih =>
+    have hlt : p < j.val := by omega
+    have h : ∀ z, colEnd ⟨p, hlt.trans j.isLt⟩ (crossCol q a z)
+        (leftMulFrom q j (p + 1) z (Finsupp.single T 1)) =
+        if a = z then colEnd j (leftInsertCol q z) (Finsupp.single T 1) else 0 := fun z ↦ by
+      rw [← mul_apply_eq_comp, (commute_colEnd_leftMulFrom q j (Nat.lt_succ_self p) hlt _ z).eq,
+        mul_apply_eq_comp, colEnd_crossCol_single q (hT _ hlt)]
+      split_ifs
+      · exact ih (p + 1) z (by omega)
+      · exact map_zero _
+    rw [leftMulFrom_of_lt q j hlt]
+    simp [Matrix.mulVec, dotProduct, LinearMap.sum_apply, h]
+
+end Model
 
 end Papers.arxiv_1210_6437

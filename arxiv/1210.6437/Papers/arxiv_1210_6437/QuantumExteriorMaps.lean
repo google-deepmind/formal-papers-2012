@@ -4,18 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_1210_6437.QuantumExteriorMul
+public import Papers.arxiv_1210_6437.QuantumExteriorDeg
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Comultiplication $M'_{k,l}$ and Duality Isomorphism $D_k$ (Lemma 3.1.1)
+# The duality maps and ladder rungs of the quantum exterior algebra
 
-Formalizes the comultiplication morphism `qExtComul` ($M'_{k,l}$) and the duality morphism and
-isomorphism `qExtDual` / `qExtDualIso` ($D_k$) from **Lemma 3.1.1 (`lem:slnmaps`)** of
-Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`, §3.1). Multiplication `qExtMul` ($M_{k,l}$) is
-defined in `QuantumExteriorMul.lean`, and the pivotal subcategory `RepSLn` lives in `RepSLn.lean`.
+Formalizes **Lemma 3.1.1 (`lem:slnmaps`)** of Cautis–Kamnitzer–Morrison (`arXiv:1210.6437v4`,
+§3.1): the duality map $D_k$ is an isomorphism of $U_q(\mathfrak{sl}_n)$-modules. (The
+multiplication $M_{k,l}$ and the comultiplication $M'_{k,l}$ are `qExtMerge` and `qExtSplit` in
+`QuantumExteriorDeg.lean`.)
+
+All morphisms are defined for all labels and are zero unless the labels are related as required:
+- `qExtTagIso hq n k l h` $: \bigwedge_q^k \cong (\bigwedge_q^l)^*$ for `h : k + l = n`, the
+  duality isomorphism $D_k$, with `qExtTagUp` its forward map and `qExtTagDown` its signed inverse;
+- `qExtRungE`, `qExtRungF`, the ladder rungs, composites of a comultiplication and a
+  multiplication.
 -/
 
 public noncomputable section
@@ -26,914 +32,409 @@ open PaperLib.DrinfeldJimbo PaperLib.DrinfeldJimbo.TypeA
 
 namespace Papers.arxiv_1210_6437
 
+open scoped FiniteHopfModuleCat
+
 section GeneratingMapsEquiv
 
 variable {K : Type*} [Field K] {q : K}
 
-/-! ### 3. Lemma 3.1.1 (`lem:slnmaps`), part 1: Comultiplication morphism $M'_{k,l}$ -/
+/-! ### Lemma 3.1.1 (`lem:slnmaps`), part 2: the duality isomorphism $D_k$ -/
 
-/-- Helper bijection between `k`-subsets of `swapElem S a b` containing `b` and `k`-subsets of `S`
-containing `a` (when `a ∈ S, b ∉ S`). -/
-private theorem sum_powersetCard_swap_mem {α : Type*} [AddCommMonoid α] {n k : ℕ}
-    {S : Finset (Fin n)} {a b : Fin n} (hab : a ≠ b) (haS : a ∈ S) (hbS : b ∉ S)
-    (f : {T' // T' ∈ powersetCard k (swapElem S a b)} → α)
-    (g : {T // T ∈ powersetCard k S} → α)
-    (hfg : ∀ (T' : {T' // T' ∈ powersetCard k (swapElem S a b)}) (_hbT' : b ∈ T'.val)
-      (hmem : swapElem T'.val b a ∈ powersetCard k S),
-      f T' = g ⟨swapElem T'.val b a, hmem⟩) :
-    ∑ T' ∈ (powersetCard k (swapElem S a b)).attach.filter (fun T' ↦ b ∈ T'.val), f T' =
-      ∑ T ∈ (powersetCard k S).attach.filter (fun T ↦ a ∈ T.val), g T := by
-  have ha_not : ∀ {T' : Finset (Fin n)}, T' ⊆ swapElem S a b → a ∉ T' := fun hsub ha ↦ by
-    rcases swapElem_mem_iff.mp (hsub ha) with heq | ⟨hne, _⟩
-    · exact hab heq
-    · exact hne rfl
-  refine sum_bij'
-    (fun T' hT' ↦ ⟨swapElem T'.val b a, by
-      rw [mem_filter] at hT'; have h := mem_powersetCard.mp T'.property
-      rw [mem_powersetCard]; refine ⟨?_, (card_swapElem hT'.right (ha_not h.left)).trans h.right⟩
-      intro x hx; rcases swapElem_mem_iff.mp hx with rfl | ⟨hxb, hxT'⟩
-      · exact haS
-      · rcases swapElem_mem_iff.mp (h.left hxT') with rfl | ⟨_, hxS⟩
-        · exact absurd rfl hxb
-        · exact hxS⟩)
-    (fun T hT ↦ ⟨swapElem T.val a b, by
-      rw [mem_filter] at hT; have h := mem_powersetCard.mp T.property
-      have hbT : b ∉ T.val := fun hb ↦ hbS (h.left hb)
-      rw [mem_powersetCard]; refine ⟨?_, (card_swapElem hT.right hbT).trans h.right⟩
-      intro x hx; rcases swapElem_mem_iff.mp hx with rfl | ⟨hxa, hxT⟩
-      · exact swapElem_mem_iff.mpr (Or.inl rfl)
-      · exact swapElem_mem_iff.mpr (Or.inr ⟨hxa, h.left hxT⟩)⟩)
-    (fun T' _ ↦ mem_filter.mpr ⟨mem_attach _ _, swapElem_mem_iff.mpr (Or.inl rfl)⟩)
-    (fun T _ ↦ mem_filter.mpr ⟨mem_attach _ _, swapElem_mem_iff.mpr (Or.inl rfl)⟩)
-    (fun T' hT' ↦ Subtype.ext (swapElem_swapElem (mem_filter.mp hT').right
-      (ha_not (mem_powersetCard.mp T'.property).left)))
-    (fun T hT ↦ Subtype.ext (swapElem_swapElem (mem_filter.mp hT).right
-      (fun hb ↦ hbS ((mem_powersetCard.mp T.property).left hb))))
-    (fun T' hT' ↦ hfg T' (mem_filter.mp hT').right _)
-
-/-- Helper bijection between `k`-subsets of `swapElem S a b` not containing `b` and `k`-subsets of
-`S` not containing `a` (when `a ∈ S, b ∉ S`). -/
-private theorem sum_powersetCard_swap_notMem {α : Type*} [AddCommMonoid α] {n k : ℕ}
-    {S : Finset (Fin n)} {a b : Fin n} (hab : a ≠ b) (hbS : b ∉ S)
-    (f : {T' // T' ∈ powersetCard k (swapElem S a b)} → α)
-    (g : {T // T ∈ powersetCard k S} → α)
-    (hfg : ∀ (T' : {T' // T' ∈ powersetCard k (swapElem S a b)}) (_hbT' : b ∉ T'.val)
-      (hmem : T'.val ∈ powersetCard k S), f T' = g ⟨T'.val, hmem⟩) :
-    ∑ T' ∈ (powersetCard k (swapElem S a b)).attach.filter (fun T' ↦ b ∉ T'.val), f T' =
-      ∑ T ∈ (powersetCard k S).attach.filter (fun T ↦ a ∉ T.val), g T := by
-  refine sum_bij'
-    (fun T' hT' ↦ ⟨T'.val, by
-      rw [mem_filter] at hT'; have h := mem_powersetCard.mp T'.property
-      rw [mem_powersetCard]; refine ⟨fun x hx ↦ ?_, h.right⟩
-      rcases swapElem_mem_iff.mp (h.left hx) with rfl | ⟨_, hxS⟩
-      · exact absurd hx hT'.right
-      · exact hxS⟩)
-    (fun T hT ↦ ⟨T.val, by
-      rw [mem_filter] at hT; have h := mem_powersetCard.mp T.property
-      rw [mem_powersetCard]
-      exact ⟨fun x hx ↦ swapElem_mem_iff.mpr (Or.inr ⟨fun heq ↦ hT.right (heq ▸ hx), h.left hx⟩),
-        h.right⟩⟩)
-    (fun T' _ ↦ mem_filter.mpr ⟨mem_attach _ _, fun ha ↦ by
-      rcases swapElem_mem_iff.mp ((mem_powersetCard.mp T'.property).left ha) with heq | ⟨hne, _⟩
-      · exact hab heq
-      · exact hne rfl⟩)
-    (fun T _ ↦ mem_filter.mpr
-      ⟨mem_attach _ _, fun hb ↦ hbS ((mem_powersetCard.mp T.property).left hb)⟩)
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun T' hT' ↦ hfg T' (mem_filter.mp hT').right _)
-
-/-- Helper bijection pairing `a ∈ T, b ∉ T` with `b ∈ T', a ∉ T'` inside `powersetCard k S`
-when both `a, b ∈ S`. -/
-private theorem sum_powersetCard_cancel {α : Type*} [AddCommGroup α] {n k : ℕ}
-    {S : Finset (Fin n)} {a b : Fin n} (hab : a ≠ b) (haS : a ∈ S) (hbS : b ∈ S)
-    (f g : {T // T ∈ powersetCard k S} → α)
-    (hfg : ∀ (T : {T // T ∈ powersetCard k S}) (_haT : a ∈ T.val) (_hbT : b ∉ T.val)
-      (hmem : swapElem T.val a b ∈ powersetCard k S),
-      f T + g ⟨swapElem T.val a b, hmem⟩ = 0) :
-    (∑ T ∈ (powersetCard k S).attach.filter (fun T ↦ a ∈ T.val ∧ b ∉ T.val), f T) +
-      (∑ T' ∈ (powersetCard k S).attach.filter (fun T' ↦ b ∈ T'.val ∧ a ∉ T'.val), g T') = 0 := by
-  rw [add_eq_zero_iff_eq_neg, ← sum_neg_distrib]
-  refine sum_bij'
-    (fun T hT ↦ ⟨swapElem T.val a b, by
-      rw [mem_filter] at hT; have h := mem_powersetCard.mp T.property
-      rw [mem_powersetCard]
-      refine ⟨fun x hx ↦ ?_, (card_swapElem hT.right.left hT.right.right).trans h.right⟩
-      rcases swapElem_mem_iff.mp hx with rfl | ⟨_, hxT⟩
-      · exact hbS
-      · exact h.left hxT⟩)
-    (fun T' hT' ↦ ⟨swapElem T'.val b a, by
-      rw [mem_filter] at hT'; have h := mem_powersetCard.mp T'.property
-      rw [mem_powersetCard]
-      refine ⟨fun x hx ↦ ?_, (card_swapElem hT'.right.left hT'.right.right).trans h.right⟩
-      rcases swapElem_mem_iff.mp hx with rfl | ⟨_, hxT'⟩
-      · exact haS
-      · exact h.left hxT'⟩)
-    (fun T _ ↦ mem_filter.mpr ⟨mem_attach _ _, swapElem_mem_iff.mpr (Or.inl rfl), by
-      rw [swapElem_mem_iff]; push Not; exact ⟨hab, fun h ↦ absurd rfl h⟩⟩)
-    (fun T' _ ↦ mem_filter.mpr ⟨mem_attach _ _, swapElem_mem_iff.mpr (Or.inl rfl), by
-      rw [swapElem_mem_iff]; push Not; exact ⟨hab.symm, fun h ↦ absurd rfl h⟩⟩)
-    (fun T hT ↦ Subtype.ext
-      (swapElem_swapElem (mem_filter.mp hT).right.left (mem_filter.mp hT).right.right))
-    (fun T' hT' ↦ Subtype.ext
-      (swapElem_swapElem (mem_filter.mp hT').right.left (mem_filter.mp hT').right.right))
-    (fun T hT ↦ eq_neg_of_add_eq_zero_left
-      (hfg T (mem_filter.mp hT).right.left (mem_filter.mp hT).right.right _))
-
-private theorem sdiff_swapElem_self {n : ℕ} {S T' : Finset (Fin n)} {a b : Fin n}
-    (hab : a ≠ b) (haS : a ∈ S) (hbS : b ∉ S) (hbT' : b ∈ T') :
-    swapElem S a b \ T' = S \ swapElem T' b a := by
-  ext x; simp only [mem_sdiff, swapElem_mem_iff]
-  by_cases hxa : x = a <;> by_cases hxb : x = b
-  · exact absurd (hxa.symm.trans hxb) hab
-  · subst hxa; simp [hab, haS]
-  · subst hxb; simp [hbT', hbS]
-  · simp [hxa, hxb]
-
-private theorem sdiff_swapElem_notMem {n : ℕ} {S T' : Finset (Fin n)} {a b : Fin n}
-    (hab : a ≠ b) (hbT' : b ∉ T') :
-    swapElem S a b \ T' = swapElem (S \ T') a b := by
-  ext x; simp only [mem_sdiff, swapElem_mem_iff]
-  by_cases hxa : x = a <;> by_cases hxb : x = b
-  · exact absurd (hxa.symm.trans hxb) hab
-  · subst hxa; simp [hab]
-  · subst hxb; simp [hbT']
-  · simp [hxa, hxb]
-
-private theorem swapElem_sdiff_swapElem {n : ℕ} {S T : Finset (Fin n)} {a b : Fin n}
-    (hab : a ≠ b) (hbS : b ∈ S) (haT : a ∈ T) (hbT : b ∉ T) :
-    swapElem (S \ swapElem T a b) a b = S \ T := by
-  ext x; simp only [mem_sdiff, swapElem_mem_iff]
-  by_cases hxa : x = a <;> by_cases hxb : x = b
-  · exact absurd (hxa.symm.trans hxb) hab
-  · subst hxa; simp [hab, haT]
-  · subst hxb; simp [hbS, hbT]
-  · simp [hxa, hxb]
-
-private def qExtComulKLinear (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
-    QExtMod hq n (k + l) →ₗ[K]
-      BialgebraModule.Tensor K (UqSl K q n) (QExtMod hq n k) (QExtMod hq n l) :=
-  (BialgebraModule.tensorEquiv K (UqSl K q n) _ _).symm.toLinearMap ∘ₗ
-    TensorProduct.map QExtMod.toFinsuppEquiv.symm.toLinearMap
-      QExtMod.toFinsuppEquiv.symm.toLinearMap ∘ₗ
-    qExtComulLinear q n k l ∘ₗ QExtMod.toFinsuppEquiv.toLinearMap
-
-private theorem qExtComulKLinear_basis (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
-    (S : SubsetCard n (k + l)) :
-    qExtComulKLinear hq n k l (QExtMod.basisVec S) =
-      ((-1 : K) ^ (k * l)) •
-        ∑ T ∈ (powersetCard k S.val).attach,
-          ((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-            BialgebraModule.tmul K (UqSl K q n)
-              (QExtMod.basisVec ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-              (QExtMod.basisVec ⟨S.val \ T.val, by
-                have h := mem_powersetCard.mp T.property
-                rw [card_sdiff_of_subset h.left, S.property, h.right]; omega⟩) := by
-  simp only [qExtComulKLinear, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    QExtMod.toFinsuppEquiv_basisVec, qExtComulLinear_basis, map_smul, map_sum,
-    TensorProduct.map_tmul]
-  congr 1; refine sum_congr rfl fun T _ ↦ ?_
-  rw [BialgebraModule.tensorEquiv_symm_tmul]; rfl
-
-private theorem qExtComulKLinear_smul_ckmE (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
-    (i : Fin (n - 1)) (S : SubsetCard n (k + l)) :
-    qExtComulKLinear hq n k l (ckmE q i • QExtMod.basisVec S) =
-      ckmE q i • qExtComulKLinear hq n k l (QExtMod.basisVec S) := by
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  have hnq : -q ≠ 0 := neg_ne_zero.mpr hq0
-  set a : Fin n := ⟨i.val + 1, by omega⟩; set b : Fin n := ⟨i.val, by omega⟩
-  have hab : a ≠ b := fun h ↦ by have := congrArg Fin.val h; dsimp [a, b] at this; omega
-  rw [QExtMod.ckmE_smul_basisVec, qExtComulKLinear_basis, smul_comm, smul_sum]
-  have hterm : ∀ T ∈ (powersetCard k S.val).attach,
-      ckmE q i • (((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-        BialgebraModule.tmul K (UqSl K q n)
-          (QExtMod.basisVec (hq := hq) ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-          (QExtMod.basisVec (hq := hq) ⟨S.val \ T.val, by
-            have h := mem_powersetCard.mp T.property
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩)) =
-      ((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-        (BialgebraModule.tmul K (UqSl K q n)
-          (ckmE q i • QExtMod.basisVec ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-          (ckmK q i • QExtMod.basisVec ⟨S.val \ T.val, by
-            have h := mem_powersetCard.mp T.property
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩) +
-        BialgebraModule.tmul K (UqSl K q n)
-          (QExtMod.basisVec ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-          (ckmE q i • QExtMod.basisVec ⟨S.val \ T.val, by
-            have h := mem_powersetCard.mp T.property
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩)) :=
-    fun T _ ↦ by rw [smul_comm, smul_tmul_of_comul_add (comul_ckmE q i), one_smul]
-  rw [sum_congr rfl hterm]
-  simp_rw [smul_add, sum_add_distrib]
-  by_cases hS : a ∈ S.val ∧ b ∉ S.val
-  · rw [dite_eq_left (by simpa [a, b] using hS), qExtComulKLinear_basis]
-    congr 1
-    set S' : SubsetCard n (k + l) :=
-      ⟨swapElem S.val a b, (card_swapElem hS.left hS.right).trans S.property⟩
-    rw [← sum_filter_add_sum_filter_not (powersetCard k S'.val).attach (fun T' ↦ b ∈ T'.val)]
-    congr 1
-    · rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ a ∈ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have haT : a ∉ T.val := fun h ↦ hn (mem_filter.mpr ⟨mem_attach _ T, h⟩)
-            simp [QExtMod.ckmE_smul_basisVec, a, haT]).symm]
-      refine sum_powersetCard_swap_mem hab hS.left hS.right _ _ fun T' hbT' hmem ↦ ?_
-      have hsub := (mem_powersetCard.mp T'.property).left
-      have haT' : a ∉ T'.val := fun ha ↦ by
-        rcases swapElem_mem_iff.mp (hsub ha) with heq | ⟨hne, _⟩
-        · exact hab heq
-        · exact hne rfl
-      set T := swapElem T'.val b a
-      have haT : a ∈ T := swapElem_mem_iff.mpr (Or.inl rfl)
-      have hbT : b ∉ T := by
-        rw [swapElem_mem_iff]; push Not; exact ⟨hab.symm, fun h ↦ absurd rfl h⟩
-      have hT_back : swapElem T a b = T'.val := swapElem_swapElem hbT' haT'
-      have hdiff : S'.val \ T'.val = S.val \ T := sdiff_swapElem_self hab hS.left hS.right hbT'
-      have hnb : b ∉ S.val \ T := fun h ↦ hS.right (mem_sdiff.mp h).left
-      have hna : a ∉ S.val \ T := fun h ↦ (mem_sdiff.mp h).right haT
-      have hkw : qExtKWeight q i (S.val \ T) = 1 := by simp [qExtKWeight, a, b, hna, hnb]
-      dsimp only [T] at hkw
-      have hinv : invCount (S'.val \ T'.val) T'.val = invCount (S.val \ T) T := by
-        rw [hdiff, ← hT_back]
-        have h1 := invCount_swapElem_adj_right i (S := S.val \ T) haT hbT
-        dsimp only [a, b] at hnb h1 ⊢; simp only [hnb, ↓reduceIte] at h1; omega
-      simp only [QExtMod.ckmE_smul_basisVec, QExtMod.ckmK_smul_basisVec, hkw, one_smul, hinv]
-      rw [dite_eq_left (by simpa [a, b] using ⟨haT, hbT⟩)]
-      congr 1
-      rw [show (⟨T'.val, (mem_powersetCard.mp T'.property).right⟩ : SubsetCard n k) =
-            ⟨swapElem T ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩,
-              (card_swapElem haT hbT).trans
-                (by rw [card_swapElem hbT' haT']
-                    exact (mem_powersetCard.mp T'.property).right)⟩
-          from Subtype.ext hT_back.symm]
-      rw [show (⟨S'.val \ T'.val, by
-            have h := mem_powersetCard.mp T'.property
-            rw [card_sdiff_of_subset h.left, S'.property, h.right, Nat.add_sub_cancel_left]⟩ :
-              SubsetCard n l) =
-          ⟨S.val \ T, by
-            have h := mem_powersetCard.mp hmem
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩
-          from Subtype.ext hdiff]
-    · rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ a ∉ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have haT : a ∈ T.val := by
-              by_contra h; exact hn (mem_filter.mpr ⟨mem_attach _ T, h⟩)
-            have hna : a ∉ S.val \ T.val := fun h ↦ (mem_sdiff.mp h).right haT
-            simp [QExtMod.ckmE_smul_basisVec, a, hna]).symm]
-      refine sum_powersetCard_swap_notMem hab hS.right _ _ fun T' hbT' _ ↦ ?_
-      have haT' : a ∉ T'.val := fun ha ↦ by
-        rcases swapElem_mem_iff.mp ((mem_powersetCard.mp T'.property).left ha) with
-          heq | ⟨hne, _⟩
-        · exact hab heq
-        · exact hne rfl
-      have haD : a ∈ S.val \ T'.val := mem_sdiff.mpr ⟨hS.left, haT'⟩
-      have hbD : b ∉ S.val \ T'.val := fun h ↦ hS.right (mem_sdiff.mp h).left
-      have hdiff : S'.val \ T'.val = swapElem (S.val \ T'.val) a b :=
-        sdiff_swapElem_notMem hab hbT'
-      have hinv : invCount (S'.val \ T'.val) T'.val = invCount (S.val \ T'.val) T'.val := by
-        rw [hdiff]; have h1 := invCount_swapElem_adj_left i (T := T'.val) haD hbD
-        dsimp only [a, b] at haT' h1 ⊢; simp only [haT', ↓reduceIte] at h1; omega
-      simp only [QExtMod.ckmE_smul_basisVec, hinv]
-      rw [dite_eq_left ⟨by dsimp [a] at haD; exact haD, by dsimp [b] at hbD; exact hbD⟩]
-      congr 1
-      exact congrArg (BialgebraModule.tmul K (UqSl K q n) _)
-        (congrArg QExtMod.basisVec (Subtype.ext hdiff))
-  · rw [dite_eq_right (by simpa [a, b] using hS), map_zero, ← smul_zero ((-1 : K) ^ (k * l))]
-    congr 1
-    by_cases haS : a ∈ S.val
-    · have hbS : b ∈ S.val := by by_contra h; exact hS ⟨haS, h⟩
-      rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ a ∈ T.val ∧ b ∉ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have hc : ¬ (a ∈ T.val ∧ b ∉ T.val) :=
-              fun h ↦ hn (mem_filter.mpr ⟨mem_attach _ T, h⟩)
-            rw [QExtMod.ckmE_smul_basisVec, dite_eq_right (by simpa [a, b] using hc),
-              BialgebraModule.zero_tmul, smul_zero]).symm]
-      rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ b ∈ T.val ∧ a ∉ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have hc : ¬ (a ∈ S.val \ T.val ∧ b ∉ S.val \ T.val) := by
-              rintro ⟨haD, hbD⟩; rw [mem_sdiff] at haD hbD
-              have hbT : b ∈ T.val := by by_contra h; exact hbD ⟨hbS, h⟩
-              exact hn (mem_filter.mpr ⟨mem_attach _ T, hbT, haD.right⟩)
-            rw [QExtMod.ckmE_smul_basisVec, dite_eq_right (by simpa [a, b] using hc),
-              BialgebraModule.tmul_zero, smul_zero]).symm]
-      symm; refine sum_powersetCard_cancel hab haS hbS _ _ fun T haT hbT _ ↦ ?_
-      set T' := swapElem T.val a b
-      have haT' : a ∉ T' := by
-        rw [swapElem_mem_iff]; push Not; exact ⟨hab, fun h ↦ absurd rfl h⟩
-      have hbT' : b ∈ T' := swapElem_mem_iff.mpr (Or.inl rfl)
-      have haD : a ∉ S.val \ T.val := fun h ↦ (mem_sdiff.mp h).right haT
-      have hbD : b ∈ S.val \ T.val := mem_sdiff.mpr ⟨hbS, hbT⟩
-      have haD' : a ∈ S.val \ T' := mem_sdiff.mpr ⟨haS, haT'⟩
-      have hbD' : b ∉ S.val \ T' := fun h ↦ (mem_sdiff.mp h).right hbT'
-      have hkw : qExtKWeight q i (S.val \ T.val) = q := by simp [qExtKWeight, a, b, haD, hbD]
-      have hD_eq : swapElem (S.val \ T') a b = S.val \ T.val :=
-        swapElem_sdiff_swapElem hab hbS haT hbT
-      have hinv : (invCount (S.val \ T.val) T.val : ℤ) =
-          (invCount (S.val \ T') T' : ℤ) + 1 := by
-        have h1 := invCount_swapElem_adj_left i (T := T') haD' hbD'
-        have h2 := invCount_swapElem_adj_right i (S := S.val \ T.val) haT hbT
-        dsimp only [T', a, b] at hD_eq haT' hbD h1 h2 ⊢
-        rw [hD_eq] at h1; simp only [haT', hbD, ↓reduceIte] at h1 h2; omega
-      simp only [QExtMod.ckmE_smul_basisVec, QExtMod.ckmK_smul_basisVec, hkw,
-        BialgebraModule.tmul_smul, smul_smul]
-      rw [dite_eq_left (by simpa [a, b] using ⟨haT, hbT⟩),
-        dite_eq_left ⟨by dsimp [T', a, b] at haD'; exact haD',
-          by dsimp [T', a, b] at hbD'; exact hbD'⟩]
-      have hD_sub : (⟨swapElem (S.val \ swapElem T.val ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩)
-            ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩, by
-          have hcard := card_swapElem haD' hbD'
-          have h := mem_powersetCard.mp T.property
-          have hT' : T' ⊆ S.val := fun x hx ↦ by
-            rcases swapElem_mem_iff.mp hx with rfl | ⟨_, hxT⟩
-            · exact hbS
-            · exact h.left hxT
-          dsimp only [T', a, b] at hcard hT'
-          rw [hcard, card_sdiff_of_subset hT', S.property, card_swapElem haT hbT, h.right,
-            Nat.add_sub_cancel_left]⟩ : SubsetCard n l) =
-        ⟨S.val \ T.val, by
-          have h := mem_powersetCard.mp T.property
-          rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩ :=
-        Subtype.ext hD_eq
-      rw [hD_sub, ← add_smul, hinv, neg_add, zpow_add₀ hnq, zpow_neg_one]
-      have hz : (-q) ^ (-(invCount (S.val \ T') T' : ℤ)) * (-q)⁻¹ * q +
-          (-q) ^ (-(invCount (S.val \ T') T' : ℤ)) = 0 := by field_simp [hq0]; ring
-      rw [hz, zero_smul]
-    · rw [sum_eq_zero fun T _ ↦ by
-          have haT : a ∉ T.val := fun h ↦ haS ((mem_powersetCard.mp T.property).left h)
-          simp [QExtMod.ckmE_smul_basisVec, a, haT],
-        sum_eq_zero fun T _ ↦ by
-          have haD : a ∉ S.val \ T.val := fun h ↦ haS (mem_sdiff.mp h).left
-          simp [QExtMod.ckmE_smul_basisVec, a, haD], add_zero]
-
-private theorem qExtComulKLinear_smul_ckmF (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
-    (i : Fin (n - 1)) (S : SubsetCard n (k + l)) :
-    qExtComulKLinear hq n k l (ckmF q i • QExtMod.basisVec S) =
-      ckmF q i • qExtComulKLinear hq n k l (QExtMod.basisVec S) := by
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  have hnq : -q ≠ 0 := neg_ne_zero.mpr hq0
-  set a : Fin n := ⟨i.val, by omega⟩; set b : Fin n := ⟨i.val + 1, by omega⟩
-  have hab : a ≠ b := fun h ↦ by have := congrArg Fin.val h; dsimp [a, b] at this; omega
-  rw [QExtMod.ckmF_smul_basisVec, qExtComulKLinear_basis, smul_comm, smul_sum]
-  have hterm : ∀ T ∈ (powersetCard k S.val).attach,
-      ckmF q i • (((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-        BialgebraModule.tmul K (UqSl K q n)
-          (QExtMod.basisVec (hq := hq) ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-          (QExtMod.basisVec (hq := hq) ⟨S.val \ T.val, by
-            have h := mem_powersetCard.mp T.property
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩)) =
-      ((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-        (BialgebraModule.tmul K (UqSl K q n)
-          (ckmF q i • QExtMod.basisVec ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-          (QExtMod.basisVec ⟨S.val \ T.val, by
-            have h := mem_powersetCard.mp T.property
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩) +
-        BialgebraModule.tmul K (UqSl K q n)
-          (ckmKInv q i • QExtMod.basisVec ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-          (ckmF q i • QExtMod.basisVec ⟨S.val \ T.val, by
-            have h := mem_powersetCard.mp T.property
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩)) :=
-    fun T _ ↦ by rw [smul_comm, smul_tmul_of_comul_add (comul_ckmF q i), one_smul]
-  rw [sum_congr rfl hterm]
-  simp_rw [smul_add, sum_add_distrib]
-  by_cases hS : a ∈ S.val ∧ b ∉ S.val
-  · rw [dite_eq_left (by simpa [a, b] using hS), qExtComulKLinear_basis]
-    congr 1
-    set S' : SubsetCard n (k + l) :=
-      ⟨swapElem S.val a b, (card_swapElem hS.left hS.right).trans S.property⟩
-    rw [← sum_filter_add_sum_filter_not (powersetCard k S'.val).attach (fun T' ↦ b ∈ T'.val)]
-    congr 1
-    · rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ a ∈ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have haT : a ∉ T.val := fun h ↦ hn (mem_filter.mpr ⟨mem_attach _ T, h⟩)
-            simp [QExtMod.ckmF_smul_basisVec, a, haT]).symm]
-      refine sum_powersetCard_swap_mem hab hS.left hS.right _ _ fun T' hbT' hmem ↦ ?_
-      have haT' : a ∉ T'.val := fun ha ↦ by
-        rcases swapElem_mem_iff.mp ((mem_powersetCard.mp T'.property).left ha) with
-          heq | ⟨hne, _⟩
-        · exact hab heq
-        · exact hne rfl
-      set T := swapElem T'.val b a
-      have haT : a ∈ T := swapElem_mem_iff.mpr (Or.inl rfl)
-      have hbT : b ∉ T := by
-        rw [swapElem_mem_iff]; push Not; exact ⟨hab.symm, fun h ↦ absurd rfl h⟩
-      have hT_back : swapElem T a b = T'.val := swapElem_swapElem hbT' haT'
-      have hdiff : S'.val \ T'.val = S.val \ T := sdiff_swapElem_self hab hS.left hS.right hbT'
-      have hna : a ∉ S.val \ T := fun h ↦ (mem_sdiff.mp h).right haT
-      have hinv : invCount (S'.val \ T'.val) T'.val = invCount (S.val \ T) T := by
-        rw [hdiff, ← hT_back]
-        have h1 := invCount_swapElem_adj_F_right i (S := S.val \ T) haT hbT
-        dsimp only [a, b] at hna h1 ⊢; simp only [hna, ↓reduceIte] at h1; omega
-      simp only [QExtMod.ckmF_smul_basisVec, hinv]
-      rw [dite_eq_left (by simpa [a, b] using ⟨haT, hbT⟩)]
-      congr 1
-      rw [show (⟨T'.val, (mem_powersetCard.mp T'.property).right⟩ : SubsetCard n k) =
-            ⟨swapElem T ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩,
-              (card_swapElem haT hbT).trans
-                (by rw [card_swapElem hbT' haT']
-                    exact (mem_powersetCard.mp T'.property).right)⟩
-          from Subtype.ext hT_back.symm]
-      rw [show (⟨S'.val \ T'.val, by
-            have h := mem_powersetCard.mp T'.property
-            rw [card_sdiff_of_subset h.left, S'.property, h.right, Nat.add_sub_cancel_left]⟩ :
-              SubsetCard n l) =
-          ⟨S.val \ T, by
-            have h := mem_powersetCard.mp hmem
-            rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩
-          from Subtype.ext hdiff]
-    · rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ a ∉ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have haT : a ∈ T.val := by
-              by_contra h; exact hn (mem_filter.mpr ⟨mem_attach _ T, h⟩)
-            have hna : a ∉ S.val \ T.val := fun h ↦ (mem_sdiff.mp h).right haT
-            simp [QExtMod.ckmF_smul_basisVec, a, hna]).symm]
-      refine sum_powersetCard_swap_notMem hab hS.right _ _ fun T' hbT' _ ↦ ?_
-      have haT' : a ∉ T'.val := fun ha ↦ by
-        rcases swapElem_mem_iff.mp ((mem_powersetCard.mp T'.property).left ha) with
-          heq | ⟨hne, _⟩
-        · exact hab heq
-        · exact hne rfl
-      have haD : a ∈ S.val \ T'.val := mem_sdiff.mpr ⟨hS.left, haT'⟩
-      have hbD : b ∉ S.val \ T'.val := fun h ↦ hS.right (mem_sdiff.mp h).left
-      have hdiff : S'.val \ T'.val = swapElem (S.val \ T'.val) a b :=
-        sdiff_swapElem_notMem hab hbT'
-      have hkw : qExtKWeight q⁻¹ i T'.val = 1 := by simp [qExtKWeight, a, b, haT', hbT']
-      have hinv : invCount (S'.val \ T'.val) T'.val = invCount (S.val \ T'.val) T'.val := by
-        rw [hdiff]; have h1 := invCount_swapElem_adj_F_left i (T := T'.val) haD hbD
-        dsimp only [a, b] at hbT' h1 ⊢; simp only [hbT', ↓reduceIte] at h1; omega
-      simp only [QExtMod.ckmF_smul_basisVec, QExtMod.ckmKInv_smul_basisVec, hkw, one_smul, hinv]
-      rw [dite_eq_left ⟨by dsimp [a] at haD; exact haD, by dsimp [b] at hbD; exact hbD⟩]
-      congr 1
-      exact congrArg (BialgebraModule.tmul K (UqSl K q n) _)
-        (congrArg QExtMod.basisVec (Subtype.ext hdiff))
-  · rw [dite_eq_right (by simpa [a, b] using hS), map_zero, ← smul_zero ((-1 : K) ^ (k * l))]
-    congr 1
-    by_cases haS : a ∈ S.val
-    · have hbS : b ∈ S.val := by by_contra h; exact hS ⟨haS, h⟩
-      rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ a ∈ T.val ∧ b ∉ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have hc : ¬ (a ∈ T.val ∧ b ∉ T.val) :=
-              fun h ↦ hn (mem_filter.mpr ⟨mem_attach _ T, h⟩)
-            rw [QExtMod.ckmF_smul_basisVec, dite_eq_right (by simpa [a, b] using hc),
-              BialgebraModule.zero_tmul, smul_zero]).symm]
-      rw [show ∑ T ∈ (powersetCard k S.val).attach, _ =
-          ∑ T ∈ (powersetCard k S.val).attach.filter (fun T ↦ b ∈ T.val ∧ a ∉ T.val), _ from
-          (sum_subset (filter_subset _ _) fun T _ hn ↦ by
-            have hc : ¬ (a ∈ S.val \ T.val ∧ b ∉ S.val \ T.val) := by
-              rintro ⟨haD, hbD⟩; rw [mem_sdiff] at haD hbD
-              have hbT : b ∈ T.val := by by_contra h; exact hbD ⟨hbS, h⟩
-              exact hn (mem_filter.mpr ⟨mem_attach _ T, hbT, haD.right⟩)
-            rw [QExtMod.ckmF_smul_basisVec, dite_eq_right (by simpa [a, b] using hc),
-              BialgebraModule.tmul_zero, smul_zero]).symm]
-      symm; refine sum_powersetCard_cancel hab haS hbS _ _ fun T haT hbT _ ↦ ?_
-      set T' := swapElem T.val a b
-      have haT' : a ∉ T' := by
-        rw [swapElem_mem_iff]; push Not; exact ⟨hab, fun h ↦ absurd rfl h⟩
-      have hbT' : b ∈ T' := swapElem_mem_iff.mpr (Or.inl rfl)
-      have haD' : a ∈ S.val \ T' := mem_sdiff.mpr ⟨haS, haT'⟩
-      have hbD' : b ∉ S.val \ T' := fun h ↦ (mem_sdiff.mp h).right hbT'
-      have hkw : qExtKWeight q⁻¹ i T' = q := by simp [qExtKWeight, a, b, haT', hbT', inv_inv]
-      dsimp only [T'] at hkw
-      have hD_eq : swapElem (S.val \ T') a b = S.val \ T.val :=
-        swapElem_sdiff_swapElem hab hbS haT hbT
-      have hinv : (invCount (S.val \ T') T' : ℤ) =
-          (invCount (S.val \ T.val) T.val : ℤ) + 1 := by
-        have h1 := invCount_swapElem_adj_F_left i (T := T') haD' hbD'
-        have h2 := invCount_swapElem_adj_F_right i (S := S.val \ T.val) haT hbT
-        have haD : a ∉ S.val \ T.val := fun h ↦ (mem_sdiff.mp h).right haT
-        dsimp only [T', a, b] at hD_eq hbT' haD h1 h2 ⊢
-        rw [hD_eq] at h1; simp only [hbT', haD, ↓reduceIte] at h1 h2; omega
-      simp only [QExtMod.ckmF_smul_basisVec, QExtMod.ckmKInv_smul_basisVec, hkw,
-        ← BialgebraModule.smul_tmul', smul_smul]
-      rw [dite_eq_left (by simpa [a, b] using ⟨haT, hbT⟩),
-        dite_eq_left ⟨by dsimp [T', a, b] at haD'; exact haD',
-          by dsimp [T', a, b] at hbD'; exact hbD'⟩]
-      have hD_sub : (⟨swapElem (S.val \ swapElem T.val ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩)
-            ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩, by
-          have hcard := card_swapElem haD' hbD'
-          have h := mem_powersetCard.mp T.property
-          have hT' : T' ⊆ S.val := fun x hx ↦ by
-            rcases swapElem_mem_iff.mp hx with rfl | ⟨_, hxT⟩
-            · exact hbS
-            · exact h.left hxT
-          dsimp only [T', a, b] at hcard hT'
-          rw [hcard, card_sdiff_of_subset hT', S.property, card_swapElem haT hbT, h.right,
-            Nat.add_sub_cancel_left]⟩ : SubsetCard n l) =
-        ⟨S.val \ T.val, by
-          have h := mem_powersetCard.mp T.property
-          rw [card_sdiff_of_subset h.left, S.property, h.right, Nat.add_sub_cancel_left]⟩ :=
-        Subtype.ext hD_eq
-      rw [hD_sub, ← add_smul, hinv, neg_add, zpow_add₀ hnq, zpow_neg_one]
-      have hz : (-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ)) +
-          (-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ)) * (-q)⁻¹ * q = 0 := by
-        field_simp [hq0]; ring
-      rw [hz, zero_smul]
-    · rw [sum_eq_zero fun T _ ↦ by
-          have haT : a ∉ T.val := fun h ↦ haS ((mem_powersetCard.mp T.property).left h)
-          simp [QExtMod.ckmF_smul_basisVec, a, haT],
-        sum_eq_zero fun T _ ↦ by
-          have haD : a ∉ S.val \ T.val := fun h ↦ haS (mem_sdiff.mp h).left
-          simp [QExtMod.ckmF_smul_basisVec, a, haD], add_zero]
-
-private theorem qExtComulKLinear_smul_ckmK (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
-    (i : Fin (n - 1)) (S : SubsetCard n (k + l)) :
-    qExtComulKLinear hq n k l (ckmK q i • QExtMod.basisVec S) =
-      ckmK q i • qExtComulKLinear hq n k l (QExtMod.basisVec S) := by
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  rw [QExtMod.ckmK_smul_basisVec, map_smul, qExtComulKLinear_basis,
-    smul_comm (qExtKWeight q i S.val), smul_comm (ckmK q i)]
-  congr 1; rw [smul_sum, smul_sum]; refine sum_congr rfl fun T _ ↦ ?_
-  rw [smul_comm (ckmK q i), smul_tmul_of_comul_single (comul_ckmK q i),
-    QExtMod.ckmK_smul_basisVec, QExtMod.ckmK_smul_basisVec,
-    ← BialgebraModule.smul_tmul', BialgebraModule.tmul_smul, smul_smul, smul_smul, smul_smul]
-  congr 1
-  have hkw := qExtKWeight_union hq0 i
-    (disjoint_sdiff_self_right : Disjoint T.val (S.val \ T.val))
-  rw [union_sdiff_of_subset (mem_powersetCard.mp T.property).left] at hkw
-  dsimp only; rw [← hkw]; ring
-
-private theorem qExtComulKLinear_smul_ckmKInv (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
-    (i : Fin (n - 1)) (S : SubsetCard n (k + l)) :
-    qExtComulKLinear hq n k l (ckmKInv q i • QExtMod.basisVec S) =
-      ckmKInv q i • qExtComulKLinear hq n k l (QExtMod.basisVec S) := by
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  rw [QExtMod.ckmKInv_smul_basisVec, map_smul, qExtComulKLinear_basis,
-    smul_comm (qExtKWeight q⁻¹ i S.val), smul_comm (ckmKInv q i)]
-  congr 1; rw [smul_sum, smul_sum]; refine sum_congr rfl fun T _ ↦ ?_
-  rw [smul_comm (ckmKInv q i), smul_tmul_of_comul_single (comul_ckmKInv q i),
-    QExtMod.ckmKInv_smul_basisVec, QExtMod.ckmKInv_smul_basisVec,
-    ← BialgebraModule.smul_tmul', BialgebraModule.tmul_smul, smul_smul, smul_smul, smul_smul]
-  congr 1
-  have hkw := qExtKWeight_union (inv_ne_zero hq0) i
-    (disjoint_sdiff_self_right : Disjoint T.val (S.val \ T.val))
-  rw [union_sdiff_of_subset (mem_powersetCard.mp T.property).left] at hkw
-  dsimp only; rw [← hkw]; ring
-
-/-- **Lemma 3.1.1 (`lem:slnmaps`)**, part 1: the comultiplication map
-$M'_{k,l} : \bigwedge_q^{k+l} \mathbb{C}_q^n \to \bigwedge_q^k \mathbb{C}_q^n \otimes
-\bigwedge_q^l \mathbb{C}_q^n$ is a morphism of $U_q(\mathfrak{sl}_n)$-modules. -/
-def qExtComul (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) :
-    fundObj hq n (k + l) ⟶ fundObj hq n k ⊗ fundObj hq n l :=
-  let φ := qExtComulKLinear hq n k l
-  let hsmul : ∀ (a : UqSl K q n) v, φ (a • v) = a • φ v :=
-    uqSl_linear_of_generators φ
-      (fun i ↦ uqSl_eq_on_qExtMod φ (ckmE q i) (qExtComulKLinear_smul_ckmE hq i))
-      (fun i ↦ uqSl_eq_on_qExtMod φ (ckmF q i) (qExtComulKLinear_smul_ckmF hq i))
-      (fun i ↦ uqSl_eq_on_qExtMod φ (ckmK q i) (qExtComulKLinear_smul_ckmK hq i))
-      (fun i ↦ uqSl_eq_on_qExtMod φ (ckmKInv q i) (qExtComulKLinear_smul_ckmKInv hq i))
-  let fH : QExtMod hq n (k + l) →ₗ[UqSl K q n]
-      BialgebraModule.Tensor K (UqSl K q n) (QExtMod hq n k) (QExtMod hq n l) :=
-    { toFun := φ, map_add' := φ.map_add, map_smul' := hsmul }
-  ObjectProperty.homMk (HopfModuleCat.ofHom
-    ((fundObjTensorEquiv hq n k l).symm.toLinearMap ∘ₗ fH ∘ₗ
-      (fundObjEquiv hq n (k + l)).toLinearMap))
-
-theorem qExtComul_basis (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (S : SubsetCard n (k + l)) :
-    fundObjTensorEquiv hq n k l
-      ((qExtComul hq n k l).hom.hom ((fundObjEquiv hq n (k + l)).symm (QExtMod.basisVec S))) =
-      ((-1 : K) ^ (k * l)) •
-        ∑ T ∈ (powersetCard k S.val).attach,
-          ((-q) ^ (-(invCount (S.val \ T.val) T.val : ℤ))) •
-            BialgebraModule.tmul K (UqSl K q n)
-              (QExtMod.basisVec ⟨T.val, (mem_powersetCard.mp T.property).right⟩)
-              (QExtMod.basisVec ⟨S.val \ T.val, by
-                have h := mem_powersetCard.mp T.property
-                rw [card_sdiff_of_subset h.left, S.property, h.right]; omega⟩) := by
-  unfold qExtComul
-  simp only [ObjectProperty.homMk, HopfModuleCat.ofHom, ModuleCat.hom_ofHom,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, AddHom.coe_mk,
-    LinearEquiv.apply_symm_apply, qExtComulKLinear_basis]
-
-/-! ### 4. Lemma 3.1.1 (`lem:slnmaps`), part 2: Duality isomorphism $D_k$ -/
-
-private theorem subsetCard_disjoint_iff_compl {n k : ℕ} (_hkn : k ≤ n)
-    (S : SubsetCard n k) (T : SubsetCard n (n - k)) :
-    Disjoint S.val T.val ↔ T.val = univ \ S.val := by
+/-- Subsets $S$, $T$ of $\{1, \dots, n\}$ with $|S| + |T| = n$ are disjoint if and only if $T$
+is the complement of $S$. -/
+private theorem disjoint_iff_eq_univ_sdiff {n : ℕ} {S T : Finset (Fin n)}
+    (h : S.card + T.card = n) : Disjoint S T ↔ T = univ \ S := by
   constructor
   · intro hd
     apply Finset.eq_of_subset_of_card_le
     · intro x hxT; exact mem_sdiff.mpr ⟨mem_univ x, fun hxS ↦ Finset.disjoint_left.mp hd hxS hxT⟩
-    · rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, S.property, T.property]
+    · rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
+      omega
   · intro h; rw [h]; exact disjoint_sdiff_self_right
 
-/-- **Lemma 3.1.1 (`lem:slnmaps`)**, part 2: the duality map
-$D_k : \bigwedge_q^k \mathbb{C}_q^n \to (\bigwedge_q^{n-k} \mathbb{C}_q^n)^*$ given by
-$D_k(x_S)(x_T) = (-q)^{\ell(S, T)}$ if $S \cap T = \emptyset$ and $0$ otherwise is a morphism
-of $U_q(\mathfrak{sl}_n)$-modules. -/
-def qExtDual (hq : q - q⁻¹ ≠ 0) (n k : ℕ) (hkn : k ≤ n) :
-    fundObj hq n k ⟶ FiniteHopfModuleCat.dual (fundObj hq n (n - k)) := by
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  let pairing : QExtMod hq n k →ₗ[K] Module.Dual K (QExtMod hq n (n - k)) :=
-    (Finsupp.lsum K fun S : SubsetCard n k ↦
-      LinearMap.smulRight (LinearMap.id (R := K)) <|
-        (Finsupp.lsum K fun T : SubsetCard n (n - k) ↦
-          if Disjoint S.val T.val then
-            ((-q) ^ invCount S.val T.val) • LinearMap.id (R := K)
-          else 0) ∘ₗ
-          QExtMod.toFinsuppEquiv.toLinearMap) ∘ₗ QExtMod.toFinsuppEquiv.toLinearMap
-  let φ : QExtMod hq n k →ₗ[K] BialgebraModule.Dual K (UqSl K q n) (QExtMod hq n (n - k)) :=
-    (BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod hq n (n - k))).symm.toLinearMap ∘ₗ pairing
-  have hφ_apply : ∀ (S : SubsetCard n k) (T : SubsetCard n (n - k)),
-      BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod hq n (n - k)) (φ (QExtMod.basisVec S))
-          (QExtMod.basisVec T) =
-        if Disjoint S.val T.val then (-q) ^ invCount S.val T.val else 0 := by
-    intro S T
-    simp only [φ, pairing, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
-      QExtMod.toFinsuppEquiv_basisVec]
-    have hS : qExtBasis K S = Finsupp.single S (1 : K) := QExtMod.basisVec_eq_single (hq := hq) S
-    have hT : qExtBasis K T = Finsupp.single T (1 : K) := QExtMod.basisVec_eq_single (hq := hq) T
-    rw [hS, Finsupp.lsum_single, LinearMap.smulRight_apply, LinearMap.id_apply, one_smul,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, QExtMod.toFinsuppEquiv_basisVec,
-      hT, Finsupp.lsum_single]
-    split_ifs <;> simp
-  have hsmul : ∀ (a : UqSl K q n) v, φ (a • v) = a • φ v := by
-    apply uqSl_linear_of_generators φ
-    · intro i; refine uqSl_eq_on_qExtMod φ (ckmE q i) fun S ↦ qExtMod_dual_ext fun T ↦ ?_
-      rw [QExtMod.ckmE_smul_basisVec, BialgebraModule.dualEquiv_smul_apply, antipode_ckmE,
-        neg_smul, map_neg, mul_smul, QExtMod.ckmKInv_smul_basisVec, smul_comm (ckmE q i),
-        QExtMod.ckmE_smul_basisVec, map_smul]
-      set a : Fin n := ⟨i.val + 1, by omega⟩; set b : Fin n := ⟨i.val, by omega⟩
-      have hab : a ≠ b := fun h ↦ by have := congrArg Fin.val h; dsimp [a, b] at this; omega
-      by_cases hS : a ∈ S.val ∧ b ∉ S.val <;> by_cases hT : a ∈ T.val ∧ b ∉ T.val
-      · dsimp only [a, b] at hS hT ⊢
-        rw [dite_eq_left hS, dite_eq_left hT, hφ_apply, hφ_apply]
-        have hkw : qExtKWeight q⁻¹ i T.val = q := by simp [qExtKWeight, hT.left, hT.right, inv_inv]
-        rw [hkw]
-        have hiff := swapElem_disjoint_iff (a := a) hS.right hT.right
-        by_cases hd : Disjoint (swapElem S.val a b) T.val
-        · have hd' : Disjoint S.val (swapElem T.val a b) := hiff.mp hd
-          simp only [hd, hd', ↓reduceIte, a, b]
-          have hinv : invCount (swapElem S.val a b) T.val =
-              invCount S.val (swapElem T.val a b) + 1 := by
-            have h1 := invCount_swapElem_adj_left i (T := T.val) hS.left hS.right
-            have h2 := invCount_swapElem_adj_right i (S := S.val) hT.left hT.right
-            dsimp only [a, b] at h1 h2 ⊢; simp only [hS.right, hT.left, ↓reduceIte] at h1 h2; omega
-          dsimp only [a, b] at hinv; rw [hinv, pow_succ']; ring
-        · simp [hd, mt hiff.mpr hd, a, b]
-      · dsimp only [a, b] at hS hT ⊢
-        rw [dite_eq_left hS, dite_eq_right hT, hφ_apply, map_zero, smul_zero, neg_zero]
-        have hnd : ¬ Disjoint (swapElem S.val a b) T.val := fun hd ↦ by
-          have hc := (subsetCard_disjoint_iff_compl hkn
-            ⟨swapElem S.val a b, (card_swapElem hS.left hS.right).trans S.property⟩ T).mp hd
-          refine hT ⟨?_, ?_⟩
-          · rw [hc, mem_sdiff]; refine ⟨mem_univ _, ?_⟩
-            rw [swapElem_mem_iff]; push Not; exact ⟨hab, fun h ↦ absurd rfl h⟩
-          · rw [hc, mem_sdiff]; intro h; exact h.right (swapElem_mem_iff.mpr (Or.inl rfl))
-        simp [hnd, a, b]
-      · dsimp only [a, b] at hS hT ⊢
-        rw [dite_eq_right hS, dite_eq_left hT, map_zero, map_zero,
-          LinearMap.zero_apply, hφ_apply]
-        have hnd : ¬ Disjoint S.val (swapElem T.val a b) := fun hd ↦ by
-          have hc := (subsetCard_disjoint_iff_compl hkn S
-            ⟨swapElem T.val a b, (card_swapElem hT.left hT.right).trans T.property⟩).mp hd
-          dsimp only at hc
-          refine hS ⟨by by_contra hna
-                        have ha' : a ∈ swapElem T.val a b := by
-                          rw [hc, mem_sdiff]; exact ⟨mem_univ _, hna⟩
-                        rcases swapElem_mem_iff.mp ha' with heq | ⟨hne, _⟩
-                        · exact hab heq
-                        · exact hne rfl,
-                     fun hbS ↦ by
-                       have hb' : b ∈ swapElem T.val a b := swapElem_mem_iff.mpr (Or.inl rfl)
-                       rw [hc, mem_sdiff] at hb'; exact hb'.right hbS⟩
-        simp [hnd, a, b]
-      · dsimp only [a, b] at hS hT ⊢; simp [hS, hT]
-    · intro i; refine uqSl_eq_on_qExtMod φ (ckmF q i) fun S ↦ qExtMod_dual_ext fun T ↦ ?_
-      rw [QExtMod.ckmF_smul_basisVec, BialgebraModule.dualEquiv_smul_apply, antipode_ckmF,
-        neg_smul, map_neg, mul_smul, QExtMod.ckmF_smul_basisVec]
-      set a : Fin n := ⟨i.val, by omega⟩; set b : Fin n := ⟨i.val + 1, by omega⟩
-      have hab : a ≠ b := fun h ↦ by have := congrArg Fin.val h; dsimp [a, b] at this; omega
-      by_cases hS : a ∈ S.val ∧ b ∉ S.val <;> by_cases hT : a ∈ T.val ∧ b ∉ T.val
-      · dsimp only [a, b] at hS hT ⊢
-        rw [dite_eq_left hS, dite_eq_left hT, QExtMod.ckmK_smul_basisVec,
-          map_smul, hφ_apply, hφ_apply]
-        have hkw : qExtKWeight q i (swapElem T.val a b) = q⁻¹ := by
-          have hbT' : b ∈ swapElem T.val a b := swapElem_mem_iff.mpr (Or.inl rfl)
-          have haT' : a ∉ swapElem T.val a b := by
-            rw [swapElem_mem_iff]; push Not; exact ⟨hab, fun h ↦ absurd rfl h⟩
-          simp [qExtKWeight, a, b, haT', hbT']
-        rw [hkw]
-        have hiff := swapElem_disjoint_iff (a := a) hS.right hT.right
-        by_cases hd : Disjoint (swapElem S.val a b) T.val
-        · have hd' : Disjoint S.val (swapElem T.val a b) := hiff.mp hd
-          simp only [hd, hd', ↓reduceIte, a, b]
-          have hinv : invCount S.val (swapElem T.val a b) =
-              invCount (swapElem S.val a b) T.val + 1 := by
-            have h1 := invCount_swapElem_adj_F_left i (T := T.val) hS.left hS.right
-            have h2 := invCount_swapElem_adj_F_right i (S := S.val) hT.left hT.right
-            dsimp only [a, b] at h1 h2 ⊢; simp only [hS.left, hT.right, ↓reduceIte] at h1 h2; omega
-          dsimp only [a, b] at hinv; rw [hinv, pow_succ']; simp only [smul_eq_mul]; field_simp [hq0]
-        · simp [hd, mt hiff.mpr hd, a, b]
-      · dsimp only [a, b] at hS hT ⊢
-        rw [dite_eq_left hS, dite_eq_right hT, smul_zero, map_zero, neg_zero, hφ_apply]
-        have hnd : ¬ Disjoint (swapElem S.val a b) T.val := fun hd ↦ by
-          have hc := (subsetCard_disjoint_iff_compl hkn
-            ⟨swapElem S.val a b, (card_swapElem hS.left hS.right).trans S.property⟩ T).mp hd
-          refine hT ⟨?_, ?_⟩
-          · rw [hc, mem_sdiff]; refine ⟨mem_univ _, ?_⟩
-            rw [swapElem_mem_iff]; push Not; exact ⟨hab, fun h ↦ absurd rfl h⟩
-          · rw [hc, mem_sdiff]; intro h; exact h.right (swapElem_mem_iff.mpr (Or.inl rfl))
-        simp [hnd, a, b]
-      · dsimp only [a, b] at hS hT ⊢
-        rw [dite_eq_right hS, dite_eq_left hT, map_zero, map_zero, LinearMap.zero_apply,
-          QExtMod.ckmK_smul_basisVec, map_smul, hφ_apply]
-        have hnd : ¬ Disjoint S.val (swapElem T.val a b) := fun hd ↦ by
-          have hc := (subsetCard_disjoint_iff_compl hkn S
-            ⟨swapElem T.val a b, (card_swapElem hT.left hT.right).trans T.property⟩).mp hd
-          dsimp only at hc
-          refine hS ⟨by by_contra hna
-                        have ha' : a ∈ swapElem T.val a b := by
-                          rw [hc, mem_sdiff]; exact ⟨mem_univ _, hna⟩
-                        rcases swapElem_mem_iff.mp ha' with heq | ⟨hne, _⟩
-                        · exact hab heq
-                        · exact hne rfl,
-                     fun hbS ↦ by
-                       have hb' : b ∈ swapElem T.val a b := swapElem_mem_iff.mpr (Or.inl rfl)
-                       rw [hc, mem_sdiff] at hb'; exact hb'.right hbS⟩
-        simp [hnd, a, b]
-      · dsimp only [a, b] at hS hT ⊢; simp [hS, hT]
-    · intro i; refine uqSl_eq_on_qExtMod φ (ckmK q i) fun S ↦ qExtMod_dual_ext fun T ↦ ?_
-      rw [QExtMod.ckmK_smul_basisVec, map_smul, map_smul, LinearMap.smul_apply,
-        BialgebraModule.dualEquiv_smul_apply, antipode_ckmK, QExtMod.ckmKInv_smul_basisVec,
-        map_smul, hφ_apply, smul_eq_mul, smul_eq_mul]
-      split_ifs with hd
-      · congr 1
-        rw [(subsetCard_disjoint_iff_compl hkn S T).mp hd]; unfold qExtKWeight
-        set a : Fin n := ⟨i.val, by omega⟩; set b : Fin n := ⟨i.val + 1, by omega⟩
-        by_cases ha : a ∈ S.val <;> by_cases hb : b ∈ S.val <;> simp [ha, hb, inv_inv]
-      · simp
-    · intro i; refine uqSl_eq_on_qExtMod φ (ckmKInv q i) fun S ↦ qExtMod_dual_ext fun T ↦ ?_
-      rw [QExtMod.ckmKInv_smul_basisVec, map_smul, map_smul, LinearMap.smul_apply,
-        BialgebraModule.dualEquiv_smul_apply, antipode_ckmKInv, QExtMod.ckmK_smul_basisVec,
-        map_smul, hφ_apply, smul_eq_mul, smul_eq_mul]
-      split_ifs with hd
-      · congr 1
-        rw [(subsetCard_disjoint_iff_compl hkn S T).mp hd]; unfold qExtKWeight
-        set a : Fin n := ⟨i.val, by omega⟩; set b : Fin n := ⟨i.val + 1, by omega⟩
-        by_cases ha : a ∈ S.val <;> by_cases hb : b ∈ S.val <;> simp [ha, hb, inv_inv]
-      · simp
-  let fH : QExtMod hq n k →ₗ[UqSl K q n]
-      BialgebraModule.Dual K (UqSl K q n) (QExtMod hq n (n - k)) :=
-    { toFun := φ, map_add' := φ.map_add, map_smul' := hsmul }
-  exact ObjectProperty.homMk (HopfModuleCat.ofHom
-    ((fundObjDualEquiv hq n (n - k)).symm.toLinearMap ∘ₗ fH ∘ₗ (fundObjEquiv hq n k).toLinearMap))
+/-- The complement of a $k$-element subset of $\{1, \dots, n\}$ has $l$ elements, for
+$k + l = n$. -/
+private theorem card_univ_sdiff {n k l : ℕ} (h : k + l = n) {S : Finset (Fin n)}
+    (hS : S.card = k) : (univ \ S).card = l := by
+  rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, hS]; omega
 
-theorem qExtDual_basis (hq : q - q⁻¹ ≠ 0) {n k : ℕ} (hkn : k ≤ n)
-    (S : SubsetCard n k) (T : SubsetCard n (n - k)) :
-    BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod hq n (n - k))
-        (fundObjDualEquiv hq n (n - k)
-          ((qExtDual hq n k hkn).hom.hom ((fundObjEquiv hq n k).symm (QExtMod.basisVec S))))
+/-- The duality map $D_k : \bigwedge_q^k \mathbb{C}_q^n \to (\bigwedge_q^l \mathbb{C}_q^n)^*$ on
+underlying vector spaces: $D_k(x_S)(x_T) = (-q)^{\ell(S, T)}$ if $S \cap T = \emptyset$ and $0$
+otherwise. -/
+private def qExtDualKLinear (q : K) (n k l : ℕ) :
+    QExtMod K q n k →ₗ[K] BialgebraModule.Dual K (UqSl K q n) (QExtMod K q n l) :=
+  QExtMod.lift fun S ↦ (BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n l)).symm <|
+    QExtMod.lift fun T ↦ if Disjoint S T then (-q) ^ invCount S T else 0
+
+private theorem qExtDualKLinear_basis {n k l : ℕ} {S T : Finset (Fin n)} (hS : S.card = k)
+    (hT : T.card = l) :
+    BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n l)
+        (qExtDualKLinear q n k l (QExtMod.basisVec S)) (QExtMod.basisVec T) =
+      if Disjoint S T then (-q) ^ invCount S T else 0 := by
+  rw [qExtDualKLinear, QExtMod.lift_basisVec_of_card_eq _ hS, LinearEquiv.apply_symm_apply,
+    QExtMod.lift_basisVec_of_card_eq _ hT]
+
+private theorem qExtDualKLinear_smul_uqSlE (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n)
+    (i : Fin (n - 1)) (S : Finset (Fin n)) (hS : S.card = k) :
+    qExtDualKLinear q n k l (uqSlE q i • QExtMod.basisVec S) =
+      uqSlE q i • qExtDualKLinear q n k l (QExtMod.basisVec S) := by
+  refine qExtMod_dual_ext fun T hT ↦ ?_
+  rw [QExtMod.uqSlE_smul_basisVec hq, BialgebraModule.dualEquiv_smul_apply, antipode_uqSlE,
+    neg_smul, map_neg, mul_smul, QExtMod.uqSlKInv_smul_basisVec hq, smul_comm (uqSlE q i),
+    QExtMod.uqSlE_smul_basisVec hq, map_smul]
+  set a : Fin n := ⟨i.val + 1, by omega⟩; set b : Fin n := ⟨i.val, by omega⟩
+  have hab : a ≠ b := fun h ↦ by have := congrArg Fin.val h; dsimp [a, b] at this; omega
+  by_cases hS' : a ∈ S ∧ b ∉ S <;> by_cases hT' : a ∈ T ∧ b ∉ T
+  · have hSc : (swapElem S a b).card = k := (card_swapElem hS'.left hS'.right).trans hS
+    have hTc : (swapElem T a b).card = l := (card_swapElem hT'.left hT'.right).trans hT
+    rw [ite_eq_left hS', ite_eq_left hT', qExtDualKLinear_basis hSc hT,
+      qExtDualKLinear_basis hS hTc]
+    have hkw : qExtKWeight q⁻¹ i T = q := by
+      dsimp only [a, b] at hT'
+      simp [qExtKWeight, hT'.left, hT'.right, inv_inv]
+    rw [hkw]
+    have hiff := swapElem_disjoint_iff (a := a) hS'.right hT'.right
+    by_cases hd : Disjoint (swapElem S a b) T
+    · have hd' : Disjoint S (swapElem T a b) := hiff.mp hd
+      simp only [hd, hd', ↓reduceIte]
+      have hinv : invCount (swapElem S a b) T = invCount S (swapElem T a b) + 1 := by
+        have h1 := invCount_swapElem_adj_left i (T := T) hS'.left hS'.right
+        have h2 := invCount_swapElem_adj_right i (S := S) hT'.left hT'.right
+        dsimp only [a, b] at h1 h2 hS' hT' ⊢
+        simp only [hS'.right, hT'.left, ↓reduceIte] at h1 h2; omega
+      rw [hinv, pow_succ']; simp only [smul_eq_mul]; ring
+    · simp [hd, mt hiff.mpr hd]
+  · have hSc : (swapElem S a b).card = k := (card_swapElem hS'.left hS'.right).trans hS
+    rw [ite_eq_left hS', ite_eq_right hT', qExtDualKLinear_basis hSc hT, map_zero, smul_zero,
+      neg_zero]
+    refine ite_eq_right fun hd ↦ hT' ?_
+    have hc := (disjoint_iff_eq_univ_sdiff (by rw [hSc, hT, h])).mp hd
+    refine ⟨?_, ?_⟩
+    · rw [hc, mem_sdiff]; refine ⟨mem_univ _, ?_⟩
+      rw [swapElem_mem_iff]; push Not; exact ⟨hab, fun h ↦ absurd rfl h⟩
+    · rw [hc, mem_sdiff]; intro h; exact h.right (swapElem_mem_iff.mpr (Or.inl rfl))
+  · have hTc : (swapElem T a b).card = l := (card_swapElem hT'.left hT'.right).trans hT
+    rw [ite_eq_right hS', ite_eq_left hT', map_zero, map_zero, LinearMap.zero_apply,
+      qExtDualKLinear_basis hS hTc]
+    have hnd : ¬ Disjoint S (swapElem T a b) := fun hd ↦ by
+      have hc := (disjoint_iff_eq_univ_sdiff (by rw [hS, hTc, h])).mp hd
+      refine hS' ⟨by by_contra hna
+                     have ha' : a ∈ swapElem T a b := by
+                       rw [hc, mem_sdiff]; exact ⟨mem_univ _, hna⟩
+                     rcases swapElem_mem_iff.mp ha' with heq | ⟨hne, _⟩
+                     · exact hab heq
+                     · exact hne rfl,
+                  fun hbS ↦ by
+                    have hb' : b ∈ swapElem T a b := swapElem_mem_iff.mpr (Or.inl rfl)
+                    rw [hc, mem_sdiff] at hb'; exact hb'.right hbS⟩
+    simp [hnd]
+  · simp [hS', hT']
+
+/-- For complementary degrees, $K_i$ acts on $x_S$ and on $x_T$ with $T$ disjoint from $S$ by
+inverse scalars. -/
+private theorem qExtKWeight_of_disjoint {n : ℕ} (i : Fin (n - 1)) {S T : Finset (Fin n)}
+    (h : S.card + T.card = n) (hd : Disjoint S T) (c : K) :
+    qExtKWeight c i S = qExtKWeight c⁻¹ i T := by
+  rw [(disjoint_iff_eq_univ_sdiff h).mp hd]; unfold qExtKWeight
+  set a : Fin n := ⟨i.val, by omega⟩; set b : Fin n := ⟨i.val + 1, by omega⟩
+  by_cases ha : a ∈ S <;> by_cases hb : b ∈ S <;> simp [ha, hb, inv_inv]
+
+private theorem qExtDualKLinear_smul_uqSlK (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n)
+    (i : Fin (n - 1)) (S : Finset (Fin n)) (hS : S.card = k) :
+    qExtDualKLinear q n k l (uqSlK q i • QExtMod.basisVec S) =
+      uqSlK q i • qExtDualKLinear q n k l (QExtMod.basisVec S) := by
+  refine qExtMod_dual_ext fun T hT ↦ ?_
+  rw [QExtMod.uqSlK_smul_basisVec hq, map_smul, map_smul, LinearMap.smul_apply,
+    BialgebraModule.dualEquiv_smul_apply, antipode_uqSlK, QExtMod.uqSlKInv_smul_basisVec hq,
+    map_smul, qExtDualKLinear_basis hS hT, smul_eq_mul, smul_eq_mul]
+  split_ifs with hd
+  · rw [qExtKWeight_of_disjoint i (by rw [hS, hT, h]) hd]
+  · simp
+
+private theorem qExtDualKLinear_smul_uqSlKInv (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n)
+    (i : Fin (n - 1)) (S : Finset (Fin n)) (hS : S.card = k) :
+    qExtDualKLinear q n k l (uqSlKInv q i • QExtMod.basisVec S) =
+      uqSlKInv q i • qExtDualKLinear q n k l (QExtMod.basisVec S) := by
+  refine qExtMod_dual_ext fun T hT ↦ ?_
+  rw [QExtMod.uqSlKInv_smul_basisVec hq, map_smul, map_smul, LinearMap.smul_apply,
+    BialgebraModule.dualEquiv_smul_apply, antipode_uqSlKInv, QExtMod.uqSlK_smul_basisVec hq,
+    map_smul, qExtDualKLinear_basis hS hT, smul_eq_mul, smul_eq_mul]
+  split_ifs with hd
+  · rw [qExtKWeight_of_disjoint i (by rw [hS, hT, h]) hd, inv_inv]
+  · simp
+
+/-- The duality pairing is symmetric under order reversal:
+$D_k(x^{\mathrm{rev}})(y^{\mathrm{rev}}) = D_l(y)(x)$. -/
+private theorem qExtDualKLinear_rev {n k l : ℕ} (x : QExtMod K q n k)
+    (y : QExtMod K q n l) :
+    BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n l)
+        (qExtDualKLinear q n k l (QExtMod.rev x)) (QExtMod.rev y) =
+      BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n k)
+        (qExtDualKLinear q n l k y) x := by
+  refine qExtMod_induction (P := fun x ↦
+      BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n l)
+        (qExtDualKLinear q n k l (QExtMod.rev x)) (QExtMod.rev y) =
+      BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n k) (qExtDualKLinear q n l k y) x)
+    (by simp) (fun a b ha hb ↦ by simp only [map_add, LinearMap.add_apply, ha, hb])
+    (fun c a ha ↦ by simp only [map_smul, LinearMap.smul_apply, ha]) (fun S hS ↦ ?_) x
+  refine qExtMod_induction (P := fun y ↦
+      BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n l)
+        (qExtDualKLinear q n k l (QExtMod.rev (QExtMod.basisVec S))) (QExtMod.rev y) =
+      BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n k) (qExtDualKLinear q n l k y)
+        (QExtMod.basisVec S))
+    (by simp) (fun a b ha hb ↦ by simp only [map_add, LinearMap.add_apply, ha, hb])
+    (fun c a ha ↦ by simp only [map_smul, LinearMap.smul_apply, ha]) (fun T hT ↦ ?_) y
+  rw [QExtMod.rev_basisVec, QExtMod.rev_basisVec,
+    qExtDualKLinear_basis ((card_map _).trans hS) ((card_map _).trans hT),
+    qExtDualKLinear_basis hT hS]
+  simp only [disjoint_map, invCount_map_rev, disjoint_comm]
+
+/-- The duality map commutes with $F_i$: by order reversal this follows from the statements for
+$E_{n - 2 - i}$ and $K_i^{-1}$. -/
+private theorem qExtDualKLinear_smul_uqSlF (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n)
+    (i : Fin (n - 1)) (S : Finset (Fin n)) (_ : S.card = k) :
+    qExtDualKLinear q n k l (uqSlF q i • QExtMod.basisVec S) =
+      uqSlF q i • qExtDualKLinear q n k l (QExtMod.basisVec S) := by
+  refine qExtMod_dual_ext fun T _ ↦ ?_
+  have hE := uqSl_eq_on_qExtMod (qExtDualKLinear q n l k) _
+    (qExtDualKLinear_smul_uqSlE hq (Nat.add_comm l k ▸ h) i.rev)
+  have hK := uqSl_eq_on_qExtMod (qExtDualKLinear q n k l) _
+    (qExtDualKLinear_smul_uqSlKInv hq h i)
+  have h1 := qExtDualKLinear_rev (q := q) (k := k) (l := l)
+    (QExtMod.rev (uqSlF q i • QExtMod.basisVec S))
+    (QExtMod.rev (QExtMod.basisVec T))
+  have h2 : BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n k)
+        (qExtDualKLinear q n l k (uqSlE q i.rev • QExtMod.rev (QExtMod.basisVec T)))
+        (uqSlK q i.rev • QExtMod.rev (QExtMod.basisVec S)) =
+      -BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n k)
+        (qExtDualKLinear q n l k (QExtMod.rev (QExtMod.basisVec T)))
+        (uqSlE q i.rev • QExtMod.rev (QExtMod.basisVec S)) := by
+    rw [hE, BialgebraModule.dualEquiv_smul_apply, antipode_uqSlE, neg_smul, map_neg, mul_smul,
+      ← mul_smul (uqSlKInv q i.rev), uqSlKInv_mul_uqSlK, one_smul]
+  rw [QExtMod.rev_rev, QExtMod.rev_rev] at h1
+  rw [h1, QExtMod.rev_uqSlF_smul hq, ← neg_eq_iff_eq_neg.mpr h2, ← QExtMod.rev_uqSlF_smul hq,
+    ← QExtMod.rev_uqSlKInv_smul hq, qExtDualKLinear_rev, hK, BialgebraModule.dualEquiv_smul_apply,
+    BialgebraModule.dualEquiv_smul_apply, antipode_uqSlKInv, antipode_uqSlF, neg_smul, map_neg,
+    mul_smul]
+
+/-- The duality map $D_k$ as a map of $U_q(\mathfrak{sl}_n)$-modules, for $k + l = n$. -/
+private def qExtDualLinear (q : K) {n k l : ℕ} (h : k + l = n) :
+    QExtMod K q n k →ₗ[UqSl K q n] BialgebraModule.Dual K (UqSl K q n) (QExtMod K q n l) :=
+  let φ := qExtDualKLinear q n k l
+  { toFun := φ
+    map_add' := φ.map_add
+    map_smul' := uqSl_linear_of_ne φ (fun hq ↦ QExtMod.isCounitAction hq n k)
+      (fun hq ↦ (QExtMod.isCounitAction hq n l).dual) fun hq ↦
+      uqSl_linear_of_generators φ
+        (fun i ↦ uqSl_eq_on_qExtMod φ (uqSlE q i) (qExtDualKLinear_smul_uqSlE hq h i))
+        (fun i ↦ uqSl_eq_on_qExtMod φ (uqSlF q i) (qExtDualKLinear_smul_uqSlF hq h i))
+        (fun i ↦ uqSl_eq_on_qExtMod φ (uqSlK q i) (qExtDualKLinear_smul_uqSlK hq h i))
+        (fun i ↦ uqSl_eq_on_qExtMod φ (uqSlKInv q i) (qExtDualKLinear_smul_uqSlKInv hq h i)) }
+
+/-- The inverse of the duality map on underlying vector spaces:
+$\alpha \mapsto \sum_{|S| = k} (-q)^{-\ell(S, S^c)} \alpha(x_{S^c}) x_S$. -/
+private def qExtDualInvKLinear (q : K) (n k l : ℕ) :
+    BialgebraModule.Dual K (UqSl K q n) (QExtMod K q n l) →ₗ[K] QExtMod K q n k where
+  toFun α := ∑ S ∈ powersetCard k univ,
+    ((-q) ^ (-(invCount S (univ \ S) : ℤ)) *
+      BialgebraModule.dualEquiv K (UqSl K q n) _ α (QExtMod.basisVec (univ \ S))) •
+        QExtMod.basisVec S
+  map_add' α β := by
+    simp only [map_add, LinearMap.add_apply, mul_add, add_smul, sum_add_distrib]
+  map_smul' c α := by
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply, smul_sum,
+      smul_smul]
+    refine sum_congr rfl fun S _ ↦ by congr 1; ring
+
+private theorem qExtDualInvKLinear_qExtDualKLinear (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
+    (h : k + l = n) (v : QExtMod K q n k) :
+    qExtDualInvKLinear q n k l (qExtDualKLinear q n k l v) = v := by
+  have hnq : -q ≠ 0 := neg_ne_zero.mpr (ne_zero_of_sub_inv_ne_zero hq)
+  refine qExtMod_induction
+    (P := fun v ↦ qExtDualInvKLinear q n k l (qExtDualKLinear q n k l v) = v) (by simp)
+    (fun _ _ hx hy ↦ by simp [hx, hy]) (fun c x hx ↦ by rw [map_smul, map_smul, hx])
+    (fun S hS ↦ ?_) v
+  dsimp only [qExtDualInvKLinear, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [sum_eq_single_of_mem S (mem_powersetCard_univ.mpr hS)]
+  · rw [qExtDualKLinear_basis hS (card_univ_sdiff h hS), ite_eq_left disjoint_sdiff_self_right,
+      ← zpow_natCast, ← zpow_add₀ hnq, neg_add_cancel, zpow_zero, one_smul]
+  · intro T hT hTS
+    have hTk := mem_powersetCard_univ.mp hT
+    have hnd : ¬ Disjoint S (univ \ T) := fun hd ↦ hTS <| .symm <|
+      eq_of_subset_of_card_le (fun x hx ↦ by
+        by_contra hxT
+        exact Finset.disjoint_left.mp hd hx (mem_sdiff.mpr ⟨mem_univ x, hxT⟩))
+        (by rw [hS, hTk])
+    rw [qExtDualKLinear_basis hS (card_univ_sdiff h hTk), ite_eq_right hnd, mul_zero, zero_smul]
+
+private theorem qExtDualKLinear_qExtDualInvKLinear (hq : q - q⁻¹ ≠ 0) {n k l : ℕ}
+    (h : k + l = n) (α : BialgebraModule.Dual K (UqSl K q n) (QExtMod K q n l)) :
+    qExtDualKLinear q n k l (qExtDualInvKLinear q n k l α) = α := by
+  have hnq : -q ≠ 0 := neg_ne_zero.mpr (ne_zero_of_sub_inv_ne_zero hq)
+  refine qExtMod_dual_ext fun T hT ↦ ?_
+  dsimp only [qExtDualInvKLinear, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [map_sum, map_sum, LinearMap.sum_apply]
+  have hS₀ : (univ \ T).card = k := card_univ_sdiff ((Nat.add_comm l k).trans h) hT
+  rw [sum_eq_single_of_mem (univ \ T) (mem_powersetCard_univ.mpr hS₀)]
+  · rw [map_smul, map_smul, LinearMap.smul_apply, qExtDualKLinear_basis hS₀ hT,
+      ite_eq_left disjoint_sdiff_self_left, Finset.sdiff_sdiff_eq_self (subset_univ T),
+      smul_eq_mul, mul_assoc, mul_comm _ ((-q) ^ invCount (univ \ T) T), ← mul_assoc,
+      ← zpow_natCast, ← zpow_add₀ hnq, neg_add_cancel, zpow_zero, one_mul]
+  · intro S hS hne
+    have hSk := mem_powersetCard_univ.mp hS
+    have hnd : ¬ Disjoint S T := fun hd ↦ hne <|
+      eq_of_subset_of_card_le
+        (fun x hx ↦ mem_sdiff.mpr ⟨mem_univ x, Finset.disjoint_left.mp hd hx⟩)
+        (by rw [hS₀, hSk])
+    rw [map_smul, map_smul, LinearMap.smul_apply, qExtDualKLinear_basis hSk hT,
+      ite_eq_right hnd, smul_zero]
+
+/-- The duality map $D_k$ as an isomorphism of $U_q(\mathfrak{sl}_n)$-modules, for
+$k + l = n$. -/
+private def qExtDualEquiv (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n) :
+    QExtMod K q n k ≃ₗ[UqSl K q n] BialgebraModule.Dual K (UqSl K q n) (QExtMod K q n l) :=
+  { qExtDualLinear q h with
+    invFun := qExtDualInvKLinear q n k l
+    left_inv := qExtDualInvKLinear_qExtDualKLinear hq h
+    right_inv := qExtDualKLinear_qExtDualInvKLinear hq h }
+
+/-- **Lemma 3.1.1 (`lem:slnmaps`)**, part 2: for $k + l = n$ the duality map
+$D_k : \bigwedge_q^k \mathbb{C}_q^n \to (\bigwedge_q^l \mathbb{C}_q^n)^*$, given by
+$D_k(x_S)(x_T) = (-q)^{\ell(S, T)}$ if $S \cap T = \emptyset$ and $0$ otherwise, is an isomorphism
+of $U_q(\mathfrak{sl}_n)$-modules (`arXiv:1210.6437v4`, §3.1). Its inverse sends
+$\alpha \in (\bigwedge_q^l \mathbb{C}_q^n)^*$ to
+$\sum_{|S|=k} (-q)^{-\ell(S, S^c)} \alpha(x_{S^c}) x_S$. -/
+def qExtTagIso (hq : q - q⁻¹ ≠ 0) (n k l : ℕ) (h : k + l = n) :
+    fundObj K q n k ≅ FiniteHopfModuleCat.dual (fundObj K q n l) :=
+  LinearEquiv.toFiniteHopfModuleCatIso (M := fundObj K q n k)
+    (N := FiniteHopfModuleCat.dual (fundObj K q n l))
+    ((fundObjEquiv q n k).trans ((qExtDualEquiv hq h).trans (fundObjDualEquiv q n l).symm))
+
+private theorem qExtTagIso_hom_basis (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n)
+    {S T : Finset (Fin n)} (hS : S.card = k) (hT : T.card = l) :
+    BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n l)
+        (fundObjDualEquiv q n l
+          ((qExtTagIso hq n k l h).hom.hom.hom ((fundObjEquiv q n k).symm (QExtMod.basisVec S))))
         (QExtMod.basisVec T) =
-      if Disjoint S.val T.val then (-q) ^ invCount S.val T.val else 0 := by
-  -- Unfold `qExtDual` through `ObjectProperty.homMk`, `HopfModuleCat.ofHom`, and `pairing`
-  change BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod hq n (n - k))
-    (fundObjDualEquiv hq n (n - k) ((fundObjDualEquiv hq n (n - k)).symm
-      (((BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod hq n (n - k))).symm.toLinearMap ∘ₗ
-        ((Finsupp.lsum K fun S : SubsetCard n k ↦
-          LinearMap.smulRight (LinearMap.id (R := K)) <|
-            (Finsupp.lsum K fun T : SubsetCard n (n - k) ↦
-              if Disjoint S.val T.val then
-                ((-q) ^ invCount S.val T.val) • LinearMap.id (R := K)
-              else 0) ∘ₗ
-              QExtMod.toFinsuppEquiv.toLinearMap) ∘ₗ QExtMod.toFinsuppEquiv.toLinearMap))
-        (fundObjEquiv hq n k ((fundObjEquiv hq n k).symm (QExtMod.basisVec S))))))
-      (QExtMod.basisVec T) = _
-  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
-    QExtMod.toFinsuppEquiv_basisVec]
-  have hS : qExtBasis K S = Finsupp.single S (1 : K) := QExtMod.basisVec_eq_single (hq := hq) S
-  have hT : qExtBasis K T = Finsupp.single T (1 : K) := QExtMod.basisVec_eq_single (hq := hq) T
-  rw [hS, Finsupp.lsum_single, LinearMap.smulRight_apply, LinearMap.id_apply, one_smul,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, QExtMod.toFinsuppEquiv_basisVec,
-    hT, Finsupp.lsum_single]
-  split_ifs <;> simp
+      if Disjoint S T then (-q) ^ invCount S T else 0 := by
+  rw [qExtTagIso, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom, LinearEquiv.coe_coe,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
+  exact qExtDualKLinear_basis hS hT
 
-/-- Explicit inverse of $D_k$: sends $\alpha \in (\bigwedge_q^{n-k} \mathbb{C}_q^n)^*$ to
-$\sum_{|S|=k} (-q)^{-\ell(S, S^c)} \alpha(x_{S^c}) x_S$, proving $D_k$ is an isomorphism. -/
-def qExtDualIso (hq : q - q⁻¹ ≠ 0) (n k : ℕ) (hkn : k ≤ n) :
-    fundObj hq n k ≅ FiniteHopfModuleCat.dual (fundObj hq n (n - k)) := by
-  have hq0 : q ≠ 0 := ne_zero_of_sub_inv_ne_zero hq
-  have hnq : -q ≠ 0 := neg_ne_zero.mpr hq0
-  let complCard : SubsetCard n k → SubsetCard n (n - k) := fun S ↦
-    ⟨univ \ S.val, by
-      rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, S.property]⟩
-  let invFun : BialgebraModule.Dual K (UqSl K q n) (QExtMod hq n (n - k)) →ₗ[K] QExtMod hq n k :=
-    { toFun := fun α ↦ ∑ S : SubsetCard n k,
-        ((-q) ^ (-(invCount S.val (complCard S).val : ℤ)) *
-          BialgebraModule.dualEquiv K (UqSl K q n) _ α (QExtMod.basisVec (complCard S))) •
-            QExtMod.basisVec S
-      map_add' := fun α β ↦ by
-        simp only [map_add, LinearMap.add_apply, mul_add, add_smul, sum_add_distrib]
-      map_smul' := fun c α ↦ by
-        simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply, smul_sum,
-          smul_smul]
-        refine sum_congr rfl fun S _ ↦ by congr 1; ring }
-  let dHom : QExtMod hq n k →ₗ[UqSl K q n]
-      BialgebraModule.Dual K (UqSl K q n) (QExtMod hq n (n - k)) :=
-    (fundObjDualEquiv hq n (n - k)).toLinearMap ∘ₗ (qExtDual hq n k hkn).hom.hom ∘ₗ
-      (fundObjEquiv hq n k).symm.toLinearMap
-  have hsc : ∀ (c : K) (v : QExtMod hq n k), dHom (c • v) = c • dHom v := fun c v ↦ by
-    rw [← IsScalarTower.algebraMap_smul (UqSl K q n), map_smul, IsScalarTower.algebraMap_smul]
-  have hleft : ∀ v : QExtMod hq n k, invFun (dHom v) = v :=
-    qExtMod_induction (by simp) (fun _ _ hx hy ↦ by simp [hx, hy])
-      (fun c x hx ↦ by rw [hsc, map_smul, hx]) fun S ↦ by
-      dsimp only [invFun, LinearMap.coe_mk, AddHom.coe_mk]
-      rw [sum_eq_single S]
-      · have hdb : BialgebraModule.dualEquiv K (UqSl K q n) _ (dHom (QExtMod.basisVec S))
-            (QExtMod.basisVec (complCard S)) =
-            if Disjoint S.val (complCard S).val then
-              (-q) ^ invCount S.val (complCard S).val
-            else 0 :=
-          qExtDual_basis hq hkn S (complCard S)
-        rw [hdb]
-        have hd : Disjoint S.val (complCard S).val := disjoint_sdiff_self_right
-        simp only [hd, ↓reduceIte]
-        rw [← zpow_natCast, ← zpow_add₀ hnq, neg_add_cancel, zpow_zero, one_smul]
-      · intro T _ hTS
-        have hdb : BialgebraModule.dualEquiv K (UqSl K q n) _ (dHom (QExtMod.basisVec S))
-            (QExtMod.basisVec (complCard T)) =
-            if Disjoint S.val (complCard T).val then
-              (-q) ^ invCount S.val (complCard T).val
-            else 0 :=
-          qExtDual_basis hq hkn S (complCard T)
-        rw [hdb]
-        have hnd : ¬ Disjoint S.val (complCard T).val := fun hd ↦ by
-          have hc := (subsetCard_disjoint_iff_compl hkn S (complCard T)).mp hd
-          apply hTS; apply Subtype.ext; ext x
-          have hx := Finset.ext_iff.mp hc x
-          simp only [complCard, mem_sdiff, mem_univ, true_and] at hx; tauto
-        simp [hnd]
-      · intro h; exact absurd (mem_univ S) h
-  have hright : ∀ α : BialgebraModule.Dual K (UqSl K q n) (QExtMod hq n (n - k)),
-      dHom (invFun α) = α := fun α ↦ by
-    apply qExtMod_dual_ext; intro T
-    dsimp only [invFun, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [map_sum, map_sum, LinearMap.sum_apply]
-    let S₀ : SubsetCard n k := ⟨univ \ T.val, by
-      rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, T.property]; omega⟩
-    have hcompS₀ : complCard S₀ = T := by
-      apply Subtype.ext; ext x; simp [complCard, S₀]
-    rw [sum_eq_single S₀]
-    · rw [hsc, map_smul, LinearMap.smul_apply]
-      have hdb : BialgebraModule.dualEquiv K (UqSl K q n) _ (dHom (QExtMod.basisVec S₀))
-          (QExtMod.basisVec T) =
-            if Disjoint S₀.val T.val then (-q) ^ invCount S₀.val T.val else 0 :=
-        qExtDual_basis hq hkn S₀ T
-      rw [hdb]
-      have hd : Disjoint S₀.val T.val := disjoint_sdiff_self_left
-      simp only [hd, ↓reduceIte, hcompS₀, smul_eq_mul]
-      rw [mul_assoc, mul_comm _ ((-q) ^ invCount S₀.val T.val), ← mul_assoc,
-        ← zpow_natCast, ← zpow_add₀ hnq, neg_add_cancel, zpow_zero, one_mul]
-    · intro S _ hS
-      rw [hsc, map_smul, LinearMap.smul_apply]
-      have hdb : BialgebraModule.dualEquiv K (UqSl K q n) _ (dHom (QExtMod.basisVec S))
-          (QExtMod.basisVec T) = if Disjoint S.val T.val then (-q) ^ invCount S.val T.val else 0 :=
-        qExtDual_basis hq hkn S T
-      rw [hdb]
-      have hnd : ¬ Disjoint S.val T.val := fun hd ↦ by
-        have hc := (subsetCard_disjoint_iff_compl hkn S T).mp hd
-        apply hS; apply Subtype.ext; ext x
-        have hx := Finset.ext_iff.mp hc x
-        simp only [S₀, mem_sdiff, mem_univ, true_and] at hx ⊢; tauto
-      simp [hnd]
-    · intro h; exact absurd (mem_univ S₀) h
-  have hinv_smul : ∀ (a : UqSl K q n) α, invFun (a • α) = a • invFun α := fun a α ↦ by
-    have h1 := hleft (a • invFun α)
-    rw [map_smul, hright] at h1
-    exact h1
-  let invH : BialgebraModule.Dual K (UqSl K q n) (QExtMod hq n (n - k)) →ₗ[UqSl K q n]
-      QExtMod hq n k := { toFun := invFun, map_add' := invFun.map_add, map_smul' := hinv_smul }
-  let invHom : FiniteHopfModuleCat.dual (fundObj hq n (n - k)) ⟶ fundObj hq n k :=
+/-! ### The tags and rungs with free endpoints
+
+The duality maps and the ladder rungs are stated here for all labels, and are zero unless the
+labels satisfy the required relation. -/
+
+/-- The inverse of the duality map $D_k$ as a map of $U_q(\mathfrak{sl}_n)$-modules, for
+$k + l = n$. -/
+private def qExtDualInvLinear (q : K) {n k l : ℕ} (h : k + l = n) :
+    BialgebraModule.Dual K (UqSl K q n) (QExtMod K q n l) →ₗ[UqSl K q n] QExtMod K q n k :=
+  let φ := qExtDualInvKLinear q n k l
+  { toFun := φ
+    map_add' := φ.map_add
+    map_smul' := uqSl_linear_of_ne φ (fun hq ↦ (QExtMod.isCounitAction hq n l).dual)
+      (fun hq ↦ QExtMod.isCounitAction hq n k) fun hq ↦ (qExtDualEquiv hq h).symm.map_smul }
+
+/-- The duality map $D : \bigwedge_q^k \to (\bigwedge_q^l)^*$ (`arXiv:1210.6437v4`, §3.1),
+which is zero unless $k + l = n$. For $q - q^{-1} \ne 0$ and $k + l = n$ it is the isomorphism
+`qExtTagIso` (`qExtTagUp_eq`). -/
+def qExtTagUp (q : K) (n k l : ℕ) :
+    fundObj K q n k ⟶ FiniteHopfModuleCat.dual (fundObj K q n l) :=
+  if h : k + l = n then
     ObjectProperty.homMk (HopfModuleCat.ofHom
-      ((fundObjEquiv hq n k).symm.toLinearMap ∘ₗ invH ∘ₗ
-        (fundObjDualEquiv hq n (n - k)).toLinearMap))
-  exact { hom := qExtDual hq n k hkn
-          inv := invHom
-          hom_inv_id := FiniteHopfModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
-            apply (fundObjEquiv hq n k).injective
-            -- Unfold `Category.comp` and `invHom` via `ObjectProperty.homMk`/`HopfModuleCat.ofHom`
-            change fundObjEquiv hq n k ((fundObjEquiv hq n k).symm
-              (invFun (fundObjDualEquiv hq n (n - k) ((qExtDual hq n k hkn).hom.hom v)))) =
-                fundObjEquiv hq n k v
-            rw [LinearEquiv.apply_symm_apply]
-            have h := hleft (fundObjEquiv hq n k v)
-            simpa [dHom] using h
-          inv_hom_id := FiniteHopfModuleCat.hom_ext <| LinearMap.ext fun α ↦ by
-            apply (fundObjDualEquiv hq n (n - k)).injective
-            -- Unfold `Category.comp` and `invHom` via `ObjectProperty.homMk`/`HopfModuleCat.ofHom`
-            change fundObjDualEquiv hq n (n - k) ((qExtDual hq n k hkn).hom.hom
-              ((fundObjEquiv hq n k).symm (invFun (fundObjDualEquiv hq n (n - k) α)))) =
-                fundObjDualEquiv hq n (n - k) α
-            exact hright (fundObjDualEquiv hq n (n - k) α) }
+      ((fundObjDualEquiv q n l).symm.toLinearMap ∘ₗ qExtDualLinear q h ∘ₗ
+        (fundObjEquiv q n k).toLinearMap))
+  else 0
 
-@[simp]
-theorem qExtDualIso_hom (hq : q - q⁻¹ ≠ 0) (n k : ℕ) (hkn : k ≤ n) :
-    (qExtDualIso hq n k hkn).hom = qExtDual hq n k hkn := by
+/-- The signed inverse duality map $(-1)^{kl} D^{-1} : (\bigwedge_q^k)^* \to \bigwedge_q^l$
+(`arXiv:1210.6437v4`, §3.2), which is zero unless $k + l = n$. For $q - q^{-1} \ne 0$ and
+$k + l = n$ it is $(-1)^{kl}$ times the inverse of `qExtTagIso` (`qExtTagDown_eq`). -/
+def qExtTagDown (q : K) (n k l : ℕ) :
+    FiniteHopfModuleCat.dual (fundObj K q n k) ⟶ fundObj K q n l :=
+  if h : k + l = n then
+    ((-1 : K) ^ (k * l)) • ObjectProperty.homMk (HopfModuleCat.ofHom
+      ((fundObjEquiv q n l).symm.toLinearMap ∘ₗ
+        qExtDualInvLinear q ((Nat.add_comm l k).trans h) ∘ₗ (fundObjDualEquiv q n k).toLinearMap))
+  else 0
+
+/-- On its support, `qExtTagUp` is the duality isomorphism $D_k$. -/
+theorem qExtTagUp_eq (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n) :
+    qExtTagUp q n k l = (qExtTagIso hq n k l h).hom := by
+  simp only [qExtTagUp, h, ↓reduceDIte]
+  refine TauCeti.FiniteHopfModuleCat.hom_ext ?_
+  rw [qExtTagIso, LinearEquiv.toFiniteHopfModuleCatIso_hom_hom]
   rfl
+
+/-- On its support, `qExtTagDown` is the signed inverse $(-1)^{kl} D_l^{-1}$ of the duality
+isomorphism. -/
+theorem qExtTagDown_eq (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n) :
+    qExtTagDown q n k l =
+      ((-1 : K) ^ (k * l)) • (qExtTagIso hq n l k ((Nat.add_comm l k).trans h)).inv := by
+  simp only [qExtTagDown, h, ↓reduceDIte]
+  congr 1
+  refine TauCeti.FiniteHopfModuleCat.hom_ext ?_
+  rw [qExtTagIso, LinearEquiv.toFiniteHopfModuleCatIso_inv_hom]
+  rfl
+
+/-- The duality map $D$ on basis vectors, read through `fundObjEquiv`: for $k + l = n$,
+$|S| = k$ and $|T| = l$, $D(x_S)(x_T)$ is $(-q)^{\ell(S,T)}$ if $S \cap T = \emptyset$, and $0$
+otherwise
+(`arXiv:1210.6437v4`, §3.1). -/
+theorem qExtTagUp_basis (hq : q - q⁻¹ ≠ 0) {n k l : ℕ} (h : k + l = n)
+    {S T : Finset (Fin n)} (hS : S.card = k) (hT : T.card = l) :
+    BialgebraModule.dualEquiv K (UqSl K q n) (QExtMod K q n l)
+        (fundObjDualEquiv q n l
+          ((qExtTagUp q n k l).hom.hom ((fundObjEquiv q n k).symm (QExtMod.basisVec S))))
+        (QExtMod.basisVec T) =
+      if Disjoint S T then (-q) ^ invCount S T else 0 := by
+  rw [qExtTagUp_eq hq h]
+  exact qExtTagIso_hom_basis hq h hS hT
+
+/-- `qExtTagUp` vanishes unless $k + l = n$. -/
+theorem qExtTagUp_eq_zero {n k l : ℕ} (h : k + l ≠ n) :
+    qExtTagUp q n k l = 0 := by
+  simp [qExtTagUp, h]
+
+/-- `qExtTagDown` vanishes unless $k + l = n$. -/
+theorem qExtTagDown_eq_zero {n k l : ℕ} (h : k + l ≠ n) :
+    qExtTagDown q n k l = 0 := by
+  simp [qExtTagDown, h]
+
+/-- The ladder rung $E^{(s)} : \bigwedge_q^k \otimes \bigwedge_q^l \to \bigwedge_q^{k'} \otimes
+\bigwedge_q^{l'}$, a comultiplication followed by a multiplication. It is zero unless
+$k' + s = k$ and $s + l = l'$. -/
+@[expose]
+def qExtRungE (q : K) (n s k l k' l' : ℕ) :
+    fundObj K q n k ⊗ fundObj K q n l ⟶ fundObj K q n k' ⊗ fundObj K q n l' :=
+  qExtSplit q n k k' s ▷ fundObj K q n l ≫ (α_ _ _ _).hom ≫ fundObj K q n k' ◁ qExtMerge q n s l l'
+
+/-- The ladder rung $F^{(r)} : \bigwedge_q^k \otimes \bigwedge_q^l \to \bigwedge_q^{k'} \otimes
+\bigwedge_q^{l'}$, a comultiplication followed by a multiplication. It is zero unless
+$k + r = k'$ and $r + l' = l$. -/
+@[expose]
+def qExtRungF (q : K) (n r k l k' l' : ℕ) :
+    fundObj K q n k ⊗ fundObj K q n l ⟶ fundObj K q n k' ⊗ fundObj K q n l' :=
+  fundObj K q n k ◁ qExtSplit q n l r l' ≫ (α_ _ _ _).inv ≫ qExtMerge q n k r k' ▷ fundObj K q n l'
+
+/-- The rung $E^{(s)}$ vanishes unless it moves $s$ from the left strand to the right strand. -/
+theorem qExtRungE_eq_zero {n s k l k' l' : ℕ} (h : ¬(k' + s = k ∧ l + s = l')) :
+    qExtRungE q n s k l k' l' = 0 := by
+  by_cases h₁ : k' + s = k
+  · rw [qExtRungE, qExtMerge_eq_zero (by omega)]
+    simp
+  · rw [qExtRungE, qExtSplit_eq_zero h₁]
+    simp
+
+/-- The rung $F^{(r)}$ vanishes unless it moves $r$ from the right strand to the left strand. -/
+theorem qExtRungF_eq_zero {n r k l k' l' : ℕ} (h : ¬(k + r = k' ∧ l' + r = l)) :
+    qExtRungF q n r k l k' l' = 0 := by
+  by_cases h₁ : k + r = k'
+  · rw [qExtRungF, qExtSplit_eq_zero (by omega)]
+    simp
+  · rw [qExtRungF, qExtMerge_eq_zero h₁]
+    simp
 
 end GeneratingMapsEquiv
 
