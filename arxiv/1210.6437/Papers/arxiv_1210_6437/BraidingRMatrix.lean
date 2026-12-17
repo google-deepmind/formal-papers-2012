@@ -129,6 +129,8 @@ def fundOneTensorBasis (q : K) (n : ℕ) :
 /-- The vectors of the basis `fundOneTensorBasis` are the vectors $e_{w_0} \otimes e_{w_1}$. -/
 theorem fundOneTensorBasis_apply {n : ℕ} (w : Fin 2 → Fin n) :
     fundOneTensorBasis q n w = FiniteHopfModuleCat.tmul (fundOneVec (w 0)) (fundOneVec (w 1)) := by
+  -- `finTwoArrowEquiv` evaluates a function on `Fin 2` at `0` and `1` by definition; restating
+  -- it as a pair lets `tmulBasis_apply` fire.
   rw [fundOneTensorBasis, Module.Basis.reindex_apply, Equiv.symm_symm,
     show finTwoArrowEquiv (Fin n) w = (w 0, w 1) from rfl,
     FiniteHopfModuleCat.tmulBasis_apply, fundOneBasis_apply, fundOneBasis_apply]
@@ -152,6 +154,8 @@ private def fundOneTensorBasis₃ (q : K) (n : ℕ) :
 private theorem fundOneTensorBasis₃_apply {n : ℕ} (w : Fin 3 → Fin n) :
     fundOneTensorBasis₃ q n w = FiniteHopfModuleCat.tmul (fundOneVec (w 0))
       (FiniteHopfModuleCat.tmul (fundOneVec (w 1)) (fundOneVec (w 2))) := by
+  -- `finThreeArrowEquiv` evaluates a function on `Fin 3` at `0`, `1` and `2` by definition;
+  -- restating it as a triple lets `tmulBasis_apply` fire.
   rw [fundOneTensorBasis₃, Module.Basis.reindex_apply, Equiv.symm_symm,
     show finThreeArrowEquiv (Fin n) w = (w 0, w 1, w 2) from rfl,
     FiniteHopfModuleCat.tmulBasis_apply, FiniteHopfModuleCat.tmulBasis_apply, fundOneBasis_apply,

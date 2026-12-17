@@ -354,6 +354,8 @@ private theorem qExtToTensor_comp_heckeStep (hq : IsGenericQuantumParameter q) (
               Category.id_comp, sub_smul]
             abel
       _ = midEF ≫ (V ◁ qExtToTensor q n (m + 1)) := by
+            -- `midFE` is a `let`; the `show` states `qExtRungF_comp_qExtRungE_succ` in terms
+            -- of it so that it can rewrite.
             rw [pow_succ_sub_mul_quantumInteger hq' m,
               show midFE = midEF + quantumInteger q (m : ℤ) • 𝟙 _ from
                 qExtRungF_comp_qExtRungE_succ hq n m, neg_smul]

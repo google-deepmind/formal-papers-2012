@@ -262,6 +262,8 @@ inductive RigidWebRel (K : Type u) [Field K] (n : ℕ) :
         (.id [s])
   | snake_right (s : Strand n) :
       RigidWebRel K n
+        -- Both lists are `[s.dual, s, s.dual]` by computation; the `show` fixes the two
+        -- bracketings that `WebExpr.cast` transports between.
         (.comp (WebExpr.cast (List.append_nil [s.dual])
             (show [s.dual] ++ [s, s.dual] = [s.dual, s] ++ [s.dual] from rfl)
             (WebExpr.tensor (.id [s.dual]) (.gen (.coev s))))

@@ -379,8 +379,7 @@ private theorem exists_highestWeight_bijective_of_algEquiv {K : Type u} [Field K
     intro lam₁ lam₂ heq
     by_contra hne
     have hμ_eq : hw_sub lam₁ = hw_sub lam₂ :=
-      Subtype.ext (show (hw_sub lam₁).val = (hw_sub lam₂).val from
-        congrArg (fun x : domNonnegSumFinset m r ↦ x.val) heq)
+      Subtype.ext (congrArg (fun x : domNonnegSumFinset m r ↦ x.val) heq)
     exact false_of_same_hw_separated (ρ lam₁) (ρ lam₂)
       (hw_v_ne lam₁) (hw_v_wt lam₁) (hw_v_E lam₁)
       (hw_v_ne lam₂) (hμ_eq ▸ hw_v_wt lam₂) (hw_v_E lam₂)

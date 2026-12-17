@@ -397,6 +397,8 @@ private theorem phiTruncFunctor_map_divF_comp_divE {q : K}
     (phiTruncFunctor_map_divE hq i A _ l)).trans ?_
   by_cases hmid : IsNBounded n (k - B • simpleRoot i)
   · refine repTensorRungE_comp_repTensorRungF n i A B _ fun j ↦ ?_
+    -- `weightLabel n k j` is `strandLabel n (k j)` by definition; the `show`s state
+    -- `natCast_strandLabel` in terms of `weightLabel` so that it can rewrite.
     rw [show (weightLabel n (k - B • simpleRoot i) j : ℤ) = _ from
         natCast_strandLabel (hmid j).left,
       show (weightLabel n k j : ℤ) = _ from natCast_strandLabel (hk j).left]

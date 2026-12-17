@@ -88,6 +88,7 @@ private theorem isDominant_of_isGlDominantIntegral {m : ℕ} {μ : GlWeight m}
     (h : TauCeti.IsGlDominantIntegral (fun j : Fin m ↦ (μ j : ℂ))) : IsDominant μ := by
   intro i
   obtain ⟨k, hk⟩ := h.exists_natCast_sub_of_le
+    -- `≤` on `Fin m` is `≤` on the values; the `show` names the two indices being compared.
     (show (⟨i.val, by omega⟩ : Fin m) ≤ ⟨i.val + 1, by omega⟩ from
       Fin.mk_le_mk.mpr (Nat.le_succ _))
   have hZ : μ ⟨i.val, by omega⟩ - μ ⟨i.val + 1, by omega⟩ = (k : ℤ) := by exact_mod_cast hk
@@ -460,6 +461,8 @@ theorem finrank_cyclicIdeal_complex_le {m : ℕ} (μ : GlWeight m) (hdom : IsDom
     have he : e ≠ 0 := fun h0 ↦ by
       obtain ⟨x, hx⟩ := exists_ne (0 : cyclicIdeal ℂ (1 : ℂˣ) S μS)
       refine hx (Subtype.ext ?_)
+      -- `h0` says the element `idemp μS` of the cyclic ideal is zero; its underlying value is
+      -- `idemp (1 : ℂˣ) μS`.
       rw [← (mem_cyclicIdeal_iff μS x.val).mp x.property,
         show idemp (1 : ℂˣ) μS = 0 from congrArg Subtype.val h0, mul_zero]
       rfl

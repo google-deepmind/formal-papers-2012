@@ -804,6 +804,8 @@ theorem sum_sq_finrank_glIrreducible_le_centralizer_jimbo (m r : ℕ) :
     (S := fun μ : domNonnegSumFinset m r ↦ (L μ : Type)) hL_split hL_noniso
   have hle1 := LinearMap.finrank_le_finrank_of_surjective
     (f := (Algebra.piLsmul ℂ A (fun μ : domNonnegSumFinset m r ↦ (L μ : Type))).toLinearMap) hsurj
+  -- `hAC : A ≤ C` for subalgebras is `≤` of the underlying submodules by definition; the `show`
+  -- states it in that form so that `Submodule.finrank_mono` applies.
   have hle2 : Module.finrank ℂ A ≤ Module.finrank ℂ C :=
     Submodule.finrank_mono (show A.toSubmodule ≤ C.toSubmodule from hAC)
   have hfin_pi : Module.finrank ℂ (∀ μ : domNonnegSumFinset m r, Module.End ℂ (L μ)) =

@@ -120,6 +120,7 @@ private theorem ybBraidOne_zero_qExtToTensor (hq : q ≠ 0) (v : Kˣ) {n : ℕ} 
         tensorHom_id, id_tensorHom, FiniteHopfModuleCat.comp_hom_hom_apply,
         FiniteHopfModuleCat.associator_inv_hom_hom_tmul,
         FiniteHopfModuleCat.whiskerRight_hom_hom_tmul,
+        -- `≤` on `Fin n` is `≤` on the values, so `Nat.zero_le` proves it.
         jimboR_tmul_of_le hq v (show (⟨0, hn⟩ : Fin n) ≤ r from Nat.zero_le _),
         FiniteHopfModuleCat.smul_tmul, FiniteHopfModuleCat.hom_hom_smul,
         FiniteHopfModuleCat.associator_hom_hom_hom_tmul,
@@ -184,6 +185,7 @@ private theorem ybBraid_last_qExtToTensor (hq : q ≠ 0) (v : Kˣ) {n : ℕ} (hn
         simp only [ybBraidOne_one_hom, FiniteHopfModuleCat.comp_hom_hom_apply,
           FiniteHopfModuleCat.whiskerLeft_hom_hom_tmul,
           FiniteHopfModuleCat.hom_hom_hom_inv_hom_hom_apply,
+          -- `≤` on `Fin n` is `≤` on the values.
           jimboR_tmul_of_le hq v (show r ≤ (⟨n - 1, by omega⟩ : Fin n) from
             Nat.le_sub_one_of_lt r.isLt),
           FiniteHopfModuleCat.hom_hom_smul, FiniteHopfModuleCat.whiskerRight_hom_hom_tmul]

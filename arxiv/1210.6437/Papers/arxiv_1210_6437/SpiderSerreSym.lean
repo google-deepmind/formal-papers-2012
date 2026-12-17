@@ -40,19 +40,19 @@ variable {C : Type*} [Category* C] [Preadditive C] [Linear K C]
 
 private local instance opMonoidalPreadditive : MonoidalPreadditive Cᵒᵖ where
   whiskerLeft_zero := by
-    intro _ _ _; exact Quiver.Hom.unop_inj (by change _ ◁ (0 : _ ⟶ _) = 0; simp)
+    intro _ _ _; exact Quiver.Hom.unop_inj (by simp)
   zero_whiskerRight := by
-    intro _ _ _; exact Quiver.Hom.unop_inj (by change (0 : _ ⟶ _) ▷ _ = 0; simp)
+    intro _ _ _; exact Quiver.Hom.unop_inj (by simp)
   whiskerLeft_add := by
-    intro _ _ _ f g; exact Quiver.Hom.unop_inj (by change _ ◁ (f.unop + g.unop) = _; simp)
+    intro _ _ _ f g; exact Quiver.Hom.unop_inj (by simp)
   add_whiskerRight := by
-    intro _ _ _ f g; exact Quiver.Hom.unop_inj (by change (f.unop + g.unop) ▷ _ = _; simp)
+    intro _ _ _ f g; exact Quiver.Hom.unop_inj (by simp)
 
 private local instance opMonoidalLinear : MonoidalLinear K Cᵒᵖ where
   whiskerLeft_smul := by
-    intro _ _ _ c f; exact Quiver.Hom.unop_inj (by change _ ◁ (c • f.unop) = c • (_ ◁ f.unop); simp)
+    intro _ _ _ c f; exact Quiver.Hom.unop_inj (by simp)
   smul_whiskerRight := by
-    intro c _ _ f _; exact Quiver.Hom.unop_inj (by change (c • f.unop) ▷ _ = c • (f.unop ▷ _); simp)
+    intro c _ _ f _; exact Quiver.Hom.unop_inj (by simp)
 
 private local instance mopPreadditive : Preadditive Cᴹᵒᵖ where
   homGroup X Y :=
@@ -94,6 +94,9 @@ private local instance mopLinear : Linear K Cᴹᵒᵖ where
   smul_comp _ _ _ c f g := Quiver.Hom.unmop_inj (Linear.smul_comp _ _ _ c f.unmop g.unmop)
   comp_smul _ _ _ f c g := Quiver.Hom.unmop_inj (Linear.comp_smul _ _ _ f.unmop c g.unmop)
 
+-- `0`, `+` and `•` on `Cᴹᵒᵖ` morphisms are defined through `unmop` by the local instances
+-- above, which have no simp lemmas: each `change` unfolds them to the corresponding
+-- operations in `C`, where `simp` applies.
 private local instance mopMonoidalPreadditive : MonoidalPreadditive Cᴹᵒᵖ where
   whiskerLeft_zero := by
     intro _ _ _; exact Quiver.Hom.unmop_inj (by change (0 : _ ⟶ _) ▷ _ = 0; simp)
@@ -106,6 +109,9 @@ private local instance mopMonoidalPreadditive : MonoidalPreadditive Cᴹᵒᵖ w
     intro _ _ _ f g
     exact Quiver.Hom.unmop_inj (by change _ ◁ (f.unmop + g.unmop) = _ ◁ f.unmop + _ ◁ g.unmop; simp)
 
+-- `0`, `+` and `•` on `Cᴹᵒᵖ` morphisms are defined through `unmop` by the local instances
+-- above, which have no simp lemmas: each `change` unfolds them to the corresponding
+-- operations in `C`, where `simp` applies.
 private local instance mopMonoidalLinear : MonoidalLinear K Cᴹᵒᵖ where
   whiskerLeft_smul := by
     intro _ _ _ c f

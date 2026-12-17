@@ -299,8 +299,8 @@ theorem qExtTagDown_mate_comp_pivotalIsoApp_inv (hq : q - q⁻¹ ≠ 0) (n k l :
       ((-1 : K) ^ (k * l)) • qExtTagDown q n k l := by
   by_cases h : k + l = n
   · have hU := pivotalIsoApp_hom_comp_qExtTagUp_mate hq n l k
-    have h1 := qExtTagUp_comp_qExtTagDown hq (show k + l = n from h)
-    have h2 := qExtTagDown_comp_qExtTagUp hq (show k + l = n from h)
+    have h1 := qExtTagUp_comp_qExtTagDown hq h
+    have h2 := qExtTagDown_comp_qExtTagUp hq h
     have h3 := qExtTagUp_comp_qExtTagDown hq (show l + k = n by omega)
     have hs := neg_one_pow_mul_self (K := K) (k * l)
     -- Both sides agree after composing with the isomorphism `qExtTagUp q n l k`.

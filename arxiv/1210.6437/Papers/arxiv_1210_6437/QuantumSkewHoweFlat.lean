@@ -201,6 +201,8 @@ private theorem jimboInv_single (u : Kˣ) {n : ℕ} (j k : Fin 3) (w : Fin 3 →
         Finsupp.single (w (Equiv.swap j k 0), w (Equiv.swap j k 1), w (Equiv.swap j k 2)) 1 +
           ((u : K)⁻¹ - u) • Finsupp.single (w 0, w 1, w 2) 1
       else Finsupp.single (w (Equiv.swap j k 0), w (Equiv.swap j k 1), w (Equiv.swap j k 2)) 1 := by
+  -- `tripleEquiv n w` is the triple `(w 0, w 1, w 2)` by definition; folding the triples into
+  -- `tripleEquiv` lets `simp` cancel it against the `tripleEquiv.symm` in `jimboInv`.
   rw [show (w 0, w 1, w 2) = tripleEquiv n w from rfl,
     show (w (Equiv.swap j k 0), w (Equiv.swap j k 1), w (Equiv.swap j k 2)) =
       tripleEquiv n (w ∘ Equiv.swap j k) from rfl]

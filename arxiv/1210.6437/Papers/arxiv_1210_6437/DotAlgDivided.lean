@@ -76,6 +76,7 @@ theorem dotAlgFDiv_one (hq : (u : K) - (u : K)⁻¹ ≠ 0) (i : Fin (m - 1)) :
 `arXiv:1210.6437v4`. -/
 theorem dotAlgEDiv_comm_dotAlgFDiv {i j : Fin (m - 1)} (hij : i ≠ j) (r s : ℕ) :
     dotAlgEDiv (u := u) (S := S) i r * dotAlgFDiv j s = dotAlgFDiv j s * dotAlgEDiv i r :=
+  -- `Commute a b` unfolds to `a * b = b * a`, which is the statement of `ef_comm_ne`.
   (((show Commute (genE u i) (genF u j) from ef_comm_ne hij).pow_pow r s).smul_left _).smul_right _
 
 /-- $E_i^{(r)} E_j^{(s)} = E_j^{(s)} E_i^{(r)}$ for $|i - j| > 1$, Eq. (4.4) of
@@ -83,6 +84,7 @@ theorem dotAlgEDiv_comm_dotAlgFDiv {i j : Fin (m - 1)} (hij : i ≠ j) (r s : �
 theorem dotAlgEDiv_comm {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val)
     (r s : ℕ) :
     dotAlgEDiv (u := u) (S := S) i r * dotAlgEDiv j s = dotAlgEDiv j s * dotAlgEDiv i r :=
+  -- `Commute a b` unfolds to `a * b = b * a`, which is the statement of `ee_comm`.
   (((show Commute (genE u i) (genE u j) from ee_comm hfar).pow_pow r s).smul_left _).smul_right _
 
 /-- $F_i^{(r)} F_j^{(s)} = F_j^{(s)} F_i^{(r)}$ for $|i - j| > 1$, Eq. (4.4) of
@@ -90,6 +92,7 @@ theorem dotAlgEDiv_comm {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val 
 theorem dotAlgFDiv_comm {i j : Fin (m - 1)} (hfar : i.val + 1 < j.val ∨ j.val + 1 < i.val)
     (r s : ℕ) :
     dotAlgFDiv (u := u) (S := S) i r * dotAlgFDiv j s = dotAlgFDiv j s * dotAlgFDiv i r :=
+  -- `Commute a b` unfolds to `a * b = b * a`, which is the statement of `ff_comm`.
   (((show Commute (genF u i) (genF u j) from ff_comm hfar).pow_pow r s).smul_left _).smul_right _
 
 /-- $\frac{1}{[s]_q!} \cdot \frac{1}{[r]_q!} = \binom{r + s}{r}_q \frac{1}{[r + s]_q!}$. -/
