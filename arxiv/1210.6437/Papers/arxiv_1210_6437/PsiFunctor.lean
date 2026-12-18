@@ -131,11 +131,6 @@ theorem dotNBounded_ofWeight_eq (K : Type u) [Field K] (q : K) {m n : ℕ}
       DotUqGlNBounded.ofWeight l hl := by
   subst h; rfl
 
-theorem eqToIso_hom_comp_hom {C : Type*} [Category* C] {X Y Z : C}
-    (h1 : X = Y) (h2 : Y = Z) :
-    (eqToIso h1).hom ≫ (eqToIso h2).hom = (eqToIso (h1.trans h2)).hom := by
-  subst h1 h2; simp
-
 end WeightArith
 
 /-! ### 2. The functor `ladderToSpider` and the ladder relations -/
