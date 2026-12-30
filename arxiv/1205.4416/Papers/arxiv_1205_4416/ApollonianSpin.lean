@@ -20,8 +20,8 @@ import Mathlib.Tactic.Ring
 
 Connects the integer special linear group $\mathrm{SL}_2(\mathbb{Z})$ to:
 - its canonical monoid embedding `sl2IntToComplex : SL₂(ℤ) →* SL₂(ℂ)` and injectivity,
-- the 4th-row gasket curvature map `sl2Curv v g = xiMatRow3Val (g.1 0 1) (g.1 1 1) v`,
-  proving `sl2Curv (γ₀ *ᵥ v₀) g ∈ gasketCurvatures v₀` whenever `2 ∣ g.1 0 1`,
+- the 4th-row gasket curvature map `sl2Curv v g = xiMatRow3Val (g.val 0 1) (g.val 1 1) v`,
+  proving `sl2Curv (γ₀ *ᵥ v₀) g ∈ gasketCurvatures v₀` whenever `2 ∣ g.val 0 1`,
 - the explicit `sl2NormSq` curvature bound `|sl2Curv v g| ≤ (10 ∑ |v i|) * sl2NormSq g`,
 - the `ZMod q × ZMod q` congruence coset map (`card = q^2`) and modular phase identity
   `sl2Curv v g - n ≡ sl2Phase q v n (sl2Coset q g) [ZMOD q]`, and
@@ -42,19 +42,19 @@ open Matrix Finset
 theorem sl2IntToComplex_injective : Function.Injective sl2IntToComplex := by
   intro g₁ g₂ h
   ext i j
-  have hij : ((g₁.1 i j : ℤ) : ℂ) = ((g₂.1 i j : ℤ) : ℂ) := by
-    have := congr_arg (fun x : Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ x.1 i j) h
+  have hij : ((g₁.val i j : ℤ) : ℂ) = ((g₂.val i j : ℤ) : ℂ) := by
+    have := congr_arg (fun x : Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ x.val i j) h
     simpa [sl2IntToComplex, Matrix.SpecialLinearGroup.map] using this
   exact Int.cast_injective hij
 
 /-- Curvature associated to `g ∈ SL₂(ℤ)` acting on a quadruple `v : Fin 4 → ℤ` via the
-4th row of `xiMat`: depends only on the second column `(g.1 0 1, g.1 1 1)`. -/
+4th row of `xiMat`: depends only on the second column `(g.val 0 1, g.val 1 1)`. -/
 @[expose] def sl2Curv (v : Fin 4 → ℤ) (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) : ℤ :=
-  xiMatRow3Val (g.1 0 1) (g.1 1 1) v
+  xiMatRow3Val (g.val 0 1) (g.val 1 1) v
 
 /-- Congruence coset of `g ∈ SL₂(ℤ)` modulo `q` in `ZMod q × ZMod q` (cardinality `q^2`). -/
 @[expose] def sl2Coset (q : ℕ) (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) : ZMod q × ZMod q :=
-  ((g.1 0 1 : ZMod q), (g.1 1 1 : ZMod q))
+  ((g.val 0 1 : ZMod q), (g.val 1 1 : ZMod q))
 
 /-- Modular phase function on `ZMod q × ZMod q` for `sl2Curv v g - n`. -/
 @[expose] def sl2Phase (q : ℕ) (v : Fin 4 → ℤ) (n : ℤ) (p : ZMod q × ZMod q) : ℤ :=
@@ -68,57 +68,57 @@ theorem sl2Curv_sub_modEq (q : ℕ) [NeZero q] (v : Fin 4 → ℤ) (n : ℤ)
     (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
     sl2Curv v g - n ≡ sl2Phase q v n (sl2Coset q g) [ZMOD q] := by
   dsimp only [sl2Curv, sl2Phase, sl2Coset]
-  have hb : g.1 0 1 ≡ (((g.1 0 1 : ZMod q).val : ℕ) : ℤ) [ZMOD q] := by
+  have hb : g.val 0 1 ≡ (((g.val 0 1 : ZMod q).val : ℕ) : ℤ) [ZMOD q] := by
     rw [← ZMod.intCast_eq_intCast_iff]
     simp
-  have hd : g.1 1 1 ≡ (((g.1 1 1 : ZMod q).val : ℕ) : ℤ) [ZMOD q] := by
+  have hd : g.val 1 1 ≡ (((g.val 1 1 : ZMod q).val : ℕ) : ℤ) [ZMOD q] := by
     rw [← ZMod.intCast_eq_intCast_iff]
     simp
   exact (xiMatRow3Val_modEq q hb hd v).sub_right n
 
 theorem sl2_col2_gcd_one (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
-    Int.gcd (g.1 0 1) (g.1 1 1) = 1 := by
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-    have h := g.2
+    Int.gcd (g.val 0 1) (g.val 1 1) = 1 := by
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+    have h := g.property
     rw [Matrix.det_fin_two] at h
     exact h
-  have hcop : IsCoprime (g.1 0 1) (g.1 1 1) :=
-    ⟨-g.1 1 0, g.1 0 0, by linarith⟩
+  have hcop : IsCoprime (g.val 0 1) (g.val 1 1) :=
+    ⟨-g.val 1 0, g.val 0 0, by linarith⟩
   exact Int.isCoprime_iff_gcd_eq_one.mp hcop
 
-/-- For any `g ∈ SL₂(ℤ)` with even upper-right entry `2 ∣ g.1 0 1` and any
+/-- For any `g ∈ SL₂(ℤ)` with even upper-right entry `2 ∣ g.val 0 1` and any
 `γ₀ ∈ apollonianMonoid`, `sl2Curv (γ₀ *ᵥ v₀) g` belongs to `gasketCurvatures v₀`. -/
 theorem sl2Curv_mem_gasketCurvatures (v₀ : Fin 4 → ℤ)
     {γ₀ : Matrix (Fin 4) (Fin 4) ℤ} (hγ₀ : γ₀ ∈ apollonianMonoid)
-    (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) (heven : 2 ∣ g.1 0 1) :
+    (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) (heven : 2 ∣ g.val 0 1) :
     sl2Curv (γ₀ *ᵥ v₀) g ∈ gasketCurvatures v₀ := by
   obtain ⟨x, hx⟩ := heven
-  have hcop : Int.gcd (2 * x) (g.1 1 1) = 1 := by
+  have hcop : Int.gcd (2 * x) (g.val 1 1) = 1 := by
     rw [← hx]
     exact sl2_col2_gcd_one g
-  obtain ⟨a, c, _, _, hmem, _⟩ := apollonian_spin_orbit_curvature v₀ hγ₀ x (g.1 1 1) hcop
-  have heq : ((xiMat a c x (g.1 1 1) * γ₀) *ᵥ v₀) 3 = sl2Curv (γ₀ *ᵥ v₀) g := by
+  obtain ⟨a, c, _, _, hmem, _⟩ := apollonian_spin_orbit_curvature v₀ hγ₀ x (g.val 1 1) hcop
+  have heq : ((xiMat a c x (g.val 1 1) * γ₀) *ᵥ v₀) 3 = sl2Curv (γ₀ *ᵥ v₀) g := by
     dsimp only [sl2Curv]
     rw [← Matrix.mulVec_mulVec, xiMat_mulVec_three_eq, ← hx]
   rwa [← heq]
 
 /-- Curvature upper bound `|sl2Curv v g| ≤ (10 * ∑ i, |v i|) * sl2NormSq (sl2IntToComplex g)`
-for any `g ∈ SL₂(ℤ)` with `2 ∣ g.1 0 1`. -/
+for any `g ∈ SL₂(ℤ)` with `2 ∣ g.val 0 1`. -/
 theorem sl2Curv_abs_le_sl2NormSq (v : Fin 4 → ℤ)
-    (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) (heven : 2 ∣ g.1 0 1) :
+    (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) (heven : 2 ∣ g.val 0 1) :
     |(sl2Curv v g : ℝ)| ≤ (10 * ∑ i : Fin 4, |(v i : ℝ)|) * sl2NormSq (sl2IntToComplex g) := by
   obtain ⟨x, hx⟩ := heven
-  have hdet : g.1 0 0 * g.1 1 1 - 2 * x * g.1 1 0 = 1 := by
-    have := g.2
+  have hdet : g.val 0 0 * g.val 1 1 - 2 * x * g.val 1 0 = 1 := by
+    have := g.property
     rw [Matrix.det_fin_two, hx] at this
     exact this
-  have hcurv := xiMat_curvature_le_sl2NormSq (g.1 0 0) (g.1 1 0) x (g.1 1 1) hdet v
-  have heq_val : (xiMat (g.1 0 0) (g.1 1 0) x (g.1 1 1) *ᵥ v) 3 = sl2Curv v g := by
+  have hcurv := xiMat_curvature_le_sl2NormSq (g.val 0 0) (g.val 1 0) x (g.val 1 1) hdet v
+  have heq_val : (xiMat (g.val 0 0) (g.val 1 0) x (g.val 1 1) *ᵥ v) 3 = sl2Curv v g := by
     rw [xiMat_mulVec_three_eq, ← hx]
     rfl
   have heq_g :
-      (⟨!![((g.1 0 0 : ℝ) : ℂ), ((2 * x : ℝ) : ℂ);
-          ((g.1 1 0 : ℝ) : ℂ), ((g.1 1 1 : ℝ) : ℂ)], by
+      (⟨!![((g.val 0 0 : ℝ) : ℂ), ((2 * x : ℝ) : ℂ);
+          ((g.val 1 0 : ℝ) : ℂ), ((g.val 1 1 : ℝ) : ℂ)], by
         simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
         exact_mod_cast hdet⟩ : Matrix.SpecialLinearGroup (Fin 2) ℂ) = sl2IntToComplex g := by
@@ -130,7 +130,7 @@ theorem sl2Curv_abs_le_sl2NormSq (v : Fin 4 → ℤ)
 
 theorem sl2NormSq_sl2IntToComplex (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
     sl2NormSq (sl2IntToComplex g) =
-      (g.1 0 0 : ℝ) ^ 2 + (g.1 0 1 : ℝ) ^ 2 + (g.1 1 0 : ℝ) ^ 2 + (g.1 1 1 : ℝ) ^ 2 := by
+      (g.val 0 0 : ℝ) ^ 2 + (g.val 0 1 : ℝ) ^ 2 + (g.val 1 0 : ℝ) ^ 2 + (g.val 1 1 : ℝ) ^ 2 := by
   have hns : ∀ z : ℤ, Complex.normSq ((Int.castRingHom ℂ) z) = (z : ℝ) ^ 2 := by
     intro z
     simp only [eq_intCast]
@@ -155,16 +155,16 @@ theorem sl2IntBall_finite (R : ℝ) :
   intro i _ j _
   have hnorm := sl2NormSq_le_of_h3Dist_basepoint_le (sl2IntToComplex g) hg
   rw [sl2NormSq_sl2IntToComplex] at hnorm
-  have hsq : (g.1 i j : ℝ) ^ 2 ≤ 2 * Real.exp R := by
+  have hsq : (g.val i j : ℝ) ^ 2 ≤ 2 * Real.exp R := by
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
-      nlinarith [sq_nonneg (g.1 0 0 : ℝ), sq_nonneg (g.1 0 1 : ℝ),
-        sq_nonneg (g.1 1 0 : ℝ), sq_nonneg (g.1 1 1 : ℝ)]
-  have habs : |(g.1 i j : ℝ)| ≤ Real.sqrt (2 * Real.exp R) := by
+      nlinarith [sq_nonneg (g.val 0 0 : ℝ), sq_nonneg (g.val 0 1 : ℝ),
+        sq_nonneg (g.val 1 0 : ℝ), sq_nonneg (g.val 1 1 : ℝ)]
+  have habs : |(g.val i j : ℝ)| ≤ Real.sqrt (2 * Real.exp R) := by
     rw [← Real.sqrt_sq_eq_abs]
     exact Real.sqrt_le_sqrt hsq
   have hB : Real.sqrt (2 * Real.exp R) ≤ (B : ℝ) := by
     exact_mod_cast Nat.le_ceil (Real.sqrt (2 * Real.exp R))
-  have hle : |(g.1 i j : ℝ)| ≤ (B : ℝ) := habs.trans hB
+  have hle : |(g.val i j : ℝ)| ≤ (B : ℝ) := habs.trans hB
   have hpair := abs_le.mp hle
   exact ⟨by exact_mod_cast hpair.1, by exact_mod_cast hpair.2⟩
 
@@ -177,12 +177,12 @@ theorem mem_sl2IntBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
   simp [sl2IntBall]
 
 /-- The congruence subgroup $\Gamma^0(2) \le \mathrm{SL}_2(\mathbb{Z})$ consisting of matrices
-with even upper-right entry `2 ∣ g.1 0 1`. -/
+with even upper-right entry `2 ∣ g.val 0 1`. -/
 @[expose] def gamma0Two : Subgroup (Matrix.SpecialLinearGroup (Fin 2) ℤ) where
-  carrier := {g | 2 ∣ g.1 0 1}
+  carrier := {g | 2 ∣ g.val 0 1}
   mul_mem' := by
     intro a b ha hb
-    change 2 ∣ (a.1 * b.1) 0 1
+    change 2 ∣ (a.val * b.val) 0 1
     simp only [Matrix.mul_apply, Fin.sum_univ_two]
     exact dvd_add (dvd_mul_of_dvd_right hb _) (dvd_mul_of_dvd_left ha _)
   one_mem' := by
@@ -190,9 +190,9 @@ with even upper-right entry `2 ∣ g.1 0 1`. -/
     simp
   inv_mem' := by
     intro a ha
-    change 2 ∣ a⁻¹.1 0 1
-    have hinv : a⁻¹.1 0 1 = -(a.1 0 1) := by
-      change (a.1).adjugate 0 1 = -(a.1 0 1)
+    change 2 ∣ a⁻¹.val 0 1
+    have hinv : a⁻¹.val 0 1 = -(a.val 0 1) := by
+      change (a.val).adjugate 0 1 = -(a.val 0 1)
       rw [Matrix.adjugate_fin_two]
       simp
     rw [hinv]
@@ -201,11 +201,11 @@ with even upper-right entry `2 ∣ g.1 0 1`. -/
 /-- Finite hyperbolic ball of radius `R` inside $\Gamma^0(2) \le \mathrm{SL}_2(\mathbb{Z})$. -/
 @[expose] noncomputable def gamma0TwoBall (R : ℝ) :
     Finset (Matrix.SpecialLinearGroup (Fin 2) ℤ) :=
-  (sl2IntBall R).filter (fun g ↦ 2 ∣ g.1 0 1)
+  (sl2IntBall R).filter (fun g ↦ 2 ∣ g.val 0 1)
 
 theorem mem_gamma0TwoBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
     g ∈ gamma0TwoBall R ↔
-      h3Dist (h3Act (sl2IntToComplex g) h3Basepoint) h3Basepoint ≤ R ∧ 2 ∣ g.1 0 1 := by
+      h3Dist (h3Act (sl2IntToComplex g) h3Basepoint) h3Basepoint ≤ R ∧ 2 ∣ g.val 0 1 := by
   simp [gamma0TwoBall, mem_sl2IntBall]
 
 /-- Canonical ring homomorphism `ℤ[i] →+* ℂ` sending `⟨a, b⟩ ↦ a + b * I`. -/
@@ -239,17 +239,17 @@ theorem sl2GaussianToComplex_injective : Function.Injective sl2GaussianToComplex
   apply Subtype.ext
   apply Matrix.ext
   intro i j
-  have hij : gaussianToComplex (g₁.1 i j) = gaussianToComplex (g₂.1 i j) := by
-    have := congr_arg (fun x : Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ x.1 i j) h
+  have hij : gaussianToComplex (g₁.val i j) = gaussianToComplex (g₂.val i j) := by
+    have := congr_arg (fun x : Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ x.val i j) h
     simpa [sl2GaussianToComplex, Matrix.SpecialLinearGroup.map] using this
   exact gaussianToComplex_injective hij
 
 theorem sl2NormSq_sl2GaussianToComplex (g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :
     sl2NormSq (sl2GaussianToComplex g) =
-      ((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2 +
-      ((g.1 0 1).re : ℝ) ^ 2 + ((g.1 0 1).im : ℝ) ^ 2 +
-      ((g.1 1 0).re : ℝ) ^ 2 + ((g.1 1 0).im : ℝ) ^ 2 +
-      ((g.1 1 1).re : ℝ) ^ 2 + ((g.1 1 1).im : ℝ) ^ 2 := by
+      ((g.val 0 0).re : ℝ) ^ 2 + ((g.val 0 0).im : ℝ) ^ 2 +
+      ((g.val 0 1).re : ℝ) ^ 2 + ((g.val 0 1).im : ℝ) ^ 2 +
+      ((g.val 1 0).re : ℝ) ^ 2 + ((g.val 1 0).im : ℝ) ^ 2 +
+      ((g.val 1 1).re : ℝ) ^ 2 + ((g.val 1 1).im : ℝ) ^ 2 := by
   have hns : ∀ z : GaussianInt,
       Complex.normSq (gaussianToComplex z) = (z.re : ℝ) ^ 2 + (z.im : ℝ) ^ 2 := by
     intro z
@@ -272,7 +272,7 @@ theorem sl2GaussianBall_finite (R : ℝ) :
     Set.Finite.pi fun _ ↦ Set.Finite.pi fun _ ↦
       (Set.finite_Icc (-B) B).prod (Set.finite_Icc (-B) B)
   let toCoords : Matrix.SpecialLinearGroup (Fin 2) GaussianInt → Fin 2 → Fin 2 → ℤ × ℤ :=
-    fun g i j ↦ ((g.1 i j).re, (g.1 i j).im)
+    fun g i j ↦ ((g.val i j).re, (g.val i j).im)
   have hInj : Function.Injective toCoords := by
     intro g₁ g₂ h
     ext i j
@@ -284,24 +284,24 @@ theorem sl2GaussianBall_finite (R : ℝ) :
   intro i _ j _
   have hnorm := sl2NormSq_le_of_h3Dist_basepoint_le (sl2GaussianToComplex g) hg
   rw [sl2NormSq_sl2GaussianToComplex] at hnorm
-  have hsq_re : ((g.1 i j).re : ℝ) ^ 2 ≤ 2 * Real.exp R := by
+  have hsq_re : ((g.val i j).re : ℝ) ^ 2 ≤ 2 * Real.exp R := by
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
-      nlinarith [sq_nonneg ((g.1 0 0).re : ℝ), sq_nonneg ((g.1 0 0).im : ℝ),
-        sq_nonneg ((g.1 0 1).re : ℝ), sq_nonneg ((g.1 0 1).im : ℝ),
-        sq_nonneg ((g.1 1 0).re : ℝ), sq_nonneg ((g.1 1 0).im : ℝ),
-        sq_nonneg ((g.1 1 1).re : ℝ), sq_nonneg ((g.1 1 1).im : ℝ)]
-  have hsq_im : ((g.1 i j).im : ℝ) ^ 2 ≤ 2 * Real.exp R := by
+      nlinarith [sq_nonneg ((g.val 0 0).re : ℝ), sq_nonneg ((g.val 0 0).im : ℝ),
+        sq_nonneg ((g.val 0 1).re : ℝ), sq_nonneg ((g.val 0 1).im : ℝ),
+        sq_nonneg ((g.val 1 0).re : ℝ), sq_nonneg ((g.val 1 0).im : ℝ),
+        sq_nonneg ((g.val 1 1).re : ℝ), sq_nonneg ((g.val 1 1).im : ℝ)]
+  have hsq_im : ((g.val i j).im : ℝ) ^ 2 ≤ 2 * Real.exp R := by
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
-      nlinarith [sq_nonneg ((g.1 0 0).re : ℝ), sq_nonneg ((g.1 0 0).im : ℝ),
-        sq_nonneg ((g.1 0 1).re : ℝ), sq_nonneg ((g.1 0 1).im : ℝ),
-        sq_nonneg ((g.1 1 0).re : ℝ), sq_nonneg ((g.1 1 0).im : ℝ),
-        sq_nonneg ((g.1 1 1).re : ℝ), sq_nonneg ((g.1 1 1).im : ℝ)]
+      nlinarith [sq_nonneg ((g.val 0 0).re : ℝ), sq_nonneg ((g.val 0 0).im : ℝ),
+        sq_nonneg ((g.val 0 1).re : ℝ), sq_nonneg ((g.val 0 1).im : ℝ),
+        sq_nonneg ((g.val 1 0).re : ℝ), sq_nonneg ((g.val 1 0).im : ℝ),
+        sq_nonneg ((g.val 1 1).re : ℝ), sq_nonneg ((g.val 1 1).im : ℝ)]
   have hB : Real.sqrt (2 * Real.exp R) ≤ (B : ℝ) := by
     exact_mod_cast Nat.le_ceil (Real.sqrt (2 * Real.exp R))
-  have hre_le : |((g.1 i j).re : ℝ)| ≤ (B : ℝ) := by
+  have hre_le : |((g.val i j).re : ℝ)| ≤ (B : ℝ) := by
     rw [← Real.sqrt_sq_eq_abs]
     exact (Real.sqrt_le_sqrt hsq_re).trans hB
-  have him_le : |((g.1 i j).im : ℝ)| ≤ (B : ℝ) := by
+  have him_le : |((g.val i j).im : ℝ)| ≤ (B : ℝ) := by
     rw [← Real.sqrt_sq_eq_abs]
     exact (Real.sqrt_le_sqrt hsq_im).trans hB
   have hre_pair := abs_le.mp hre_le
@@ -408,9 +408,9 @@ theorem apollonianSpinGroup_map_eq_varjuGammaBar (q : ℕ) :
 
 /-- Surjective congruence quotient homomorphism `apollonianSpinGroup →* varjuGammaBar q`. -/
 @[expose] def apollonianSpinMod (q : ℕ) : apollonianSpinGroup →* varjuGammaBar q where
-  toFun g := ⟨sl2GaussianMod q g.1, by
+  toFun g := ⟨sl2GaussianMod q g.val, by
     rw [← apollonianSpinGroup_map_eq_varjuGammaBar q]
-    exact ⟨g.1, g.2, rfl⟩⟩
+    exact ⟨g.val, g.property, rfl⟩⟩
   map_one' := by
     apply Subtype.ext
     simp
@@ -421,9 +421,9 @@ theorem apollonianSpinGroup_map_eq_varjuGammaBar (q : ℕ) :
 theorem apollonianSpinMod_surjective (q : ℕ) :
     Function.Surjective (apollonianSpinMod q) := by
   intro y
-  have hy : y.1 ∈ Subgroup.map (sl2GaussianMod q) apollonianSpinGroup := by
+  have hy : y.val ∈ Subgroup.map (sl2GaussianMod q) apollonianSpinGroup := by
     rw [apollonianSpinGroup_map_eq_varjuGammaBar q]
-    exact y.2
+    exact y.property
   obtain ⟨g, hg, hgy⟩ := hy
   exact ⟨⟨g, hg⟩, Subtype.ext hgy⟩
 
@@ -471,9 +471,9 @@ theorem sl2NormSq_apollonianSpinGen3 :
 `Real.log 27`. -/
 theorem apollonianSpinCayleySet_h3Dist_le :
     ∀ s ∈ apollonianSpinCayleySet,
-      h3Dist (h3Act (sl2GaussianToComplex s.1) h3Basepoint) h3Basepoint ≤ Real.log 27 := by
+      h3Dist (h3Act (sl2GaussianToComplex s.val) h3Basepoint) h3Basepoint ≤ Real.log 27 := by
   intro s hs
-  have hnorm_le : sl2NormSq (sl2GaussianToComplex s.1) ≤ 27 := by
+  have hnorm_le : sl2NormSq (sl2GaussianToComplex s.val) ≤ 27 := by
     simp only [apollonianSpinCayleySet, Finset.mem_insert, Finset.mem_singleton] at hs
     rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
     · rw [sl2NormSq_apollonianSpinGen1]; norm_num
@@ -504,63 +504,63 @@ theorem apollonianWord_mem_apollonianSpinGroup :
 
 private lemma apollonianWord_pos_vec :
     ∀ l : List Bool,
-      0 < (((apollonianWord l).1 *ᵥ ![1, 1]) 0).re ∧
-      0 < (((apollonianWord l).1 *ᵥ ![1, 1]) 1).re
+      0 < (((apollonianWord l).val *ᵥ ![1, 1]) 0).re ∧
+      0 < (((apollonianWord l).val *ᵥ ![1, 1]) 1).re
   | [] => by
     simp [apollonianWord]
   | false :: t => by
     obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
-    have hv0 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 0).re =
-        (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
-          4 * (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+    have hv0 : (((apollonianWord (false :: t)).val *ᵥ ![1, 1]) 0).re =
+        (((apollonianWord t).val *ᵥ ![1, 1]) 0).re +
+          4 * (((apollonianWord t).val *ᵥ ![1, 1]) 1).re := by
       simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
       simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    have hv1 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 1).re =
-        (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+    have hv1 : (((apollonianWord (false :: t)).val *ᵥ ![1, 1]) 1).re =
+        (((apollonianWord t).val *ᵥ ![1, 1]) 1).re := by
       simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
       simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     rw [hv0, hv1]
     exact ⟨by omega, h1⟩
   | true :: t => by
     obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
-    have hv0 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 0).re =
-        (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re := by
+    have hv0 : (((apollonianWord (true :: t)).val *ᵥ ![1, 1]) 0).re =
+        (((apollonianWord t).val *ᵥ ![1, 1]) 0).re := by
       simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
       simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    have hv1 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 1).re =
-        (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
-          (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+    have hv1 : (((apollonianWord (true :: t)).val *ᵥ ![1, 1]) 1).re =
+        (((apollonianWord t).val *ᵥ ![1, 1]) 0).re +
+          (((apollonianWord t).val *ᵥ ![1, 1]) 1).re := by
       simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
       simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     rw [hv0, hv1]
     exact ⟨h0, by omega⟩
 
 private lemma apollonianWord_false_gt (t : List Bool) :
-    (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 1).re <
-      (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 0).re := by
+    (((apollonianWord (false :: t)).val *ᵥ ![1, 1]) 1).re <
+      (((apollonianWord (false :: t)).val *ᵥ ![1, 1]) 0).re := by
   obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
-  have hv0 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 0).re =
-      (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
-        4 * (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+  have hv0 : (((apollonianWord (false :: t)).val *ᵥ ![1, 1]) 0).re =
+      (((apollonianWord t).val *ᵥ ![1, 1]) 0).re +
+        4 * (((apollonianWord t).val *ᵥ ![1, 1]) 1).re := by
     simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
     simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-  have hv1 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 1).re =
-      (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+  have hv1 : (((apollonianWord (false :: t)).val *ᵥ ![1, 1]) 1).re =
+      (((apollonianWord t).val *ᵥ ![1, 1]) 1).re := by
     simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
     simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   omega
 
 private lemma apollonianWord_true_gt (t : List Bool) :
-    (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 0).re <
-      (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 1).re := by
+    (((apollonianWord (true :: t)).val *ᵥ ![1, 1]) 0).re <
+      (((apollonianWord (true :: t)).val *ᵥ ![1, 1]) 1).re := by
   obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
-  have hv0 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 0).re =
-      (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re := by
+  have hv0 : (((apollonianWord (true :: t)).val *ᵥ ![1, 1]) 0).re =
+      (((apollonianWord t).val *ᵥ ![1, 1]) 0).re := by
     simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
     simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-  have hv1 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 1).re =
-      (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
-        (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+  have hv1 : (((apollonianWord (true :: t)).val *ᵥ ![1, 1]) 1).re =
+      (((apollonianWord t).val *ᵥ ![1, 1]) 0).re +
+        (((apollonianWord t).val *ᵥ ![1, 1]) 1).re := by
     simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
     simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   omega

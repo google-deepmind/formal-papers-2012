@@ -1160,7 +1160,7 @@ private lemma geomSum_exp_eq {q : ℕ} (hq : 1 ≤ q) (m : ℤ) :
   have hterm : ∀ r : ℕ,
       Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ)) = ζ ^ r := by
     intro r
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring

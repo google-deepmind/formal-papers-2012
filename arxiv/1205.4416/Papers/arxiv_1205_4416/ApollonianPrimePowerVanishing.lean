@@ -86,7 +86,7 @@ theorem ramanujanSum_prime_pow_shift_sum_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
         Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / ((p ^ k : ℕ) : ℝ)) *
           ζ ^ b := by
     intro b _
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     have hpk_C : (((p ^ k : ℕ) : ℝ) : ℂ) = (p : ℂ) * ((p : ℂ) ^ (k - 1)) := by
       have hpow : p ^ k = p * p ^ (k - 1) := by
@@ -121,7 +121,7 @@ theorem ramanujanSum_prime_pow_shift_sum_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
       exact Int.cast_injective this
     exact hrc_ndvd ⟨n, hint⟩
   have hζ_pow : ζ ^ p = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     rw [Complex.exp_eq_one_iff]
     refine ⟨(r : ℤ) * c, ?_⟩
     push_cast
@@ -283,11 +283,11 @@ theorem exists_spinDerivJ_ne_zero (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p)
 private lemma four_mul_phase_zmod_eq (q : ℕ) (hq_odd : Odd q)
     (v₀ : Fin 4 → ℤ) (i : Fin 4) (γ₀ : varjuGammaBar q) :
     ((4 * apollonianSpinPhase v₀ i q γ₀ : ℤ) : ZMod q) =
-      ((spinConjJMod q * spinIota0Mod q (varjuConjUMod q * γ₀.1.1 * varjuConjUInvMod q) *
+      ((spinConjJMod q * spinIota0Mod q (varjuConjUMod q * γ₀.val.val * varjuConjUInvMod q) *
         spinConjJInv4Mod q) *ᵥ (fun j ↦ (v₀ j : ZMod q))) i := by
   let g := (apollonianSpinMod_surjective q γ₀).choose
   have hg : apollonianSpinMod q g = γ₀ := (apollonianSpinMod_surjective q γ₀).choose_spec
-  have h4eq : (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.1.1 :=
+  have h4eq : (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.val.val :=
     four_smul_apollonianSpinToSO g
   have hU : varjuConjU.map (gaussianToZiMod q) = varjuConjUMod q := by
     ext r c
@@ -301,15 +301,15 @@ private lemma four_mul_phase_zmod_eq (q : ℕ) (hq_odd : Odd q)
         simp [varjuConjUInv, varjuConjUInvMod, gaussianToZiMod, ZiMod.one_re, ZiMod.zero_re]
     · fin_cases r <;> fin_cases c <;>
         simp [varjuConjUInv, varjuConjUInvMod, gaussianToZiMod, ZiMod.one_im, ZiMod.zero_im]
-  have h0mod : spinIota0Mod q ((varjuConjU * g.1.1 * varjuConjUInv).map (gaussianToZiMod q)) =
-      (spinIota0Int (varjuConjU * g.1.1 * varjuConjUInv)).map (Int.castRingHom (ZMod q)) := by
+  have h0mod : spinIota0Mod q ((varjuConjU * g.val.val * varjuConjUInv).map (gaussianToZiMod q)) =
+      (spinIota0Int (varjuConjU * g.val.val * varjuConjUInv)).map (Int.castRingHom (ZMod q)) := by
     ext r c
     fin_cases r <;> fin_cases c <;>
       simp [spinIota0Mod, spinIota0Int, gaussianToZiMod, Matrix.map_apply]
   have hmat : (4 : ZMod q) • ((apollonianSpinToSO g).map (Int.castRingHom (ZMod q))) =
-      spinConjJMod q * spinIota0Mod q (varjuConjUMod q * γ₀.1.1 * varjuConjUInvMod q) *
+      spinConjJMod q * spinIota0Mod q (varjuConjUMod q * γ₀.val.val * varjuConjUInvMod q) *
         spinConjJInv4Mod q := by
-    have hmod_eq : γ₀.1.1 = g.1.1.map (gaussianToZiMod q) := by
+    have hmod_eq : γ₀.val.val = g.val.val.map (gaussianToZiMod q) := by
       rw [← hg]; rfl
     rw [hmod_eq, ← hU, ← hUInv, ← Matrix.map_mul, ← Matrix.map_mul, h0mod]
     ext r c
@@ -444,7 +444,7 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
     intro g
     let vZ : Fin 4 → ZMod (p ^ k) := fun j ↦ (v₀ j : ZMod (p ^ k))
     let wK : Fin 4 → ZMod (p ^ k) :=
-      (spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.1.1 * varjuConjUInvMod (p ^ k)) *
+      (spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.val.val * varjuConjUInvMod (p ^ k)) *
         spinConjJInv4Mod (p ^ k)) *ᵥ vZ
     have hred_dvd : p ∣ p ^ k := dvd_pow_self p (by omega)
     let red : ZMod (p ^ k) →+* ZMod p := ZMod.castHom hred_dvd (ZMod p)
@@ -463,7 +463,7 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
       have hp2 : p ∣ 2 := hp.dvd_of_dvd_pow hdvd
       have hle : p ≤ 2 := Nat.le_of_dvd (by decide) hp2
       omega
-    have hwP_eq : wP = (spinIota0Mod p (varjuConjUMod p * (sl2ZiReduce hred_dvd g.1).1 *
+    have hwP_eq : wP = (spinIota0Mod p (varjuConjUMod p * (sl2ZiReduce hred_dvd g.val).val *
         varjuConjUInvMod p) * spinConjJInv4Mod p) *ᵥ (fun j ↦ (v₀ j : ZMod p)) := by
       have hUred : (varjuConjUMod (p ^ k)).map (ziModReduce hred_dvd) = varjuConjUMod p := by
         apply Matrix.ext; intro r c
@@ -494,10 +494,10 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
             map_neg, map_ofNat]
       ext r
       dsimp only [wP, wK, vZ]
-      have h1 : red (((spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.1.1 *
+      have h1 : red (((spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.val.val *
             varjuConjUInvMod (p ^ k)) * spinConjJInv4Mod (p ^ k)) *ᵥ
             (fun j ↦ (v₀ j : ZMod (p ^ k)))) r) =
-          (((spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.1.1 *
+          (((spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.val.val *
             varjuConjUInvMod (p ^ k)) * spinConjJInv4Mod (p ^ k)).map red) *ᵥ
             (fun j ↦ red (v₀ j : ZMod (p ^ k)))) r := by
         simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
@@ -506,7 +506,7 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
       ext j; simp [red]
     have hJwP : spinConjJMod p *ᵥ wP =
         (4 : ZMod p) •
-          (spinToSOMod p (sl2ZiReduce hred_dvd g.1).1 *ᵥ (fun j ↦ (v₀ j : ZMod p))) := by
+          (spinToSOMod p (sl2ZiReduce hred_dvd g.val).val *ᵥ (fun j ↦ (v₀ j : ZMod p))) := by
       rw [hwP_eq]
       dsimp only [spinToSOMod]
       rw [Matrix.smul_mulVec, smul_smul, mul_inv_cancel₀ h4p, one_smul]
@@ -514,12 +514,13 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
     have hwP_ne : wP ≠ 0 := by
       intro h0
       rw [h0, Matrix.mulVec_zero] at hJwP
-      have hact0 : spinToSOMod p (sl2ZiReduce hred_dvd g.1).1 *ᵥ (fun j ↦ (v₀ j : ZMod p)) = 0 :=
+      have hact0 :
+          spinToSOMod p (sl2ZiReduce hred_dvd g.val).val *ᵥ (fun j ↦ (v₀ j : ZMod p)) = 0 :=
         (smul_eq_zero.mp hJwP.symm).resolve_left h4p
       apply hvP_ne
-      let gP := sl2ZiReduce hred_dvd g.1
-      have hinv : gP⁻¹.1 * gP.1 = 1 := congr_arg Subtype.val (inv_mul_cancel gP)
-      have hback : spinToSOMod p gP⁻¹.1 *ᵥ (spinToSOMod p gP.1 *ᵥ (fun j ↦ (v₀ j : ZMod p))) =
+      let gP := sl2ZiReduce hred_dvd g.val
+      have hinv : gP⁻¹.val * gP.val = 1 := congr_arg Subtype.val (inv_mul_cancel gP)
+      have hback : spinToSOMod p gP⁻¹.val *ᵥ (spinToSOMod p gP.val *ᵥ (fun j ↦ (v₀ j : ZMod p))) =
           (fun j ↦ (v₀ j : ZMod p)) := by
         rw [Matrix.mulVec_mulVec, ← spinToSOMod_mul p hp3, hinv, spinToSOMod_one p hp3,
           Matrix.one_mulVec]
@@ -529,7 +530,7 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
       have hQ := descartesFormMod_spinConjJMod p wP
       rw [hJwP] at hQ
       have hQsmul : descartesFormMod p ((4 : ZMod p) •
-            (spinToSOMod p (sl2ZiReduce hred_dvd g.1).1 *ᵥ (fun j ↦ (v₀ j : ZMod p)))) = 0 := by
+            (spinToSOMod p (sl2ZiReduce hred_dvd g.val).val *ᵥ (fun j ↦ (v₀ j : ZMod p)))) = 0 := by
         have hhom : ∀ (c : ZMod p) (u : Fin 4 → ZMod p),
             descartesFormMod p (c • u) = c ^ 2 * descartesFormMod p u := by
           intro c u; dsimp only [descartesFormMod]; simp only [Pi.smul_apply, smul_eq_mul]; ring
@@ -545,26 +546,26 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
       intro t
       have h4_tg := four_mul_phase_zmod_eq (p ^ k) hpk_odd v₀ i (φ t * g)
       have h4_g := four_mul_phase_zmod_eq (p ^ k) hpk_odd v₀ i g
-      have hconj : varjuConjUMod (p ^ k) * (φ t * g).1.1 * varjuConjUInvMod (p ^ k) =
+      have hconj : varjuConjUMod (p ^ k) * (φ t * g).val.val * varjuConjUInvMod (p ^ k) =
           sl2Infinitesimal (p ^ k) ε (liftT t) *
-            (varjuConjUMod (p ^ k) * g.1.1 * varjuConjUInvMod (p ^ k)) := by
+            (varjuConjUMod (p ^ k) * g.val.val * varjuConjUInvMod (p ^ k)) := by
         change varjuConjUMod (p ^ k) *
             ((varjuConjUInvMod (p ^ k) * sl2Infinitesimal (p ^ k) ε (liftT t) *
-              varjuConjUMod (p ^ k)) * g.1.1) * varjuConjUInvMod (p ^ k) = _
+              varjuConjUMod (p ^ k)) * g.val.val) * varjuConjUInvMod (p ^ k) = _
         calc varjuConjUMod (p ^ k) *
               ((varjuConjUInvMod (p ^ k) * sl2Infinitesimal (p ^ k) ε (liftT t) *
-                varjuConjUMod (p ^ k)) * g.1.1) * varjuConjUInvMod (p ^ k)
+                varjuConjUMod (p ^ k)) * g.val.val) * varjuConjUInvMod (p ^ k)
             = (varjuConjUMod (p ^ k) * varjuConjUInvMod (p ^ k)) *
                 sl2Infinitesimal (p ^ k) ε (liftT t) *
-                (varjuConjUMod (p ^ k) * g.1.1 * varjuConjUInvMod (p ^ k)) := by
+                (varjuConjUMod (p ^ k) * g.val.val * varjuConjUInvMod (p ^ k)) := by
               simp [Matrix.mul_assoc]
           _ = sl2Infinitesimal (p ^ k) ε (liftT t) *
-                (varjuConjUMod (p ^ k) * g.1.1 * varjuConjUInvMod (p ^ k)) := by
+                (varjuConjUMod (p ^ k) * g.val.val * varjuConjUInvMod (p ^ k)) := by
               rw [varjuConjUMod_mul_inv, Matrix.one_mul]
       rw [hconj, spinIota0Mod_mul] at h4_tg
       have hstep :
           ((spinConjJMod (p ^ k) * (spinIota0Mod (p ^ k) (sl2Infinitesimal (p ^ k) ε (liftT t)) *
-              spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.1.1 * varjuConjUInvMod (p ^ k))) *
+              spinIota0Mod (p ^ k) (varjuConjUMod (p ^ k) * g.val.val * varjuConjUInvMod (p ^ k))) *
             spinConjJInv4Mod (p ^ k)) *ᵥ vZ) i =
           ((spinConjJMod (p ^ k) * spinIota0Mod (p ^ k) (sl2Infinitesimal (p ^ k) ε (liftT t))) *ᵥ
             wK) i := by

@@ -517,7 +517,7 @@ theorem summable_exp_neg_sq {c : ℝ} (hc : 0 < c) :
     have hgeom : Summable (fun n : ℕ ↦ (Real.exp (-c)) ^ n) :=
       summable_geometric_of_lt_one (Real.exp_nonneg _) (Real.exp_lt_one_iff.mpr (by linarith))
     refine Summable.of_nonneg_of_le (fun _ ↦ Real.exp_nonneg _) (fun n ↦ ?_) hgeom
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     apply Real.exp_le_exp.mpr
     have hn : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
       rcases n with _ | k

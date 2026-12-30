@@ -166,10 +166,10 @@ Descartes quadruple `v : Fin 4 → ℤ`,
 `4 * (parabolicQuad v x y - v 0) =
   (spinIota4Int (noncopSpinMat x y).1 *ᵥ (noncopSpinSign x y • v)) (noncopSpinCoord x y)`. -/
 theorem spinIota4Int_noncopSpinMat_mulVec (x y : ℤ) {v : Fin 4 → ℤ} (hv : descartesForm v = 0) :
-    (spinIota4Int (noncopSpinMat x y).1 *ᵥ (noncopSpinSign x y • v)) (noncopSpinCoord x y) =
+    (spinIota4Int (noncopSpinMat x y).val *ᵥ (noncopSpinSign x y • v)) (noncopSpinCoord x y) =
       4 * (parabolicQuad v x y - v 0) := by
   by_cases hy : y % 2 = 0
-  · have hmat : (noncopSpinMat x y).1 = noncopMatEven x (y / 2) := by
+  · have hmat : (noncopSpinMat x y).val = noncopMatEven x (y / 2) := by
       simp [noncopSpinMat, hy]
     have hsign : noncopSpinSign x y = -1 := by simp [noncopSpinSign, hy]
     have hcoord : noncopSpinCoord x y = 0 := by simp [noncopSpinCoord, hy]
@@ -178,7 +178,7 @@ theorem spinIota4Int_noncopSpinMat_mulVec (x y : ℤ) {v : Fin 4 → ℤ} (hv : 
     conv_rhs => rw [hy2]
     exact spinIota4Int_noncopMatEven_row0 x (y / 2) hv
   · by_cases hx : x % 2 = 0
-    · have hmat : (noncopSpinMat x y).1 = noncopMatEO (x / 2) ((y - 1) / 2) := by
+    · have hmat : (noncopSpinMat x y).val = noncopMatEO (x / 2) ((y - 1) / 2) := by
         simp [noncopSpinMat, hy, hx]
       have hsign : noncopSpinSign x y = 1 := by simp [noncopSpinSign, hy]
       have hcoord : noncopSpinCoord x y = 2 := by simp [noncopSpinCoord, hy, hx]
@@ -187,7 +187,7 @@ theorem spinIota4Int_noncopSpinMat_mulVec (x y : ℤ) {v : Fin 4 → ℤ} (hv : 
       have hy2 : y = 2 * ((y - 1) / 2) + 1 := by omega
       conv_rhs => rw [hx2, hy2]
       exact spinIota4Int_noncopMatEO_row2 (x / 2) ((y - 1) / 2) hv
-    · have hmat : (noncopSpinMat x y).1 = noncopMatOO ((x - 1) / 2) ((y - 1) / 2) := by
+    · have hmat : (noncopSpinMat x y).val = noncopMatOO ((x - 1) / 2) ((y - 1) / 2) := by
         simp [noncopSpinMat, hy, hx]
       have hsign : noncopSpinSign x y = 1 := by simp [noncopSpinSign, hy]
       have hcoord : noncopSpinCoord x y = 3 := by simp [noncopSpinCoord, hy, hx]
@@ -200,38 +200,38 @@ theorem spinIota4Int_noncopSpinMat_mulVec (x y : ℤ) {v : Fin 4 → ℤ} (hv : 
 /-- For **every** `M ∈ SL₂(ℤ[i])` whose upper-right entry `M 0 1` has even real and imaginary
 parts, all 16 entries of `spinIota4Int M` are divisible by `4`. -/
 private lemma four_dvd_spinIota4Int_of_even01 (M : SpecialLinearGroup (Fin 2) GaussianInt)
-    (h01r : (2 : ℤ) ∣ (M.1 0 1).re) (h01i : (2 : ℤ) ∣ (M.1 0 1).im) (r c : Fin 4) :
-    (4 : ℤ) ∣ spinIota4Int M.1 r c := by
+    (h01r : (2 : ℤ) ∣ (M.val 0 1).re) (h01i : (2 : ℤ) ∣ (M.val 0 1).im) (r c : Fin 4) :
+    (4 : ℤ) ∣ spinIota4Int M.val r c := by
   obtain ⟨b, hb⟩ := h01r
   obtain ⟨be, hbe⟩ := h01i
-  have hdet := M.2
+  have hdet := M.property
   rw [Matrix.det_fin_two] at hdet
-  have him : (M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0).im = 0 := congrArg Zsqrtd.im hdet
+  have him : (M.val 0 0 * M.val 1 1 - M.val 0 1 * M.val 1 0).im = 0 := congrArg Zsqrtd.im hdet
   simp only [Zsqrtd.im_sub, Zsqrtd.im_mul, hb, hbe] at him
-  have had_even : (2 : ℤ) ∣ (M.1 0 0).re * (M.1 1 1).im + (M.1 0 0).im * (M.1 1 1).re := by
-    refine ⟨b * (M.1 1 0).im + be * (M.1 1 0).re, ?_⟩; linarith
+  have had_even : (2 : ℤ) ∣ (M.val 0 0).re * (M.val 1 1).im + (M.val 0 0).im * (M.val 1 1).re := by
+    refine ⟨b * (M.val 1 0).im + be * (M.val 1 0).re, ?_⟩; linarith
   obtain ⟨qad, hqad⟩ := had_even
-  have hM : M.1 = !![⟨(M.1 0 0).re, (M.1 0 0).im⟩, ⟨2 * b, 2 * be⟩;
-      ⟨(M.1 1 0).re, (M.1 1 0).im⟩, ⟨(M.1 1 1).re, (M.1 1 1).im⟩] := by
+  have hM : M.val = !![⟨(M.val 0 0).re, (M.val 0 0).im⟩, ⟨2 * b, 2 * be⟩;
+      ⟨(M.val 1 0).re, (M.val 1 0).im⟩, ⟨(M.val 1 1).re, (M.val 1 1).im⟩] := by
     ext i j
     · fin_cases i <;> fin_cases j <;> simp [hb]
     · fin_cases i <;> fin_cases j <;> simp [hbe]
   rw [hM]
-  set a := (M.1 0 0).re
-  set al := (M.1 0 0).im
-  set c0 := (M.1 1 0).re
-  set ga := (M.1 1 0).im
-  set d := (M.1 1 1).re
-  set de := (M.1 1 1).im
+  set a := (M.val 0 0).re
+  set al := (M.val 0 0).im
+  set c0 := (M.val 1 0).re
+  set ga := (M.val 1 0).im
+  set d := (M.val 1 1).re
+  set de := (M.val 1 1).im
   fin_cases r <;> fin_cases c <;>
     (simp [spinIota4Int, spinIota0Int, varjuConjU, varjuConjUInv, spinConjJ, spinConjJInv4,
       Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two];
      ring_nf; omega)
 
 private lemma noncopSpinMat_even01 (x y : ℤ) :
-    (2 : ℤ) ∣ ((noncopSpinMat x y).1 0 1).re ∧ (2 : ℤ) ∣ ((noncopSpinMat x y).1 0 1).im := by
+    (2 : ℤ) ∣ ((noncopSpinMat x y).val 0 1).re ∧ (2 : ℤ) ∣ ((noncopSpinMat x y).val 0 1).im := by
   by_cases hy : y % 2 = 0
-  · have hmat : (noncopSpinMat x y).1 = noncopMatEven x (y / 2) := by
+  · have hmat : (noncopSpinMat x y).val = noncopMatEven x (y / 2) := by
       simp [noncopSpinMat, hy]
     rw [hmat]
     simp only [noncopMatEven, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -239,14 +239,14 @@ private lemma noncopSpinMat_even01 (x y : ℤ) :
     exact ⟨⟨-8 * (y / 2) ^ 2 - 4 * (y / 2) * x, by ring⟩,
       ⟨-4 * (y / 2) * x - x ^ 2, by ring⟩⟩
   · by_cases hx : x % 2 = 0
-    · have hmat : (noncopSpinMat x y).1 = noncopMatEO (x / 2) ((y - 1) / 2) := by
+    · have hmat : (noncopSpinMat x y).val = noncopMatEO (x / 2) ((y - 1) / 2) := by
         simp [noncopSpinMat, hy, hx]
       rw [hmat]
       simp only [noncopMatEO, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_fin_one]
       exact ⟨⟨-8 * ((y - 1) / 2) ^ 2 - 8 * ((y - 1) / 2) * (x / 2) - 8 * ((y - 1) / 2) -
         4 * (x / 2) ^ 2 - 4 * (x / 2), by ring⟩, dvd_zero 2⟩
-    · have hmat : (noncopSpinMat x y).1 = noncopMatOO ((x - 1) / 2) ((y - 1) / 2) := by
+    · have hmat : (noncopSpinMat x y).val = noncopMatOO ((x - 1) / 2) ((y - 1) / 2) := by
         simp [noncopSpinMat, hy, hx]
       rw [hmat]
       simp only [noncopMatOO, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -257,15 +257,15 @@ private lemma noncopSpinMat_even01 (x y : ℤ) :
 
 /-- Exact integer `4 × 4` matrix `noncopSpinSO x y = spinIota4Int (noncopSpinMat x y) / 4`. -/
 def noncopSpinSO (x y : ℤ) : Matrix (Fin 4) (Fin 4) ℤ :=
-  Matrix.of fun r c ↦ spinIota4Int (noncopSpinMat x y).1 r c / 4
+  Matrix.of fun r c ↦ spinIota4Int (noncopSpinMat x y).val r c / 4
 
 private lemma four_dvd_spinIota4Int_noncopSpinMat (x y : ℤ) (r c : Fin 4) :
-    (4 : ℤ) ∣ spinIota4Int (noncopSpinMat x y).1 r c :=
+    (4 : ℤ) ∣ spinIota4Int (noncopSpinMat x y).val r c :=
   four_dvd_spinIota4Int_of_even01 (noncopSpinMat x y)
     (noncopSpinMat_even01 x y).1 (noncopSpinMat_even01 x y).2 r c
 
 lemma four_smul_noncopSpinSO (x y : ℤ) :
-    (4 : ℤ) • noncopSpinSO x y = spinIota4Int (noncopSpinMat x y).1 := by
+    (4 : ℤ) • noncopSpinSO x y = spinIota4Int (noncopSpinMat x y).val := by
   ext r c
   simp only [Matrix.smul_apply, smul_eq_mul, noncopSpinSO, Matrix.of_apply]
   exact Int.mul_ediv_cancel' (four_dvd_spinIota4Int_noncopSpinMat x y r c)
@@ -333,12 +333,12 @@ private lemma minkowskiForm_spinIota0Int (N : Matrix (Fin 2) (Fin 2) GaussianInt
 /-- For every `g ∈ SL₂(ℤ[i])`, `descartesForm (spinIota4Int g *ᵥ v) = 16 * descartesForm v`. -/
 private lemma descartesForm_spinIota4Int (g : SpecialLinearGroup (Fin 2) GaussianInt)
     (v : Fin 4 → ℤ) :
-    descartesForm (spinIota4Int g.1 *ᵥ v) = 16 * descartesForm v := by
+    descartesForm (spinIota4Int g.val *ᵥ v) = 16 * descartesForm v := by
   dsimp only [spinIota4Int]
   rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
   rw [descartesForm_spinConjJ, minkowskiForm_spinIota0Int, minkowskiForm_spinConjJInv4]
-  have hdetN : (varjuConjU * g.1 * varjuConjUInv).det = 1 := by
-    rw [Matrix.det_mul, Matrix.det_mul, g.2, mul_one, mul_comm, ← Matrix.det_mul,
+  have hdetN : (varjuConjU * g.val * varjuConjUInv).det = 1 := by
+    rw [Matrix.det_mul, Matrix.det_mul, g.property, mul_one, mul_comm, ← Matrix.det_mul,
       varjuConjUInv_mul, Matrix.det_one]
   rw [hdetN]
   simp only [Zsqrtd.re_one, Zsqrtd.im_one]
@@ -357,8 +357,8 @@ lemma descartesForm_noncopSpinSO (x y : ℤ) (v : Fin 4 → ℤ) :
 /-- `noncopSpinSO x y` is invertible over `ℤ` (its inverse is `spinIota4Int (M⁻¹) / 4`), so it
 preserves primitivity at every prime `p`. -/
 private lemma four_dvd_spinIota4Int_noncopSpinMat_inv (x y : ℤ) (r c : Fin 4) :
-    (4 : ℤ) ∣ spinIota4Int (noncopSpinMat x y)⁻¹.1 r c := by
-  have h01 : (noncopSpinMat x y)⁻¹.1 0 1 = -(noncopSpinMat x y).1 0 1 := by
+    (4 : ℤ) ∣ spinIota4Int (noncopSpinMat x y)⁻¹.val r c := by
+  have h01 : (noncopSpinMat x y)⁻¹.val 0 1 = -(noncopSpinMat x y).val 0 1 := by
     simp [Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]
   refine four_dvd_spinIota4Int_of_even01 (noncopSpinMat x y)⁻¹ ?_ ?_ r c
   · rw [h01, Zsqrtd.re_neg]; exact dvd_neg.mpr (noncopSpinMat_even01 x y).1
@@ -368,8 +368,8 @@ lemma noncopSpinSO_preserves_prim (x y : ℤ) {p : ℕ} {v : Fin 4 → ℤ}
     (hprim : ∃ j : Fin 4, ¬ (p : ℤ) ∣ v j) :
     ∃ j : Fin 4, ¬ (p : ℤ) ∣ (noncopSpinSO x y *ᵥ v) j := by
   let B : Matrix (Fin 4) (Fin 4) ℤ :=
-    Matrix.of fun r c ↦ spinIota4Int (noncopSpinMat x y)⁻¹.1 r c / 4
-  have h4B : (4 : ℤ) • B = spinIota4Int (noncopSpinMat x y)⁻¹.1 := by
+    Matrix.of fun r c ↦ spinIota4Int (noncopSpinMat x y)⁻¹.val r c / 4
+  have h4B : (4 : ℤ) • B = spinIota4Int (noncopSpinMat x y)⁻¹.val := by
     ext r c
     simp only [B, Matrix.smul_apply, smul_eq_mul, Matrix.of_apply]
     exact Int.mul_ediv_cancel' (four_dvd_spinIota4Int_noncopSpinMat_inv x y r c)
@@ -378,13 +378,13 @@ lemma noncopSpinSO_preserves_prim (x y : ℤ) {p : ℕ} {v : Fin 4 → ℤ}
       calc (16 : ℤ) • (B * noncopSpinSO x y)
           = ((4 : ℤ) • B) * ((4 : ℤ) • noncopSpinSO x y) := by
             rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]; norm_num
-        _ = spinIota4Int (noncopSpinMat x y)⁻¹.1 * spinIota4Int (noncopSpinMat x y).1 := by
+        _ = spinIota4Int (noncopSpinMat x y)⁻¹.val * spinIota4Int (noncopSpinMat x y).val := by
             rw [h4B, four_smul_noncopSpinSO]
-        _ = (4 : ℤ) • spinIota4Int ((noncopSpinMat x y)⁻¹.1 * (noncopSpinMat x y).1) :=
+        _ = (4 : ℤ) • spinIota4Int ((noncopSpinMat x y)⁻¹.val * (noncopSpinMat x y).val) :=
             (spinIota4Int_mul _ _).symm
         _ = (4 : ℤ) • spinIota4Int (1 : Matrix (Fin 2) (Fin 2) GaussianInt) := by
-            have : (noncopSpinMat x y)⁻¹.1 * (noncopSpinMat x y).1 = 1 := by
-              change ((noncopSpinMat x y)⁻¹ * noncopSpinMat x y).1 = 1
+            have : (noncopSpinMat x y)⁻¹.val * (noncopSpinMat x y).val = 1 := by
+              change ((noncopSpinMat x y)⁻¹ * noncopSpinMat x y).val = 1
               rw [inv_mul_cancel]; rfl
             rw [this]
         _ = (16 : ℤ) • (1 : Matrix (Fin 4) (Fin 4) ℤ) := by
@@ -443,7 +443,7 @@ lemma apollonianNoncopPhaseFull_modEq {v₀ : Fin 4 → ℤ} (hdesc : descartesF
   let g' := (apollonianSpinMod_surjective (4 * q) (apollonianSpinMod (4 * q) g)).choose
   have hg'_spec : apollonianSpinMod (4 * q) g' = apollonianSpinMod (4 * q) g :=
     (apollonianSpinMod_surjective (4 * q) (apollonianSpinMod (4 * q) g)).choose_spec
-  have hmod : sl2GaussianMod (4 * q) g.1 = sl2GaussianMod (4 * q) g'.1 :=
+  have hmod : sl2GaussianMod (4 * q) g.val = sl2GaussianMod (4 * q) g'.val :=
     (congrArg Subtype.val hg'_spec).symm
   have hv1 : descartesForm (apollonianSpinToSO g *ᵥ v₀) = 0 := by
     rw [apollonianMonoid_preserves_descartesForm_loc (apollonianSpinToSO_mem_apollonianMonoid g),
@@ -541,7 +541,7 @@ private lemma apollonianSpinMod_cast_nc {m n : ℕ} (h : m = n) (g : apollonianS
 
 private lemma apollonianSpinToSO_curv_modEq_odd_nc {q : ℕ} (hodd : Odd q) (v₀ : Fin 4 → ℤ)
     (g₁ g₂ : apollonianSpinGroup)
-    (hmod : sl2GaussianMod q g₁.1 = sl2GaussianMod q g₂.1) (i : Fin 4) :
+    (hmod : sl2GaussianMod q g₁.val = sl2GaussianMod q g₂.val) (i : Fin 4) :
     (apollonianSpinToSO g₁ *ᵥ v₀) i ≡ (apollonianSpinToSO g₂ *ᵥ v₀) i [ZMOD q] := by
   have hmat := apollonianSpinToSO_modEq_of_sl2GaussianMod_eq q hodd g₁ g₂ hmod
   simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
@@ -591,12 +591,13 @@ private lemma apollonianNoncopLocalDensity0_odd_eq {v₀ : Fin 4 → ℤ} (hdesc
       let gq := (apollonianSpinMod_surjective q γ₂).choose
       have hgq : apollonianSpinMod q gq = γ₂ :=
         (apollonianSpinMod_surjective q γ₂).choose_spec
-      have hmodq : sl2GaussianMod q g4.1 = sl2GaussianMod q gq.1 := by
-        have h1 : sl2ZiReduce (dvd_mul_left q 4) (e.symm (γ₁, γ₂)).1 = γ₂.1 := by
-          have := congrArg (fun p ↦ p.2.1) (e.right_inv (γ₁, γ₂))
+      have hmodq : sl2GaussianMod q g4.val = sl2GaussianMod q gq.val := by
+        have h1 : sl2ZiReduce (dvd_mul_left q 4) (e.symm (γ₁, γ₂)).val = γ₂.val := by
+          have := congrArg (fun p ↦ p.2.val) (e.right_inv (γ₁, γ₂))
           simpa [e, varjuGammaBarCRTEquivAll, sl2ZiCRTEquiv] using this
-        have h2 : sl2GaussianMod q g4.1 = sl2ZiReduce (dvd_mul_left q 4) (e.symm (γ₁, γ₂)).1 := by
-          rw [← sl2GaussianMod_reduce_nc (dvd_mul_left q 4) g4.1]
+        have h2 : sl2GaussianMod q g4.val =
+            sl2ZiReduce (dvd_mul_left q 4) (e.symm (γ₁, γ₂)).val := by
+          rw [← sl2GaussianMod_reduce_nc (dvd_mul_left q 4) g4.val]
           exact congrArg (sl2ZiReduce (dvd_mul_left q 4)) (congrArg Subtype.val hg4)
         rw [h2, h1, ← congrArg Subtype.val hgq]; rfl
       have hdesc1 : descartesForm (apollonianSpinToSO g4 *ᵥ v₀) = 0 := by
@@ -691,23 +692,23 @@ theorem apollonianNoncopLocalDensity0_mul {v₀ : Fin 4 → ℤ} (hdesc : descar
           (γ₁, γ₂) := by
         rw [← h2]; exact h1
       exact (Equiv.eq_symm_apply _).mpr h3
-    have hmod1 : sl2GaussianMod (4 * q₁) g12.1 = sl2GaussianMod (4 * q₁) g1.1 := by
+    have hmod1 : sl2GaussianMod (4 * q₁) g12.val = sl2GaussianMod (4 * q₁) g1.val := by
       have h1 : sl2ZiReduce (dvd_mul_right (4 * q₁) q₂)
-          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).1 = γ₁.1 := by
-        have := congrArg (fun p ↦ p.1.1) ((varjuGammaBarCRTEquivAll hcop4).right_inv (γ₁, γ₂))
+          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).val = γ₁.val := by
+        have := congrArg (fun p ↦ p.1.val) ((varjuGammaBarCRTEquivAll hcop4).right_inv (γ₁, γ₂))
         simpa [varjuGammaBarCRTEquivAll, sl2ZiCRTEquiv] using this
-      rw [← sl2GaussianMod_reduce_nc (dvd_mul_right (4 * q₁) q₂) g12.1,
-        show sl2GaussianMod ((4 * q₁) * q₂) g12.1 =
-          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).1 from congrArg Subtype.val hcast_mod,
+      rw [← sl2GaussianMod_reduce_nc (dvd_mul_right (4 * q₁) q₂) g12.val,
+        show sl2GaussianMod ((4 * q₁) * q₂) g12.val =
+          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).val from congrArg Subtype.val hcast_mod,
         h1, ← congrArg Subtype.val hg1]; rfl
-    have hmod2 : sl2GaussianMod q₂ g12.1 = sl2GaussianMod q₂ g2.1 := by
+    have hmod2 : sl2GaussianMod q₂ g12.val = sl2GaussianMod q₂ g2.val := by
       have h1 : sl2ZiReduce (dvd_mul_left q₂ (4 * q₁))
-          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).1 = γ₂.1 := by
-        have := congrArg (fun p ↦ p.2.1) ((varjuGammaBarCRTEquivAll hcop4).right_inv (γ₁, γ₂))
+          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).val = γ₂.val := by
+        have := congrArg (fun p ↦ p.2.val) ((varjuGammaBarCRTEquivAll hcop4).right_inv (γ₁, γ₂))
         simpa [varjuGammaBarCRTEquivAll, sl2ZiCRTEquiv] using this
-      rw [← sl2GaussianMod_reduce_nc (dvd_mul_left q₂ (4 * q₁)) g12.1,
-        show sl2GaussianMod ((4 * q₁) * q₂) g12.1 =
-          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).1 from congrArg Subtype.val hcast_mod,
+      rw [← sl2GaussianMod_reduce_nc (dvd_mul_left q₂ (4 * q₁)) g12.val,
+        show sl2GaussianMod ((4 * q₁) * q₂) g12.val =
+          ((varjuGammaBarCRTEquivAll hcop4).symm (γ₁, γ₂)).val from congrArg Subtype.val hcast_mod,
         h1, ← congrArg Subtype.val hg2]; rfl
     rw [ramanujanSum_mul_coprime hq₁ hq₂ hcop]
     exact congrArg₂ (· * ·)
@@ -787,36 +788,36 @@ theorem apollonianNoncopLocalDensity0_coprime_six_eq {v₀ : Fin 4 → ℤ} (hde
         (apollonianSpinToSO_mem_apollonianMonoid g) v₀).trans hdesc
     have h4_lhs : 4 * (parabolicQuad (apollonianSpinToSO g *ᵥ v₀) x y -
         (apollonianSpinToSO g *ᵥ v₀) 0) =
-        (spinIota4Int ((noncopSpinMat x y).1 * g.1.1) *ᵥ (noncopSpinSign x y • v₀))
+        (spinIota4Int ((noncopSpinMat x y).val * g.val.val) *ᵥ (noncopSpinSign x y • v₀))
           (noncopSpinCoord x y) := by
       have h1 := spinIota4Int_noncopSpinMat_mulVec x y hdesc_g
-      have h2 : (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.1.1 :=
+      have h2 : (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.val.val :=
         four_smul_apollonianSpinToSO g
-      have h3 : 4 * (spinIota4Int (noncopSpinMat x y).1 *ᵥ
+      have h3 : 4 * (spinIota4Int (noncopSpinMat x y).val *ᵥ
           (noncopSpinSign x y • (apollonianSpinToSO g *ᵥ v₀))) (noncopSpinCoord x y) =
-          4 * (spinIota4Int ((noncopSpinMat x y).1 * g.1.1) *ᵥ (noncopSpinSign x y • v₀))
+          4 * (spinIota4Int ((noncopSpinMat x y).val * g.val.val) *ᵥ (noncopSpinSign x y • v₀))
             (noncopSpinCoord x y) := by
         rw [← Matrix.mulVec_smul, Matrix.mulVec_mulVec]
-        have h4s : (4 : ℤ) • (spinIota4Int (noncopSpinMat x y).1 * apollonianSpinToSO g) =
-            (4 : ℤ) • spinIota4Int ((noncopSpinMat x y).1 * g.1.1) := by
+        have h4s : (4 : ℤ) • (spinIota4Int (noncopSpinMat x y).val * apollonianSpinToSO g) =
+            (4 : ℤ) • spinIota4Int ((noncopSpinMat x y).val * g.val.val) := by
           rw [← Matrix.mul_smul, h2, ← spinIota4Int_mul]
         have hmul := congrArg (fun M ↦ (M *ᵥ (noncopSpinSign x y • v₀)) (noncopSpinCoord x y)) h4s
         simpa only [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul] using hmul
       omega
     have h4_rhs : 4 * apollonianSpinPhase (noncopSpinSign x y • v₀) (noncopSpinCoord x y) q
         (m_q * γ₀) =
-        (spinIota4Int g'.1.1 *ᵥ (noncopSpinSign x y • v₀)) (noncopSpinCoord x y) := by
+        (spinIota4Int g'.val.val *ᵥ (noncopSpinSign x y • v₀)) (noncopSpinCoord x y) := by
       change 4 * (apollonianSpinToSO g' *ᵥ (noncopSpinSign x y • v₀)) (noncopSpinCoord x y) = _
-      have h2 : (4 : ℤ) • apollonianSpinToSO g' = spinIota4Int g'.1.1 :=
+      have h2 : (4 : ℤ) • apollonianSpinToSO g' = spinIota4Int g'.val.val :=
         four_smul_apollonianSpinToSO g'
       have := congrArg (fun M ↦ (M *ᵥ (noncopSpinSign x y • v₀)) (noncopSpinCoord x y)) h2
       simpa only [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul] using this
-    have hmod_mat : ((noncopSpinMat x y).1 * g.1.1).map (gaussianToZiMod q) =
-        g'.1.1.map (gaussianToZiMod q) := by
-      have h1 : sl2GaussianMod q (noncopSpinMat x y * g.1) = sl2GaussianMod q g'.1 := by
+    have hmod_mat : ((noncopSpinMat x y).val * g.val.val).map (gaussianToZiMod q) =
+        g'.val.val.map (gaussianToZiMod q) := by
+      have h1 : sl2GaussianMod q (noncopSpinMat x y * g.val) = sl2GaussianMod q g'.val := by
         rw [map_mul]
-        have hg_val : sl2GaussianMod q g.1 = γ₀.1 := congrArg Subtype.val hg
-        have hg'_val : sl2GaussianMod q g'.1 = m_q.1 * γ₀.1 := congrArg Subtype.val hg'
+        have hg_val : sl2GaussianMod q g.val = γ₀.val := congrArg Subtype.val hg
+        have hg'_val : sl2GaussianMod q g'.val = m_q.val * γ₀.val := congrArg Subtype.val hg'
         rw [hg_val, hg'_val]
       simpa [sl2GaussianMod] using congrArg Subtype.val h1
     have h4_congr : 4 * (parabolicQuad (apollonianSpinToSO g *ᵥ v₀) x y -
@@ -1050,8 +1051,8 @@ private lemma sl2ZiProj3_one_eq_reduce {k : ℕ} (hk : 1 ≤ k)
     sl2ZiProj3 hk g = sl2ZiReduce (dvd_pow_self 3 (by omega : k ≠ 0)) g := by
   apply Subtype.ext
   ext r c
-  · exact RingHom.congr_fun (Subsingleton.elim _ _) (g.1 r c).re
-  · exact RingHom.congr_fun (Subsingleton.elim _ _) (g.1 r c).im
+  · exact RingHom.congr_fun (Subsingleton.elim _ _) (g.val r c).re
+  · exact RingHom.congr_fun (Subsingleton.elim _ _) (g.val r c).im
 
 private def ncShiftElem3S0 {k : ℕ} (hk : 2 ≤ k) (m : Fin 6) (b : ℕ) :
     SpecialLinearGroup (Fin 2) (ZiMod (3 ^ k)) :=
@@ -1085,7 +1086,7 @@ private def ncShiftElem3 {k : ℕ} (hk : 2 ≤ k) (x y : ℤ) (m : Fin 6) (b : �
     (lemma_A_4_p3_ker k (by omega) s_conj hred_conj)⟩
 
 private lemma ncShiftElem3_red {k : ℕ} (hk : 2 ≤ k) (x y : ℤ) (m : Fin 6) (b : ℕ) :
-    sl2ZiReduce (dvd_pow_self 3 (by omega : k ≠ 0)) (ncShiftElem3 hk x y m b).1 = 1 := by
+    sl2ZiReduce (dvd_pow_self 3 (by omega : k ≠ 0)) (ncShiftElem3 hk x y m b).val = 1 := by
   rw [← sl2ZiProj3_one_eq_reduce (by omega : 1 ≤ k)]
   change sl2ZiProj3 (by omega : 1 ≤ k)
     ((sl2GaussianMod (3 ^ k) (noncopSpinMat x y))⁻¹ * ncShiftElem3S0 hk m b *
@@ -1094,15 +1095,15 @@ private lemma ncShiftElem3_red {k : ℕ} (hk : 2 ≤ k) (x y : ℤ) (m : Fin 6) 
 
 lemma four_smul_noncopSpinSO_mul_apollonianSpinToSO (x y : ℤ) (γ : apollonianSpinGroup) :
     (4 : ℤ) • (noncopSpinSO x y * apollonianSpinToSO γ) =
-      spinIota4Int ((noncopSpinMat x y).1 * γ.1.1) := by
+      spinIota4Int ((noncopSpinMat x y).val * γ.val.val) := by
   have h1 : (16 : ℤ) • (noncopSpinSO x y * apollonianSpinToSO γ) =
-      (4 : ℤ) • spinIota4Int ((noncopSpinMat x y).1 * γ.1.1) := by
+      (4 : ℤ) • spinIota4Int ((noncopSpinMat x y).val * γ.val.val) := by
     calc (16 : ℤ) • (noncopSpinSO x y * apollonianSpinToSO γ)
         = ((4 : ℤ) • noncopSpinSO x y) * ((4 : ℤ) • apollonianSpinToSO γ) := by
           rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]; norm_num
-      _ = spinIota4Int (noncopSpinMat x y).1 * spinIota4Int γ.1.1 := by
+      _ = spinIota4Int (noncopSpinMat x y).val * spinIota4Int γ.val.val := by
           rw [four_smul_noncopSpinSO, four_smul_apollonianSpinToSO]
-      _ = (4 : ℤ) • spinIota4Int ((noncopSpinMat x y).1 * γ.1.1) :=
+      _ = (4 : ℤ) • spinIota4Int ((noncopSpinMat x y).val * γ.val.val) :=
           (spinIota4Int_mul _ _).symm
   ext r c
   have hrc := congrFun (congrFun h1 r) c
@@ -1112,8 +1113,8 @@ lemma four_smul_noncopSpinSO_mul_apollonianSpinToSO (x y : ℤ) (γ : apollonian
 private lemma nc_pow_three_phase_shift {k : ℕ} (hk : 2 ≤ k)
     {v₀ : Fin 4 → ℤ} (hdesc : descartesForm v₀ = 0) (x y : ℤ) (m : Fin 6)
     (g0 g : varjuGammaBar (3 ^ k))
-    (hfib : sl2ZiReduce (dvd_pow_self 3 (by omega : k ≠ 0)) g.1 =
-      sl2ZiReduce (dvd_pow_self 3 (by omega : k ≠ 0)) g0.1)
+    (hfib : sl2ZiReduce (dvd_pow_self 3 (by omega : k ≠ 0)) g.val =
+      sl2ZiReduce (dvd_pow_self 3 (by omega : k ≠ 0)) g0.val)
     {inv4 : ℤ} (hinv4 : 4 * inv4 ≡ 1 [ZMOD (3 ^ k : ℕ)]) (b : ℕ) :
     let lift0 := (apollonianSpinMod_surjective (3 ^ k) g0).choose
     let v0g := noncopSpinSO x y *ᵥ (apollonianSpinToSO lift0 *ᵥ (noncopSpinSign x y • v₀))
@@ -1146,42 +1147,43 @@ private lemma nc_pow_three_phase_shift {k : ℕ} (hk : 2 ≤ k)
   let t : ℤ := (b : ℤ) * ((3 ^ (k - 1) : ℕ) : ℤ)
   let S_int : Matrix (Fin 2) (Fin 2) GaussianInt :=
     varjuConjUInv * (1 + (⟨t, 0⟩ : GaussianInt) • ncSl2Basis m) * varjuConjU
-  have hmod_mat : ((noncopSpinMat x y).1 * lifts.1.1).map (gaussianToZiMod (3 ^ k)) =
-      (S_int * ((noncopSpinMat x y).1 * liftg.1.1)).map (gaussianToZiMod (3 ^ k)) := by
-    have h1 : ((noncopSpinMat x y).1 * lifts.1.1).map (gaussianToZiMod (3 ^ k)) =
-        (noncopSpinMat x y).1.map (gaussianToZiMod (3 ^ k)) *
-          lifts.1.1.map (gaussianToZiMod (3 ^ k)) := Matrix.map_mul
-    have h2 : (S_int * ((noncopSpinMat x y).1 * liftg.1.1)).map (gaussianToZiMod (3 ^ k)) =
+  have hmod_mat : ((noncopSpinMat x y).val * lifts.val.val).map (gaussianToZiMod (3 ^ k)) =
+      (S_int * ((noncopSpinMat x y).val * liftg.val.val)).map (gaussianToZiMod (3 ^ k)) := by
+    have h1 : ((noncopSpinMat x y).val * lifts.val.val).map (gaussianToZiMod (3 ^ k)) =
+        (noncopSpinMat x y).val.map (gaussianToZiMod (3 ^ k)) *
+          lifts.val.val.map (gaussianToZiMod (3 ^ k)) := Matrix.map_mul
+    have h2 : (S_int * ((noncopSpinMat x y).val * liftg.val.val)).map (gaussianToZiMod (3 ^ k)) =
         S_int.map (gaussianToZiMod (3 ^ k)) *
-          ((noncopSpinMat x y).1.map (gaussianToZiMod (3 ^ k)) *
-            liftg.1.1.map (gaussianToZiMod (3 ^ k))) := by
-      have ha : (S_int * ((noncopSpinMat x y).1 * liftg.1.1)).map (gaussianToZiMod (3 ^ k)) =
+          ((noncopSpinMat x y).val.map (gaussianToZiMod (3 ^ k)) *
+            liftg.val.val.map (gaussianToZiMod (3 ^ k))) := by
+      have ha : (S_int * ((noncopSpinMat x y).val * liftg.val.val)).map (gaussianToZiMod (3 ^ k)) =
           S_int.map (gaussianToZiMod (3 ^ k)) *
-            ((noncopSpinMat x y).1 * liftg.1.1).map (gaussianToZiMod (3 ^ k)) := Matrix.map_mul
-      have hb : ((noncopSpinMat x y).1 * liftg.1.1).map (gaussianToZiMod (3 ^ k)) =
-          (noncopSpinMat x y).1.map (gaussianToZiMod (3 ^ k)) *
-            liftg.1.1.map (gaussianToZiMod (3 ^ k)) := Matrix.map_mul
+            ((noncopSpinMat x y).val * liftg.val.val).map (gaussianToZiMod (3 ^ k)) :=
+          Matrix.map_mul
+      have hb : ((noncopSpinMat x y).val * liftg.val.val).map (gaussianToZiMod (3 ^ k)) =
+          (noncopSpinMat x y).val.map (gaussianToZiMod (3 ^ k)) *
+            liftg.val.val.map (gaussianToZiMod (3 ^ k)) := Matrix.map_mul
       rw [ha, hb]
     rw [h1, h2]
-    have hl_val : lifts.1.1.map (gaussianToZiMod (3 ^ k)) =
-        (ncShiftElem3 hk x y m b).1.1 * g.1.1 := by
-      have := congrArg (fun z : varjuGammaBar (3 ^ k) ↦ z.1.1) hls
+    have hl_val : lifts.val.val.map (gaussianToZiMod (3 ^ k)) =
+        (ncShiftElem3 hk x y m b).val.val * g.val.val := by
+      have := congrArg (fun z : varjuGammaBar (3 ^ k) ↦ z.val.val) hls
       simpa [apollonianSpinMod, sl2GaussianMod] using this
-    have hg_val : liftg.1.1.map (gaussianToZiMod (3 ^ k)) = g.1.1 := by
-      have := congrArg (fun z : varjuGammaBar (3 ^ k) ↦ z.1.1) hlg
+    have hg_val : liftg.val.val.map (gaussianToZiMod (3 ^ k)) = g.val.val := by
+      have := congrArg (fun z : varjuGammaBar (3 ^ k) ↦ z.val.val) hlg
       simpa [apollonianSpinMod, sl2GaussianMod] using this
-    have hM_val : (noncopSpinMat x y).1.map (gaussianToZiMod (3 ^ k)) = Mq.1 := rfl
+    have hM_val : (noncopSpinMat x y).val.map (gaussianToZiMod (3 ^ k)) = Mq.val := rfl
     have hS_val : S_int.map (gaussianToZiMod (3 ^ k)) = ncShiftMat (3 ^ k) t m := rfl
     rw [hl_val, hg_val, hM_val, hS_val]
-    have hshift_val : (ncShiftElem3 hk x y m b).1.1 =
-        Mq⁻¹.1 * ncShiftMat (3 ^ k) t m * Mq.1 := rfl
+    have hshift_val : (ncShiftElem3 hk x y m b).val.val =
+        Mq⁻¹.val * ncShiftMat (3 ^ k) t m * Mq.val := rfl
     rw [hshift_val]
-    have hMM : Mq.1 * Mq⁻¹.1 = 1 := by
-      change (Mq * Mq⁻¹).1 = 1; rw [mul_inv_cancel]; rfl
-    calc Mq.1 * (Mq⁻¹.1 * ncShiftMat (3 ^ k) t m * Mq.1 * g.1.1)
-        = (Mq.1 * Mq⁻¹.1) * ncShiftMat (3 ^ k) t m * (Mq.1 * g.1.1) := by
+    have hMM : Mq.val * Mq⁻¹.val = 1 := by
+      change (Mq * Mq⁻¹).val = 1; rw [mul_inv_cancel]; rfl
+    calc Mq.val * (Mq⁻¹.val * ncShiftMat (3 ^ k) t m * Mq.val * g.val.val)
+        = (Mq.val * Mq⁻¹.val) * ncShiftMat (3 ^ k) t m * (Mq.val * g.val.val) := by
           simp only [Matrix.mul_assoc]
-      _ = ncShiftMat (3 ^ k) t m * (Mq.1 * g.1.1) := by rw [hMM, Matrix.one_mul]
+      _ = ncShiftMat (3 ^ k) t m * (Mq.val * g.val.val) := by rw [hMM, Matrix.one_mul]
   have hdesc_s : descartesForm (apollonianSpinToSO lifts *ᵥ v₀) = 0 :=
     (apollonianNoncopPhaseFull_modEq.apollonianMonoid_preserves_descartesForm_loc
       (apollonianSpinToSO_mem_apollonianMonoid lifts) v₀).trans hdesc
@@ -1190,11 +1192,11 @@ private lemma nc_pow_three_phase_shift {k : ℕ} (hk : 2 ≤ k)
       (apollonianSpinToSO_mem_apollonianMonoid liftg) v₀).trans hdesc
   obtain ⟨w₂, hw₂⟩ := spinIota4Int_ncShift_mulVec m t
     (noncopSpinSO x y * apollonianSpinToSO liftg)
-    ((noncopSpinMat x y).1 * liftg.1.1)
+    ((noncopSpinMat x y).val * liftg.val.val)
     (four_smul_noncopSpinSO_mul_apollonianSpinToSO x y liftg) (s • v₀)
   have h4_lhs : 4 * (parabolicQuad (apollonianSpinToSO lifts *ᵥ v₀) x y -
       (apollonianSpinToSO lifts *ᵥ v₀) 0) =
-      (spinIota4Int ((noncopSpinMat x y).1 * lifts.1.1) *ᵥ (s • v₀)) i₀ := by
+      (spinIota4Int ((noncopSpinMat x y).val * lifts.val.val) *ᵥ (s • v₀)) i₀ := by
     rw [← noncopSpinSO_mulVec_coord x y hdesc_s, ← Matrix.mulVec_smul, Matrix.mulVec_mulVec,
       ← four_smul_noncopSpinSO_mul_apollonianSpinToSO x y lifts, Matrix.smul_mulVec]; rfl
   have h4_g : 4 * (parabolicQuad (apollonianSpinToSO liftg *ᵥ v₀) x y -
@@ -1208,8 +1210,8 @@ private lemma nc_pow_three_phase_shift {k : ℕ} (hk : 2 ≤ k)
         t * (ncLieMat m *ᵥ ((noncopSpinSO x y * apollonianSpinToSO liftg) *ᵥ (s • v₀))) i₀
         [ZMOD (3 ^ k : ℕ)] := by
     rw [h4_lhs]
-    have hmod_vec : (spinIota4Int ((noncopSpinMat x y).1 * lifts.1.1) *ᵥ (s • v₀)) i₀ ≡
-        (spinIota4Int (S_int * ((noncopSpinMat x y).1 * liftg.1.1)) *ᵥ (s • v₀)) i₀
+    have hmod_vec : (spinIota4Int ((noncopSpinMat x y).val * lifts.val.val) *ᵥ (s • v₀)) i₀ ≡
+        (spinIota4Int (S_int * ((noncopSpinMat x y).val * liftg.val.val)) *ᵥ (s • v₀)) i₀
           [ZMOD (3 ^ k : ℕ)] := by
       simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
       have hent := fun c ↦ spinIota4Int_modEq_of_sl2GaussianMod_eq _ _ hmod_mat i₀ c
@@ -1226,10 +1228,10 @@ private lemma nc_pow_three_phase_shift {k : ℕ} (hk : 2 ≤ k)
       exact_mod_cast (show 3 ^ k ∣ (3 ^ (k - 1)) ^ 2 by
         rw [← pow_mul]; exact pow_dvd_pow 3 (by omega))
     exact Int.modEq_iff_dvd.mpr (by simpa using dvd_neg.mpr ht2_dvd)
-  have hmod3_g0 : sl2GaussianMod 3 liftg.1 = sl2GaussianMod 3 lift0.1 := by
-    rw [← sl2GaussianMod_reduce_nc hdvd3 liftg.1, ← sl2GaussianMod_reduce_nc hdvd3 lift0.1]
-    have hlg_v : sl2GaussianMod (3 ^ k) liftg.1 = g.1 := congrArg Subtype.val hlg
-    have hl0_v : sl2GaussianMod (3 ^ k) lift0.1 = g0.1 := congrArg Subtype.val hlift0
+  have hmod3_g0 : sl2GaussianMod 3 liftg.val = sl2GaussianMod 3 lift0.val := by
+    rw [← sl2GaussianMod_reduce_nc hdvd3 liftg.val, ← sl2GaussianMod_reduce_nc hdvd3 lift0.val]
+    have hlg_v : sl2GaussianMod (3 ^ k) liftg.val = g.val := congrArg Subtype.val hlg
+    have hl0_v : sl2GaussianMod (3 ^ k) lift0.val = g0.val := congrArg Subtype.val hlift0
     rw [hlg_v, hl0_v, hfib]
   have hc3_congr : (ncLieMat m *ᵥ ((noncopSpinSO x y * apollonianSpinToSO liftg) *ᵥ (s • v₀)))
       i₀ ≡ c3 [ZMOD 3] := by
@@ -1301,7 +1303,7 @@ theorem apollonianNoncopLocalDensity0_pow_three_eq_zero {k : ℕ} (hk : 2 ≤ k)
     rw [hsum0, mul_zero]
   have hdvd3 : 3 ∣ 3 ^ k := dvd_pow_self 3 (by omega)
   let red3 : varjuGammaBar (3 ^ k) → varjuGammaBar 3 := fun g ↦
-    ⟨sl2ZiReduce hdvd3 g.1, sl2ZiReduce_mem_varjuGammaBar hdvd3 g.2⟩
+    ⟨sl2ZiReduce hdvd3 g.val, sl2ZiReduce_mem_varjuGammaBar hdvd3 g.property⟩
   rw [← Finset.sum_fiberwise_of_maps_to (g := red3)
     (t := (Finset.univ : Finset (varjuGammaBar 3))) (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_eq_zero fun gbar _ ↦ ?_
@@ -1382,7 +1384,7 @@ theorem apollonianNoncopLocalDensity0_pow_three_eq_zero {k : ℕ} (hk : 2 ≤ k)
         refine ⟨Finset.mem_univ _, ?_⟩
         have hr : red3 ((se b)⁻¹ * g) = (red3 (se b))⁻¹ * red3 g := by
           apply Subtype.ext
-          change sl2ZiReduce hdvd3 ((se b).1⁻¹ * g.1) = (sl2ZiReduce hdvd3 (se b).1)⁻¹ * _
+          change sl2ZiReduce hdvd3 ((se b).val⁻¹ * g.val) = (sl2ZiReduce hdvd3 (se b).val)⁻¹ * _
           rw [map_mul, map_inv]
         rw [hr, hred_shift b, inv_one, one_mul, hg.2]
     have h3sum : (3 : ℂ) * ∑ g ∈ fib, f g = 0 := by
@@ -1393,7 +1395,7 @@ theorem apollonianNoncopLocalDensity0_pow_three_eq_zero {k : ℕ} (hk : 2 ≤ k)
         _ = ∑ g ∈ fib, ∑ b ∈ Finset.range 3, f (se b * g) := Finset.sum_comm
         _ = ∑ g ∈ fib, (0 : ℂ) := by
             refine Finset.sum_congr rfl fun g hg ↦ ?_
-            have hfib : sl2ZiReduce hdvd3 g.1 = sl2ZiReduce hdvd3 g0.1 :=
+            have hfib : sl2ZiReduce hdvd3 g.val = sl2ZiReduce hdvd3 g0.val :=
               congrArg Subtype.val ((Finset.mem_filter.mp hg).2.trans hg0_eq.symm)
             have hcongr_b : ∑ b ∈ Finset.range 3, f (se b * g) =
                 ∑ b ∈ Finset.range 3,

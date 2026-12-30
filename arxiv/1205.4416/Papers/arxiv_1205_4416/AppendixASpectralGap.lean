@@ -589,10 +589,10 @@ lemma isGamma1_mem_varjuGamma1_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q)
         apply SpecialLinearGroup.ext; intro i j
         let Mn : SpecialLinearGroup (Fin 2) (ZiMod q) :=
           ⟨!![1, (n : ZiMod q) * 4; 0, 1], by simp [Matrix.det_fin_two]⟩
-        change (Mn * varjuG1 q).1 i j = _
+        change (Mn * varjuG1 q).val i j = _
         have hmul : ∀ A B : SpecialLinearGroup (Fin 2) (ZiMod q),
-            (A * B).1 i j = A.1 i 0 * B.1 0 j + A.1 i 1 * B.1 1 j := by
-          intro A B; change (A.1 * B.1) i j = _; rw [Matrix.mul_apply, Fin.sum_univ_two]
+            (A * B).val i j = A.val i 0 * B.val 0 j + A.val i 1 * B.val 1 j := by
+          intro A B; change (A.val * B.val) i j = _; rw [Matrix.mul_apply, Fin.sum_univ_two]
         rw [hmul]
         fin_cases i <;> fin_cases j <;> simp [Mn, varjuG1]; ring
     rw [h4pow inv4]
@@ -607,8 +607,8 @@ lemma isGamma1_mem_varjuGamma1_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q)
     fin_cases i <;> fin_cases j <;>
       simp [varjuG2, sl2OfZMod, SpecialLinearGroup.map, E21, ziModOfZModHom]
   let g_re_mat : Matrix (Fin 2) (Fin 2) (ZMod q) :=
-    fun i j ↦ (g.1 i j).re
-  have hg_re_eq : (g_re_mat.map (ziModOfZModHom q)) = g.1 := by
+    fun i j ↦ (g.val i j).re
+  have hg_re_eq : (g_re_mat.map (ziModOfZModHom q)) = g.val := by
     apply Matrix.ext; intro i j
     fin_cases i <;> fin_cases j
     · exact hg.1.symm
@@ -626,7 +626,7 @@ lemma isGamma1_mem_varjuGamma1_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q)
   let g_re : SpecialLinearGroup (Fin 2) (ZMod q) := ⟨g_re_mat, hdet_re⟩
   have hg_eq : g = sl2OfZMod q g_re := by
     apply SpecialLinearGroup.ext; intro i j
-    change g.1 i j = (g_re_mat.map (ziModOfZModHom q)) i j
+    change g.val i j = (g_re_mat.map (ziModOfZModHom q)) i j
     rw [hg_re_eq]
   have hmem_zmod : g_re ∈ Subgroup.closure ({E12, E21} :
       Set (SpecialLinearGroup (Fin 2) (ZMod q))) :=
@@ -696,10 +696,10 @@ theorem varjuGammaBar_eq_top_of_prime_ge_five {p : ℕ} (hp : Nat.Prime p) (hp5 
     (lemma_A_4_coprime_six p (by omega) hcop6 g)
 
 /-- For every odd modulus $q \ge 1$, every $g \in \bar\Gamma / \bar\Gamma(q)$ belonging to
-$A_K(q)$ (`inVarjuAk q K g.1`) admits a $K$-step alternating factorization in
+$A_K(q)$ (`inVarjuAk q K g.val`) admits a $K$-step alternating factorization in
 `varjuGamma1Sub q` and `varjuGamma2Sub q` (`inVarjuGamma12Prod q K g`). -/
 theorem inVarjuAk_to_inVarjuGamma12Prod_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q) :
-    ∀ (K : ℕ) (g : varjuGammaBar q), inVarjuAk q K g.1 → inVarjuGamma12Prod q K g := by
+    ∀ (K : ℕ) (g : varjuGammaBar q), inVarjuAk q K g.val → inVarjuGamma12Prod q K g := by
   intro K
   induction K with
   | zero =>
@@ -739,7 +739,7 @@ theorem inVarjuAk_to_inVarjuGamma12Prod_of_odd {q : ℕ} [NeZero q] (hq_odd : Od
     have hb₀_sub2 : b₀Bar ∈ varjuGamma2Sub q :=
       (varjuGamma2Sub q).zpow_mem (Subgroup.subset_closure (Or.inr rfl)) m
     have hrest_mem : rest ∈ varjuGammaBar q := by
-      have h1 : rest = (g₀ * (varjuG3 q) ^ m)⁻¹ * g.1 := by
+      have h1 : rest = (g₀ * (varjuG3 q) ^ m)⁻¹ * g.val := by
         rw [hg_eq]; group
       rw [h1]
       exact (varjuGammaBar q).mul_mem
@@ -830,7 +830,7 @@ theorem th_sg_varju_bound_odd (q : ℕ) [NeZero q] (hq_odd : Odd q)
     min c₁ c₂ / (12 * (2 * ((72 + 768 ^ 8 : ℕ) : ℝ)) ^ 2) ≤ 1 - lam :=
   th_sg_varju_bound q
     (fun g ↦ inVarjuAk_to_inVarjuGamma12Prod_of_odd hq_odd (72 + 768 ^ 8) g
-      (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) g.1 g.prop))
+      (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) g.val g.prop))
     c₁ c₂ hc₁ hc₂ hgap₁ hgap₂ lam f hf_ne hf0 heig
 
 /-- **Unconditional Odd-Modulus Lazy Random-Walk Equidistribution**:
@@ -870,7 +870,7 @@ theorem th_sg_varju_pointwise_equidist_odd (q : ℕ) [NeZero q] (hq_odd : Odd q)
   let K : ℕ := 72 + 768 ^ 8
   have hgen : ∀ x : varjuGammaBar q, inVarjuGamma12Prod q K x := fun x ↦
     inVarjuAk_to_inVarjuGamma12Prod_of_odd hq_odd K x
-      (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) x.1 x.prop)
+      (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) x.val x.prop)
   have hstep : ∀ φ : varjuGammaBar q → ℝ, (∑ x : varjuGammaBar q, φ x = 0) →
       ∑ x : varjuGammaBar q, (lazyCayleyAvg (varjuCayleySet q) φ x) ^ 2 ≤
         (1 - (min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2)) / 2) *

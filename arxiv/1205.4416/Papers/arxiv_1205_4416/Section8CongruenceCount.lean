@@ -48,7 +48,7 @@ private lemma card_varjuGammaBar_le (m : ℕ) (hm : 1 ≤ m) [Fintype (varjuGamm
   let : Fintype (ZiMod m) := Fintype.ofEquiv (ZMod m × ZMod m) eZi.symm
   have hle : Fintype.card (varjuGammaBar m) ≤
       Fintype.card (Matrix (Fin 2) (Fin 2) (ZiMod m)) := by
-    let emb : varjuGammaBar m → Matrix (Fin 2) (Fin 2) (ZiMod m) := fun g ↦ g.1.1
+    let emb : varjuGammaBar m → Matrix (Fin 2) (Fin 2) (ZiMod m) := fun g ↦ g.val.val
     have hinj : Function.Injective emb := fun a b h ↦ Subtype.ext (Subtype.ext h)
     exact Fintype.card_le_of_injective emb hinj
   have hmat : Fintype.card (Matrix (Fin 2) (Fin 2) (ZiMod m)) = m ^ 8 := by
@@ -78,17 +78,17 @@ private lemma card_varjuGammaBar_linear_eq_le {p : ℕ} (hp : Nat.Prime p) (hp5 
     simpa [show (4 : ZMod p) = 2 * 2 by norm_num] using mul_ne_zero h2 h2
   have htop : varjuGammaBar p = ⊤ := varjuGammaBar_eq_top_of_prime_ge_five hp hp5
   let eTop : varjuGammaBar p ≃ SpecialLinearGroup (Fin 2) (ZiMod p) :=
-    { toFun := fun g ↦ g.1
+    { toFun := fun g ↦ g.val
       invFun := fun h ↦ ⟨h, htop.symm ▸ Subgroup.mem_top h⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let : Fintype (SpecialLinearGroup (Fin 2) (ZiMod p)) := Fintype.ofEquiv (varjuGammaBar p) eTop
   let eConj : SpecialLinearGroup (Fin 2) (ZiMod p) ≃ SpecialLinearGroup (Fin 2) (ZiMod p) :=
-    { toFun := fun h ↦ ⟨varjuConjUMod p * h.1 * varjuConjUInvMod p, by
-        rw [Matrix.det_mul, Matrix.det_mul, h.2, mul_one, ← Matrix.det_mul,
+    { toFun := fun h ↦ ⟨varjuConjUMod p * h.val * varjuConjUInvMod p, by
+        rw [Matrix.det_mul, Matrix.det_mul, h.property, mul_one, ← Matrix.det_mul,
           varjuConjUMod_mul_inv, Matrix.det_one]⟩
-      invFun := fun h ↦ ⟨varjuConjUInvMod p * h.1 * varjuConjUMod p, by
-        rw [Matrix.det_mul, Matrix.det_mul, h.2, mul_one, ← Matrix.det_mul,
+      invFun := fun h ↦ ⟨varjuConjUInvMod p * h.val * varjuConjUMod p, by
+        rw [Matrix.det_mul, Matrix.det_mul, h.property, mul_one, ← Matrix.det_mul,
           varjuConjUInvMod_mul, Matrix.det_one]⟩
       left_inv := fun h ↦ Subtype.ext (by
         simp only [← Matrix.mul_assoc, varjuConjUInvMod_mul, Matrix.one_mul]
@@ -123,13 +123,13 @@ private lemma card_varjuGammaBar_linear_eq_le {p : ℕ} (hp : Nat.Prime p) (hp5 
       ((∑ k : Fin 4,
           (apollonianSpinToSO (apollonianSpinMod_surjective p g).choose) 0 k * vStar k) ≡
         zStar [ZMOD p]) ↔
-      ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).1 i j * w j =
+      ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).val i j * w j =
         (4 : ZMod p) * (zStar : ZMod p) := by
     intro g
     set γ := (apollonianSpinMod_surjective p g).choose
     have hγ : apollonianSpinMod p γ = g := (apollonianSpinMod_surjective p g).choose_spec
     have hmod_so : (4 : ZMod p) • ((apollonianSpinToSO γ).map (Int.castRingHom (ZMod p))) =
-        spinConjJMod p * spinIota0Mod p (e g).1 * spinConjJInv4Mod p := by
+        spinConjJMod p * spinIota0Mod p (e g).val * spinConjJInv4Mod p := by
       have h4 := four_smul_apollonianSpinToSO γ
       have hmap := congrArg (Matrix.map · (Int.castRingHom (ZMod p))) h4
       have hmap_lhs : ((4 : ℤ) • apollonianSpinToSO γ).map (Int.castRingHom (ZMod p)) =
@@ -137,13 +137,13 @@ private lemma card_varjuGammaBar_linear_eq_le {p : ℕ} (hp : Nat.Prime p) (hp5 
         ext i j
         simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, Int.coe_castRingHom,
           Int.cast_mul, Int.cast_ofNat]
-      have hmap_rhs : (spinIota4Int γ.1.1).map (Int.castRingHom (ZMod p)) =
-          spinConjJMod p * spinIota0Mod p (e g).1 * spinConjJInv4Mod p := by
+      have hmap_rhs : (spinIota4Int γ.val.val).map (Int.castRingHom (ZMod p)) =
+          spinConjJMod p * spinIota0Mod p (e g).val * spinConjJInv4Mod p := by
         unfold spinIota4Int
         rw [Matrix.map_mul, Matrix.map_mul]
-        have hU : (varjuConjU * γ.1.1 * varjuConjUInv).map (gaussianToZiMod p) = (e g).1 := by
-          have hg1 : γ.1.1.map (gaussianToZiMod p) = g.1.1 :=
-            congrArg (fun x : varjuGammaBar p ↦ x.1.1) hγ
+        have hU : (varjuConjU * γ.val.val * varjuConjUInv).map (gaussianToZiMod p) = (e g).val := by
+          have hg1 : γ.val.val.map (gaussianToZiMod p) = g.val.val :=
+            congrArg (fun x : varjuGammaBar p ↦ x.val.val) hγ
           have hU1 : varjuConjU.map (gaussianToZiMod p) = varjuConjUMod p := by
             ext i j <;> (fin_cases i <;> fin_cases j <;>
               simp [varjuConjU, varjuConjUMod, gaussianToZiMod])
@@ -151,23 +151,23 @@ private lemma card_varjuGammaBar_linear_eq_le {p : ℕ} (hp : Nat.Prime p) (hp5 
             ext i j <;> (fin_cases i <;> fin_cases j <;>
               simp [varjuConjUInv, varjuConjUInvMod, gaussianToZiMod])
           rw [Matrix.map_mul, Matrix.map_mul, hU1, hg1, hU2]; rfl
-        have hiota : (spinIota0Int (varjuConjU * γ.1.1 * varjuConjUInv)).map
-            (Int.castRingHom (ZMod p)) = spinIota0Mod p (e g).1 := by
+        have hiota : (spinIota0Int (varjuConjU * γ.val.val * varjuConjUInv)).map
+            (Int.castRingHom (ZMod p)) = spinIota0Mod p (e g).val := by
           rw [← hU]
           ext i j
           fin_cases i <;> fin_cases j <;>
             simp [spinIota0Int, spinIota0Mod, gaussianToZiMod]
         rw [hiota]; rfl
       rw [← hmap_lhs, ← hmap_rhs, hmap]
-    have hlhs : ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).1 i j * w j =
+    have hlhs : ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).val i j * w j =
         (4 : ZMod p) *
           ∑ k : Fin 4, ((apollonianSpinToSO γ 0 k : ℤ) : ZMod p) * (vStar k : ZMod p) := by
-      have h1 : ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).1 i j * w j =
-          ((spinConjJMod p * spinIota0Mod p (e g).1 * spinConjJInv4Mod p) *ᵥ
+      have h1 : ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).val i j * w j =
+          ((spinConjJMod p * spinIota0Mod p (e g).val * spinConjJInv4Mod p) *ᵥ
             (fun k ↦ (vStar k : ZMod p))) 0 := by
         rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-        change ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).1 i j * w j =
-          (spinConjJMod p *ᵥ (spinIota0Mod p (e g).1 *ᵥ w)) 0
+        change ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p (e g).val i j * w j =
+          (spinConjJMod p *ᵥ (spinIota0Mod p (e g).val *ᵥ w)) 0
         simp only [u, Matrix.mulVec, dotProduct, Finset.mul_sum, mul_assoc]
       rw [h1, ← hmod_so, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul]
       rfl
@@ -179,7 +179,7 @@ private lemma card_varjuGammaBar_linear_eq_le {p : ℕ} (hp : Nat.Prime p) (hp5 
         (apollonianSpinToSO (apollonianSpinMod_surjective p g).choose) 0 k * vStar k) ≡
       zStar [ZMOD p])).card =
       ((Finset.univ : Finset (SpecialLinearGroup (Fin 2) (ZiMod p))).filter (fun h ↦
-        ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.1 i j * w j =
+        ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.val i j * w j =
           (4 : ZMod p) * (zStar : ZMod p))).card := by
     refine Finset.card_bij (fun g _ ↦ e g) ?_ ?_ ?_
     · intro g hg
@@ -235,7 +235,7 @@ private lemma lem_spec3_case1 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
         ((2 ^ 30 : ℝ) / Real.sqrt (q : ℝ)) * ((apollonianSpinBall R₂).card : ℝ) +
         ((4 * q : ℕ) : ℝ) ^ 8 * hKO.cMix * Real.exp (hKO.Θ₀ * R₂) := by
     intro γ₁
-    let g₁ : apollonianSpinGroup := ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩
+    let g₁ : apollonianSpinGroup := ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩
     let m₁ : varjuGammaBar (4 * q) := apollonianSpinMod (4 * q) g₁
     let goodCosets := (Finset.univ : Finset (varjuGammaBar (4 * q))).filter
       (fun g₂ ↦ apollonianSpinPhaseFull v₀ 0 q (m₁ * g₂) ≡ r [ZMOD q])
@@ -253,7 +253,8 @@ private lemma lem_spec3_case1 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
           (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) 0 ≡ r [ZMOD q])).card : ℝ) =
         ∑ g₂ ∈ goodCosets,
           (((apollonianSpinBall R₂).attach.filter (fun γ₂ ↦
-            apollonianSpinMod (4 * q) ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩ =
+            apollonianSpinMod (4 * q)
+              ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩ =
               g₂)).card : ℝ) := by
       rw [← Nat.cast_sum]; congr 1
       rw [← Finset.card_biUnion]
@@ -262,7 +263,8 @@ private lemma lem_spec3_case1 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
           goodCosets, Finset.mem_univ]
         constructor
         · intro hcong
-          let g₂ : apollonianSpinGroup := ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩
+          let g₂ : apollonianSpinGroup :=
+            ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩
           refine ⟨apollonianSpinMod (4 * q) g₂, ?_, rfl⟩
           have hprod_mod : apollonianSpinMod (4 * q) (g₁ * g₂) =
               m₁ * apollonianSpinMod (4 * q) g₂ := map_mul _ _ _
@@ -270,7 +272,8 @@ private lemma lem_spec3_case1 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
           rw [hprod_mod] at hph
           exact hph.symm.trans hcong
         · rintro ⟨m₂, hph, hm₂⟩
-          let g₂ : apollonianSpinGroup := ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩
+          let g₂ : apollonianSpinGroup :=
+            ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩
           have hprod_mod : apollonianSpinMod (4 * q) (g₁ * g₂) = m₁ * m₂ := by
             rw [map_mul, hm₂]
           have hph' := apollonianSpinToSO_curv_modEq_phaseFull v₀ 0 q (g₁ * g₂)
@@ -283,7 +286,8 @@ private lemma lem_spec3_case1 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
     rw [hsum_cosets]
     calc ∑ g₂ ∈ goodCosets,
           (((apollonianSpinBall R₂).attach.filter (fun γ₂ ↦
-            apollonianSpinMod (4 * q) ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩ =
+            apollonianSpinMod (4 * q)
+              ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩ =
               g₂)).card : ℝ)
         ≤ ∑ _g₂ ∈ goodCosets,
             ((1 / (Fintype.card (varjuGammaBar (4 * q)) : ℝ)) *
@@ -412,7 +416,7 @@ private lemma lem_spec3_case2_per_γ2 (hKO : KontorovichOhBisectorCounting) {v�
   set S₁ := (apollonianSpinBall R₁).attach.filter (fun γ₁ ↦
     (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) 0 ≡ r [ZMOD q])
   by_cases hSne : S₁.Nonempty
-  · let g₂ : apollonianSpinGroup := ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩
+  · let g₂ : apollonianSpinGroup := ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩
     let v : Fin 4 → ℤ := apollonianSpinToSO g₂ *ᵥ v₀
     have hv_prim : Int.gcd (v 0) (Int.gcd (v 1) (Int.gcd (v 2) (v 3))) = 1 := by
       have hg2_inv : apollonianSpinToSO g₂⁻¹ * apollonianSpinToSO g₂ = 1 := by
@@ -434,7 +438,7 @@ private lemma lem_spec3_case2_per_γ2 (hKO : KontorovichOhBisectorCounting) {v�
     let σ := Equiv.swap (0 : Fin 4) j₀
     let v_sw : Fin 4 → ℤ := fun k ↦ v (σ k)
     let rowMap : {x // x ∈ apollonianSpinBall R₁} → (Fin 4 → ℤ) := fun γ₁ k ↦
-      apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 (σ k)
+      apollonianSpinToSO ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 (σ k)
     have hlift := claim_wStar (S₁.image rowMap) v_sw r q' T₁ hT₁_pos (hT₁_lt_q q' hq4)
       (by simpa [v_sw, σ] using hcop_j0)
       (by
@@ -460,7 +464,8 @@ private lemma lem_spec3_case2_per_γ2 (hKO : KontorovichOhBisectorCounting) {v�
           rw [apollonianSpinToSO_mul, ← Matrix.mulVec_mulVec]
           change ∑ k : Fin 4, _ * v (σ k) = ∑ k : Fin 4, _ * v k
           exact Equiv.sum_comp σ (fun k ↦
-            apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 k * v k)
+            apollonianSpinToSO
+              ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 k * v k)
         rw [hsum_eq]; exact hcong_q')
     obtain ⟨vStar_sw, hvStar_ne, zStar, hvStar_eq⟩ := hlift
     let vStar : Fin 4 → ℤ := fun k ↦ vStar_sw (σ k)
@@ -481,18 +486,19 @@ private lemma lem_spec3_case2_per_γ2 (hKO : KontorovichOhBisectorCounting) {v�
       simpa [vStar, σ] using this
     have heq_unsw : ∀ γ₁ ∈ S₁,
         (∑ k : Fin 4,
-          apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 k *
+          apollonianSpinToSO ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 k *
             vStar k) = zStar := by
       intro γ₁ hγ₁
       have h1 := hvStar_eq (rowMap γ₁) (Finset.mem_image_of_mem rowMap hγ₁)
       rw [← h1]
       have hrew : ∀ k : Fin 4, rowMap γ₁ k * vStar_sw k =
-          apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 (σ k) *
+          apollonianSpinToSO
+            ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 (σ k) *
             vStar (σ k) := fun k ↦ by
         dsimp only [rowMap, vStar, σ]; rw [Equiv.swap_apply_self]
       simp_rw [hrew]
       exact (Equiv.sum_comp σ (fun k ↦
-        apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 k *
+        apollonianSpinToSO ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 k *
           vStar k)).symm
     obtain ⟨γ₁₀, hγ₁₀⟩ := hSne
     have hg_z : (g : ℤ) ∣ zStar := by
@@ -515,16 +521,16 @@ private lemma lem_spec3_case2_per_γ2 (hKO : KontorovichOhBisectorCounting) {v�
       exact Nat.eq_one_of_dvd_one hd1
     have hS1_sub : ∀ γ₁ ∈ S₁,
         (∑ k : Fin 4,
-          apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 k *
+          apollonianSpinToSO ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 k *
             vStar' k) = zStar' := by
       intro γ₁ hγ₁
       have hg_ne : (g : ℤ) ≠ 0 := by exact_mod_cast hg_pos.ne'
       apply Int.eq_of_mul_eq_mul_left hg_ne
       rw [Int.mul_ediv_cancel' hg_z, Finset.mul_sum]
       have hrew : ∀ k : Fin 4, (g : ℤ) *
-          (apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 k *
+          (apollonianSpinToSO ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 k *
             vStar' k) =
-          apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ 0 k *
+          apollonianSpinToSO ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ 0 k *
             vStar k := fun k ↦ by
         dsimp only [vStar']
         rw [mul_left_comm, Int.mul_ediv_cancel' (int_gcd4_dvd vStar k)]
@@ -537,20 +543,20 @@ private lemma lem_spec3_case2_per_γ2 (hKO : KontorovichOhBisectorCounting) {v�
     have hS1_le : (S₁.card : ℝ) ≤
         ∑ g₀ ∈ goodP,
           (((apollonianSpinBall R₁).attach.filter (fun γ₁ ↦
-            apollonianSpinMod p ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ =
+            apollonianSpinMod p ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ =
               g₀)).card : ℝ) := by
       rw [← Nat.cast_sum]
       exact_mod_cast (by
         rw [← Finset.card_biUnion]
         · refine Finset.card_le_card fun γ₁ hγ₁ ↦ ?_
           let elem : apollonianSpinGroup :=
-            ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩
+            ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩
           refine Finset.mem_biUnion.mpr ⟨apollonianSpinMod p elem, ?_,
             Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, rfl⟩⟩
           refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
           have hlift_mod : sl2GaussianMod p
-              (apollonianSpinMod_surjective p (apollonianSpinMod p elem)).choose.1 =
-              sl2GaussianMod p elem.1 :=
+              (apollonianSpinMod_surjective p (apollonianSpinMod p elem)).choose.val =
+              sl2GaussianMod p elem.val :=
             congrArg Subtype.val
               (apollonianSpinMod_surjective p (apollonianSpinMod p elem)).choose_spec
           have hso_mod := apollonianSpinToSO_modEq_of_sl2GaussianMod_eq p
@@ -658,7 +664,7 @@ private lemma lem_spec3_case2 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
     have hq'_gt : Real.exp ((Δ / 40) * R₂) < (q' : ℝ) := by
       have hq4R : (q : ℝ) ≤ (q' : ℝ) ^ 4 := by exact_mod_cast hq4
       have hpow : (Real.exp ((Δ / 40) * R₂)) ^ 4 = Real.exp ((Δ / 10) * R₂) := by
-        rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+        rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
       by_contra hle; push Not at hle
       have : (q' : ℝ) ^ 4 ≤ (Real.exp ((Δ / 40) * R₂)) ^ 4 :=
         pow_le_pow_left₀ (Nat.cast_nonneg _) hle 4
@@ -667,12 +673,12 @@ private lemma lem_spec3_case2 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
       have h10 : (2 : ℝ) ^ 200 ≤ Real.exp 200 := by
         have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
         calc (2 : ℝ) ^ 200 ≤ (Real.exp 1) ^ 200 := pow_le_pow_left₀ (by norm_num) h2e 200
-          _ = Real.exp 200 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 200 := by rw [← Real.exp_natCast_mul]; norm_num
       exact (by norm_num : (120 * (4097 : ℝ) ^ 4) ≤ (2 : ℝ) ^ 200).trans h10
     have h120_lt : 120 * (4097 * Real.exp R₁) ^ 4 ≤ Real.exp ((Δ / 40) * R₂) := by
       calc 120 * (4097 * Real.exp R₁) ^ 4
           = (120 * (4097 : ℝ) ^ 4) * Real.exp (4 * R₁) := by
-            rw [mul_pow, ← Real.exp_nat_mul]; push_cast; ring
+            rw [mul_pow, ← Real.exp_natCast_mul]; push_cast; ring
         _ ≤ Real.exp 200 * Real.exp (4 * R₁) :=
             mul_le_mul_of_nonneg_right hconst (Real.exp_pos _).le
         _ = Real.exp (200 + 4 * R₁) := (Real.exp_add _ _).symm
@@ -718,7 +724,7 @@ private lemma lem_spec3_case2 (hKO : KontorovichOhBisectorCounting) {v₀ : Fin 
         ((apollonianSpinBall R₁).card : ℝ) * (1 / P_real) := by
     have hp9 : P_real ^ 9 ≤ Real.exp (Δ * R₁) := by
       dsimp only [P_real]
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       exact Real.exp_le_exp.mpr (by push_cast; nlinarith)
     have hp8_le : (p : ℝ) ^ 8 ≤ (2 : ℝ) ^ 8 * P_real ^ 8 := by
       calc (p : ℝ) ^ 8 ≤ (2 * P_real) ^ 8 := pow_le_pow_left₀ (Nat.cast_nonneg _) hp_le_2Preal 8

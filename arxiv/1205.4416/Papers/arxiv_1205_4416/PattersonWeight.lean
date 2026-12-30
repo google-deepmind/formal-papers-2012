@@ -41,12 +41,12 @@ private lemma sl2GaussianToComplex_inj :
   intro g₁ g₂ h
   apply SpecialLinearGroup.ext
   intro i j
-  have hij : (sl2GaussianToComplex g₁).1 i j = (sl2GaussianToComplex g₂).1 i j :=
+  have hij : (sl2GaussianToComplex g₁).val i j = (sl2GaussianToComplex g₂).val i j :=
     congr_fun (congr_fun (congr_arg Subtype.val h) i) j
-  have hre : ((g₁.1 i j).re : ℝ) = ((g₂.1 i j).re : ℝ) := by
+  have hre : ((g₁.val i j).re : ℝ) = ((g₂.val i j).re : ℝ) := by
     have := congr_arg Complex.re hij
     simpa [sl2GaussianToComplex, gaussianToComplex] using this
-  have him : ((g₁.1 i j).im : ℝ) = ((g₂.1 i j).im : ℝ) := by
+  have him : ((g₁.val i j).im : ℝ) = ((g₂.val i j).im : ℝ) := by
     have := congr_arg Complex.im hij
     simpa [sl2GaussianToComplex, gaussianToComplex] using this
   exact Zsqrtd.ext (Int.cast_injective hre) (Int.cast_injective him)
@@ -97,35 +97,38 @@ private noncomputable def pattersonStepAux : ℕ → {p : ℝ × ℝ // 0 ≤ p.
   | 0 => ⟨(0, 0), le_rfl, le_rfl⟩
   | k + 1 =>
     let prev := pattersonStepAux k
-    let r₀ := prev.1.1
-    let L₀ := prev.1.2
+    let r₀ := prev.val.1
+    let L₀ := prev.val.2
     let ε := (1 : ℝ) / ((k : ℝ) + 1)
     let hε : 0 < ε := by positivity
-    let r₁ := Classical.choose (exists_shell_sum_ge r₀ ε (Real.exp (ε * r₀ - L₀)) prev.2.1 hε)
+    let r₁ := Classical.choose
+      (exists_shell_sum_ge r₀ ε (Real.exp (ε * r₀ - L₀)) prev.property.1 hε)
     let hr₁ := (Classical.choose_spec
-      (exists_shell_sum_ge r₀ ε (Real.exp (ε * r₀ - L₀)) prev.2.1 hε)).1
-    ⟨(r₁, L₀ + ε * (r₁ - r₀)), by linarith [prev.2.1], by
+      (exists_shell_sum_ge r₀ ε (Real.exp (ε * r₀ - L₀)) prev.property.1 hε)).1
+    ⟨(r₁, L₀ + ε * (r₁ - r₀)), by linarith [prev.property.1], by
       have : 0 ≤ ε * (r₁ - r₀) := mul_nonneg hε.le (by linarith)
-      linarith [prev.2.2]⟩
+      linarith [prev.property.2]⟩
 
 /-- The `k`-th knot `r_k` in Patterson's piecewise-exponential weight construction. -/
-private noncomputable def pattersonKnot (k : ℕ) : ℝ := (pattersonStepAux k).1.1
+private noncomputable def pattersonKnot (k : ℕ) : ℝ := (pattersonStepAux k).val.1
 
 /-- The `k`-th log-weight `L_k = log h(r_k)` at the `k`-th knot `r_k`. -/
-private noncomputable def pattersonKnotLog (k : ℕ) : ℝ := (pattersonStepAux k).1.2
+private noncomputable def pattersonKnotLog (k : ℕ) : ℝ := (pattersonStepAux k).val.2
 
 private lemma pattersonKnot_zero : pattersonKnot 0 = 0 := rfl
 private lemma pattersonKnotLog_zero : pattersonKnotLog 0 = 0 := rfl
 
-private lemma pattersonKnot_nonneg (k : ℕ) : 0 ≤ pattersonKnot k := (pattersonStepAux k).2.1
-private lemma pattersonKnotLog_nonneg (k : ℕ) : 0 ≤ pattersonKnotLog k := (pattersonStepAux k).2.2
+private lemma pattersonKnot_nonneg (k : ℕ) : 0 ≤ pattersonKnot k := (pattersonStepAux k).property.1
+private lemma pattersonKnotLog_nonneg (k : ℕ) : 0 ≤ pattersonKnotLog k :=
+  (pattersonStepAux k).property.2
 
 private lemma pattersonKnot_succ_ge (k : ℕ) : pattersonKnot k + 1 ≤ pattersonKnot (k + 1) := by
   dsimp only [pattersonKnot, pattersonStepAux]
   exact (Classical.choose_spec
-    (exists_shell_sum_ge (pattersonStepAux k).1.1 ((1 : ℝ) / ((k : ℝ) + 1))
-      (Real.exp (((1 : ℝ) / ((k : ℝ) + 1)) * (pattersonStepAux k).1.1 - (pattersonStepAux k).1.2))
-      (pattersonStepAux k).2.1 (by positivity))).1
+    (exists_shell_sum_ge (pattersonStepAux k).val.1 ((1 : ℝ) / ((k : ℝ) + 1))
+      (Real.exp (((1 : ℝ) / ((k : ℝ) + 1)) * (pattersonStepAux k).val.1 -
+        (pattersonStepAux k).val.2))
+      (pattersonStepAux k).property.1 (by positivity))).1
 
 private lemma pattersonKnotLog_succ (k : ℕ) :
     pattersonKnotLog (k + 1) =
@@ -149,9 +152,10 @@ private lemma pattersonKnot_shell_sum (k : ℕ) :
         pattersonWeight (apollonianCriticalExponent - 1 / ((k : ℝ) + 1))
           (sl2GaussianToComplex g) := by
   have hspec := (Classical.choose_spec
-    (exists_shell_sum_ge (pattersonStepAux k).1.1 ((1 : ℝ) / ((k : ℝ) + 1))
-      (Real.exp (((1 : ℝ) / ((k : ℝ) + 1)) * (pattersonStepAux k).1.1 - (pattersonStepAux k).1.2))
-      (pattersonStepAux k).2.1 (by positivity))).2
+    (exists_shell_sum_ge (pattersonStepAux k).val.1 ((1 : ℝ) / ((k : ℝ) + 1))
+      (Real.exp (((1 : ℝ) / ((k : ℝ) + 1)) * (pattersonStepAux k).val.1 -
+        (pattersonStepAux k).val.2))
+      (pattersonStepAux k).property.1 (by positivity))).2
   change Real.exp (((1 : ℝ) / ((k : ℝ) + 1)) * pattersonKnot k - pattersonKnotLog k) ≤
     ∑ g ∈ (apollonianSpinBall (pattersonKnot (k + 1)) \ apollonianSpinBall (pattersonKnot k)),
       pattersonWeight (apollonianCriticalExponent - 1 / ((k : ℝ) + 1))
@@ -450,8 +454,8 @@ theorem pattersonSlowWeight_ratio_close {ε B : ℝ} (hε : 0 < ε) (hB : 0 ≤ 
 /-- The $h$-weighted Patterson–Sullivan term for $\gamma \in \Gamma$ at exponent $s$:
 $w_h(s, \gamma) = h(d(\gamma \cdot j, j)) \, e^{-s \, d(\gamma \cdot j, j)}$. -/
 @[expose] noncomputable def pattersonWeightedTerm (s : ℝ) (γ : apollonianSpinGroup) : ℝ :=
-  pattersonSlowWeight (h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint) *
-    pattersonWeight s (sl2GaussianToComplex γ.1)
+  pattersonSlowWeight (h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint) *
+    pattersonWeight s (sl2GaussianToComplex γ.val)
 
 theorem pattersonWeightedTerm_pos (s : ℝ) (γ : apollonianSpinGroup) :
     0 < pattersonWeightedTerm s γ :=
@@ -474,7 +478,7 @@ theorem apollonianWeightedPoincare_summable {s : ℝ} (hs : apollonianCriticalEx
   have hbase := (apollonianPoincareSeries_summable hs').mul_left C
   refine Summable.of_nonneg_of_le (fun γ ↦ (pattersonWeightedTerm_pos s γ).le) (fun γ ↦ ?_) hbase
   dsimp only [pattersonWeightedTerm, pattersonWeight]
-  set d := h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint
+  set d := h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint
   have hd_nn : 0 ≤ d := h3Dist_nonneg _ _
   have hh_le : pattersonSlowWeight d ≤ C * Real.exp (ε * d) := by
     rcases le_total d R₀ with hle | hle
@@ -607,8 +611,8 @@ theorem apollonianWeightedPoincare_large_near_crit (M : ℝ) :
             mul_nonneg (pattersonSlowWeight_pos _).le (Real.exp_pos _).le
   -- Lift the finite ball to a `Finset apollonianSpinGroup`
   let emb : {g // g ∈ apollonianSpinBall R} ↪ apollonianSpinGroup :=
-    ⟨fun g ↦ ⟨g.1, ((mem_apollonianSpinBall R g.1).mp g.2).2⟩,
-      fun _ _ h ↦ Subtype.ext (congrArg (fun x : apollonianSpinGroup ↦ x.1) h)⟩
+    ⟨fun g ↦ ⟨g.val, ((mem_apollonianSpinBall R g.val).mp g.property).2⟩,
+      fun _ _ h ↦ Subtype.ext (congrArg (fun x : apollonianSpinGroup ↦ x.val) h)⟩
   let F : Finset apollonianSpinGroup := (apollonianSpinBall R).attach.map emb
   have hF_sum : ∑ γ ∈ F, pattersonWeightedTerm s γ =
       ∑ g ∈ apollonianSpinBall R,

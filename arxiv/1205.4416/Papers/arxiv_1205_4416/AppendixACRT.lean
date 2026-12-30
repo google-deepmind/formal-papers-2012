@@ -101,9 +101,9 @@ lemma inVarjuAk_mono_pub {q k₁ k₂ : ℕ} (hk : k₁ ≤ k₂)
     refine ⟨1, 0, g, ⟨rfl, rfl, rfl, rfl⟩, ih, by simp⟩
 
 lemma varjuG3_nilp (q : ℕ) :
-    ((varjuG3 q).1 - 1) * ((varjuG3 q).1 - 1) = 0 := by
+    ((varjuG3 q).val - 1) * ((varjuG3 q).val - 1) = 0 := by
   have hi : ZiMod.I q ^ 2 = -1 := by rw [sq, ZiMod.I_sq]
-  have hN : (varjuG3 q).1 - 1 = !![2 * ZiMod.I q, 4; 1, -2 * ZiMod.I q] := by
+  have hN : (varjuG3 q).val - 1 = !![2 * ZiMod.I q, 4; 1, -2 * ZiMod.I q] := by
     refine Matrix.ext fun r c ↦ ?_
     fin_cases r <;> fin_cases c <;> simp [varjuG3]
   rw [hN]
@@ -118,22 +118,22 @@ lemma varjuG3_nilp (q : ℕ) :
   · linear_combination 4 * hi
 
 lemma varjuG3_zpow (q : ℕ) (m : ℤ) :
-    ((varjuG3 q ^ m).1) = 1 + (m : ZiMod q) • ((varjuG3 q).1 - 1) := by
+    ((varjuG3 q ^ m).val) = 1 + (m : ZiMod q) • ((varjuG3 q).val - 1) := by
   have hnil := varjuG3_nilp q
   have hmul_N : ∀ c d : ZiMod q,
-      (1 + c • ((varjuG3 q).1 - 1)) * (1 + d • ((varjuG3 q).1 - 1)) =
-        1 + (c + d) • ((varjuG3 q).1 - 1) := by
+      (1 + c • ((varjuG3 q).val - 1)) * (1 + d • ((varjuG3 q).val - 1)) =
+        1 + (c + d) • ((varjuG3 q).val - 1) := by
     intro c d
     simp only [add_mul, mul_add, one_mul, mul_one, Matrix.smul_mul, Matrix.mul_smul, hnil,
       smul_zero, add_zero]
     rw [add_assoc, ← add_smul]
-  have hnat : ∀ n : ℕ, ((varjuG3 q ^ n).1) = 1 + (n : ZiMod q) • ((varjuG3 q).1 - 1) := by
+  have hnat : ∀ n : ℕ, ((varjuG3 q ^ n).val) = 1 + (n : ZiMod q) • ((varjuG3 q).val - 1) := by
     intro n
     induction n with
     | zero => simp
     | succ n ih =>
       rw [pow_succ, SpecialLinearGroup.coe_mul, ih]
-      have h1 : ((varjuG3 q).1) = 1 + (1 : ZiMod q) • ((varjuG3 q).1 - 1) := by simp
+      have h1 : ((varjuG3 q).val) = 1 + (1 : ZiMod q) • ((varjuG3 q).val - 1) := by simp
       nth_rw 2 [h1]
       rw [hmul_N]
       push_cast
@@ -142,15 +142,15 @@ lemma varjuG3_zpow (q : ℕ) (m : ℤ) :
   | ofNat n => simpa using hnat n
   | negSucc n =>
     rw [zpow_negSucc]
-    have hmul : (varjuG3 q ^ (n + 1)).1 *
-        (1 + ((-(n + 1 : ℤ) : ZiMod q)) • ((varjuG3 q).1 - 1)) = 1 := by
+    have hmul : (varjuG3 q ^ (n + 1)).val *
+        (1 + ((-(n + 1 : ℤ) : ZiMod q)) • ((varjuG3 q).val - 1)) = 1 := by
       rw [hnat (n + 1), hmul_N]
       have hzero : ((n + 1 : ℕ) : ZiMod q) + (-(n + 1 : ℤ) : ZiMod q) = 0 := by
         push_cast; ring
       rw [hzero, zero_smul, add_zero]
-    have hinv : ((varjuG3 q ^ (n + 1))⁻¹).1 * (varjuG3 q ^ (n + 1)).1 = 1 := by
+    have hinv : ((varjuG3 q ^ (n + 1))⁻¹).val * (varjuG3 q ^ (n + 1)).val = 1 := by
       rw [← SpecialLinearGroup.coe_mul, inv_mul_cancel, SpecialLinearGroup.coe_one]
-    have hcancel := congr_arg (((varjuG3 q ^ (n + 1))⁻¹).1 * ·) hmul
+    have hcancel := congr_arg (((varjuG3 q ^ (n + 1))⁻¹).val * ·) hmul
     rw [← Matrix.mul_assoc, hinv, Matrix.one_mul, Matrix.mul_one] at hcancel
     simpa [Int.negSucc_eq] using hcancel.symm
 
@@ -171,24 +171,24 @@ private lemma sl2ZiReduce_crt_inj {q₁ q₂ : ℕ} (hcop : Nat.Coprime q₁ q�
     (h2 : sl2ZiReduce (dvd_mul_left q₂ q₁) g₁ = sl2ZiReduce (dvd_mul_left q₂ q₁) g₂) :
     g₁ = g₂ := by
   ext r c
-  · have hre1 : ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₁.1 r c).re =
-        ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₂.1 r c).re := by
-      have := congr_arg (fun x ↦ (x.1 r c).re) h1
+  · have hre1 : ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₁.val r c).re =
+        ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₂.val r c).re := by
+      have := congr_arg (fun x ↦ (x.val r c).re) h1
       simpa [sl2ZiReduce, ziModReduce, SpecialLinearGroup.map_apply_coe] using this
-    have hre2 : ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₁.1 r c).re =
-        ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₂.1 r c).re := by
-      have := congr_arg (fun x ↦ (x.1 r c).re) h2
+    have hre2 : ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₁.val r c).re =
+        ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₂.val r c).re := by
+      have := congr_arg (fun x ↦ (x.val r c).re) h2
       simpa [sl2ZiReduce, ziModReduce, SpecialLinearGroup.map_apply_coe] using this
     refine (ZMod.chineseRemainder hcop).injective (Prod.ext ?_ ?_)
     · simpa [ZMod.chineseRemainder] using hre1
     · simpa [ZMod.chineseRemainder] using hre2
-  · have him1 : ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₁.1 r c).im =
-        ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₂.1 r c).im := by
-      have := congr_arg (fun x ↦ (x.1 r c).im) h1
+  · have him1 : ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₁.val r c).im =
+        ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (g₂.val r c).im := by
+      have := congr_arg (fun x ↦ (x.val r c).im) h1
       simpa [sl2ZiReduce, ziModReduce, SpecialLinearGroup.map_apply_coe] using this
-    have him2 : ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₁.1 r c).im =
-        ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₂.1 r c).im := by
-      have := congr_arg (fun x ↦ (x.1 r c).im) h2
+    have him2 : ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₁.val r c).im =
+        ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (g₂.val r c).im := by
+      have := congr_arg (fun x ↦ (x.val r c).im) h2
       simpa [sl2ZiReduce, ziModReduce, SpecialLinearGroup.map_apply_coe] using this
     refine (ZMod.chineseRemainder hcop).injective (Prod.ext ?_ ?_)
     · simpa [ZMod.chineseRemainder] using him1
@@ -223,10 +223,11 @@ theorem inVarjuAk_crt {q₁ q₂ k : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q�
         simp [cr, ZMod.chineseRemainder]]
       exact congr_arg Prod.snd (cr.apply_symm_apply (a, b))
     let M₀ : Matrix (Fin 2) (Fin 2) (ZiMod (q₁ * q₂)) :=
-      fun r c ↦ ZiMod.ofZMod (liftZ (g₁₀.1 r c).re (g₂₀.1 r c).re)
+      fun r c ↦ ZiMod.ofZMod (liftZ (g₁₀.val r c).re (g₂₀.val r c).re)
     have hdet₀ : M₀.det = 1 := by
       have hdet1 : ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) M₀.det.re = 1 := by
-        have h100 : (g₁₀.1 0 0).re * (g₁₀.1 1 1).re - (g₁₀.1 0 1).re * (g₁₀.1 1 0).re = 1 := by
+        have h100 : (g₁₀.val 0 0).re * (g₁₀.val 1 1).re -
+            (g₁₀.val 0 1).re * (g₁₀.val 1 0).re = 1 := by
           have hd := congr_arg ZiMod.re g₁₀.prop
           rw [Matrix.det_fin_two] at hd
           rw [hg₁₀.1, hg₁₀.2.1, hg₁₀.2.2.1, hg₁₀.2.2.2] at hd
@@ -236,7 +237,8 @@ theorem inVarjuAk_crt {q₁ q₂ k : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q�
           hcr1]
         exact h100
       have hdet2 : ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) M₀.det.re = 1 := by
-        have h200 : (g₂₀.1 0 0).re * (g₂₀.1 1 1).re - (g₂₀.1 0 1).re * (g₂₀.1 1 0).re = 1 := by
+        have h200 : (g₂₀.val 0 0).re * (g₂₀.val 1 1).re -
+            (g₂₀.val 0 1).re * (g₂₀.val 1 0).re = 1 := by
           have hd := congr_arg ZiMod.re g₂₀.prop
           rw [Matrix.det_fin_two] at hd
           rw [hg₂₀.1, hg₂₀.2.1, hg₂₀.2.2.1, hg₂₀.2.2.2] at hd
@@ -263,7 +265,7 @@ theorem inVarjuAk_crt {q₁ q₂ k : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q�
       ext r c
       · simp only [sl2ZiReduce, ziModReduce, g₀, M₀]
         exact hcr1 _ _
-      · have h0 : ((sl2ZiReduce (dvd_mul_right q₁ q₂) g₀).1 r c).im = 0 := by
+      · have h0 : ((sl2ZiReduce (dvd_mul_right q₁ q₂) g₀).val r c).im = 0 := by
           simp only [sl2ZiReduce, ziModReduce, g₀, M₀]
           exact map_zero _
         rw [h0]
@@ -276,7 +278,7 @@ theorem inVarjuAk_crt {q₁ q₂ k : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q�
       ext r c
       · simp only [sl2ZiReduce, ziModReduce, g₀, M₀]
         exact hcr2 _ _
-      · have h0 : ((sl2ZiReduce (dvd_mul_left q₂ q₁) g₀).1 r c).im = 0 := by
+      · have h0 : ((sl2ZiReduce (dvd_mul_left q₂ q₁) g₀).val r c).im = 0 := by
           simp only [sl2ZiReduce, ziModReduce, g₀, M₀]
           exact map_zero _
         rw [h0]

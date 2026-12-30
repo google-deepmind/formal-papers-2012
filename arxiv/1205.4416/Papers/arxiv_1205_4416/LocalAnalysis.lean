@@ -302,7 +302,9 @@ private lemma exists_sqrt_ceil_dvd {d : ℕ} (hd : 1 ≤ d) :
           if x = q then (d.factorization x + 1) / 2 else 0 := by
       intro x hx
       rw [(Nat.prime_of_mem_primeFactors hx).factorization, Finsupp.single_apply]
-      by_cases hxq : x = q <;> simp [hxq]
+      by_cases hxq : x = q
+      · simp [hxq]
+      · simp [hxq, Ne.symm hxq]
     rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
   refine ⟨d₁, hd₁_pos, ?_, ?_, fun x hx ↦ ?_⟩
   · rw [← Nat.factorization_le_iff_dvd hd₁_ne hd_ne]
@@ -316,7 +318,7 @@ private lemma exists_sqrt_ceil_dvd {d : ℕ} (hd : 1 ≤ d) :
     · exact Nat.zero_le _
   · rw [← Nat.factorization_le_iff_dvd hd_ne (pow_ne_zero 2 hd₁_ne)]
     intro q
-    rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hfac_d₁ q]
+    rw [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hfac_d₁ q]
     split_ifs with hq
     · omega
     · by_cases hqp : Nat.Prime q
@@ -334,7 +336,7 @@ private lemma exists_sqrt_ceil_dvd {d : ℕ} (hd : 1 ≤ d) :
         rw [← Nat.factorization_le_iff_dvd hd₁_ne hx_ne]
         intro q
         have hq_le := hle q
-        rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hq_le
+        rw [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hq_le
         rw [hfac_d₁ q]
         split_ifs
         · omega
@@ -743,7 +745,7 @@ private lemma card_filter_sq_dvd_pow {p e : ℕ} (hp : Nat.Prime p) :
       · have hpe : e ≤ (B ^ 2).factorization p := by
           rw [← hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hB0)]
           exact hB.2
-        rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hpe
+        rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hpe
         have hm_fac : m ≤ B.factorization p := by omega
         exact (hp.pow_dvd_iff_le_factorization hB0).mpr hm_fac
     rcases hdvd with ⟨t, rfl⟩
@@ -956,7 +958,7 @@ private lemma quadCongSet_card_prime_pow {p e k : ℕ} (hp : Nat.Prime p) :
               · have hle_fac : 2 * f ≤ (B ^ 2).factorization p := by
                   rw [← hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hB0)]
                   exact h2f_dvd_B2
-                rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hle_fac
+                rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hle_fac
                 exact (hp.pow_dvd_iff_le_factorization hB0).mpr (by omega)
             rcases hf_dvd_B with ⟨B₁, rfl⟩
             have hB₁_eq : p ^ f * B₁ / p ^ f = B₁ :=
@@ -997,7 +999,7 @@ private lemma quadCongSet_card_prime_pow {p e k : ℕ} (hp : Nat.Prime p) :
               · have hle_fac : 2 * f ≤ (z ^ 2).factorization p := by
                   rw [← hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hz0)]
                   exact h2f_z2
-                rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hle_fac
+                rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hle_fac
                 exact (hp.pow_dvd_iff_le_factorization hz0).mpr (by omega)
             rcases hf_dvd x hx.2 with ⟨x₁, rfl⟩
             rcases hf_dvd y hy.2 with ⟨y₁, rfl⟩

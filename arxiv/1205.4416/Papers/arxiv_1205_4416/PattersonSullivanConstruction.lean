@@ -47,7 +47,8 @@ open Complex Filter Topology Matrix Finset
 private lemma ballWeighted_summable {s : ℝ} (hs : apollonianCriticalExponent < s)
     (F : C(H3Ball, ℝ)) :
     Summable (fun γ : apollonianSpinGroup ↦
-      pattersonWeightedTerm s γ * F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))) := by
+      pattersonWeightedTerm s γ *
+        F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))) := by
   have hbase := (apollonianWeightedPoincare_summable hs).mul_right ‖F‖
   refine Summable.of_norm_bounded hbase fun γ ↦ ?_
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos (pattersonWeightedTerm_pos s γ)]
@@ -60,18 +61,18 @@ private noncomputable def apollonianBallFunctional {s : ℝ} (hs : apollonianCri
     { toFun := fun F ↦
         (∑' γ : apollonianSpinGroup,
           pattersonWeightedTerm s γ *
-            F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))) /
+            F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))) /
         apollonianWeightedPoincare s
       map_add' := fun F G ↦ by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         rw [(ballWeighted_summable hs F).tsum_add (ballWeighted_summable hs G), add_div]
       map_smul' := fun c F ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply]
         have hrew : (fun γ : apollonianSpinGroup ↦
             pattersonWeightedTerm s γ *
-              (c * F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint)))) =
+              (c * F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint)))) =
             fun γ ↦ c * (pattersonWeightedTerm s γ *
-              F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))) := by
+              F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))) := by
           ext γ; ring
         rw [hrew, tsum_mul_left, mul_div_assoc] }
     1
@@ -83,14 +84,14 @@ private noncomputable def apollonianBallFunctional {s : ℝ} (hs : apollonianCri
       have hsum_bd := (apollonianWeightedPoincare_summable hs).mul_right ‖F‖
       have hle : ‖∑' γ : apollonianSpinGroup,
             pattersonWeightedTerm s γ *
-              F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))‖ ≤
+              F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))‖ ≤
           ∑' γ : apollonianSpinGroup, pattersonWeightedTerm s γ * ‖F‖ := by
         calc ‖∑' γ : apollonianSpinGroup,
                 pattersonWeightedTerm s γ *
-                  F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))‖
+                  F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))‖
             ≤ ∑' γ : apollonianSpinGroup,
                 ‖pattersonWeightedTerm s γ *
-                  F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))‖ :=
+                  F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))‖ :=
               norm_tsum_le_tsum_norm hsum_F.norm
           _ ≤ ∑' γ : apollonianSpinGroup, pattersonWeightedTerm s γ * ‖F‖ :=
               hsum_F.norm.tsum_le_tsum (fun γ ↦ by
@@ -112,7 +113,7 @@ private lemma apollonianBallFunctional_one {s : ℝ} (hs : apollonianCriticalExp
     apollonianBallFunctional hs 1 = 1 := by
   dsimp only [apollonianBallFunctional, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
     AddHom.coe_mk]
-  simp only [ContinuousMap.one_apply, mul_one]
+  simp only [one_apply, mul_one]
   exact div_self (apollonianWeightedPoincare_pos hs).ne'
 
 private lemma apollonianBallFunctional_norm_le_one {s : ℝ} (hs : apollonianCriticalExponent < s) :
@@ -158,21 +159,22 @@ private lemma exists_boundary_collar {F : C(H3Ball, ℝ)}
 private lemma apollonianSpinBall_finset (R : ℝ) :
     ∃ B : Finset apollonianSpinGroup,
       ∀ γ : apollonianSpinGroup,
-        h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint ≤ R ↔ γ ∈ B := by
+        h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint ≤ R ↔ γ ∈ B := by
   classical
   let emb : {g // g ∈ apollonianSpinBall R} ↪ apollonianSpinGroup :=
-    ⟨fun g ↦ ⟨g.1, ((mem_apollonianSpinBall R g.1).mp g.2).2⟩,
-      fun _ _ h ↦ Subtype.ext (congrArg (fun x : apollonianSpinGroup ↦ x.1) h)⟩
+    ⟨fun g ↦ ⟨g.val, ((mem_apollonianSpinBall R g.val).mp g.property).2⟩,
+      fun _ _ h ↦ Subtype.ext (congrArg (fun x : apollonianSpinGroup ↦ x.val) h)⟩
   refine ⟨(apollonianSpinBall R).attach.map emb, fun γ ↦ ?_⟩
   constructor
   · intro hle
-    have hmem : γ.1 ∈ apollonianSpinBall R := (mem_apollonianSpinBall R γ.1).mpr ⟨hle, γ.2⟩
-    refine Finset.mem_map.mpr ⟨⟨γ.1, hmem⟩, Finset.mem_attach _ _, rfl⟩
+    have hmem : γ.val ∈ apollonianSpinBall R :=
+      (mem_apollonianSpinBall R γ.val).mpr ⟨hle, γ.property⟩
+    refine Finset.mem_map.mpr ⟨⟨γ.val, hmem⟩, Finset.mem_attach _ _, rfl⟩
   · intro hmem
     obtain ⟨⟨g, hg⟩, _, heq⟩ := Finset.mem_map.mp hmem
-    have hg_eq : g = γ.1 := congrArg (fun x : apollonianSpinGroup ↦ x.1) heq
+    have hg_eq : g = γ.val := congrArg (fun x : apollonianSpinGroup ↦ x.val) heq
     subst hg_eq
-    exact ((mem_apollonianSpinBall R γ.1).mp hg).1
+    exact ((mem_apollonianSpinBall R γ.val).mp hg).1
 
 private lemma apollonianBallFunctional_vanish_boundary_tendsto (F : C(H3Ball, ℝ))
     (hvan : ∀ x : OnePoint ℂ, F (sphereToBall x) = 0) :
@@ -207,30 +209,31 @@ private lemma apollonianBallFunctional_vanish_boundary_tendsto (F : C(H3Ball, �
   have hsum_F := ballWeighted_summable hs F
   have hbound_term : ∀ γ : apollonianSpinGroup,
       ‖pattersonWeightedTerm s γ *
-        F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))‖ ≤
+        F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))‖ ≤
       (if γ ∈ B then pattersonSlowWeight R * ‖F‖ else 0) +
         (ε / 2) * pattersonWeightedTerm s γ := by
     intro γ
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (pattersonWeightedTerm_pos s γ)]
     by_cases hγ : γ ∈ B
     · simp only [hγ, ↓reduceIte]
-      have hd_le : h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint ≤ R :=
+      have hd_le : h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint ≤ R :=
         (hB γ).mpr hγ
-      have hd_nn : 0 ≤ h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint :=
+      have hd_nn : 0 ≤ h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint :=
         h3Dist_nonneg _ _
       have hw_le : pattersonWeightedTerm s γ ≤ pattersonSlowWeight R := by
         dsimp only [pattersonWeightedTerm, pattersonWeight]
         have h1 : pattersonSlowWeight
-            (h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint) ≤
+            (h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint) ≤
             pattersonSlowWeight R := pattersonSlowWeight_mono hd_le
-        have h2 : Real.exp (-s * h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint)
+        have h2 : Real.exp
+            (-s * h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint)
             ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
         calc pattersonSlowWeight _ * Real.exp _
             ≤ pattersonSlowWeight R * 1 :=
               mul_le_mul h1 h2 (Real.exp_pos _).le (pattersonSlowWeight_pos R).le
           _ = pattersonSlowWeight R := mul_one _
       have hterm1 : pattersonWeightedTerm s γ *
-            |F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))| ≤
+            |F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))| ≤
           pattersonSlowWeight R * ‖F‖ :=
         mul_le_mul hw_le (ContinuousMap.norm_coe_le_norm F _) (abs_nonneg _)
           (pattersonSlowWeight_pos R).le
@@ -238,28 +241,28 @@ private lemma apollonianBallFunctional_vanish_boundary_tendsto (F : C(H3Ball, �
         mul_nonneg (by positivity) (pattersonWeightedTerm_pos s γ).le
       linarith
     · simp only [hγ, ↓reduceIte, zero_add]
-      have hd_gt : R < h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint := by
+      have hd_gt : R < h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint := by
         by_contra hle; push Not at hle; exact hγ ((hB γ).mp hle)
       have hdist_gt : Real.log (4 / η) <
-          h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint := by
+          h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint := by
         have : Real.log (4 / η) + 1 ≤ R := le_max_left _ _
         linarith
       have hcollar_γ : 1 - h3BallNormSq
-          (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint)) < η := by
+          (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint)) < η := by
         have h1 := one_sub_h3BallNormSq_h3ToBall_le
-          (h3Act (sl2GaussianToComplex γ.1) h3Basepoint)
-        have h2 : Real.exp (-h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint) <
+          (h3Act (sl2GaussianToComplex γ.val) h3Basepoint)
+        have h2 : Real.exp (-h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint) <
             η / 4 := by
           rw [Real.exp_neg, ← one_div]
           have hexp_gt : 4 / η <
-              Real.exp (h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint) := by
+              Real.exp (h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint) := by
             rw [← Real.exp_log (by positivity : (0 : ℝ) < 4 / η)]
             exact Real.exp_lt_exp.mpr hdist_gt
           rw [div_lt_div_iff₀ (Real.exp_pos _) (by norm_num)]
           have := (div_lt_iff₀ hη).mp hexp_gt
           linarith
         linarith
-      have hF_le : |F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))| ≤ ε / 2 :=
+      have hF_le : |F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))| ≤ ε / 2 :=
         hcollar _ hcollar_γ
       have hmul := mul_le_mul_of_nonneg_left hF_le (pattersonWeightedTerm_pos s γ).le
       linarith
@@ -272,18 +275,18 @@ private lemma apollonianBallFunctional_vanish_boundary_tendsto (F : C(H3Ball, �
     hsum_fin.add ((apollonianWeightedPoincare_summable hs).mul_left (ε / 2))
   have htsum_le : |∑' γ : apollonianSpinGroup,
         pattersonWeightedTerm s γ *
-          F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))| ≤
+          F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))| ≤
       C_B + (ε / 2) * apollonianWeightedPoincare s := by
     calc |∑' γ : apollonianSpinGroup,
             pattersonWeightedTerm s γ *
-              F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))|
+              F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))|
         = ‖∑' γ : apollonianSpinGroup,
             pattersonWeightedTerm s γ *
-              F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))‖ :=
+              F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))‖ :=
           (Real.norm_eq_abs _).symm
       _ ≤ ∑' γ : apollonianSpinGroup,
             ‖pattersonWeightedTerm s γ *
-              F (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))‖ :=
+              F (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))‖ :=
           norm_tsum_le_tsum_norm hsum_F.norm
       _ ≤ ∑' γ : apollonianSpinGroup,
             ((if γ ∈ B then pattersonSlowWeight R * ‖F‖ else 0) +
@@ -329,7 +332,7 @@ private lemma cosh_ratio_eq_exp_ratio (d₁ d₂ : ℝ) :
 
 private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGroup)
     (F : C(H3Ball, ℝ)) :
-    let g_c := sl2GaussianToComplex g.1
+    let g_c := sl2GaussianToComplex g.val
     let G : C(H3Ball, ℝ) :=
       h3BallPoissonRatioRpow (h3Act g_c⁻¹ h3Basepoint) apollonianCriticalExponent *
         F.comp (h3BallAct g_c)
@@ -348,20 +351,20 @@ private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGrou
   have hBg_nn : 0 ≤ B_g := h3Dist_nonneg _ _
   -- For any η ∈ Γ, let d₁(η) = d(g⁻¹ η j, j) and d₂(η) = d(η j, j); then |d₁ - d₂| ≤ B_g
   have hdist_diff : ∀ η : apollonianSpinGroup,
-      |h3Dist (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint) h3Basepoint -
-        h3Dist (h3Act (sl2GaussianToComplex η.1) h3Basepoint) h3Basepoint| ≤ B_g := by
+      |h3Dist (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint) h3Basepoint -
+        h3Dist (h3Act (sl2GaussianToComplex η.val) h3Basepoint) h3Basepoint| ≤ B_g := by
     intro η
-    have hact_eq : h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint =
-        h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.1) h3Basepoint) := by
+    have hact_eq : h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint =
+        h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.val) h3Basepoint) := by
       simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, h3Act_mul, g_c]
     rw [hact_eq]
-    have hisom : h3Dist (h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.1) h3Basepoint))
+    have hisom : h3Dist (h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.val) h3Basepoint))
         (h3Act g_c⁻¹ h3Basepoint) =
-        h3Dist (h3Act (sl2GaussianToComplex η.1) h3Basepoint) h3Basepoint :=
+        h3Dist (h3Act (sl2GaussianToComplex η.val) h3Basepoint) h3Basepoint :=
       h3Dist_h3Act g_c⁻¹ _ _
-    have htri1 := h3Dist_triangle (h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.1) h3Basepoint))
+    have htri1 := h3Dist_triangle (h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.val) h3Basepoint))
       (h3Act g_c⁻¹ h3Basepoint) h3Basepoint
-    have htri2 := h3Dist_triangle (h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.1) h3Basepoint))
+    have htri2 := h3Dist_triangle (h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.val) h3Basepoint))
       h3Basepoint (h3Act g_c⁻¹ h3Basepoint)
     rw [h3Dist_symm h3Basepoint (h3Act g_c⁻¹ h3Basepoint)] at htri2
     rw [hisom] at htri1 htri2
@@ -421,14 +424,14 @@ private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGrou
   -- Reindex the G-sum by `γ = g⁻¹ * η` via `Equiv.mulLeft g⁻¹`
   have hreindex : (∑' γ : apollonianSpinGroup,
         pattersonWeightedTerm s γ *
-          G (h3ToBall (h3Act (sl2GaussianToComplex γ.1) h3Basepoint))) =
+          G (h3ToBall (h3Act (sl2GaussianToComplex γ.val) h3Basepoint))) =
       ∑' η : apollonianSpinGroup,
         pattersonWeightedTerm s (g⁻¹ * η) *
-          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint)) :=
+          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint)) :=
     (Equiv.mulLeft g⁻¹).tsum_eq _ |>.symm
   have hsum_G_re : Summable (fun η : apollonianSpinGroup ↦
       pattersonWeightedTerm s (g⁻¹ * η) *
-        G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint))) :=
+        G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint))) :=
     (Equiv.mulLeft g⁻¹).summable_iff.mpr (ballWeighted_summable hs G)
   have hsum_F := ballWeighted_summable hs F
   rw [Real.dist_eq, sub_zero]
@@ -438,15 +441,15 @@ private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGrou
   -- Bound each term `|w_h(s, g⁻¹ η) G(g⁻¹ η j) - w_h(s, η) F(η j)|`
   have hterm_bd : ∀ η : apollonianSpinGroup,
       ‖pattersonWeightedTerm s (g⁻¹ * η) *
-          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint)) -
+          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint)) -
         pattersonWeightedTerm s η *
-          F (h3ToBall (h3Act (sl2GaussianToComplex η.1) h3Basepoint))‖ ≤
+          F (h3ToBall (h3Act (sl2GaussianToComplex η.val) h3Basepoint))‖ ≤
       (if η ∈ B then pattersonSlowWeight (R_c + B_g) * C_G + pattersonSlowWeight R_c * C_F
         else 0) + (ε / 2) * pattersonWeightedTerm s η := by
     intro η
     rw [Real.norm_eq_abs]
-    set d₁ := h3Dist (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint) h3Basepoint
-    set d₂ := h3Dist (h3Act (sl2GaussianToComplex η.1) h3Basepoint) h3Basepoint
+    set d₁ := h3Dist (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint) h3Basepoint
+    set d₂ := h3Dist (h3Act (sl2GaussianToComplex η.val) h3Basepoint) h3Basepoint
     have hd1_nn : 0 ≤ d₁ := h3Dist_nonneg _ _
     have hd2_nn : 0 ≤ d₂ := h3Dist_nonneg _ _
     have hdiff := hdist_diff η
@@ -473,22 +476,22 @@ private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGrou
               mul_le_mul h1 h2 (Real.exp_pos _).le (pattersonSlowWeight_pos _).le
           _ = pattersonSlowWeight R_c := mul_one _
       have h1 : |pattersonWeightedTerm s (g⁻¹ * η) *
-            G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint))| ≤
+            G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint))| ≤
           pattersonSlowWeight (R_c + B_g) * C_G := by
         rw [abs_mul, abs_of_pos (pattersonWeightedTerm_pos s _)]
         exact mul_le_mul hw1_le (ContinuousMap.norm_coe_le_norm G _) (abs_nonneg _)
           (pattersonSlowWeight_pos _).le
       have h2 : |pattersonWeightedTerm s η *
-            F (h3ToBall (h3Act (sl2GaussianToComplex η.1) h3Basepoint))| ≤
+            F (h3ToBall (h3Act (sl2GaussianToComplex η.val) h3Basepoint))| ≤
           pattersonSlowWeight R_c * C_F := by
         rw [abs_mul, abs_of_pos (pattersonWeightedTerm_pos s _)]
         exact mul_le_mul hw2_le (ContinuousMap.norm_coe_le_norm F _) (abs_nonneg _)
           (pattersonSlowWeight_pos _).le
       have htri := abs_sub
         (pattersonWeightedTerm s (g⁻¹ * η) *
-          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint)))
+          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint)))
         (pattersonWeightedTerm s η *
-          F (h3ToBall (h3Act (sl2GaussianToComplex η.1) h3Basepoint)))
+          F (h3ToBall (h3Act (sl2GaussianToComplex η.val) h3Basepoint)))
       have hnn : 0 ≤ (ε / 2) * pattersonWeightedTerm s η :=
         mul_nonneg (by positivity) (pattersonWeightedTerm_pos s η).le
       linarith
@@ -505,25 +508,25 @@ private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGrou
         linarith
       -- Rewrite `G(Φ(g⁻¹ η j))` via `h3BallAct_h3ToBall` and `h3BallPoissonRatio_h3ToBall`
       have hact_cancel : h3BallAct g_c
-          (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint)) =
-          h3ToBall (h3Act (sl2GaussianToComplex η.1) h3Basepoint) := by
+          (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint)) =
+          h3ToBall (h3Act (sl2GaussianToComplex η.val) h3Basepoint) := by
         rw [h3BallAct_h3ToBall]
         congr 1
         simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, g_c,
           ← h3Act_mul, mul_inv_cancel_left]
       have hpoiss_eq : h3BallPoissonRatio (h3Act g_c⁻¹ h3Basepoint)
-          (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint)) =
+          (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint)) =
           Real.cosh d₁ / Real.cosh d₂ := by
         rw [h3BallPoissonRatio_h3ToBall]
         congr 1
-        have hact_eq : h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint =
-            h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.1) h3Basepoint) := by
+        have hact_eq : h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint =
+            h3Act g_c⁻¹ (h3Act (sl2GaussianToComplex η.val) h3Basepoint) := by
           simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, h3Act_mul, g_c]
         rw [hact_eq, h3Dist_h3Act g_c⁻¹]
-      have hG_eq : G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint)) =
+      have hG_eq : G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint)) =
           (Real.cosh d₁ / Real.cosh d₂) ^ δ *
-            F (h3ToBall (h3Act (sl2GaussianToComplex η.1) h3Basepoint)) := by
-        dsimp only [G, h3BallPoissonRatioRpow, ContinuousMap.mul_apply, ContinuousMap.comp_apply,
+            F (h3ToBall (h3Act (sl2GaussianToComplex η.val) h3Basepoint)) := by
+        simp only [G, h3BallPoissonRatioRpow, mul_apply, ContinuousMap.comp_apply,
           ContinuousMap.coe_mk]
         rw [hpoiss_eq, hact_cancel]
       rw [hG_eq, ← mul_assoc, ← sub_mul, abs_mul]
@@ -669,7 +672,7 @@ private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGrou
           linarith
         nlinarith [norm_nonneg F]
       calc |R_ratio - 1| * pattersonWeightedTerm s η *
-            |F (h3ToBall (h3Act (sl2GaussianToComplex η.1) h3Basepoint))|
+            |F (h3ToBall (h3Act (sl2GaussianToComplex η.val) h3Basepoint))|
           ≤ (2 * θ) * pattersonWeightedTerm s η * ‖F‖ :=
             mul_le_mul (mul_le_mul_of_nonneg_right hR_close (pattersonWeightedTerm_pos s η).le)
               (ContinuousMap.norm_coe_le_norm F _) (abs_nonneg _)
@@ -684,9 +687,9 @@ private lemma apollonianBallFunctional_conformal_tendsto (g : apollonianSpinGrou
   have hsum_rhs := hsum_fin.add ((apollonianWeightedPoincare_summable hs).mul_left (ε / 2))
   have htsum_le : |∑' η : apollonianSpinGroup,
         (pattersonWeightedTerm s (g⁻¹ * η) *
-          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).1) h3Basepoint)) -
+          G (h3ToBall (h3Act (sl2GaussianToComplex (g⁻¹ * η).val) h3Basepoint)) -
         pattersonWeightedTerm s η *
-          F (h3ToBall (h3Act (sl2GaussianToComplex η.1) h3Basepoint)))| ≤
+          F (h3ToBall (h3Act (sl2GaussianToComplex η.val) h3Basepoint)))| ≤
       C_B + (ε / 2) * apollonianWeightedPoincare s := by
     calc |∑' η : apollonianSpinGroup, _|
         = ‖∑' η : apollonianSpinGroup, _‖ := (Real.norm_eq_abs _).symm
@@ -761,21 +764,21 @@ theorem exists_apollonian_conformalDensity :
   -- Basic properties of the weak-* cluster point `ν` on `H3Ball`
   have hν_nonneg : ∀ F : C(H3Ball, ℝ), (∀ w, 0 ≤ F w) → 0 ≤ ν F := fun F hF ↦ by
     have hcl : MapClusterPt (ν F) atTop (fun n ↦ seq n F) :=
-      hclust.map (WeakDual.eval_continuous F).continuousAt tendsto_map
+      hclust.map (WeakDual.continuous_eval continuous_id F).continuousAt tendsto_map
     exact isClosed_Ici.mem_of_mapClusterPt hcl
       (Filter.Eventually.of_forall fun n ↦ apollonianBallFunctional_nonneg
         (lt_add_of_pos_right apollonianCriticalExponent
           (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1))) F hF)
   have hν_one : ν 1 = 1 := by
     have hcl : MapClusterPt (ν 1) atTop (fun n ↦ seq n 1) :=
-      hclust.map (WeakDual.eval_continuous 1).continuousAt tendsto_map
+      hclust.map (WeakDual.continuous_eval continuous_id 1).continuousAt tendsto_map
     exact Set.mem_singleton_iff.mp (isClosed_singleton.mem_of_mapClusterPt hcl
       (Filter.Eventually.of_forall fun n ↦ apollonianBallFunctional_one
         (lt_add_of_pos_right apollonianCriticalExponent
           (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)))))
   have hν_norm : ∀ F : C(H3Ball, ℝ), |ν F| ≤ ‖F‖ := fun F ↦ by
     have hcl : MapClusterPt |ν F| atTop (fun n ↦ |seq n F|) :=
-      hclust.map (WeakDual.eval_continuous F).abs.continuousAt tendsto_map
+      hclust.map (WeakDual.continuous_eval continuous_id F).abs.continuousAt tendsto_map
     exact isClosed_Iic.mem_of_mapClusterPt hcl (Filter.Eventually.of_forall fun n ↦ by
       have h1 := apollonianBallFunctional_norm_le_one
         (lt_add_of_pos_right apollonianCriticalExponent
@@ -788,18 +791,20 @@ theorem exists_apollonian_conformalDensity :
   have hν_vanish : ∀ F : C(H3Ball, ℝ),
       (∀ x : OnePoint ℂ, F (sphereToBall x) = 0) → ν F = 0 := fun F hvan ↦ by
     have hcl : MapClusterPt (ν F) atTop (fun n ↦ seq n F) :=
-      hclust.map (WeakDual.eval_continuous F).continuousAt tendsto_map
+      hclust.map (WeakDual.continuous_eval continuous_id F).continuousAt tendsto_map
     exact eq_zero_of_mapClusterPt_of_tendsto_zero hcl
       (apollonianBallFunctional_vanish_boundary_tendsto F hvan)
   have hν_conf : ∀ (g : apollonianSpinGroup) (F : C(H3Ball, ℝ)),
-      ν (h3BallPoissonRatioRpow (h3Act (sl2GaussianToComplex g.1)⁻¹ h3Basepoint)
-          apollonianCriticalExponent * F.comp (h3BallAct (sl2GaussianToComplex g.1))) =
+      ν (h3BallPoissonRatioRpow (h3Act (sl2GaussianToComplex g.val)⁻¹ h3Basepoint)
+          apollonianCriticalExponent * F.comp (h3BallAct (sl2GaussianToComplex g.val))) =
         ν F := fun g F ↦ by
     let G : C(H3Ball, ℝ) :=
-      h3BallPoissonRatioRpow (h3Act (sl2GaussianToComplex g.1)⁻¹ h3Basepoint)
-        apollonianCriticalExponent * F.comp (h3BallAct (sl2GaussianToComplex g.1))
+      h3BallPoissonRatioRpow (h3Act (sl2GaussianToComplex g.val)⁻¹ h3Basepoint)
+        apollonianCriticalExponent * F.comp (h3BallAct (sl2GaussianToComplex g.val))
     have hcl : MapClusterPt (ν G - ν F) atTop (fun n ↦ seq n G - seq n F) :=
-      hclust.map ((WeakDual.eval_continuous G).sub (WeakDual.eval_continuous F)).continuousAt
+      hclust.map
+        ((WeakDual.continuous_eval continuous_id G).sub
+          (WeakDual.continuous_eval continuous_id F)).continuousAt
         tendsto_map
     have hzero : ν G - ν F = 0 :=
       eq_zero_of_mapClusterPt_of_tendsto_zero hcl (apollonianBallFunctional_conformal_tendsto g F)
@@ -838,7 +843,7 @@ theorem exists_apollonian_conformalDensity :
             apollonianCriticalExponent * f.comp (mobiusSphereMap (sl2GaussianToComplex g))) - G)
           (sphereToBall x) = 0 := by
       intro x
-      simp only [ContinuousMap.sub_apply, h3BallExtend_sphereToBall, ContinuousMap.mul_apply,
+      simp only [sub_apply, h3BallExtend_sphereToBall, mul_apply,
         ContinuousMap.comp_apply, G, h3BallPoissonRatioRpow, h3NormPoissonSphereRpow,
         mobiusSphereMap, ContinuousMap.coe_mk, h3BallPoissonRatio_sphereToBall,
         h3BallAct_sphereToBall, sub_self]

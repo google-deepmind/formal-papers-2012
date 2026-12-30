@@ -88,22 +88,22 @@ preserved by `spinIota0Mod p`. -/
 
 theorem quadForm0Mod_spinIota0Mod (p : ℕ) (h : SpecialLinearGroup (Fin 2) (ZiMod p))
     (w : Fin 4 → ZMod p) :
-    quadForm0Mod p (spinIota0Mod p h.1 *ᵥ w) = quadForm0Mod p w := by
-  have hdet : h.1 0 0 * h.1 1 1 - h.1 0 1 * h.1 1 0 = 1 := by
+    quadForm0Mod p (spinIota0Mod p h.val *ᵥ w) = quadForm0Mod p w := by
+  have hdet : h.val 0 0 * h.val 1 1 - h.val 0 1 * h.val 1 0 = 1 := by
     rw [← Matrix.det_fin_two]
-    exact h.2
-  have hre : (h.1 0 0).re * (h.1 1 1).re - (h.1 0 0).im * (h.1 1 1).im -
-      ((h.1 0 1).re * (h.1 1 0).re - (h.1 0 1).im * (h.1 1 0).im) = 1 := by
+    exact h.property
+  have hre : (h.val 0 0).re * (h.val 1 1).re - (h.val 0 0).im * (h.val 1 1).im -
+      ((h.val 0 1).re * (h.val 1 0).re - (h.val 0 1).im * (h.val 1 0).im) = 1 := by
     have := congr_arg ZiMod.re hdet
     simpa [ZiMod.sub_re, ZiMod.mul_re, ZiMod.one_re] using this
-  have him : (h.1 0 0).re * (h.1 1 1).im + (h.1 0 0).im * (h.1 1 1).re -
-      ((h.1 0 1).re * (h.1 1 0).im + (h.1 0 1).im * (h.1 1 0).re) = 0 := by
+  have him : (h.val 0 0).re * (h.val 1 1).im + (h.val 0 0).im * (h.val 1 1).re -
+      ((h.val 0 1).re * (h.val 1 0).im + (h.val 0 1).im * (h.val 1 0).re) = 0 := by
     have := congr_arg ZiMod.im hdet
     simpa [ZiMod.sub_im, ZiMod.mul_im, ZiMod.one_im] using this
-  have hsq : ((h.1 0 0).re * (h.1 1 1).re - (h.1 0 0).im * (h.1 1 1).im -
-      ((h.1 0 1).re * (h.1 1 0).re - (h.1 0 1).im * (h.1 1 0).im)) ^ 2 +
-      ((h.1 0 0).re * (h.1 1 1).im + (h.1 0 0).im * (h.1 1 1).re -
-      ((h.1 0 1).re * (h.1 1 0).im + (h.1 0 1).im * (h.1 1 0).re)) ^ 2 = 1 := by
+  have hsq : ((h.val 0 0).re * (h.val 1 1).re - (h.val 0 0).im * (h.val 1 1).im -
+      ((h.val 0 1).re * (h.val 1 0).re - (h.val 0 1).im * (h.val 1 0).im)) ^ 2 +
+      ((h.val 0 0).re * (h.val 1 1).im + (h.val 0 0).im * (h.val 1 1).re -
+      ((h.val 0 1).re * (h.val 1 0).im + (h.val 0 1).im * (h.val 1 0).re)) ^ 2 = 1 := by
     rw [hre, him]; ring
   dsimp only [quadForm0Mod, spinIota0Mod]
   simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_four, Matrix.of_apply,
@@ -244,10 +244,10 @@ private lemma spinIota0Mod_gaussianToZiMod (p : ℕ) (g : Matrix (Fin 2) (Fin 2)
 
 theorem spinToSOMod_eq_apollonianSpinToSO_cast (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p)
     (g : apollonianSpinGroup) :
-    spinToSOMod p (apollonianSpinMod p g).1.1 =
+    spinToSOMod p (apollonianSpinMod p g).val.val =
       (apollonianSpinToSO g).map (Int.castRingHom (ZMod p)) := by
   have h4 : (4 : ZMod p) ≠ 0 := four_ne_zero_zmod hp
-  have h4eq : (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.1.1 :=
+  have h4eq : (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.val.val :=
     four_smul_apollonianSpinToSO g
   have hU : varjuConjU.map (gaussianToZiMod p) = varjuConjUMod p := by
     ext i j
@@ -261,9 +261,9 @@ theorem spinToSOMod_eq_apollonianSpinToSO_cast (p : ℕ) [Fact p.Prime] (hp : 3 
         simp [varjuConjUInv, varjuConjUInvMod, gaussianToZiMod, ZiMod.one_re, ZiMod.zero_re]
     · fin_cases i <;> fin_cases j <;>
         simp [varjuConjUInv, varjuConjUInvMod, gaussianToZiMod, ZiMod.one_im, ZiMod.zero_im]
-  have hmod_eq : (apollonianSpinMod p g).1.1 = g.1.1.map (gaussianToZiMod p) := rfl
+  have hmod_eq : (apollonianSpinMod p g).val.val = g.val.val.map (gaussianToZiMod p) := rfl
   have h4cast : (4 : ZMod p) • ((apollonianSpinToSO g).map (Int.castRingHom (ZMod p))) =
-      spinConjJMod p * spinIota0Mod p (varjuConjUMod p * (apollonianSpinMod p g).1.1 *
+      spinConjJMod p * spinIota0Mod p (varjuConjUMod p * (apollonianSpinMod p g).val.val *
         varjuConjUInvMod p) * spinConjJInv4Mod p := by
     rw [hmod_eq, ← hU, ← hUInv, ← Matrix.map_mul, ← Matrix.map_mul,
       spinIota0Mod_gaussianToZiMod]
@@ -277,11 +277,11 @@ theorem spinToSOMod_eq_apollonianSpinToSO_cast (p : ℕ) [Fact p.Prime] (hp : 3 
 theorem apollonianSpinPhase_dvd_iff (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p)
     (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : ℤ) (γ₀ : varjuGammaBar p) :
     (p : ℤ) ∣ (apollonianSpinPhase v₀ i p γ₀ - n) ↔
-      (spinToSOMod p γ₀.1.1 *ᵥ (fun j ↦ (v₀ j : ZMod p))) i = (n : ZMod p) := by
+      (spinToSOMod p γ₀.val.val *ᵥ (fun j ↦ (v₀ j : ZMod p))) i = (n : ZMod p) := by
   let g := (apollonianSpinMod_surjective p γ₀).choose
   have hg : apollonianSpinMod p g = γ₀ := (apollonianSpinMod_surjective p γ₀).choose_spec
   have hcast : ((apollonianSpinPhase v₀ i p γ₀ : ℤ) : ZMod p) =
-      (spinToSOMod p γ₀.1.1 *ᵥ (fun j ↦ (v₀ j : ZMod p))) i := by
+      (spinToSOMod p γ₀.val.val *ᵥ (fun j ↦ (v₀ j : ZMod p))) i := by
     dsimp only [apollonianSpinPhase]
     have hM := spinToSOMod_eq_apollonianSpinToSO_cast p hp g
     rw [hg] at hM
@@ -302,7 +302,7 @@ isotropic cone $\{w \in \mathbb{F}_p^4 \setminus \{0\} : Q_0(w) = 0\}$. -/
 theorem spinIota0Mod_transitive_e0 (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p)
     (w : Fin 4 → ZMod p) (hw_ne : w ≠ 0) (hw_iso : quadForm0Mod p w = 0) :
     ∃ h : SpecialLinearGroup (Fin 2) (ZiMod p),
-      spinIota0Mod p h.1 *ᵥ ![1, 0, 0, 0] = w := by
+      spinIota0Mod p h.val *ᵥ ![1, 0, 0, 0] = w := by
   have hp_prime : p.Prime := Fact.out
   have h2 : (2 : ZMod p) ≠ 0 := by
     intro h2
@@ -425,19 +425,19 @@ theorem spinIota0Mod_transitive_e0 (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p)
 /-- `spinToSOMod p` preserves the Descartes quadratic form on $\mathrm{SL}_2(\mathrm{ZiMod}\ p)$. -/
 theorem descartesFormMod_spinToSOMod (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p)
     (g : SpecialLinearGroup (Fin 2) (ZiMod p)) (v : Fin 4 → ZMod p) :
-    descartesFormMod p (spinToSOMod p g.1 *ᵥ v) = descartesFormMod p v := by
+    descartesFormMod p (spinToSOMod p g.val *ᵥ v) = descartesFormMod p v := by
   have h4 : (4 : ZMod p) ≠ 0 := four_ne_zero_zmod hp
-  have hdet_conj : (varjuConjUMod p * g.1 * varjuConjUInvMod p).det = 1 := by
+  have hdet_conj : (varjuConjUMod p * g.val * varjuConjUInvMod p).det = 1 := by
     have hUdet : (varjuConjUMod p).det * (varjuConjUInvMod p).det = 1 := by
       rw [← Matrix.det_mul, varjuConjUMod_mul_inv, Matrix.det_one]
-    rw [Matrix.det_mul, Matrix.det_mul, g.2, mul_one, hUdet]
+    rw [Matrix.det_mul, Matrix.det_mul, g.property, mul_one, hUdet]
   let h : SpecialLinearGroup (Fin 2) (ZiMod p) := ⟨_, hdet_conj⟩
   let w : Fin 4 → ZMod p := (4 : ZMod p)⁻¹ • (spinConjJInv4Mod p *ᵥ v)
   have hJw : spinConjJMod p *ᵥ w = v := by
     dsimp only [w]
     rw [Matrix.mulVec_smul, Matrix.mulVec_mulVec, spinConjJMod_mul_inv4, Matrix.smul_mulVec,
       Matrix.one_mulVec, smul_smul, inv_mul_cancel₀ h4, one_smul]
-  have hact : spinToSOMod p g.1 *ᵥ v = spinConjJMod p *ᵥ (spinIota0Mod p h.1 *ᵥ w) := by
+  have hact : spinToSOMod p g.val *ᵥ v = spinConjJMod p *ᵥ (spinIota0Mod p h.val *ᵥ w) := by
     dsimp only [spinToSOMod, h, w]
     simp only [Matrix.smul_mulVec, Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mul_assoc]
   rw [hact, descartesFormMod_spinConjJMod, quadForm0Mod_spinIota0Mod,
@@ -448,7 +448,7 @@ theorem spinToSOMod_transitive_descartesCone (p : ℕ) [Fact p.Prime] (hp : 3 �
     (v₁ v₂ : Fin 4 → ZMod p)
     (hv₁_ne : v₁ ≠ 0) (hv₁_iso : descartesFormMod p v₁ = 0)
     (hv₂_ne : v₂ ≠ 0) (hv₂_iso : descartesFormMod p v₂ = 0) :
-    ∃ g : SpecialLinearGroup (Fin 2) (ZiMod p), spinToSOMod p g.1 *ᵥ v₁ = v₂ := by
+    ∃ g : SpecialLinearGroup (Fin 2) (ZiMod p), spinToSOMod p g.val *ᵥ v₁ = v₂ := by
   have h4 : (4 : ZMod p) ≠ 0 := four_ne_zero_zmod hp
   let w₁ : Fin 4 → ZMod p := (4 : ZMod p)⁻¹ • (spinConjJInv4Mod p *ᵥ v₁)
   let w₂ : Fin 4 → ZMod p := (4 : ZMod p)⁻¹ • (spinConjJInv4Mod p *ᵥ v₂)
@@ -473,28 +473,28 @@ theorem spinToSOMod_transitive_descartesCone (p : ℕ) [Fact p.Prime] (hp : 3 �
   obtain ⟨h₁, hh₁⟩ := spinIota0Mod_transitive_e0 p hp w₁ hw₁_ne hw₁_iso
   obtain ⟨h₂, hh₂⟩ := spinIota0Mod_transitive_e0 p hp w₂ hw₂_ne hw₂_iso
   let h : SpecialLinearGroup (Fin 2) (ZiMod p) := h₂ * h₁⁻¹
-  have hdet_g : (varjuConjUInvMod p * h.1 * varjuConjUMod p).det = 1 := by
+  have hdet_g : (varjuConjUInvMod p * h.val * varjuConjUMod p).det = 1 := by
     have hUdet : (varjuConjUInvMod p).det * (varjuConjUMod p).det = 1 := by
       rw [← Matrix.det_mul, varjuConjUInvMod_mul, Matrix.det_one]
-    rw [Matrix.det_mul, Matrix.det_mul, h.2, mul_one, hUdet]
+    rw [Matrix.det_mul, Matrix.det_mul, h.property, mul_one, hUdet]
   refine ⟨⟨_, hdet_g⟩, ?_⟩
-  have hconj : varjuConjUMod p * (varjuConjUInvMod p * h.1 * varjuConjUMod p) *
-      varjuConjUInvMod p = h.1 := by
-    calc varjuConjUMod p * (varjuConjUInvMod p * h.1 * varjuConjUMod p) * varjuConjUInvMod p
-        = (varjuConjUMod p * varjuConjUInvMod p) * h.1 *
+  have hconj : varjuConjUMod p * (varjuConjUInvMod p * h.val * varjuConjUMod p) *
+      varjuConjUInvMod p = h.val := by
+    calc varjuConjUMod p * (varjuConjUInvMod p * h.val * varjuConjUMod p) * varjuConjUInvMod p
+        = (varjuConjUMod p * varjuConjUInvMod p) * h.val *
             (varjuConjUMod p * varjuConjUInvMod p) := by simp [Matrix.mul_assoc]
-      _ = h.1 := by rw [varjuConjUMod_mul_inv, Matrix.one_mul, Matrix.mul_one]
+      _ = h.val := by rw [varjuConjUMod_mul_inv, Matrix.one_mul, Matrix.mul_one]
   dsimp only [spinToSOMod]
   rw [hconj]
-  calc ((4 : ZMod p)⁻¹ • (spinConjJMod p * spinIota0Mod p h.1 * spinConjJInv4Mod p)) *ᵥ v₁
-      = spinConjJMod p *ᵥ (spinIota0Mod p h.1 *ᵥ w₁) := by
+  calc ((4 : ZMod p)⁻¹ • (spinConjJMod p * spinIota0Mod p h.val * spinConjJInv4Mod p)) *ᵥ v₁
+      = spinConjJMod p *ᵥ (spinIota0Mod p h.val *ᵥ w₁) := by
         dsimp only [w₁]
         simp only [Matrix.smul_mulVec, Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-    _ = spinConjJMod p *ᵥ (spinIota0Mod p h₂.1 *ᵥ (spinIota0Mod p h₁⁻¹.1 *ᵥ w₁)) := by
-        have hmul : h.1 = h₂.1 * h₁⁻¹.1 := rfl
+    _ = spinConjJMod p *ᵥ (spinIota0Mod p h₂.val *ᵥ (spinIota0Mod p h₁⁻¹.val *ᵥ w₁)) := by
+        have hmul : h.val = h₂.val * h₁⁻¹.val := rfl
         rw [hmul, spinIota0Mod_mul, ← Matrix.mulVec_mulVec]
-    _ = spinConjJMod p *ᵥ (spinIota0Mod p h₂.1 *ᵥ ![1, 0, 0, 0]) := by
-        have hinv : h₁⁻¹.1 * h₁.1 = 1 := congr_arg Subtype.val (inv_mul_cancel h₁)
+    _ = spinConjJMod p *ᵥ (spinIota0Mod p h₂.val *ᵥ ![1, 0, 0, 0]) := by
+        have hinv : h₁⁻¹.val * h₁.val = 1 := congr_arg Subtype.val (inv_mul_cancel h₁)
         congr 1
         congr 1
         rw [← hh₁, Matrix.mulVec_mulVec, ← spinIota0Mod_mul, hinv, spinIota0Mod_one,
@@ -941,7 +941,7 @@ theorem finite_varjuGammaBar_of_neZero (q : ℕ) [NeZero q] : Finite (varjuGamma
         right_inv := fun _ ↦ rfl }
   have h2 : Finite (Matrix (Fin 2) (Fin 2) (ZiMod q)) := Pi.finite
   have h3 : Finite (SpecialLinearGroup (Fin 2) (ZiMod q)) :=
-    Finite.of_injective (fun g : SpecialLinearGroup (Fin 2) (ZiMod q) ↦ g.1)
+    Finite.of_injective (fun g : SpecialLinearGroup (Fin 2) (ZiMod q) ↦ g.val)
       (fun _ _ h ↦ Subtype.ext h)
   exact Subtype.finite
 
@@ -1017,7 +1017,7 @@ theorem apollonian_localFactor_eq_cone_ratio {p : ℕ} (hp : Nat.Prime p) (hp5 :
     simp [descartesConeMod, hvMod_ne, hvMod_iso]
   have hcard_unif := card_filter_mul_cone_eq (G := varjuGammaBar p)
     (C := descartesConeMod p)
-    (act := fun g v ↦ spinToSOMod p g.1.1 *ᵥ v)
+    (act := fun g v ↦ spinToSOMod p g.val.val *ᵥ v)
     (fun v ↦ by simp [spinToSOMod_one p hp3])
     (fun g₁ g₂ v ↦ by simp [spinToSOMod_mul p hp3, Matrix.mulVec_mulVec])
     (fun g v hv ↦ by
@@ -1025,14 +1025,14 @@ theorem apollonian_localFactor_eq_cone_ratio {p : ℕ} (hp : Nat.Prime p) (hp5 :
       refine ⟨?_, ?_⟩
       · intro h0
         apply hv.1
-        have hinv : spinToSOMod p g⁻¹.1.1 *ᵥ (spinToSOMod p g.1.1 *ᵥ v) = v := by
+        have hinv : spinToSOMod p g⁻¹.val.val *ᵥ (spinToSOMod p g.val.val *ᵥ v) = v := by
           rw [Matrix.mulVec_mulVec, ← spinToSOMod_mul p hp3]
-          have hmul : g⁻¹.1.1 * g.1.1 = 1 := congr_arg (fun x : varjuGammaBar p ↦ x.1.1)
+          have hmul : g⁻¹.val.val * g.val.val = 1 := congr_arg (fun x : varjuGammaBar p ↦ x.val.val)
             (inv_mul_cancel g)
           rw [hmul, spinToSOMod_one p hp3, Matrix.one_mulVec]
         rw [h0, Matrix.mulVec_zero] at hinv
         exact hinv.symm
-      · rw [descartesFormMod_spinToSOMod p hp3 g.1, hv.2])
+      · rw [descartesFormMod_spinToSOMod p hp3 g.val, hv.2])
     (fun v₁ hv₁ v₂ hv₂ ↦ by
       simp only [descartesConeMod, Finset.mem_filter, Finset.mem_univ, true_and] at hv₁ hv₂
       obtain ⟨g, hg⟩ := spinToSOMod_transitive_descartesCone p hp3 v₁ v₂
@@ -1042,7 +1042,7 @@ theorem apollonian_localFactor_eq_cone_ratio {p : ℕ} (hp : Nat.Prime p) (hp5 :
   have hfilter_eq : (Finset.univ.filter
         (fun g : varjuGammaBar p ↦ (p : ℤ) ∣ (apollonianSpinPhase v₀ i p g - n))) =
       Finset.univ.filter
-        (fun g : varjuGammaBar p ↦ (spinToSOMod p g.1.1 *ᵥ vMod) i = (n : ZMod p)) := by
+        (fun g : varjuGammaBar p ↦ (spinToSOMod p g.val.val *ᵥ vMod) i = (n : ZMod p)) := by
     ext g
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact apollonianSpinPhase_dvd_iff p hp3 v₀ i n g
@@ -1053,7 +1053,7 @@ theorem apollonian_localFactor_eq_cone_ratio {p : ℕ} (hp : Nat.Prime p) (hp5 :
     Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨vMod, hvMod_mem⟩)
   have hcard_R :
       ((Finset.univ.filter (fun g : varjuGammaBar p ↦
-          (spinToSOMod p g.1.1 *ᵥ vMod) i = (n : ZMod p))).card : ℝ) *
+          (spinToSOMod p g.val.val *ᵥ vMod) i = (n : ZMod p))).card : ℝ) *
         ((descartesConeMod p).card : ℝ) =
       (Fintype.card (varjuGammaBar p) : ℝ) *
         (((descartesConeMod p).filter (fun v ↦ v i = (n : ZMod p))).card : ℝ) := by

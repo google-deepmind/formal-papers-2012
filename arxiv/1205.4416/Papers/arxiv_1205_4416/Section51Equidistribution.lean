@@ -104,14 +104,15 @@ structure BgsKontorovichOhMixing where
             ‖φ (sl2GaussianToComplex γ₁) - φ (sl2GaussianToComplex γ₂)‖ ≤
               L * Real.exp (-R / 2) *
                 ∑ i : Fin 2, ∑ j : Fin 2,
-                  ‖(sl2GaussianToComplex γ₁).1 i j - (sl2GaussianToComplex γ₂).1 i j‖) →
+                  ‖(sl2GaussianToComplex γ₁).val i j - (sl2GaussianToComplex γ₂).val i j‖) →
           ∃ Hq H1 : ℂ,
             ‖Hq - ((1 / (Fintype.card (varjuGammaBar q) : ℝ) : ℝ) : ℂ) * H1‖ ≤
               cMixSm * η ^ (-10 : ℝ) *
                 Real.exp ((apollonianCriticalExponent - ε) * R) ∧
             ‖(∑ γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
-                apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
-                φ (sl2GaussianToComplex γ.1)) - Hq‖ ≤
+                apollonianSpinMod q
+                  ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀),
+                φ (sl2GaussianToComplex γ.val)) - Hq‖ ≤
               cSmooth * (η * (1 + L) * Real.exp (apollonianCriticalExponent * R) +
                 Real.exp ((apollonianCriticalExponent - ε) * R)) ∧
             ‖(∑ γ ∈ apollonianSpinBall R, φ (sl2GaussianToComplex γ)) - H1‖ ≤
@@ -137,10 +138,10 @@ theorem lem_spec0_spec1_of_mixing
             ‖φ (sl2GaussianToComplex γ₁) - φ (sl2GaussianToComplex γ₂)‖ ≤
               L * Real.exp (-R / 2) *
                 ∑ i : Fin 2, ∑ j : Fin 2,
-                  ‖(sl2GaussianToComplex γ₁).1 i j - (sl2GaussianToComplex γ₂).1 i j‖) →
+                  ‖(sl2GaussianToComplex γ₁).val i j - (sl2GaussianToComplex γ₂).val i j‖) →
           ‖(∑ γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
-              apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
-              φ (sl2GaussianToComplex γ.1)) -
+              apollonianSpinMod q ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀),
+              φ (sl2GaussianToComplex γ.val)) -
             ((1 / (Fintype.card (varjuGammaBar q) : ℝ) : ℝ) : ℂ) *
               (∑ γ ∈ apollonianSpinBall R, φ (sl2GaussianToComplex γ))‖ ≤
             cMix * (1 + L) *
@@ -160,8 +161,8 @@ theorem lem_spec0_spec1_of_mixing
     div_le_one_of_le₀ hcard_ge1 (by linarith)
   have hinv_nn : 0 ≤ 1 / (Fintype.card (varjuGammaBar q) : ℝ) := by positivity
   set Nq : ℂ := ∑ γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
-    apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
-    φ (sl2GaussianToComplex γ.1)
+    apollonianSpinMod q ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀),
+    φ (sl2GaussianToComplex γ.val)
   set N1 : ℂ := ∑ γ ∈ apollonianSpinBall R, φ (sl2GaussianToComplex γ)
   set invG : ℂ := ((1 / (Fintype.card (varjuGammaBar q) : ℝ) : ℝ) : ℂ)
   have hinvG_norm : ‖invG‖ ≤ 1 := by
@@ -172,13 +173,14 @@ theorem lem_spec0_spec1_of_mixing
     have hNq_le : ‖Nq‖ ≤ ((apollonianSpinBall R).card : ℝ) := by
       calc ‖Nq‖
           ≤ ∑ γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
-              apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
-              ‖φ (sl2GaussianToComplex γ.1)‖ := norm_sum_le _ _
+              apollonianSpinMod q ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀),
+              ‖φ (sl2GaussianToComplex γ.val)‖ := norm_sum_le _ _
         _ ≤ ∑ _γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
-              apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
-              (1 : ℝ) := Finset.sum_le_sum fun γ _ ↦ hφ_ub γ.1 γ.2
+              apollonianSpinMod q ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀),
+              (1 : ℝ) := Finset.sum_le_sum fun γ _ ↦ hφ_ub γ.val γ.property
         _ = (((apollonianSpinBall R).attach.filter (fun γ ↦
-              apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀)).card :
+              apollonianSpinMod q
+                ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀)).card :
               ℝ) := by simp
         _ ≤ ((apollonianSpinBall R).attach.card : ℝ) := by
             exact_mod_cast Finset.card_filter_le _ _
@@ -357,7 +359,7 @@ structure VinogradovBisectorCounting where
         (((apollonianSpinBall R).attach.filter (fun γ ↦
           cAng * Real.exp R * ((w 0 + w 1 + w 2 + w 3 : ℤ) : ℝ) ≤
             ((apollonianSpinToSO
-              ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ *ᵥ w) 0 : ℝ))).card : ℝ)
+              ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ *ᵥ w) 0 : ℝ))).card : ℝ)
 
 /-- Every generator $S_i$ preserves the positive Descartes light cone
 $\{v : F(v) = 0 \wedge v_0 + v_1 + v_2 + v_3 > 0\}$. -/
@@ -483,8 +485,8 @@ theorem twoScale_sectorCount_of_vinogradov (hVin : VinogradovBisectorCounting)
           ((((apollonianSpinBall R₁).attach ×ˢ (apollonianSpinBall R₂).attach).filter
             (fun p ↦ cCurv * Real.exp (R₁ + R₂) ≤
               ((apollonianSpinToSO
-                (⟨p.1.1, ((mem_apollonianSpinBall R₁ p.1.1).mp p.1.2).2⟩ *
-                 ⟨p.2.1, ((mem_apollonianSpinBall R₂ p.2.1).mp p.2.2).2⟩) *ᵥ v₀) 0 :
+                (⟨p.1.val, ((mem_apollonianSpinBall R₁ p.1.val).mp p.1.property).2⟩ *
+                 ⟨p.2.val, ((mem_apollonianSpinBall R₂ p.2.val).mp p.2.property).2⟩) *ᵥ v₀) 0 :
                 ℝ))).card : ℝ) := by
   refine ⟨hVin.cCap ^ 2, hVin.cAng ^ 2, hVin.R₀, sq_pos_of_pos hVin.hcCap,
     sq_pos_of_pos hVin.hcAng, hVin.hR₀_nn, ?_⟩
@@ -492,23 +494,23 @@ theorem twoScale_sectorCount_of_vinogradov (hVin : VinogradovBisectorCounting)
   let G₂ := (apollonianSpinBall R₂).attach.filter (fun γ₂ ↦
     hVin.cAng * Real.exp R₂ * ((v₀ 0 + v₀ 1 + v₀ 2 + v₀ 3 : ℤ) : ℝ) ≤
       ((apollonianSpinToSO
-        ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩ *ᵥ v₀) 0 : ℝ))
+        ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩ *ᵥ v₀) 0 : ℝ))
   have hG₂_card : hVin.cCap * Real.exp (apollonianCriticalExponent * R₂) ≤ (G₂.card : ℝ) :=
     hVin.hsingle_sector v₀ hdesc hpos R₂ hR₂
   let goodPairs := ((apollonianSpinBall R₁).attach ×ˢ (apollonianSpinBall R₂).attach).filter
     (fun p ↦ hVin.cAng ^ 2 * Real.exp (R₁ + R₂) ≤
       ((apollonianSpinToSO
-        (⟨p.1.1, ((mem_apollonianSpinBall R₁ p.1.1).mp p.1.2).2⟩ *
-         ⟨p.2.1, ((mem_apollonianSpinBall R₂ p.2.1).mp p.2.2).2⟩) *ᵥ v₀) 0 : ℝ))
+        (⟨p.1.val, ((mem_apollonianSpinBall R₁ p.1.val).mp p.1.property).2⟩ *
+         ⟨p.2.val, ((mem_apollonianSpinBall R₂ p.2.val).mp p.2.property).2⟩) *ᵥ v₀) 0 : ℝ))
   have hfiber : ∀ γ₂ ∈ G₂,
       hVin.cCap * Real.exp (apollonianCriticalExponent * R₁) ≤
         ((goodPairs.filter (fun p ↦ p.2 = γ₂)).card : ℝ) := by
     intro γ₂ hγ₂
     have hγ₂_cond : hVin.cAng * Real.exp R₂ * ((v₀ 0 + v₀ 1 + v₀ 2 + v₀ 3 : ℤ) : ℝ) ≤
         ((apollonianSpinToSO
-          ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩ *ᵥ v₀) 0 : ℝ) :=
+          ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩ *ᵥ v₀) 0 : ℝ) :=
       (Finset.mem_filter.mp hγ₂).2
-    let g₂ : apollonianSpinGroup := ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩
+    let g₂ : apollonianSpinGroup := ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩
     let w₂ : Fin 4 → ℤ := apollonianSpinToSO g₂ *ᵥ v₀
     obtain ⟨hw₂_desc, hw₂_pos⟩ := apollonianMonoid_preserves_posCone
       (apollonianSpinToSO_mem_apollonianMonoid g₂) hdesc hpos
@@ -525,7 +527,7 @@ theorem twoScale_sectorCount_of_vinogradov (hVin : VinogradovBisectorCounting)
     let G₁ := (apollonianSpinBall R₁).attach.filter (fun γ₁ ↦
       hVin.cAng * Real.exp R₁ * ((w₂ 0 + w₂ 1 + w₂ 2 + w₂ 3 : ℤ) : ℝ) ≤
         ((apollonianSpinToSO
-          ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ *ᵥ w₂) 0 : ℝ))
+          ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ *ᵥ w₂) 0 : ℝ))
     have hG₁_card : hVin.cCap * Real.exp (apollonianCriticalExponent * R₁) ≤ (G₁.card : ℝ) :=
       hVin.hsingle_sector w₂ hw₂_desc hw₂_pos R₁ hR₁
     have hcard_le : G₁.card ≤ (goodPairs.filter (fun p ↦ p.2 = γ₂)).card := by
@@ -536,9 +538,9 @@ theorem twoScale_sectorCount_of_vinogradov (hVin : VinogradovBisectorCounting)
         refine ⟨⟨Finset.mem_product.mpr ⟨Finset.mem_attach _ _, Finset.mem_attach _ _⟩, ?_⟩,
           trivial⟩
         have hmul : (apollonianSpinToSO
-            (⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ * g₂) *ᵥ v₀) 0 =
+            (⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ * g₂) *ᵥ v₀) 0 =
             (apollonianSpinToSO
-              ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ *ᵥ w₂) 0 := by
+              ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ *ᵥ w₂) 0 := by
           rw [apollonianSpinToSO_mul, Matrix.mulVec_mulVec]
         rw [hmul]
         calc hVin.cAng ^ 2 * Real.exp (R₁ + R₂)
@@ -547,7 +549,8 @@ theorem twoScale_sectorCount_of_vinogradov (hVin : VinogradovBisectorCounting)
           _ ≤ hVin.cAng * Real.exp R₁ * ((w₂ 0 + w₂ 1 + w₂ 2 + w₂ 3 : ℤ) : ℝ) := by
               gcongr; exact mul_nonneg hVin.hcAng.le (Real.exp_pos _).le
           _ ≤ ((apollonianSpinToSO
-                ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩ *ᵥ w₂) 0 : ℝ) := hγ₁_cond
+                ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩ *ᵥ w₂) 0 : ℝ) :=
+                  hγ₁_cond
       · intro a _ b _ hab
         exact congr_arg Prod.fst hab
     exact hG₁_card.trans (by exact_mod_cast hcard_le)

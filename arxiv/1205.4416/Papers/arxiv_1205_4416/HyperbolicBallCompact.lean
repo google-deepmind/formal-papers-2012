@@ -48,16 +48,16 @@ abbrev H3Ball : Type :=
 
 /-- The squared Euclidean norm $|u|^2 + v^2$ on `H3Ball`. -/
 @[expose] def h3BallNormSq (w : H3Ball) : ℝ :=
-  Complex.normSq w.1.1 + w.1.2 ^ 2
+  Complex.normSq w.val.1 + w.val.2 ^ 2
 
 theorem h3BallNormSq_nonneg (w : H3Ball) : 0 ≤ h3BallNormSq w :=
   add_nonneg (Complex.normSq_nonneg _) (sq_nonneg _)
 
-theorem h3BallNormSq_le_one (w : H3Ball) : h3BallNormSq w ≤ 1 := w.2
+theorem h3BallNormSq_le_one (w : H3Ball) : h3BallNormSq w ≤ 1 := w.property
 
 theorem continuous_h3BallNormSq : Continuous h3BallNormSq :=
-  (Complex.continuous_normSq.comp (continuous_fst.comp continuous_subtype_val)).add
-    ((continuous_snd.comp continuous_subtype_val).pow 2)
+  (Complex.continuous_normSq.comp (continuous_fst.comp continuous_subtypeVal)).add
+    ((continuous_snd.comp continuous_subtypeVal).pow 2)
 
 instance : CompactSpace H3Ball := by
   have hcl : IsClosed {w : ℂ × ℝ | Complex.normSq w.1 + w.2 ^ 2 ≤ 1} :=
@@ -165,23 +165,23 @@ theorem h3BallNormSq_sphereToBall (x : OnePoint ℂ) :
 
 theorem exists_sphereToBall_of_normSq_eq_one (w : H3Ball) (hw : h3BallNormSq w = 1) :
     ∃ x : OnePoint ℂ, sphereToBall x = w := by
-  by_cases hv : w.1.2 = 1
+  by_cases hv : w.val.2 = 1
   · refine ⟨OnePoint.infty, Subtype.ext (Prod.ext ?_ hv.symm)⟩
-    have hns : Complex.normSq w.1.1 = 0 := by
+    have hns : Complex.normSq w.val.1 = 0 := by
       dsimp only [h3BallNormSq] at hw; rw [hv] at hw; linarith
     exact (Complex.normSq_eq_zero.mp hns).symm
-  · have hv_lt : w.1.2 < 1 := by
-      have : w.1.2 ^ 2 ≤ 1 := by
-        dsimp only [h3BallNormSq] at hw; linarith [Complex.normSq_nonneg w.1.1]
-      have hle : w.1.2 ≤ 1 := by nlinarith
+  · have hv_lt : w.val.2 < 1 := by
+      have : w.val.2 ^ 2 ≤ 1 := by
+        dsimp only [h3BallNormSq] at hw; linarith [Complex.normSq_nonneg w.val.1]
+      have hle : w.val.2 ≤ 1 := by nlinarith
       exact lt_of_le_of_ne hle hv
-    have h1v_pos : 0 < 1 - w.1.2 := sub_pos.mpr hv_lt
-    let ξ : ℂ := w.1.1 / ((1 - w.1.2 : ℝ) : ℂ)
+    have h1v_pos : 0 < 1 - w.val.2 := sub_pos.mpr hv_lt
+    let ξ : ℂ := w.val.1 / ((1 - w.val.2 : ℝ) : ℂ)
     refine ⟨OnePoint.some ξ, Subtype.ext (Prod.ext ?_ ?_)⟩
-    · have hns_ξ : Complex.normSq ξ + 1 = 2 / (1 - w.1.2) := by
+    · have hns_ξ : Complex.normSq ξ + 1 = 2 / (1 - w.val.2) := by
         dsimp only [ξ]
         rw [map_div₀, Complex.normSq_ofReal]
-        have hns_u : Complex.normSq w.1.1 = 1 - w.1.2 ^ 2 := by
+        have hns_u : Complex.normSq w.val.1 = 1 - w.val.2 ^ 2 := by
           dsimp only [h3BallNormSq] at hw; linarith
         rw [hns_u]
         field_simp [h1v_pos.ne']
@@ -189,21 +189,21 @@ theorem exists_sphereToBall_of_normSq_eq_one (w : H3Ball) (hw : h3BallNormSq w =
       dsimp only [sphereToBall]
       rw [hns_ξ]
       dsimp only [ξ]
-      have h1v_ne : (1 : ℂ) - (w.1.2 : ℂ) ≠ 0 := by
-        have : ((1 - w.1.2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr h1v_pos.ne'
+      have h1v_ne : (1 : ℂ) - (w.val.2 : ℂ) ≠ 0 := by
+        have : ((1 - w.val.2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr h1v_pos.ne'
         simpa using this
       push_cast
       field_simp [h1v_ne]
-    · have hns_ξ : Complex.normSq ξ + 1 = 2 / (1 - w.1.2) := by
+    · have hns_ξ : Complex.normSq ξ + 1 = 2 / (1 - w.val.2) := by
         dsimp only [ξ]
         rw [map_div₀, Complex.normSq_ofReal]
-        have hns_u : Complex.normSq w.1.1 = 1 - w.1.2 ^ 2 := by
+        have hns_u : Complex.normSq w.val.1 = 1 - w.val.2 ^ 2 := by
           dsimp only [h3BallNormSq] at hw; linarith
         rw [hns_u]
         field_simp [h1v_pos.ne']
         ring
       dsimp only [sphereToBall]
-      have hsub : Complex.normSq ξ - 1 = 2 / (1 - w.1.2) - 2 := by linarith
+      have hsub : Complex.normSq ξ - 1 = 2 / (1 - w.val.2) - 2 := by linarith
       rw [hns_ξ, hsub]
       field_simp [h1v_pos.ne']
       ring
@@ -213,8 +213,8 @@ C(\mathrm{H3Ball}, \mathbb{R})$ -/
 
 private noncomputable def ballDirToSphere (w : H3Ball) : OnePoint ℂ :=
   let ρ := Real.sqrt (h3BallNormSq w)
-  if w.1.2 = ρ then OnePoint.infty
-  else OnePoint.some (w.1.1 / ((ρ - w.1.2 : ℝ) : ℂ))
+  if w.val.2 = ρ then OnePoint.infty
+  else OnePoint.some (w.val.1 / ((ρ - w.val.2 : ℝ) : ℂ))
 
 private lemma ballDirToSphere_sphereToBall (x : OnePoint ℂ) :
     ballDirToSphere (sphereToBall x) = x := by
@@ -225,10 +225,10 @@ private lemma ballDirToSphere_sphereToBall (x : OnePoint ℂ) :
     dsimp only [ballDirToSphere]
     rw [h3BallNormSq_sphereToBall, Real.sqrt_one]
     have hden_pos : 0 < Complex.normSq ξ + 1 := by linarith [Complex.normSq_nonneg ξ]
-    have hv_lt : (sphereToBall (OnePoint.some ξ)).1.2 < 1 := by
+    have hv_lt : (sphereToBall (OnePoint.some ξ)).val.2 < 1 := by
       dsimp only [sphereToBall]
       rw [div_lt_one hden_pos]; linarith
-    have hne : (sphereToBall (OnePoint.some ξ)).1.2 ≠ 1 := hv_lt.ne
+    have hne : (sphereToBall (OnePoint.some ξ)).val.2 ≠ 1 := hv_lt.ne
     simp only [hne, ↓reduceIte]
     congr 1
     dsimp only [sphereToBall]
@@ -247,11 +247,11 @@ private lemma ballDirToSphere_continuousAt {w : H3Ball} (hw : h3BallNormSq w ≠
     Real.sqrt_pos.mpr (lt_of_le_of_ne (h3BallNormSq_nonneg w) hw.symm)
   have hρ_cont : Continuous (fun z : H3Ball ↦ Real.sqrt (h3BallNormSq z)) :=
     continuous_h3BallNormSq.sqrt
-  have hv_cont : Continuous (fun z : H3Ball ↦ z.1.2) :=
-    continuous_snd.comp continuous_subtype_val
-  have hu_cont : Continuous (fun z : H3Ball ↦ z.1.1) :=
-    continuous_fst.comp continuous_subtype_val
-  by_cases htop : w.1.2 = Real.sqrt (h3BallNormSq w)
+  have hv_cont : Continuous (fun z : H3Ball ↦ z.val.2) :=
+    continuous_snd.comp continuous_subtypeVal
+  have hu_cont : Continuous (fun z : H3Ball ↦ z.val.1) :=
+    continuous_fst.comp continuous_subtypeVal
+  by_cases htop : w.val.2 = Real.sqrt (h3BallNormSq w)
   · -- At the north pole ray `w.1.2 = ρ > 0`, `ballDirToSphere z → ∞`
     rw [ContinuousAt, show ballDirToSphere w = OnePoint.infty by simp [ballDirToSphere, htop]]
     rw [OnePoint.nhds_infty_eq, Filter.tendsto_iff_forall_eventually_mem]
@@ -268,11 +268,11 @@ private lemma ballDirToSphere_continuousAt {w : H3Ball} (hw : h3BallNormSq w ≠
     have hopen1 : ∀ᶠ z in 𝓝 w, Real.sqrt (h3BallNormSq w) / 2 < Real.sqrt (h3BallNormSq z) :=
       (hρ_cont.continuousAt.tendsto).eventually (Ioi_mem_nhds (half_lt_self hρ_pos))
     have hopen2 : ∀ᶠ z in 𝓝 w,
-        Real.sqrt (h3BallNormSq z) - z.1.2 <
+        Real.sqrt (h3BallNormSq z) - z.val.2 <
           (Real.sqrt (h3BallNormSq w) / 2) / (M ^ 2 + 1) := by
-      have hsub_cont : ContinuousAt (fun z : H3Ball ↦ Real.sqrt (h3BallNormSq z) - z.1.2) w :=
+      have hsub_cont : ContinuousAt (fun z : H3Ball ↦ Real.sqrt (h3BallNormSq z) - z.val.2) w :=
         hρ_cont.continuousAt.sub hv_cont.continuousAt
-      have hval0 : Real.sqrt (h3BallNormSq w) - w.1.2 = 0 := by linarith
+      have hval0 : Real.sqrt (h3BallNormSq w) - w.val.2 = 0 := by linarith
       have hpos : 0 < (Real.sqrt (h3BallNormSq w) / 2) / (M ^ 2 + 1) := by positivity
       exact hsub_cont.tendsto.eventually (Iio_mem_nhds (by linarith))
     filter_upwards [hopen1, hopen2] with z hz1 hz2
@@ -280,56 +280,56 @@ private lemma ballDirToSphere_continuousAt {w : H3Ball} (hw : h3BallNormSq w ≠
     split_ifs with hzv
     · exact hinf
     · refine hK_sub (fun hmem ↦ ?_)
-      have hle_R : ‖z.1.1 / ((Real.sqrt (h3BallNormSq z) - z.1.2 : ℝ) : ℂ)‖ ≤ R := by
+      have hle_R : ‖z.val.1 / ((Real.sqrt (h3BallNormSq z) - z.val.2 : ℝ) : ℂ)‖ ≤ R := by
         simpa [Metric.mem_closedBall, dist_zero_right] using hR hmem
-      have hle_M : ‖z.1.1 / ((Real.sqrt (h3BallNormSq z) - z.1.2 : ℝ) : ℂ)‖ < M := by
+      have hle_M : ‖z.val.1 / ((Real.sqrt (h3BallNormSq z) - z.val.2 : ℝ) : ℂ)‖ < M := by
         have : R ≤ max R 0 := le_max_left R 0
         linarith
-      have hρz_sq : Real.sqrt (h3BallNormSq z) ^ 2 = Complex.normSq z.1.1 + z.1.2 ^ 2 :=
+      have hρz_sq : Real.sqrt (h3BallNormSq z) ^ 2 = Complex.normSq z.val.1 + z.val.2 ^ 2 :=
         Real.sq_sqrt (h3BallNormSq_nonneg z)
-      have hv_le_ρ : z.1.2 ≤ Real.sqrt (h3BallNormSq z) := by
-        have hsq : z.1.2 ^ 2 ≤ Real.sqrt (h3BallNormSq z) ^ 2 := by
-          rw [hρz_sq]; linarith [Complex.normSq_nonneg z.1.1]
+      have hv_le_ρ : z.val.2 ≤ Real.sqrt (h3BallNormSq z) := by
+        have hsq : z.val.2 ^ 2 ≤ Real.sqrt (h3BallNormSq z) ^ 2 := by
+          rw [hρz_sq]; linarith [Complex.normSq_nonneg z.val.1]
         nlinarith [Real.sqrt_nonneg (h3BallNormSq z)]
-      have hdiff_pos : 0 < Real.sqrt (h3BallNormSq z) - z.1.2 :=
+      have hdiff_pos : 0 < Real.sqrt (h3BallNormSq z) - z.val.2 :=
         sub_pos.mpr (lt_of_le_of_ne hv_le_ρ hzv)
-      have hnorm_sq : ‖z.1.1 / ((Real.sqrt (h3BallNormSq z) - z.1.2 : ℝ) : ℂ)‖ ^ 2 =
-          (Real.sqrt (h3BallNormSq z) + z.1.2) / (Real.sqrt (h3BallNormSq z) - z.1.2) := by
+      have hnorm_sq : ‖z.val.1 / ((Real.sqrt (h3BallNormSq z) - z.val.2 : ℝ) : ℂ)‖ ^ 2 =
+          (Real.sqrt (h3BallNormSq z) + z.val.2) / (Real.sqrt (h3BallNormSq z) - z.val.2) := by
         rw [Complex.sq_norm, map_div₀, Complex.normSq_ofReal]
-        have hu_sq : Complex.normSq z.1.1 =
-            Real.sqrt (h3BallNormSq z) ^ 2 - z.1.2 ^ 2 := by linarith
+        have hu_sq : Complex.normSq z.val.1 =
+            Real.sqrt (h3BallNormSq z) ^ 2 - z.val.2 ^ 2 := by linarith
         rw [hu_sq]
         field_simp [hdiff_pos.ne']
         ring
-      have hlt_M2 : (Real.sqrt (h3BallNormSq z) + z.1.2) /
-          (Real.sqrt (h3BallNormSq z) - z.1.2) < M ^ 2 := by
+      have hlt_M2 : (Real.sqrt (h3BallNormSq z) + z.val.2) /
+          (Real.sqrt (h3BallNormSq z) - z.val.2) < M ^ 2 := by
         rw [← hnorm_sq]
         exact pow_lt_pow_left₀ hle_M (norm_nonneg _) (by norm_num)
-      have hsum_gt : Real.sqrt (h3BallNormSq w) / 2 < Real.sqrt (h3BallNormSq z) + z.1.2 := by
+      have hsum_gt : Real.sqrt (h3BallNormSq w) / 2 < Real.sqrt (h3BallNormSq z) + z.val.2 := by
         have h1 : (Real.sqrt (h3BallNormSq w) / 2) / (M ^ 2 + 1) <
             Real.sqrt (h3BallNormSq w) / 2 := by
           rw [div_lt_iff₀ (by positivity)]
           have : 0 < M ^ 2 := sq_pos_of_pos hM_pos
           nlinarith
         linarith
-      have hquot_gt : M ^ 2 + 1 < (Real.sqrt (h3BallNormSq z) + z.1.2) /
-          (Real.sqrt (h3BallNormSq z) - z.1.2) := by
+      have hquot_gt : M ^ 2 + 1 < (Real.sqrt (h3BallNormSq z) + z.val.2) /
+          (Real.sqrt (h3BallNormSq z) - z.val.2) := by
         rw [lt_div_iff₀ hdiff_pos]
         have hmul := (lt_div_iff₀ (by positivity : (0 : ℝ) < M ^ 2 + 1)).mp hz2
         linarith
       linarith
   · -- Away from the north pole ray: `ρ(w) - w.1.2 > 0`, quotient is continuous
-    have hv_le_ρ : w.1.2 ≤ Real.sqrt (h3BallNormSq w) := by
-      have hsq : w.1.2 ^ 2 ≤ Real.sqrt (h3BallNormSq w) ^ 2 := by
+    have hv_le_ρ : w.val.2 ≤ Real.sqrt (h3BallNormSq w) := by
+      have hsq : w.val.2 ^ 2 ≤ Real.sqrt (h3BallNormSq w) ^ 2 := by
         rw [Real.sq_sqrt (h3BallNormSq_nonneg w)]
-        dsimp only [h3BallNormSq]; linarith [Complex.normSq_nonneg w.1.1]
+        dsimp only [h3BallNormSq]; linarith [Complex.normSq_nonneg w.val.1]
       nlinarith [Real.sqrt_nonneg (h3BallNormSq w)]
-    have hdiff_pos : 0 < Real.sqrt (h3BallNormSq w) - w.1.2 :=
+    have hdiff_pos : 0 < Real.sqrt (h3BallNormSq w) - w.val.2 :=
       sub_pos.mpr (lt_of_le_of_ne hv_le_ρ htop)
-    have hopen : ∀ᶠ z in 𝓝 w, 0 < Real.sqrt (h3BallNormSq z) - z.1.2 :=
+    have hopen : ∀ᶠ z in 𝓝 w, 0 < Real.sqrt (h3BallNormSq z) - z.val.2 :=
       (hρ_cont.continuousAt.sub hv_cont.continuousAt).tendsto.eventually (Ioi_mem_nhds hdiff_pos)
     have hcont_q : ContinuousAt
-        (fun z : H3Ball ↦ z.1.1 / ((Real.sqrt (h3BallNormSq z) - z.1.2 : ℝ) : ℂ)) w :=
+        (fun z : H3Ball ↦ z.val.1 / ((Real.sqrt (h3BallNormSq z) - z.val.2 : ℝ) : ℂ)) w :=
       hu_cont.continuousAt.div
         (Complex.continuous_ofReal.continuousAt.comp
           (hρ_cont.continuousAt.sub hv_cont.continuousAt))
@@ -401,13 +401,13 @@ theorem h3BallExtend_sphereToBall (f : C(OnePoint ℂ, ℝ)) (x : OnePoint ℂ) 
 theorem h3BallExtend_add (f g : C(OnePoint ℂ, ℝ)) :
     h3BallExtend (f + g) = h3BallExtend f + h3BallExtend g := by
   ext w
-  dsimp only [h3BallExtend, ContinuousMap.add_apply, ContinuousMap.coe_mk]
+  simp only [h3BallExtend, add_apply, ContinuousMap.coe_mk]
   split_ifs <;> ring
 
 theorem h3BallExtend_smul (c : ℝ) (f : C(OnePoint ℂ, ℝ)) :
     h3BallExtend (c • f) = c • h3BallExtend f := by
   ext w
-  dsimp only [h3BallExtend, ContinuousMap.smul_apply, ContinuousMap.coe_mk, smul_eq_mul]
+  simp only [h3BallExtend, smul_apply, ContinuousMap.coe_mk, smul_eq_mul]
   split_ifs <;> ring
 
 theorem h3BallExtend_one : h3BallExtend (1 : C(OnePoint ℂ, ℝ)) = 1 := by
@@ -452,35 +452,35 @@ theorem h3BallExtend_norm_le (f : C(OnePoint ℂ, ℝ)) : ‖h3BallExtend f‖ �
 /-! ### 4. Continuous Rational Extension of $\cosh d(q, j) / \cosh d(q, p)$ to `H3Ball` -/
 
 private def h3BallPoissonDen (p : H3Point) (w : H3Ball) : ℝ :=
-  2 * (1 + h3BallNormSq w) - 4 * (w.1.1 * starRingEnd ℂ p.z).re +
-    (Complex.normSq p.z + p.r ^ 2 - 1) * (Complex.normSq w.1.1 + (1 - w.1.2) ^ 2)
+  2 * (1 + h3BallNormSq w) - 4 * (w.val.1 * starRingEnd ℂ p.z).re +
+    (Complex.normSq p.z + p.r ^ 2 - 1) * (Complex.normSq w.val.1 + (1 - w.val.2) ^ 2)
 
 private lemma h3BallPoissonDen_pos (p : H3Point) (w : H3Ball) : 0 < h3BallPoissonDen p w := by
-  by_cases hv : w.1.2 = 1
-  · have hu : w.1.1 = 0 := by
-      have hns : Complex.normSq w.1.1 = 0 := by
-        have := w.2; rw [hv] at this; linarith [Complex.normSq_nonneg w.1.1]
+  by_cases hv : w.val.2 = 1
+  · have hu : w.val.1 = 0 := by
+      have hns : Complex.normSq w.val.1 = 0 := by
+        have := w.property; rw [hv] at this; linarith [Complex.normSq_nonneg w.val.1]
       exact Complex.normSq_eq_zero.mp hns
     dsimp only [h3BallPoissonDen, h3BallNormSq]
     rw [hu, hv]; norm_num
-  · have hN_pos : 0 < Complex.normSq w.1.1 + (1 - w.1.2) ^ 2 := by
-      have : w.1.2 ≠ 1 := hv
-      have hsq : 0 < (1 - w.1.2) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr (Ne.symm this))
-      linarith [Complex.normSq_nonneg w.1.1]
-    set N := Complex.normSq w.1.1 + (1 - w.1.2) ^ 2
-    let z : ℂ := (2 : ℂ) * w.1.1 / (N : ℂ)
+  · have hN_pos : 0 < Complex.normSq w.val.1 + (1 - w.val.2) ^ 2 := by
+      have : w.val.2 ≠ 1 := hv
+      have hsq : 0 < (1 - w.val.2) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr (Ne.symm this))
+      linarith [Complex.normSq_nonneg w.val.1]
+    set N := Complex.normSq w.val.1 + (1 - w.val.2) ^ 2
+    let z : ℂ := (2 : ℂ) * w.val.1 / (N : ℂ)
     let r : ℝ := (1 - h3BallNormSq w) / N
     have hident : h3BallPoissonDen p w = N * (Complex.normSq (z - p.z) + r ^ 2 + p.r ^ 2) := by
       have h1 : Complex.normSq (z - p.z) =
           Complex.normSq z - 2 * (z * starRingEnd ℂ p.z).re + Complex.normSq p.z := by
         rw [Complex.normSq_sub]; ring
-      have h2 : Complex.normSq z + r ^ 2 = (Complex.normSq w.1.1 + (1 + w.1.2) ^ 2) / N := by
+      have h2 : Complex.normSq z + r ^ 2 = (Complex.normSq w.val.1 + (1 + w.val.2) ^ 2) / N := by
         dsimp only [z, r, h3BallNormSq]
         rw [map_div₀, normSq_two_mul, Complex.normSq_ofReal]
         dsimp only [N] at hN_pos ⊢
         field_simp [hN_pos.ne']
         ring
-      have h3 : (z * starRingEnd ℂ p.z).re = 2 * (w.1.1 * starRingEnd ℂ p.z).re / N := by
+      have h3 : (z * starRingEnd ℂ p.z).re = 2 * (w.val.1 * starRingEnd ℂ p.z).re / N := by
         dsimp only [z]
         rw [div_mul_eq_mul_div, mul_assoc, Complex.div_ofReal_re, re_two_mul]
       rw [h1, show Complex.normSq z - 2 * (z * starRingEnd ℂ p.z).re + Complex.normSq p.z +
@@ -502,11 +502,11 @@ noncomputable def h3BallPoissonRatio (p : H3Point) : C(H3Ball, ℝ) where
     refine Continuous.div (continuous_const.mul (continuous_const.add continuous_h3BallNormSq))
       ?_ fun w ↦ (h3BallPoissonDen_pos p w).ne'
     unfold h3BallPoissonDen
-    have hre : Continuous (fun w : H3Ball ↦ (w.1.1 * starRingEnd ℂ p.z).re) :=
-      Complex.continuous_re.comp ((continuous_fst.comp continuous_subtype_val).mul continuous_const)
-    have hN : Continuous (fun w : H3Ball ↦ Complex.normSq w.1.1 + (1 - w.1.2) ^ 2) :=
-      (Complex.continuous_normSq.comp (continuous_fst.comp continuous_subtype_val)).add
-        ((continuous_const.sub (continuous_snd.comp continuous_subtype_val)).pow 2)
+    have hre : Continuous (fun w : H3Ball ↦ (w.val.1 * starRingEnd ℂ p.z).re) :=
+      Complex.continuous_re.comp ((continuous_fst.comp continuous_subtypeVal).mul continuous_const)
+    have hN : Continuous (fun w : H3Ball ↦ Complex.normSq w.val.1 + (1 - w.val.2) ^ 2) :=
+      (Complex.continuous_normSq.comp (continuous_fst.comp continuous_subtypeVal)).add
+        ((continuous_const.sub (continuous_snd.comp continuous_subtypeVal)).pow 2)
     exact ((continuous_const.mul (continuous_const.add continuous_h3BallNormSq)).sub
       (continuous_const.mul hre)).add (continuous_const.mul hN)
 
@@ -625,56 +625,56 @@ theorem h3BallPoissonRatio_sphereToBall (p : H3Point) (x : OnePoint ℂ) :
 /-! ### 5. Continuous Rational Extension of the $\mathrm{SL}_2(\mathbb{C})$-Action to `H3Ball` -/
 
 private def h3BallActA (g : SpecialLinearGroup (Fin 2) ℂ) (w : H3Ball) : ℝ :=
-  let N := Complex.normSq w.1.1 + (1 - w.1.2) ^ 2
-  let Np := Complex.normSq w.1.1 + (1 + w.1.2) ^ 2
-  Complex.normSq (g.1 0 0) * Np + 4 * (g.1 0 0 * starRingEnd ℂ (g.1 0 1) * w.1.1).re +
-    Complex.normSq (g.1 0 1) * N
+  let N := Complex.normSq w.val.1 + (1 - w.val.2) ^ 2
+  let Np := Complex.normSq w.val.1 + (1 + w.val.2) ^ 2
+  Complex.normSq (g.val 0 0) * Np + 4 * (g.val 0 0 * starRingEnd ℂ (g.val 0 1) * w.val.1).re +
+    Complex.normSq (g.val 0 1) * N
 
 private def h3BallActC (g : SpecialLinearGroup (Fin 2) ℂ) (w : H3Ball) : ℝ :=
-  let N := Complex.normSq w.1.1 + (1 - w.1.2) ^ 2
-  let Np := Complex.normSq w.1.1 + (1 + w.1.2) ^ 2
-  Complex.normSq (g.1 1 0) * Np + 4 * (g.1 1 0 * starRingEnd ℂ (g.1 1 1) * w.1.1).re +
-    Complex.normSq (g.1 1 1) * N
+  let N := Complex.normSq w.val.1 + (1 - w.val.2) ^ 2
+  let Np := Complex.normSq w.val.1 + (1 + w.val.2) ^ 2
+  Complex.normSq (g.val 1 0) * Np + 4 * (g.val 1 0 * starRingEnd ℂ (g.val 1 1) * w.val.1).re +
+    Complex.normSq (g.val 1 1) * N
 
 private def h3BallActB (g : SpecialLinearGroup (Fin 2) ℂ) (w : H3Ball) : ℂ :=
-  let N : ℂ := ((Complex.normSq w.1.1 + (1 - w.1.2) ^ 2 : ℝ) : ℂ)
-  let Np : ℂ := ((Complex.normSq w.1.1 + (1 + w.1.2) ^ 2 : ℝ) : ℂ)
-  2 * (g.1 0 0 * starRingEnd ℂ (g.1 1 0) * Np +
-    2 * (g.1 0 0 * starRingEnd ℂ (g.1 1 1) * w.1.1 +
-      g.1 0 1 * starRingEnd ℂ (g.1 1 0) * starRingEnd ℂ w.1.1) +
-    g.1 0 1 * starRingEnd ℂ (g.1 1 1) * N)
+  let N : ℂ := ((Complex.normSq w.val.1 + (1 - w.val.2) ^ 2 : ℝ) : ℂ)
+  let Np : ℂ := ((Complex.normSq w.val.1 + (1 + w.val.2) ^ 2 : ℝ) : ℂ)
+  2 * (g.val 0 0 * starRingEnd ℂ (g.val 1 0) * Np +
+    2 * (g.val 0 0 * starRingEnd ℂ (g.val 1 1) * w.val.1 +
+      g.val 0 1 * starRingEnd ℂ (g.val 1 0) * starRingEnd ℂ w.val.1) +
+    g.val 0 1 * starRingEnd ℂ (g.val 1 1) * N)
 
 private def h3BallActD (g : SpecialLinearGroup (Fin 2) ℂ) (w : H3Ball) : ℝ :=
   h3BallActA g w + h3BallActC g w + 2 * (1 - h3BallNormSq w)
 
 private lemma h3BallAct_quad_ident (a b : ℂ) (w : H3Ball) :
-    let N : ℝ := Complex.normSq w.1.1 + (1 - w.1.2) ^ 2
-    let Np : ℝ := Complex.normSq w.1.1 + (1 + w.1.2) ^ 2
-    Complex.normSq a * Np + 4 * (a * starRingEnd ℂ b * w.1.1).re + Complex.normSq b * N =
-      if w.1.2 = 1 then 4 * Complex.normSq a
-      else N * (Complex.normSq (a * ((2 : ℂ) * w.1.1 / (N : ℂ)) + b) +
+    let N : ℝ := Complex.normSq w.val.1 + (1 - w.val.2) ^ 2
+    let Np : ℝ := Complex.normSq w.val.1 + (1 + w.val.2) ^ 2
+    Complex.normSq a * Np + 4 * (a * starRingEnd ℂ b * w.val.1).re + Complex.normSq b * N =
+      if w.val.2 = 1 then 4 * Complex.normSq a
+      else N * (Complex.normSq (a * ((2 : ℂ) * w.val.1 / (N : ℂ)) + b) +
         Complex.normSq a * ((1 - h3BallNormSq w) / N) ^ 2) := by
   intro N Np
   split_ifs with hv
-  · have hu : w.1.1 = 0 := by
-      have hns : Complex.normSq w.1.1 = 0 := by
-        have := w.2; rw [hv] at this; linarith [Complex.normSq_nonneg w.1.1]
+  · have hu : w.val.1 = 0 := by
+      have hns : Complex.normSq w.val.1 = 0 := by
+        have := w.property; rw [hv] at this; linarith [Complex.normSq_nonneg w.val.1]
       exact Complex.normSq_eq_zero.mp hns
     dsimp only [N, Np]
     rw [hu, hv]; simp; ring
   · have hN_pos : 0 < N := by
       dsimp only [N]
-      have : 0 < (1 - w.1.2) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr (Ne.symm hv))
-      linarith [Complex.normSq_nonneg w.1.1]
+      have : 0 < (1 - w.val.2) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr (Ne.symm hv))
+      linarith [Complex.normSq_nonneg w.val.1]
     have hN_ne : N ≠ 0 := hN_pos.ne'
-    have hns_add : Complex.normSq (a * ((2 : ℂ) * w.1.1 / (N : ℂ)) + b) =
-        Complex.normSq a * (4 * Complex.normSq w.1.1 / N ^ 2) +
-          4 * (a * starRingEnd ℂ b * w.1.1).re / N + Complex.normSq b := by
+    have hns_add : Complex.normSq (a * ((2 : ℂ) * w.val.1 / (N : ℂ)) + b) =
+        Complex.normSq a * (4 * Complex.normSq w.val.1 / N ^ 2) +
+          4 * (a * starRingEnd ℂ b * w.val.1).re / N + Complex.normSq b := by
       rw [Complex.normSq_add, map_mul, map_div₀, normSq_two_mul, Complex.normSq_ofReal]
-      have hre : (a * ((2 : ℂ) * w.1.1 / (N : ℂ)) * starRingEnd ℂ b).re =
-          2 * (a * starRingEnd ℂ b * w.1.1).re / N := by
-        have heq : a * ((2 : ℂ) * w.1.1 / (N : ℂ)) * starRingEnd ℂ b =
-            (2 : ℂ) * (a * starRingEnd ℂ b * w.1.1) / (N : ℂ) := by ring
+      have hre : (a * ((2 : ℂ) * w.val.1 / (N : ℂ)) * starRingEnd ℂ b).re =
+          2 * (a * starRingEnd ℂ b * w.val.1).re / N := by
+        have heq : a * ((2 : ℂ) * w.val.1 / (N : ℂ)) * starRingEnd ℂ b =
+            (2 : ℂ) * (a * starRingEnd ℂ b * w.val.1) / (N : ℂ) := by ring
         rw [heq, Complex.div_ofReal_re, re_two_mul]
       rw [hre]; ring
     rw [hns_add]
@@ -685,46 +685,49 @@ private lemma h3BallAct_quad_ident (a b : ℂ) (w : H3Ball) :
 private lemma h3BallActD_pos (g : SpecialLinearGroup (Fin 2) ℂ) (w : H3Ball) :
     0 < h3BallActD g w := by
   dsimp only [h3BallActD, h3BallActA, h3BallActC]
-  rw [h3BallAct_quad_ident (g.1 0 0) (g.1 0 1) w, h3BallAct_quad_ident (g.1 1 0) (g.1 1 1) w]
+  rw [h3BallAct_quad_ident (g.val 0 0) (g.val 0 1) w,
+    h3BallAct_quad_ident (g.val 1 0) (g.val 1 1) w]
   have h1r : 0 ≤ 2 * (1 - h3BallNormSq w) := by linarith [h3BallNormSq_le_one w]
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-    have := g.2; rw [Matrix.det_fin_two] at this; exact this
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+    have := g.property; rw [Matrix.det_fin_two] at this; exact this
   split_ifs with hv
-  · have hpos : 0 < Complex.normSq (g.1 0 0) + Complex.normSq (g.1 1 0) := by
-      by_cases ha : g.1 0 0 = 0
-      · have hc : g.1 1 0 ≠ 0 := by
+  · have hpos : 0 < Complex.normSq (g.val 0 0) + Complex.normSq (g.val 1 0) := by
+      by_cases ha : g.val 0 0 = 0
+      · have hc : g.val 1 0 ≠ 0 := by
           intro hc0; rw [ha, hc0] at hdet; norm_num at hdet
-        linarith [Complex.normSq_nonneg (g.1 0 0), Complex.normSq_pos.mpr hc]
-      · linarith [Complex.normSq_pos.mpr ha, Complex.normSq_nonneg (g.1 1 0)]
+        linarith [Complex.normSq_nonneg (g.val 0 0), Complex.normSq_pos.mpr hc]
+      · linarith [Complex.normSq_pos.mpr ha, Complex.normSq_nonneg (g.val 1 0)]
     linarith
-  · set N := Complex.normSq w.1.1 + (1 - w.1.2) ^ 2
+  · set N := Complex.normSq w.val.1 + (1 - w.val.2) ^ 2
     have hN_pos : 0 < N := by
-      have : 0 < (1 - w.1.2) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr (Ne.symm hv))
-      linarith [Complex.normSq_nonneg w.1.1]
-    set z : ℂ := (2 : ℂ) * w.1.1 / (N : ℂ)
-    have hnot_both : g.1 0 0 * z + g.1 0 1 ≠ 0 ∨ g.1 1 0 * z + g.1 1 1 ≠ 0 := by
+      have : 0 < (1 - w.val.2) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr (Ne.symm hv))
+      linarith [Complex.normSq_nonneg w.val.1]
+    set z : ℂ := (2 : ℂ) * w.val.1 / (N : ℂ)
+    have hnot_both : g.val 0 0 * z + g.val 0 1 ≠ 0 ∨ g.val 1 0 * z + g.val 1 1 ≠ 0 := by
       by_contra h
       push Not at h
-      have h1 : g.1 1 1 * (g.1 0 0 * z + g.1 0 1) - g.1 0 1 * (g.1 1 0 * z + g.1 1 1) = 0 := by
+      have h1 : g.val 1 1 * (g.val 0 0 * z + g.val 0 1) -
+          g.val 0 1 * (g.val 1 0 * z + g.val 1 1) = 0 := by
         rw [h.1, h.2]; ring
-      have h2 : g.1 0 0 * (g.1 1 0 * z + g.1 1 1) - g.1 1 0 * (g.1 0 0 * z + g.1 0 1) = 0 := by
+      have h2 : g.val 0 0 * (g.val 1 0 * z + g.val 1 1) -
+          g.val 1 0 * (g.val 0 0 * z + g.val 0 1) = 0 := by
         rw [h.1, h.2]; ring
-      have h3 : (g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0) * z = 0 := by linear_combination h1
-      have h4 : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 0 := by linear_combination h2
+      have h3 : (g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0) * z = 0 := by linear_combination h1
+      have h4 : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 0 := by linear_combination h2
       rw [hdet] at h4; norm_num at h4
-    have hsum_pos : 0 < Complex.normSq (g.1 0 0 * z + g.1 0 1) +
-        Complex.normSq (g.1 1 0 * z + g.1 1 1) := by
+    have hsum_pos : 0 < Complex.normSq (g.val 0 0 * z + g.val 0 1) +
+        Complex.normSq (g.val 1 0 * z + g.val 1 1) := by
       rcases hnot_both with h1 | h2
-      · linarith [Complex.normSq_pos.mpr h1, Complex.normSq_nonneg (g.1 1 0 * z + g.1 1 1)]
-      · linarith [Complex.normSq_nonneg (g.1 0 0 * z + g.1 0 1), Complex.normSq_pos.mpr h2]
-    have hnonneg1 : 0 ≤ Complex.normSq (g.1 0 0) * ((1 - h3BallNormSq w) / N) ^ 2 :=
+      · linarith [Complex.normSq_pos.mpr h1, Complex.normSq_nonneg (g.val 1 0 * z + g.val 1 1)]
+      · linarith [Complex.normSq_nonneg (g.val 0 0 * z + g.val 0 1), Complex.normSq_pos.mpr h2]
+    have hnonneg1 : 0 ≤ Complex.normSq (g.val 0 0) * ((1 - h3BallNormSq w) / N) ^ 2 :=
       mul_nonneg (Complex.normSq_nonneg _) (sq_nonneg _)
-    have hnonneg2 : 0 ≤ Complex.normSq (g.1 1 0) * ((1 - h3BallNormSq w) / N) ^ 2 :=
+    have hnonneg2 : 0 ≤ Complex.normSq (g.val 1 0) * ((1 - h3BallNormSq w) / N) ^ 2 :=
       mul_nonneg (Complex.normSq_nonneg _) (sq_nonneg _)
-    have hprod : 0 < N * (Complex.normSq (g.1 0 0 * z + g.1 0 1) +
-        Complex.normSq (g.1 0 0) * ((1 - h3BallNormSq w) / N) ^ 2) +
-        N * (Complex.normSq (g.1 1 0 * z + g.1 1 1) +
-        Complex.normSq (g.1 1 0) * ((1 - h3BallNormSq w) / N) ^ 2) := by
+    have hprod : 0 < N * (Complex.normSq (g.val 0 0 * z + g.val 0 1) +
+        Complex.normSq (g.val 0 0) * ((1 - h3BallNormSq w) / N) ^ 2) +
+        N * (Complex.normSq (g.val 1 0 * z + g.val 1 1) +
+        Complex.normSq (g.val 1 0) * ((1 - h3BallNormSq w) / N) ^ 2) := by
       nlinarith
     linarith
 
@@ -789,27 +792,28 @@ private lemma h3BallAct_normSq_le_one (g : SpecialLinearGroup (Fin 2) ℂ) (w : 
       ((h3BallActA g w - h3BallActC g w) / h3BallActD g w) ^ 2 ≤ 1 := by
   have hD_pos : 0 < h3BallActD g w := h3BallActD_pos g w
   rw [map_div₀, Complex.normSq_ofReal]
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-    have := g.2; rw [Matrix.det_fin_two] at this; exact this
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+    have := g.property; rw [Matrix.det_fin_two] at this; exact this
   have hlagrange : 4 * h3BallActA g w * h3BallActC g w - Complex.normSq (h3BallActB g w) =
       4 * (1 - h3BallNormSq w) ^ 2 :=
-    complex_lagrange_ball (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1) w.1.1 w.1.2 hdet
+    complex_lagrange_ball (g.val 0 0) (g.val 0 1) (g.val 1 0) (g.val 1 1) w.val.1 w.val.2 hdet
   have hAC_nn : 0 ≤ h3BallActA g w + h3BallActC g w := by
     dsimp only [h3BallActA, h3BallActC]
-    rw [h3BallAct_quad_ident (g.1 0 0) (g.1 0 1) w, h3BallAct_quad_ident (g.1 1 0) (g.1 1 1) w]
+    rw [h3BallAct_quad_ident (g.val 0 0) (g.val 0 1) w,
+      h3BallAct_quad_ident (g.val 1 0) (g.val 1 1) w]
     split_ifs
-    · linarith [Complex.normSq_nonneg (g.1 0 0), Complex.normSq_nonneg (g.1 1 0)]
-    · have hN_nn : 0 ≤ Complex.normSq w.1.1 + (1 - w.1.2) ^ 2 := by
-        linarith [Complex.normSq_nonneg w.1.1, sq_nonneg (1 - w.1.2)]
-      have h1 : 0 ≤ Complex.normSq (g.1 0 0 * ((2 : ℂ) * w.1.1 /
-          ((Complex.normSq w.1.1 + (1 - w.1.2) ^ 2 : ℝ) : ℂ)) + g.1 0 1) +
-          Complex.normSq (g.1 0 0) * ((1 - h3BallNormSq w) /
-            (Complex.normSq w.1.1 + (1 - w.1.2) ^ 2)) ^ 2 :=
+    · linarith [Complex.normSq_nonneg (g.val 0 0), Complex.normSq_nonneg (g.val 1 0)]
+    · have hN_nn : 0 ≤ Complex.normSq w.val.1 + (1 - w.val.2) ^ 2 := by
+        linarith [Complex.normSq_nonneg w.val.1, sq_nonneg (1 - w.val.2)]
+      have h1 : 0 ≤ Complex.normSq (g.val 0 0 * ((2 : ℂ) * w.val.1 /
+          ((Complex.normSq w.val.1 + (1 - w.val.2) ^ 2 : ℝ) : ℂ)) + g.val 0 1) +
+          Complex.normSq (g.val 0 0) * ((1 - h3BallNormSq w) /
+            (Complex.normSq w.val.1 + (1 - w.val.2) ^ 2)) ^ 2 :=
         add_nonneg (Complex.normSq_nonneg _) (mul_nonneg (Complex.normSq_nonneg _) (sq_nonneg _))
-      have h2 : 0 ≤ Complex.normSq (g.1 1 0 * ((2 : ℂ) * w.1.1 /
-          ((Complex.normSq w.1.1 + (1 - w.1.2) ^ 2 : ℝ) : ℂ)) + g.1 1 1) +
-          Complex.normSq (g.1 1 0) * ((1 - h3BallNormSq w) /
-            (Complex.normSq w.1.1 + (1 - w.1.2) ^ 2)) ^ 2 :=
+      have h2 : 0 ≤ Complex.normSq (g.val 1 0 * ((2 : ℂ) * w.val.1 /
+          ((Complex.normSq w.val.1 + (1 - w.val.2) ^ 2 : ℝ) : ℂ)) + g.val 1 1) +
+          Complex.normSq (g.val 1 0) * ((1 - h3BallNormSq w) /
+            (Complex.normSq w.val.1 + (1 - w.val.2) ^ 2)) ^ 2 :=
         add_nonneg (Complex.normSq_nonneg _) (mul_nonneg (Complex.normSq_nonneg _) (sq_nonneg _))
       nlinarith
   have h1R : 0 ≤ 1 - h3BallNormSq w := by linarith [h3BallNormSq_le_one w]
@@ -827,13 +831,13 @@ noncomputable def h3BallAct (g : SpecialLinearGroup (Fin 2) ℂ) : C(H3Ball, H3B
   toFun w := ⟨(h3BallActB g w / (h3BallActD g w : ℂ),
     (h3BallActA g w - h3BallActC g w) / h3BallActD g w), h3BallAct_normSq_le_one g w⟩
   continuous_toFun := by
-    have hu_cont : Continuous (fun w : H3Ball ↦ w.1.1) :=
-      continuous_fst.comp continuous_subtype_val
-    have hv_cont : Continuous (fun w : H3Ball ↦ w.1.2) :=
-      continuous_snd.comp continuous_subtype_val
-    have hN_cont : Continuous (fun w : H3Ball ↦ Complex.normSq w.1.1 + (1 - w.1.2) ^ 2) :=
+    have hu_cont : Continuous (fun w : H3Ball ↦ w.val.1) :=
+      continuous_fst.comp continuous_subtypeVal
+    have hv_cont : Continuous (fun w : H3Ball ↦ w.val.2) :=
+      continuous_snd.comp continuous_subtypeVal
+    have hN_cont : Continuous (fun w : H3Ball ↦ Complex.normSq w.val.1 + (1 - w.val.2) ^ 2) :=
       (Complex.continuous_normSq.comp hu_cont).add ((continuous_const.sub hv_cont).pow 2)
-    have hNp_cont : Continuous (fun w : H3Ball ↦ Complex.normSq w.1.1 + (1 + w.1.2) ^ 2) :=
+    have hNp_cont : Continuous (fun w : H3Ball ↦ Complex.normSq w.val.1 + (1 + w.val.2) ^ 2) :=
       (Complex.continuous_normSq.comp hu_cont).add ((continuous_const.add hv_cont).pow 2)
     have hA_cont : Continuous (h3BallActA g) :=
       ((continuous_const.mul hNp_cont).add
@@ -864,11 +868,11 @@ theorem h3BallAct_h3ToBall (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
   set D := Complex.normSq p.z + (p.r + 1) ^ 2
   obtain ⟨hD_pos, hid⟩ := cayley_normSq_identity p.z p.r p.hr.le
   have hD_ne : D ≠ 0 := hD_pos.ne'
-  have hN_eq : Complex.normSq ((h3ToBall p).1.1) + (1 - (h3ToBall p).1.2) ^ 2 = 4 / D := by
+  have hN_eq : Complex.normSq ((h3ToBall p).val.1) + (1 - (h3ToBall p).val.2) ^ 2 = 4 / D := by
     dsimp only [h3ToBall]
     rw [map_div₀, normSq_two_mul, Complex.normSq_ofReal]
     dsimp only [D] at hD_ne ⊢; field_simp [hD_ne]; ring
-  have hNp_eq : Complex.normSq ((h3ToBall p).1.1) + (1 + (h3ToBall p).1.2) ^ 2 =
+  have hNp_eq : Complex.normSq ((h3ToBall p).val.1) + (1 + (h3ToBall p).val.2) ^ 2 =
       4 * (Complex.normSq p.z + p.r ^ 2) / D := by
     dsimp only [h3ToBall]
     rw [map_div₀, normSq_two_mul, Complex.normSq_ofReal]
@@ -877,32 +881,34 @@ theorem h3BallAct_h3ToBall (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
     dsimp only [h3BallNormSq, h3ToBall]; rw [hid]; ring
   -- Evaluate A, C, B, D at `h3ToBall p` in terms of `p.z, p.r`
   have hA_eq : h3BallActA g (h3ToBall p) =
-      4 * (Complex.normSq (g.1 0 0 * p.z + g.1 0 1) + Complex.normSq (g.1 0 0) * p.r ^ 2) / D := by
+      4 * (Complex.normSq (g.val 0 0 * p.z + g.val 0 1) +
+        Complex.normSq (g.val 0 0) * p.r ^ 2) / D := by
     dsimp only [h3BallActA]
     rw [hN_eq, hNp_eq]
     dsimp only [h3ToBall]
-    have hre : (g.1 0 0 * starRingEnd ℂ (g.1 0 1) * ((2 : ℂ) * p.z / (D : ℂ))).re =
-        2 * (g.1 0 0 * p.z * starRingEnd ℂ (g.1 0 1)).re / D := by
-      have : g.1 0 0 * starRingEnd ℂ (g.1 0 1) * ((2 : ℂ) * p.z / (D : ℂ)) =
-          (2 : ℂ) * (g.1 0 0 * p.z * starRingEnd ℂ (g.1 0 1)) / (D : ℂ) := by ring
+    have hre : (g.val 0 0 * starRingEnd ℂ (g.val 0 1) * ((2 : ℂ) * p.z / (D : ℂ))).re =
+        2 * (g.val 0 0 * p.z * starRingEnd ℂ (g.val 0 1)).re / D := by
+      have : g.val 0 0 * starRingEnd ℂ (g.val 0 1) * ((2 : ℂ) * p.z / (D : ℂ)) =
+          (2 : ℂ) * (g.val 0 0 * p.z * starRingEnd ℂ (g.val 0 1)) / (D : ℂ) := by ring
       rw [this, Complex.div_ofReal_re, re_two_mul]
     rw [hre, Complex.normSq_add, map_mul]
     field_simp [hD_ne]; ring
   have hC_eq : h3BallActC g (h3ToBall p) =
-      4 * (Complex.normSq (g.1 1 0 * p.z + g.1 1 1) + Complex.normSq (g.1 1 0) * p.r ^ 2) / D := by
+      4 * (Complex.normSq (g.val 1 0 * p.z + g.val 1 1) +
+        Complex.normSq (g.val 1 0) * p.r ^ 2) / D := by
     dsimp only [h3BallActC]
     rw [hN_eq, hNp_eq]
     dsimp only [h3ToBall]
-    have hre : (g.1 1 0 * starRingEnd ℂ (g.1 1 1) * ((2 : ℂ) * p.z / (D : ℂ))).re =
-        2 * (g.1 1 0 * p.z * starRingEnd ℂ (g.1 1 1)).re / D := by
-      have : g.1 1 0 * starRingEnd ℂ (g.1 1 1) * ((2 : ℂ) * p.z / (D : ℂ)) =
-          (2 : ℂ) * (g.1 1 0 * p.z * starRingEnd ℂ (g.1 1 1)) / (D : ℂ) := by ring
+    have hre : (g.val 1 0 * starRingEnd ℂ (g.val 1 1) * ((2 : ℂ) * p.z / (D : ℂ))).re =
+        2 * (g.val 1 0 * p.z * starRingEnd ℂ (g.val 1 1)).re / D := by
+      have : g.val 1 0 * starRingEnd ℂ (g.val 1 1) * ((2 : ℂ) * p.z / (D : ℂ)) =
+          (2 : ℂ) * (g.val 1 0 * p.z * starRingEnd ℂ (g.val 1 1)) / (D : ℂ) := by ring
       rw [this, Complex.div_ofReal_re, re_two_mul]
     rw [hre, Complex.normSq_add, map_mul]
     field_simp [hD_ne]; ring
   have hB_eq : h3BallActB g (h3ToBall p) =
-      8 * ((g.1 0 0 * p.z + g.1 0 1) * starRingEnd ℂ (g.1 1 0 * p.z + g.1 1 1) +
-        g.1 0 0 * starRingEnd ℂ (g.1 1 0) * ((p.r : ℂ) ^ 2)) / (D : ℂ) := by
+      8 * ((g.val 0 0 * p.z + g.val 0 1) * starRingEnd ℂ (g.val 1 0 * p.z + g.val 1 1) +
+        g.val 0 0 * starRingEnd ℂ (g.val 1 0) * ((p.r : ℂ) ^ 2)) / (D : ℂ) := by
     dsimp only [h3BallActB]
     rw [hN_eq, hNp_eq]
     dsimp only [h3ToBall]
@@ -923,28 +929,31 @@ theorem h3BallAct_h3ToBall (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
   set M := h3Denom g p
   have hM_pos : 0 < M := h3Denom_pos g p
   have hM_ne : M ≠ 0 := hM_pos.ne'
-  have hM_def : M = Complex.normSq (g.1 1 0 * p.z + g.1 1 1) + Complex.normSq (g.1 1 0) * p.r ^ 2 :=
+  have hM_def : M = Complex.normSq (g.val 1 0 * p.z + g.val 1 1) +
+      Complex.normSq (g.val 1 0) * p.r ^ 2 :=
     rfl
   have hact_normSq : Complex.normSq (h3Act g p).z + (h3Act g p).r ^ 2 =
-      (Complex.normSq (g.1 0 0 * p.z + g.1 0 1) + Complex.normSq (g.1 0 0) * p.r ^ 2) / M := by
-    have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-      have := g.2; rw [Matrix.det_fin_two] at this; exact this
+      (Complex.normSq (g.val 0 0 * p.z + g.val 0 1) +
+        Complex.normSq (g.val 0 0) * p.r ^ 2) / M := by
+    have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+      have := g.property; rw [Matrix.det_fin_two] at this; exact this
     dsimp only [h3Act]
     rw [map_div₀, Complex.normSq_ofReal]
-    have hnum : Complex.normSq ((g.1 0 0 * p.z + g.1 0 1) *
-          starRingEnd ℂ (g.1 1 0 * p.z + g.1 1 1) +
-          g.1 0 0 * starRingEnd ℂ (g.1 1 0) * (p.r ^ 2 : ℂ)) + p.r ^ 2 =
-        (Complex.normSq (g.1 0 0 * p.z + g.1 0 1) + Complex.normSq (g.1 0 0) * p.r ^ 2) * M := by
-      have hdet_re : (g.1 0 0).re * (g.1 1 1).re - (g.1 0 0).im * (g.1 1 1).im -
-          ((g.1 0 1).re * (g.1 1 0).re - (g.1 0 1).im * (g.1 1 0).im) = 1 := by
+    have hnum : Complex.normSq ((g.val 0 0 * p.z + g.val 0 1) *
+          starRingEnd ℂ (g.val 1 0 * p.z + g.val 1 1) +
+          g.val 0 0 * starRingEnd ℂ (g.val 1 0) * (p.r ^ 2 : ℂ)) + p.r ^ 2 =
+        (Complex.normSq (g.val 0 0 * p.z + g.val 0 1) +
+          Complex.normSq (g.val 0 0) * p.r ^ 2) * M := by
+      have hdet_re : (g.val 0 0).re * (g.val 1 1).re - (g.val 0 0).im * (g.val 1 1).im -
+          ((g.val 0 1).re * (g.val 1 0).re - (g.val 0 1).im * (g.val 1 0).im) = 1 := by
         have := congr_arg Complex.re hdet; simpa using this
-      have hdet_im : (g.1 0 0).re * (g.1 1 1).im + (g.1 0 0).im * (g.1 1 1).re -
-          ((g.1 0 1).re * (g.1 1 0).im + (g.1 0 1).im * (g.1 1 0).re) = 0 := by
+      have hdet_im : (g.val 0 0).re * (g.val 1 1).im + (g.val 0 0).im * (g.val 1 1).re -
+          ((g.val 0 1).re * (g.val 1 0).im + (g.val 0 1).im * (g.val 1 0).re) = 0 := by
         have := congr_arg Complex.im hdet; simpa using this
-      have h1 : ((g.1 0 0).re * (g.1 1 1).re - (g.1 0 0).im * (g.1 1 1).im -
-          ((g.1 0 1).re * (g.1 1 0).re - (g.1 0 1).im * (g.1 1 0).im)) ^ 2 +
-          ((g.1 0 0).re * (g.1 1 1).im + (g.1 0 0).im * (g.1 1 1).re -
-          ((g.1 0 1).re * (g.1 1 0).im + (g.1 0 1).im * (g.1 1 0).re)) ^ 2 = 1 := by
+      have h1 : ((g.val 0 0).re * (g.val 1 1).re - (g.val 0 0).im * (g.val 1 1).im -
+          ((g.val 0 1).re * (g.val 1 0).re - (g.val 0 1).im * (g.val 1 0).im)) ^ 2 +
+          ((g.val 0 0).re * (g.val 1 1).im + (g.val 0 0).im * (g.val 1 1).re -
+          ((g.val 0 1).re * (g.val 1 0).im + (g.val 0 1).im * (g.val 1 0).re)) ^ 2 = 1 := by
         rw [hdet_re, hdet_im]; norm_num
       rw [hM_def]
       simp only [Complex.normSq_apply, Complex.mul_re, Complex.mul_im, Complex.add_re,
@@ -975,8 +984,8 @@ theorem h3BallAct_h3ToBall (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
     have hDr_c : ((Complex.normSq (h3Act g p).z + ((h3Act g p).r + 1) ^ 2 : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr hD_rhs_pos.ne'
     have hz_eq : (h3Act g p).z =
-        ((g.1 0 0 * p.z + g.1 0 1) * starRingEnd ℂ (g.1 1 0 * p.z + g.1 1 1) +
-          g.1 0 0 * starRingEnd ℂ (g.1 1 0) * ((p.r : ℂ) ^ 2)) / (M : ℂ) := rfl
+        ((g.val 0 0 * p.z + g.val 0 1) * starRingEnd ℂ (g.val 1 0 * p.z + g.val 1 1) +
+          g.val 0 0 * starRingEnd ℂ (g.val 1 0) * ((p.r : ℂ) ^ 2)) / (M : ℂ) := rfl
     rw [hz_eq]
     push_cast
     field_simp [hD_c, hM_c, hDr_c]
@@ -986,7 +995,7 @@ theorem h3BallAct_h3ToBall (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
         (Complex.normSq (h3Act g p).z + ((h3Act g p).r + 1) ^ 2)
     rw [hA_eq, hC_eq, hD_act, ← hM_def]
     have hsub : Complex.normSq (h3Act g p).z + (h3Act g p).r ^ 2 - 1 =
-        (Complex.normSq (g.1 0 0 * p.z + g.1 0 1) + Complex.normSq (g.1 0 0) * p.r ^ 2 - M) /
+        (Complex.normSq (g.val 0 0 * p.z + g.val 0 1) + Complex.normSq (g.val 0 0) * p.r ^ 2 - M) /
           M := by
       rw [hact_normSq]; field_simp [hM_ne]
     rw [hsub]
@@ -999,48 +1008,49 @@ theorem h3BallAct_sphereToBall (g : SpecialLinearGroup (Fin 2) ℂ) (x : OnePoin
   apply Subtype.ext
   cases x with
   | infty =>
-    have hN : Complex.normSq (sphereToBall OnePoint.infty).1.1 +
-        (1 - (sphereToBall OnePoint.infty).1.2) ^ 2 = 0 := by simp [sphereToBall]
-    have hNp : Complex.normSq (sphereToBall OnePoint.infty).1.1 +
-        (1 + (sphereToBall OnePoint.infty).1.2) ^ 2 = 4 := by norm_num [sphereToBall]
-    have hA : h3BallActA g (sphereToBall OnePoint.infty) = 4 * Complex.normSq (g.1 0 0) := by
+    have hN : Complex.normSq (sphereToBall OnePoint.infty).val.1 +
+        (1 - (sphereToBall OnePoint.infty).val.2) ^ 2 = 0 := by simp [sphereToBall]
+    have hNp : Complex.normSq (sphereToBall OnePoint.infty).val.1 +
+        (1 + (sphereToBall OnePoint.infty).val.2) ^ 2 = 4 := by norm_num [sphereToBall]
+    have hA : h3BallActA g (sphereToBall OnePoint.infty) = 4 * Complex.normSq (g.val 0 0) := by
       dsimp only [h3BallActA]; rw [hN, hNp]; simp [sphereToBall]; ring
-    have hC : h3BallActC g (sphereToBall OnePoint.infty) = 4 * Complex.normSq (g.1 1 0) := by
+    have hC : h3BallActC g (sphereToBall OnePoint.infty) = 4 * Complex.normSq (g.val 1 0) := by
       dsimp only [h3BallActC]; rw [hN, hNp]; simp [sphereToBall]; ring
     have hB : h3BallActB g (sphereToBall OnePoint.infty) =
-        8 * (g.1 0 0 * starRingEnd ℂ (g.1 1 0)) := by
+        8 * (g.val 0 0 * starRingEnd ℂ (g.val 1 0)) := by
       dsimp only [h3BallActB]; rw [hN, hNp]; simp [sphereToBall]; ring
     have hD : h3BallActD g (sphereToBall OnePoint.infty) =
-        4 * (Complex.normSq (g.1 0 0) + Complex.normSq (g.1 1 0)) := by
+        4 * (Complex.normSq (g.val 0 0) + Complex.normSq (g.val 1 0)) := by
       dsimp only [h3BallActD]; rw [hA, hC, h3BallNormSq_sphereToBall]; ring
     dsimp only [mobiusSphereAct]
     split_ifs with hc
-    · have ha_ne : g.1 0 0 ≠ 0 := by
-        intro ha0; have := g.2; rw [Matrix.det_fin_two, ha0, hc] at this; norm_num at this
-      have ha_pos : 0 < Complex.normSq (g.1 0 0) := Complex.normSq_pos.mpr ha_ne
+    · have ha_ne : g.val 0 0 ≠ 0 := by
+        intro ha0; have := g.property; rw [Matrix.det_fin_two, ha0, hc] at this; norm_num at this
+      have ha_pos : 0 < Complex.normSq (g.val 0 0) := Complex.normSq_pos.mpr ha_ne
       dsimp only [h3BallAct, ContinuousMap.coe_mk]
       rw [hA, hC, hB, hD, hc]
       dsimp only [sphereToBall]
       simp only [map_zero, mul_zero, add_zero, sub_zero, zero_div]
       exact Prod.ext rfl (div_self (by positivity))
-    · have hc_pos : 0 < Complex.normSq (g.1 1 0) := Complex.normSq_pos.mpr hc
-      have hden_pos : 0 < Complex.normSq (g.1 0 0) + Complex.normSq (g.1 1 0) := by
-        linarith [Complex.normSq_nonneg (g.1 0 0)]
+    · have hc_pos : 0 < Complex.normSq (g.val 1 0) := Complex.normSq_pos.mpr hc
+      have hden_pos : 0 < Complex.normSq (g.val 0 0) + Complex.normSq (g.val 1 0) := by
+        linarith [Complex.normSq_nonneg (g.val 0 0)]
       dsimp only [h3BallAct, ContinuousMap.coe_mk]
       rw [hA, hC, hB, hD]
       dsimp only [sphereToBall]
       rw [map_div₀]
       apply Prod.ext
-      · have h1 : (g.1 0 0 / g.1 1 0 : ℂ) =
-            g.1 0 0 * starRingEnd ℂ (g.1 1 0) / ((Complex.normSq (g.1 1 0) : ℝ) : ℂ) := by
+      · have h1 : (g.val 0 0 / g.val 1 0 : ℂ) =
+            g.val 0 0 * starRingEnd ℂ (g.val 1 0) / ((Complex.normSq (g.val 1 0) : ℝ) : ℂ) := by
           rw [← Complex.mul_conj]; field_simp [hc]
         rw [h1]
-        have hc_c : ((Complex.normSq (g.1 1 0) : ℝ) : ℂ) ≠ 0 :=
+        have hc_c : ((Complex.normSq (g.val 1 0) : ℝ) : ℂ) ≠ 0 :=
           Complex.ofReal_ne_zero.mpr hc_pos.ne'
-        have hden_c : ((Complex.normSq (g.1 0 0) + Complex.normSq (g.1 1 0) : ℝ) : ℂ) ≠ 0 :=
+        have hden_c : ((Complex.normSq (g.val 0 0) + Complex.normSq (g.val 1 0) : ℝ) : ℂ) ≠ 0 :=
           Complex.ofReal_ne_zero.mpr hden_pos.ne'
-        have hsum_eq : Complex.normSq (g.1 0 0) / Complex.normSq (g.1 1 0) + 1 =
-            (Complex.normSq (g.1 0 0) + Complex.normSq (g.1 1 0)) / Complex.normSq (g.1 1 0) := by
+        have hsum_eq : Complex.normSq (g.val 0 0) / Complex.normSq (g.val 1 0) + 1 =
+            (Complex.normSq (g.val 0 0) + Complex.normSq (g.val 1 0)) /
+              Complex.normSq (g.val 1 0) := by
           field_simp [hc_pos.ne']
         rw [hsum_eq]
         push_cast
@@ -1051,36 +1061,37 @@ theorem h3BallAct_sphereToBall (g : SpecialLinearGroup (Fin 2) ℂ) (x : OnePoin
     set D := Complex.normSq ξ + 1
     have hD_pos : 0 < D := by dsimp only [D]; linarith [Complex.normSq_nonneg ξ]
     have hD_ne : D ≠ 0 := hD_pos.ne'
-    have hN : Complex.normSq (sphereToBall (OnePoint.some ξ)).1.1 +
-        (1 - (sphereToBall (OnePoint.some ξ)).1.2) ^ 2 = 4 / D := by
+    have hN : Complex.normSq (sphereToBall (OnePoint.some ξ)).val.1 +
+        (1 - (sphereToBall (OnePoint.some ξ)).val.2) ^ 2 = 4 / D := by
       dsimp only [sphereToBall]
       rw [map_div₀, normSq_two_mul, Complex.normSq_ofReal]
       dsimp only [D] at hD_ne ⊢; field_simp [hD_ne]; ring
-    have hNp : Complex.normSq (sphereToBall (OnePoint.some ξ)).1.1 +
-        (1 + (sphereToBall (OnePoint.some ξ)).1.2) ^ 2 = 4 * Complex.normSq ξ / D := by
+    have hNp : Complex.normSq (sphereToBall (OnePoint.some ξ)).val.1 +
+        (1 + (sphereToBall (OnePoint.some ξ)).val.2) ^ 2 = 4 * Complex.normSq ξ / D := by
       dsimp only [sphereToBall]
       rw [map_div₀, normSq_two_mul, Complex.normSq_ofReal]
       dsimp only [D] at hD_ne ⊢; field_simp [hD_ne]; ring
     have hA : h3BallActA g (sphereToBall (OnePoint.some ξ)) =
-        4 * Complex.normSq (g.1 0 0 * ξ + g.1 0 1) / D := by
+        4 * Complex.normSq (g.val 0 0 * ξ + g.val 0 1) / D := by
       dsimp only [h3BallActA]; rw [hN, hNp]; dsimp only [sphereToBall]
-      have hre : (g.1 0 0 * starRingEnd ℂ (g.1 0 1) * ((2 : ℂ) * ξ / (D : ℂ))).re =
-          2 * (g.1 0 0 * ξ * starRingEnd ℂ (g.1 0 1)).re / D := by
-        have : g.1 0 0 * starRingEnd ℂ (g.1 0 1) * ((2 : ℂ) * ξ / (D : ℂ)) =
-            (2 : ℂ) * (g.1 0 0 * ξ * starRingEnd ℂ (g.1 0 1)) / (D : ℂ) := by ring
+      have hre : (g.val 0 0 * starRingEnd ℂ (g.val 0 1) * ((2 : ℂ) * ξ / (D : ℂ))).re =
+          2 * (g.val 0 0 * ξ * starRingEnd ℂ (g.val 0 1)).re / D := by
+        have : g.val 0 0 * starRingEnd ℂ (g.val 0 1) * ((2 : ℂ) * ξ / (D : ℂ)) =
+            (2 : ℂ) * (g.val 0 0 * ξ * starRingEnd ℂ (g.val 0 1)) / (D : ℂ) := by ring
         rw [this, Complex.div_ofReal_re, re_two_mul]
       rw [hre, Complex.normSq_add, map_mul]; field_simp [hD_ne]; ring
     have hC : h3BallActC g (sphereToBall (OnePoint.some ξ)) =
-        4 * Complex.normSq (g.1 1 0 * ξ + g.1 1 1) / D := by
+        4 * Complex.normSq (g.val 1 0 * ξ + g.val 1 1) / D := by
       dsimp only [h3BallActC]; rw [hN, hNp]; dsimp only [sphereToBall]
-      have hre : (g.1 1 0 * starRingEnd ℂ (g.1 1 1) * ((2 : ℂ) * ξ / (D : ℂ))).re =
-          2 * (g.1 1 0 * ξ * starRingEnd ℂ (g.1 1 1)).re / D := by
-        have : g.1 1 0 * starRingEnd ℂ (g.1 1 1) * ((2 : ℂ) * ξ / (D : ℂ)) =
-            (2 : ℂ) * (g.1 1 0 * ξ * starRingEnd ℂ (g.1 1 1)) / (D : ℂ) := by ring
+      have hre : (g.val 1 0 * starRingEnd ℂ (g.val 1 1) * ((2 : ℂ) * ξ / (D : ℂ))).re =
+          2 * (g.val 1 0 * ξ * starRingEnd ℂ (g.val 1 1)).re / D := by
+        have : g.val 1 0 * starRingEnd ℂ (g.val 1 1) * ((2 : ℂ) * ξ / (D : ℂ)) =
+            (2 : ℂ) * (g.val 1 0 * ξ * starRingEnd ℂ (g.val 1 1)) / (D : ℂ) := by ring
         rw [this, Complex.div_ofReal_re, re_two_mul]
       rw [hre, Complex.normSq_add, map_mul]; field_simp [hD_ne]; ring
     have hB : h3BallActB g (sphereToBall (OnePoint.some ξ)) =
-        8 * ((g.1 0 0 * ξ + g.1 0 1) * starRingEnd ℂ (g.1 1 0 * ξ + g.1 1 1)) / (D : ℂ) := by
+        8 * ((g.val 0 0 * ξ + g.val 0 1) * starRingEnd ℂ (g.val 1 0 * ξ + g.val 1 1)) /
+          (D : ℂ) := by
       dsimp only [h3BallActB]; rw [hN, hNp]; dsimp only [sphereToBall]
       have hD_c : (D : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hD_ne
       have hconj_ξ : starRingEnd ℂ ((2 : ℂ) * ξ / (D : ℂ)) =
@@ -1090,27 +1101,29 @@ theorem h3BallAct_sphereToBall (g : SpecialLinearGroup (Fin 2) ℂ) (x : OnePoin
       dsimp only [D] at hD_c ⊢; push_cast at hD_c ⊢; rw [hns_c] at hD_c ⊢
       field_simp [hD_c]; simp only [map_add, map_mul]; ring
     have hD_act : h3BallActD g (sphereToBall (OnePoint.some ξ)) =
-        4 * (Complex.normSq (g.1 0 0 * ξ + g.1 0 1) +
-          Complex.normSq (g.1 1 0 * ξ + g.1 1 1)) / D := by
+        4 * (Complex.normSq (g.val 0 0 * ξ + g.val 0 1) +
+          Complex.normSq (g.val 1 0 * ξ + g.val 1 1)) / D := by
       dsimp only [h3BallActD]; rw [hA, hC, h3BallNormSq_sphereToBall]; ring
     dsimp only [mobiusSphereAct]
     split_ifs with hden0
-    · have hnum_ne : g.1 0 0 * ξ + g.1 0 1 ≠ 0 := by
+    · have hnum_ne : g.val 0 0 * ξ + g.val 0 1 ≠ 0 := by
         intro hnum0
-        have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-          have := g.2; rw [Matrix.det_fin_two] at this; exact this
-        have : g.1 0 0 * (g.1 1 0 * ξ + g.1 1 1) - g.1 1 0 * (g.1 0 0 * ξ + g.1 0 1) = 0 := by
+        have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+          have := g.property; rw [Matrix.det_fin_two] at this; exact this
+        have : g.val 0 0 * (g.val 1 0 * ξ + g.val 1 1) -
+            g.val 1 0 * (g.val 0 0 * ξ + g.val 0 1) = 0 := by
           rw [hden0, hnum0]; ring
-        have : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 0 := by linear_combination this
+        have : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 0 := by linear_combination this
         rw [hdet] at this; norm_num at this
-      have hnum_pos : 0 < Complex.normSq (g.1 0 0 * ξ + g.1 0 1) := Complex.normSq_pos.mpr hnum_ne
+      have hnum_pos : 0 < Complex.normSq (g.val 0 0 * ξ + g.val 0 1) :=
+        Complex.normSq_pos.mpr hnum_ne
       dsimp only [h3BallAct, ContinuousMap.coe_mk]
       rw [hA, hC, hB, hD_act, hden0]
       dsimp only [sphereToBall]
       simp only [map_zero, mul_zero, zero_div, add_zero, sub_zero]
       exact Prod.ext rfl (div_self (by positivity))
-    · set α : ℂ := g.1 0 0 * ξ + g.1 0 1
-      set β : ℂ := g.1 1 0 * ξ + g.1 1 1
+    · set α : ℂ := g.val 0 0 * ξ + g.val 0 1
+      set β : ℂ := g.val 1 0 * ξ + g.val 1 1
       have hden_pos : 0 < Complex.normSq β := Complex.normSq_pos.mpr hden0
       have hsum_pos : 0 < Complex.normSq α + Complex.normSq β := by
         linarith [Complex.normSq_nonneg α]

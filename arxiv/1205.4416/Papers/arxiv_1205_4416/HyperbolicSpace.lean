@@ -47,22 +47,22 @@ structure H3Point where
 $\begin{pmatrix} a & b \\ c & d \end{pmatrix} \in \mathrm{SL}_2(\mathbb{C})$
 acting on $(z, r) \in \mathbb{H}^3$. -/
 @[expose] noncomputable def h3Denom (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) : ℝ :=
-  Complex.normSq (g.1 1 0 * p.z + g.1 1 1) + Complex.normSq (g.1 1 0) * p.r ^ 2
+  Complex.normSq (g.val 1 0 * p.z + g.val 1 1) + Complex.normSq (g.val 1 0) * p.r ^ 2
 
 theorem h3Denom_pos (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
     0 < h3Denom g p := by
-  have hc_nn : 0 ≤ Complex.normSq (g.1 1 0) * p.r ^ 2 :=
+  have hc_nn : 0 ≤ Complex.normSq (g.val 1 0) * p.r ^ 2 :=
     mul_nonneg (Complex.normSq_nonneg _) (sq_nonneg _)
-  have hcz_nn : 0 ≤ Complex.normSq (g.1 1 0 * p.z + g.1 1 1) := Complex.normSq_nonneg _
+  have hcz_nn : 0 ≤ Complex.normSq (g.val 1 0 * p.z + g.val 1 1) := Complex.normSq_nonneg _
   by_contra hle
   push Not at hle
   dsimp only [h3Denom] at hle
-  have h1 : Complex.normSq (g.1 1 0 * p.z + g.1 1 1) = 0 := by linarith
-  have h2 : Complex.normSq (g.1 1 0) * p.r ^ 2 = 0 := by linarith
-  have hc0 : g.1 1 0 = 0 := by
+  have h1 : Complex.normSq (g.val 1 0 * p.z + g.val 1 1) = 0 := by linarith
+  have h2 : Complex.normSq (g.val 1 0) * p.r ^ 2 = 0 := by linarith
+  have hc0 : g.val 1 0 = 0 := by
     have hr0 : p.r ^ 2 ≠ 0 := pow_ne_zero 2 p.hr.ne'
     exact Complex.normSq_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right hr0)
-  have hd0 : g.1 1 1 = 0 := by
+  have hd0 : g.val 1 1 = 0 := by
     have hcz0 := Complex.normSq_eq_zero.mp h1
     simpa [hc0] using hcz0
   have hdet := g.prop
@@ -71,8 +71,8 @@ theorem h3Denom_pos (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
 
 /-- Poincaré extension action of $\mathrm{SL}_2(\mathbb{C})$ on $\mathbb{H}^3$. -/
 @[expose] noncomputable def h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) : H3Point where
-  z := ((g.1 0 0 * p.z + g.1 0 1) * starRingEnd ℂ (g.1 1 0 * p.z + g.1 1 1) +
-      g.1 0 0 * starRingEnd ℂ (g.1 1 0) * (p.r ^ 2 : ℂ)) / (h3Denom g p : ℂ)
+  z := ((g.val 0 0 * p.z + g.val 0 1) * starRingEnd ℂ (g.val 1 0 * p.z + g.val 1 1) +
+      g.val 0 0 * starRingEnd ℂ (g.val 1 0) * (p.r ^ 2 : ℂ)) / (h3Denom g p : ℂ)
   r := p.r / h3Denom g p
   hr := div_pos p.hr (h3Denom_pos g p)
 
@@ -106,16 +106,16 @@ private lemma normSq_toQuat_add (c d : ℂ) (p : H3Point) :
 
 private lemma toQuat_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
     toQuat (h3Act g p) =
-      (toQuatC (g.1 0 0) * toQuat p + toQuatC (g.1 0 1)) *
-        (toQuatC (g.1 1 0) * toQuat p + toQuatC (g.1 1 1))⁻¹ := by
+      (toQuatC (g.val 0 0) * toQuat p + toQuatC (g.val 0 1)) *
+        (toQuatC (g.val 1 0) * toQuat p + toQuatC (g.val 1 1))⁻¹ := by
   have hdet := g.prop
   rw [Matrix.det_fin_two] at hdet
-  have hdet_re : (g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0).re = 1 := by rw [hdet]; simp
-  have hdet_im : (g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0).im = 0 := by rw [hdet]; simp
-  have hnorm : (toQuatC (g.1 1 0) * toQuat p + toQuatC (g.1 1 1)).normSq = h3Denom g p :=
-    normSq_toQuat_add (g.1 1 0) (g.1 1 1) p
+  have hdet_re : (g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0).re = 1 := by rw [hdet]; simp
+  have hdet_im : (g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0).im = 0 := by rw [hdet]; simp
+  have hnorm : (toQuatC (g.val 1 0) * toQuat p + toQuatC (g.val 1 1)).normSq = h3Denom g p :=
+    normSq_toQuat_add (g.val 1 0) (g.val 1 1) p
   rw [Quaternion.inv_def, hnorm, mul_smul_comm]
-  let a := g.1 0 0; let b := g.1 0 1; let c := g.1 1 0; let d := g.1 1 1
+  let a := g.val 0 0; let b := g.val 0 1; let c := g.val 1 0; let d := g.val 1 1
   have hre_det : a.re * d.re - a.im * d.im - (b.re * c.re - b.im * c.im) = 1 := by
     simpa [a, b, c, d, Complex.sub_re, Complex.mul_re] using hdet_re
   have him_det : a.re * d.im + a.im * d.re - (b.re * c.im + b.im * c.re) = 0 := by
@@ -156,8 +156,8 @@ private lemma toQuat_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
       mul_eq_mul_left_iff, inv_eq_zero]
     left
     simp only [Complex.sub_re, Complex.mul_re] at hdet_re
-    calc p.r = p.r * ((g.1 0 0).re * (g.1 1 1).re - (g.1 0 0).im * (g.1 1 1).im -
-          ((g.1 0 1).re * (g.1 1 0).re - (g.1 0 1).im * (g.1 1 0).im)) := by
+    calc p.r = p.r * ((g.val 0 0).re * (g.val 1 1).re - (g.val 0 0).im * (g.val 1 1).im -
+          ((g.val 0 1).re * (g.val 1 0).re - (g.val 0 1).im * (g.val 1 0).im)) := by
           rw [hdet_re, mul_one]
       _ = _ := by ring
   · simp only [toQuat, h3Act, toQuatC, Fin.isValue, star_add, star_mul,
@@ -169,8 +169,8 @@ private lemma toQuat_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
       zero_eq_mul, inv_eq_zero]
     right
     simp only [Complex.sub_im, Complex.mul_im] at hdet_im
-    calc _ = p.r * ((g.1 0 0).re * (g.1 1 1).im + (g.1 0 0).im * (g.1 1 1).re -
-          ((g.1 0 1).re * (g.1 1 0).im + (g.1 0 1).im * (g.1 1 0).re)) := by ring
+    calc _ = p.r * ((g.val 0 0).re * (g.val 1 1).im + (g.val 0 0).im * (g.val 1 1).re -
+          ((g.val 0 1).re * (g.val 1 0).im + (g.val 0 1).im * (g.val 1 0).re)) := by ring
       _ = 0 := by rw [hdet_im, mul_zero]
 
 private lemma toQuat_inj {p q : H3Point} (h : toQuat p = toQuat q) : p = q := by
@@ -182,48 +182,48 @@ theorem h3Act_mul (g h : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) :
     h3Act (g * h) p = h3Act g (h3Act h p) := by
   apply toQuat_inj
   rw [toQuat_h3Act, toQuat_h3Act, toQuat_h3Act]
-  have hv₂_ne : toQuatC (h.1 1 0) * toQuat p + toQuatC (h.1 1 1) ≠ 0 := by
+  have hv₂_ne : toQuatC (h.val 1 0) * toQuat p + toQuatC (h.val 1 1) ≠ 0 := by
     intro h0
-    have hn := normSq_toQuat_add (h.1 1 0) (h.1 1 1) p
+    have hn := normSq_toQuat_add (h.val 1 0) (h.val 1 1) p
     rw [h0, map_zero] at hn
     exact (h3Denom_pos h p).ne' hn.symm
   let q := toQuat p
-  let u₂ := toQuatC (h.1 0 0) * q + toQuatC (h.1 0 1)
-  let v₂ := toQuatC (h.1 1 0) * q + toQuatC (h.1 1 1)
-  have h1 : toQuatC (g.1 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 0 1) =
-      (toQuatC (g.1 0 0) * u₂ + toQuatC (g.1 0 1) * v₂) * v₂⁻¹ := by
-    calc toQuatC (g.1 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 0 1)
-        = (toQuatC (g.1 0 0) * u₂) * v₂⁻¹ + (toQuatC (g.1 0 1) * v₂) * v₂⁻¹ := by
-          rw [mul_assoc, mul_assoc (toQuatC (g.1 0 1)) v₂ v₂⁻¹, mul_inv_cancel₀ hv₂_ne, mul_one]
-      _ = (toQuatC (g.1 0 0) * u₂ + toQuatC (g.1 0 1) * v₂) * v₂⁻¹ := (add_mul _ _ _).symm
-  have h2 : toQuatC (g.1 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 1 1) =
-      (toQuatC (g.1 1 0) * u₂ + toQuatC (g.1 1 1) * v₂) * v₂⁻¹ := by
-    calc toQuatC (g.1 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 1 1)
-        = (toQuatC (g.1 1 0) * u₂) * v₂⁻¹ + (toQuatC (g.1 1 1) * v₂) * v₂⁻¹ := by
-          rw [mul_assoc, mul_assoc (toQuatC (g.1 1 1)) v₂ v₂⁻¹, mul_inv_cancel₀ hv₂_ne, mul_one]
-      _ = (toQuatC (g.1 1 0) * u₂ + toQuatC (g.1 1 1) * v₂) * v₂⁻¹ := (add_mul _ _ _).symm
-  have hden_eq : (toQuatC (g.1 0 0) * u₂ + toQuatC (g.1 0 1) * v₂) * v₂⁻¹ *
-      ((toQuatC (g.1 1 0) * u₂ + toQuatC (g.1 1 1) * v₂) * v₂⁻¹)⁻¹ =
-      (toQuatC (g.1 0 0) * u₂ + toQuatC (g.1 0 1) * v₂) *
-        (toQuatC (g.1 1 0) * u₂ + toQuatC (g.1 1 1) * v₂)⁻¹ := by
+  let u₂ := toQuatC (h.val 0 0) * q + toQuatC (h.val 0 1)
+  let v₂ := toQuatC (h.val 1 0) * q + toQuatC (h.val 1 1)
+  have h1 : toQuatC (g.val 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 0 1) =
+      (toQuatC (g.val 0 0) * u₂ + toQuatC (g.val 0 1) * v₂) * v₂⁻¹ := by
+    calc toQuatC (g.val 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 0 1)
+        = (toQuatC (g.val 0 0) * u₂) * v₂⁻¹ + (toQuatC (g.val 0 1) * v₂) * v₂⁻¹ := by
+          rw [mul_assoc, mul_assoc (toQuatC (g.val 0 1)) v₂ v₂⁻¹, mul_inv_cancel₀ hv₂_ne, mul_one]
+      _ = (toQuatC (g.val 0 0) * u₂ + toQuatC (g.val 0 1) * v₂) * v₂⁻¹ := (add_mul _ _ _).symm
+  have h2 : toQuatC (g.val 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 1 1) =
+      (toQuatC (g.val 1 0) * u₂ + toQuatC (g.val 1 1) * v₂) * v₂⁻¹ := by
+    calc toQuatC (g.val 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 1 1)
+        = (toQuatC (g.val 1 0) * u₂) * v₂⁻¹ + (toQuatC (g.val 1 1) * v₂) * v₂⁻¹ := by
+          rw [mul_assoc, mul_assoc (toQuatC (g.val 1 1)) v₂ v₂⁻¹, mul_inv_cancel₀ hv₂_ne, mul_one]
+      _ = (toQuatC (g.val 1 0) * u₂ + toQuatC (g.val 1 1) * v₂) * v₂⁻¹ := (add_mul _ _ _).symm
+  have hden_eq : (toQuatC (g.val 0 0) * u₂ + toQuatC (g.val 0 1) * v₂) * v₂⁻¹ *
+      ((toQuatC (g.val 1 0) * u₂ + toQuatC (g.val 1 1) * v₂) * v₂⁻¹)⁻¹ =
+      (toQuatC (g.val 0 0) * u₂ + toQuatC (g.val 0 1) * v₂) *
+        (toQuatC (g.val 1 0) * u₂ + toQuatC (g.val 1 1) * v₂)⁻¹ := by
     rw [mul_inv_rev, inv_inv, mul_assoc, ← mul_assoc v₂⁻¹ v₂ _,
       inv_mul_cancel₀ hv₂_ne, one_mul]
-  have hmul : (toQuatC (g.1 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 0 1)) *
-      (toQuatC (g.1 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 1 1))⁻¹ =
-      (toQuatC (g.1 0 0) * u₂ + toQuatC (g.1 0 1) * v₂) *
-        (toQuatC (g.1 1 0) * u₂ + toQuatC (g.1 1 1) * v₂)⁻¹ := by
+  have hmul : (toQuatC (g.val 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 0 1)) *
+      (toQuatC (g.val 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 1 1))⁻¹ =
+      (toQuatC (g.val 0 0) * u₂ + toQuatC (g.val 0 1) * v₂) *
+        (toQuatC (g.val 1 0) * u₂ + toQuatC (g.val 1 1) * v₂)⁻¹ := by
     rw [h1, h2, hden_eq]
-  rw [show (toQuatC (g.1 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 0 1)) *
-      (toQuatC (g.1 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.1 1 1))⁻¹ =
-      (toQuatC (g.1 0 0) * u₂ + toQuatC (g.1 0 1) * v₂) *
-        (toQuatC (g.1 1 0) * u₂ + toQuatC (g.1 1 1) * v₂)⁻¹ from hmul]
-  have hm00 : (g * h).1 0 0 = g.1 0 0 * h.1 0 0 + g.1 0 1 * h.1 1 0 := by
+  rw [show (toQuatC (g.val 0 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 0 1)) *
+      (toQuatC (g.val 1 0) * (u₂ * v₂⁻¹) + toQuatC (g.val 1 1))⁻¹ =
+      (toQuatC (g.val 0 0) * u₂ + toQuatC (g.val 0 1) * v₂) *
+        (toQuatC (g.val 1 0) * u₂ + toQuatC (g.val 1 1) * v₂)⁻¹ from hmul]
+  have hm00 : (g * h).val 0 0 = g.val 0 0 * h.val 0 0 + g.val 0 1 * h.val 1 0 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
-  have hm01 : (g * h).1 0 1 = g.1 0 0 * h.1 0 1 + g.1 0 1 * h.1 1 1 := by
+  have hm01 : (g * h).val 0 1 = g.val 0 0 * h.val 0 1 + g.val 0 1 * h.val 1 1 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
-  have hm10 : (g * h).1 1 0 = g.1 1 0 * h.1 0 0 + g.1 1 1 * h.1 1 0 := by
+  have hm10 : (g * h).val 1 0 = g.val 1 0 * h.val 0 0 + g.val 1 1 * h.val 1 0 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
-  have hm11 : (g * h).1 1 1 = g.1 1 0 * h.1 0 1 + g.1 1 1 * h.1 1 1 := by
+  have hm11 : (g * h).val 1 1 = g.val 1 0 * h.val 0 1 + g.val 1 1 * h.val 1 1 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
   rw [hm00, hm01, hm10, hm11]
   simp only [toQuatC_add, toQuatC_mul]
@@ -276,10 +276,10 @@ private theorem h3CoshDist_h3Act_upper (a b : ℂ) (ha : a ≠ 0) (p q : H3Point
     intro x
     dsimp only [h3Act]
     rw [hden x]
-    have h00 : (slUpper a b ha).1 0 0 = a := by simp [slUpper]
-    have h01 : (slUpper a b ha).1 0 1 = b := by simp [slUpper]
-    have h10 : (slUpper a b ha).1 1 0 = 0 := by simp [slUpper]
-    have h11 : (slUpper a b ha).1 1 1 = a⁻¹ := by simp [slUpper]
+    have h00 : (slUpper a b ha).val 0 0 = a := by simp [slUpper]
+    have h01 : (slUpper a b ha).val 0 1 = b := by simp [slUpper]
+    have h10 : (slUpper a b ha).val 1 0 = 0 := by simp [slUpper]
+    have h11 : (slUpper a b ha).val 1 1 = a⁻¹ := by simp [slUpper]
     rw [h00, h01, h10, h11]
     simp only [zero_mul, zero_add, map_inv₀, map_zero, mul_zero, add_zero]
     rw [div_eq_mul_inv, Complex.ofReal_inv, inv_inv]
@@ -354,24 +354,24 @@ private theorem h3CoshDist_h3Act_inv (p q : H3Point) :
 /-- Hyperbolic metric kernel $\cosh d(p, q)$ is invariant under `SL₂(ℂ)`. -/
 theorem h3CoshDist_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p q : H3Point) :
     h3CoshDist (h3Act g p) (h3Act g q) = h3CoshDist p q := by
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-    rw [← Matrix.det_fin_two, g.2]
-  by_cases hc : g.1 1 0 = 0
-  · have ha : g.1 0 0 ≠ 0 := by
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+    rw [← Matrix.det_fin_two, g.property]
+  by_cases hc : g.val 1 0 = 0
+  · have ha : g.val 0 0 ≠ 0 := by
       intro h0
       rw [h0, zero_mul, hc, mul_zero, sub_zero] at hdet
       exact zero_ne_one hdet
-    have hd : g.1 1 1 = (g.1 0 0)⁻¹ := by
+    have hd : g.val 1 1 = (g.val 0 0)⁻¹ := by
       rw [hc, mul_zero, sub_zero] at hdet
       exact eq_inv_of_mul_eq_one_right hdet
-    have hg : g = slUpper (g.1 0 0) (g.1 0 1) ha := by
+    have hg : g = slUpper (g.val 0 0) (g.val 0 1) ha := by
       ext i j
       fin_cases i <;> fin_cases j <;> simp [slUpper, hc, hd]
     rw [hg]
-    exact h3CoshDist_h3Act_upper (g.1 0 0) (g.1 0 1) ha p q
-  · have hcinv : (g.1 1 0)⁻¹ ≠ 0 := inv_ne_zero hc
-    let u₁ := slUpper (g.1 1 0)⁻¹ (g.1 0 0) hcinv
-    let u₂ := slUpper 1 ((g.1 1 0)⁻¹ * g.1 1 1) one_ne_zero
+    exact h3CoshDist_h3Act_upper (g.val 0 0) (g.val 0 1) ha p q
+  · have hcinv : (g.val 1 0)⁻¹ ≠ 0 := inv_ne_zero hc
+    let u₁ := slUpper (g.val 1 0)⁻¹ (g.val 0 0) hcinv
+    let u₂ := slUpper 1 ((g.val 1 0)⁻¹ * g.val 1 1) one_ne_zero
     have hg : g = u₁ * slInv * u₂ := by
       ext i j
       fin_cases i <;> fin_cases j <;> dsimp
@@ -380,11 +380,11 @@ theorem h3CoshDist_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p q : H3Point) :
           Fin.sum_univ_two, Fin.isValue, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
           Matrix.cons_val_fin_one, Matrix.cons_val_one, mul_zero,
           add_zero, zero_add, mul_neg, mul_one]
-        have hbc : g.1 0 0 * g.1 1 1 - 1 = g.1 0 1 * g.1 1 0 := by linear_combination hdet
-        calc g.1 0 1 = (g.1 0 1 * g.1 1 0) * (g.1 1 0)⁻¹ := by
+        have hbc : g.val 0 0 * g.val 1 1 - 1 = g.val 0 1 * g.val 1 0 := by linear_combination hdet
+        calc g.val 0 1 = (g.val 0 1 * g.val 1 0) * (g.val 1 0)⁻¹ := by
               rw [mul_assoc, mul_inv_cancel₀ hc, mul_one]
-          _ = (g.1 0 0 * g.1 1 1 - 1) * (g.1 1 0)⁻¹ := by rw [hbc]
-          _ = -((g.1 1 0)⁻¹ * 1) + g.1 0 0 * ((g.1 1 0)⁻¹ * g.1 1 1) := by ring
+          _ = (g.val 0 0 * g.val 1 1 - 1) * (g.val 1 0)⁻¹ := by rw [hbc]
+          _ = -((g.val 1 0)⁻¹ * 1) + g.val 0 0 * ((g.val 1 0)⁻¹ * g.val 1 1) := by ring
           _ = _ := by simp only [inv_one]; ring
       · simp [u₁, u₂, slUpper, slInv, Matrix.mul_apply, Fin.sum_univ_two]
       · simp [u₁, u₂, slUpper, slInv, Matrix.mul_apply, Fin.sum_univ_two, mul_inv_cancel_left₀ hc]
@@ -434,8 +434,8 @@ theorem h3Dist_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p q : H3Point) :
 /-- Frobenius / Hilbert–Schmidt squared norm $\|g\|^2 = |a|^2 + |b|^2 + |c|^2 + |d|^2$
 on $\mathrm{SL}_2(\mathbb{C})$. -/
 @[expose] noncomputable def sl2NormSq (g : SpecialLinearGroup (Fin 2) ℂ) : ℝ :=
-  Complex.normSq (g.1 0 0) + Complex.normSq (g.1 0 1) +
-    Complex.normSq (g.1 1 0) + Complex.normSq (g.1 1 1)
+  Complex.normSq (g.val 0 0) + Complex.normSq (g.val 0 1) +
+    Complex.normSq (g.val 1 0) + Complex.normSq (g.val 1 1)
 
 theorem sl2NormSq_nonneg (g : SpecialLinearGroup (Fin 2) ℂ) : 0 ≤ sl2NormSq g := by
   dsimp only [sl2NormSq]
@@ -448,11 +448,11 @@ theorem h3CoshDist_basepoint (g : SpecialLinearGroup (Fin 2) ℂ) :
     h3CoshDist (h3Act g h3Basepoint) h3Basepoint = sl2NormSq g / 2 := by
   have hD_pos : 0 < h3Denom g h3Basepoint := h3Denom_pos g h3Basepoint
   have hD_eq : h3Denom g h3Basepoint =
-      Complex.normSq (g.1 1 0) + Complex.normSq (g.1 1 1) := by
+      Complex.normSq (g.val 1 0) + Complex.normSq (g.val 1 1) := by
     simp [h3Denom, h3Basepoint, add_comm]
   have hdet := g.prop
   rw [Matrix.det_fin_two] at hdet
-  let a := g.1 0 0; let b := g.1 0 1; let c := g.1 1 0; let d := g.1 1 1
+  let a := g.val 0 0; let b := g.val 0 1; let c := g.val 1 0; let d := g.val 1 1
   have hdet_sq : Complex.normSq (a * d - b * c) = 1 := by
     have h1 : a * d - b * c = 1 := hdet
     rw [h1, Complex.normSq_one]
@@ -505,13 +505,13 @@ theorem sl2NormSq_ge_two (g : SpecialLinearGroup (Fin 2) ℂ) : 2 ≤ sl2NormSq 
 $\mathrm{SL}_2(\mathbb{C})$. -/
 theorem sl2NormSq_mul_le (g h : SpecialLinearGroup (Fin 2) ℂ) :
     sl2NormSq (g * h) ≤ sl2NormSq g * sl2NormSq h := by
-  have hm00 : (g * h).1 0 0 = g.1 0 0 * h.1 0 0 + g.1 0 1 * h.1 1 0 := by
+  have hm00 : (g * h).val 0 0 = g.val 0 0 * h.val 0 0 + g.val 0 1 * h.val 1 0 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
-  have hm01 : (g * h).1 0 1 = g.1 0 0 * h.1 0 1 + g.1 0 1 * h.1 1 1 := by
+  have hm01 : (g * h).val 0 1 = g.val 0 0 * h.val 0 1 + g.val 0 1 * h.val 1 1 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
-  have hm10 : (g * h).1 1 0 = g.1 1 0 * h.1 0 0 + g.1 1 1 * h.1 1 0 := by
+  have hm10 : (g * h).val 1 0 = g.val 1 0 * h.val 0 0 + g.val 1 1 * h.val 1 0 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
-  have hm11 : (g * h).1 1 1 = g.1 1 0 * h.1 0 1 + g.1 1 1 * h.1 1 1 := by
+  have hm11 : (g * h).val 1 1 = g.val 1 0 * h.val 0 1 + g.val 1 1 * h.val 1 1 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two]
   have hcs : ∀ x₁ x₂ y₁ y₂ : ℂ,
       Complex.normSq (x₁ * y₁ + x₂ * y₂) ≤
@@ -526,34 +526,35 @@ theorem sl2NormSq_mul_le (g h : SpecialLinearGroup (Fin 2) ℂ) :
     linarith [Complex.normSq_nonneg (x₁ * starRingEnd ℂ y₂ - x₂ * starRingEnd ℂ y₁)]
   dsimp only [sl2NormSq]
   rw [hm00, hm01, hm10, hm11]
-  have h00 := hcs (g.1 0 0) (g.1 0 1) (h.1 0 0) (h.1 1 0)
-  have h01 := hcs (g.1 0 0) (g.1 0 1) (h.1 0 1) (h.1 1 1)
-  have h10 := hcs (g.1 1 0) (g.1 1 1) (h.1 0 0) (h.1 1 0)
-  have h11 := hcs (g.1 1 0) (g.1 1 1) (h.1 0 1) (h.1 1 1)
+  have h00 := hcs (g.val 0 0) (g.val 0 1) (h.val 0 0) (h.val 1 0)
+  have h01 := hcs (g.val 0 0) (g.val 0 1) (h.val 0 1) (h.val 1 1)
+  have h10 := hcs (g.val 1 0) (g.val 1 1) (h.val 0 0) (h.val 1 0)
+  have h11 := hcs (g.val 1 0) (g.val 1 1) (h.val 0 1) (h.val 1 1)
   linarith
 
 /-- In $\mathrm{SL}_2(\mathbb{C})$, $\|g^{-1}\|^2 = \|g\|^2$. -/
 theorem sl2NormSq_inv (g : SpecialLinearGroup (Fin 2) ℂ) :
     sl2NormSq g⁻¹ = sl2NormSq g := by
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-    rw [← Matrix.det_fin_two, g.2]
-  have hinv : g⁻¹.1 = !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] := by
-    have hmul : g.1 * !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] = 1 := by
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+    rw [← Matrix.det_fin_two, g.property]
+  have hinv : g⁻¹.val = !![g.val 1 1, -g.val 0 1; -g.val 1 0, g.val 0 0] := by
+    have hmul : g.val * !![g.val 1 1, -g.val 0 1; -g.val 1 0, g.val 0 0] = 1 := by
       ext i j
       fin_cases i <;> fin_cases j
       · simpa [Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg] using hdet
       · simpa [Matrix.mul_apply, Fin.sum_univ_two] using
-          (show g.1 0 0 * (-g.1 0 1) + g.1 0 1 * g.1 0 0 = 0 by ring)
+          (show g.val 0 0 * (-g.val 0 1) + g.val 0 1 * g.val 0 0 = 0 by ring)
       · simpa [Matrix.mul_apply, Fin.sum_univ_two] using
-          (show g.1 1 0 * g.1 1 1 + g.1 1 1 * (-g.1 1 0) = 0 by ring)
+          (show g.val 1 0 * g.val 1 1 + g.val 1 1 * (-g.val 1 0) = 0 by ring)
       · simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_comm, sub_eq_add_neg, add_comm] using hdet
-    have h1 : g⁻¹.1 * g.1 = 1 := by
-      change (g⁻¹ * g).1 = (1 : SpecialLinearGroup (Fin 2) ℂ).1
+    have h1 : g⁻¹.val * g.val = 1 := by
+      change (g⁻¹ * g).val = (1 : SpecialLinearGroup (Fin 2) ℂ).val
       rw [inv_mul_cancel]
-    calc g⁻¹.1 = g⁻¹.1 * 1 := (Matrix.mul_one _).symm
-      _ = g⁻¹.1 * (g.1 * !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0]) := by rw [hmul]
-      _ = (g⁻¹.1 * g.1) * !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] := (Matrix.mul_assoc _ _ _).symm
-      _ = !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] := by rw [h1, Matrix.one_mul]
+    calc g⁻¹.val = g⁻¹.val * 1 := (Matrix.mul_one _).symm
+      _ = g⁻¹.val * (g.val * !![g.val 1 1, -g.val 0 1; -g.val 1 0, g.val 0 0]) := by rw [hmul]
+      _ = (g⁻¹.val * g.val) * !![g.val 1 1, -g.val 0 1; -g.val 1 0, g.val 0 0] :=
+        (Matrix.mul_assoc _ _ _).symm
+      _ = !![g.val 1 1, -g.val 0 1; -g.val 1 0, g.val 0 0] := by rw [h1, Matrix.one_mul]
   dsimp only [sl2NormSq]
   rw [hinv]
   simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val',

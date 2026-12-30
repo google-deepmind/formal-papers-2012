@@ -47,10 +47,10 @@ theorem dirichlet_approx_unit_coprime {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ �
       |θ - (r : ℝ) / (q : ℝ)| ≤ 1 / ((q : ℝ) * (M : ℝ)) := by
   -- Map k ∈ Fin (M + 1) to the bin ⌊M * fract (k * θ)⌋ ∈ Fin M
   let bin : Fin (M + 1) → Fin M := fun k ↦
-    ⟨Nat.floor ((M : ℝ) * Int.fract ((k.1 : ℝ) * θ)), by
-      have hf1 : Int.fract ((k.1 : ℝ) * θ) < 1 := Int.fract_lt_one _
+    ⟨Nat.floor ((M : ℝ) * Int.fract ((k.val : ℝ) * θ)), by
+      have hf1 : Int.fract ((k.val : ℝ) * θ) < 1 := Int.fract_lt_one _
       have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (show 0 < M by omega)
-      have hlt : (M : ℝ) * Int.fract ((k.1 : ℝ) * θ) < (M : ℝ) := by nlinarith
+      have hlt : (M : ℝ) * Int.fract ((k.val : ℝ) * θ) < (M : ℝ) := by nlinarith
       exact (Nat.floor_lt (mul_nonneg hM_pos.le (Int.fract_nonneg _))).mpr hlt⟩
   have hcard : Fintype.card (Fin M) < Fintype.card (Fin (M + 1)) := by simp
   obtain ⟨k₁, k₂, hne, hbin⟩ := Fintype.exists_ne_map_eq_of_card_lt bin hcard
@@ -58,25 +58,25 @@ theorem dirichlet_approx_unit_coprime {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ �
   have hpair : ∃ a b : ℕ, a < b ∧ b ≤ M ∧
       |Int.fract ((b : ℝ) * θ) - Int.fract ((a : ℝ) * θ)| < 1 / (M : ℝ) := by
     have hdiff : ∀ x y : Fin (M + 1), bin x = bin y →
-        |Int.fract ((y.1 : ℝ) * θ) - Int.fract ((x.1 : ℝ) * θ)| < 1 / (M : ℝ) := by
+        |Int.fract ((y.val : ℝ) * θ) - Int.fract ((x.val : ℝ) * θ)| < 1 / (M : ℝ) := by
       intro x y hxy
       have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (show 0 < M by omega)
-      have heq : Nat.floor ((M : ℝ) * Int.fract ((x.1 : ℝ) * θ)) =
-          Nat.floor ((M : ℝ) * Int.fract ((y.1 : ℝ) * θ)) := congrArg Fin.val hxy
-      set m : ℕ := Nat.floor ((M : ℝ) * Int.fract ((x.1 : ℝ) * θ))
-      have hx_lo : (m : ℝ) ≤ (M : ℝ) * Int.fract ((x.1 : ℝ) * θ) :=
+      have heq : Nat.floor ((M : ℝ) * Int.fract ((x.val : ℝ) * θ)) =
+          Nat.floor ((M : ℝ) * Int.fract ((y.val : ℝ) * θ)) := congrArg Fin.val hxy
+      set m : ℕ := Nat.floor ((M : ℝ) * Int.fract ((x.val : ℝ) * θ))
+      have hx_lo : (m : ℝ) ≤ (M : ℝ) * Int.fract ((x.val : ℝ) * θ) :=
         Nat.floor_le (mul_nonneg hM_pos.le (Int.fract_nonneg _))
-      have hx_hi : (M : ℝ) * Int.fract ((x.1 : ℝ) * θ) < (m : ℝ) + 1 :=
+      have hx_hi : (M : ℝ) * Int.fract ((x.val : ℝ) * θ) < (m : ℝ) + 1 :=
         Nat.lt_floor_add_one _
-      have hy_lo : (m : ℝ) ≤ (M : ℝ) * Int.fract ((y.1 : ℝ) * θ) := by
+      have hy_lo : (m : ℝ) ≤ (M : ℝ) * Int.fract ((y.val : ℝ) * θ) := by
         rw [heq]; exact Nat.floor_le (mul_nonneg hM_pos.le (Int.fract_nonneg _))
-      have hy_hi : (M : ℝ) * Int.fract ((y.1 : ℝ) * θ) < (m : ℝ) + 1 := by
+      have hy_hi : (M : ℝ) * Int.fract ((y.val : ℝ) * θ) < (m : ℝ) + 1 := by
         rw [heq]; exact Nat.lt_floor_add_one _
       rw [abs_lt, lt_div_iff₀ hM_pos, ← neg_div, div_lt_iff₀ hM_pos]
       constructor <;> nlinarith
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · exact ⟨k₁.1, k₂.1, hlt, Nat.le_of_lt_succ k₂.2, hdiff k₁ k₂ hbin⟩
-    · exact ⟨k₂.1, k₁.1, hgt, Nat.le_of_lt_succ k₁.2, hdiff k₂ k₁ hbin.symm⟩
+    · exact ⟨k₁.val, k₂.val, hlt, Nat.le_of_lt_succ k₂.isLt, hdiff k₁ k₂ hbin⟩
+    · exact ⟨k₂.val, k₁.val, hgt, Nat.le_of_lt_succ k₁.isLt, hdiff k₂ k₁ hbin.symm⟩
   obtain ⟨a, b, hab, hbM, hfrac⟩ := hpair
   let q₀ : ℕ := b - a
   have hq₀_pos : 1 ≤ q₀ := by omega

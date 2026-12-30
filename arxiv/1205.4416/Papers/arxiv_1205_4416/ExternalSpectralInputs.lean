@@ -189,10 +189,10 @@ structure KontorovichOhBisectorCounting where
         ‖φ (sl2GaussianToComplex γ₁) - φ (sl2GaussianToComplex γ₂)‖ ≤
           L * Real.exp (-R / 2) *
             ∑ i : Fin 2, ∑ j : Fin 2,
-              ‖(sl2GaussianToComplex γ₁).1 i j - (sl2GaussianToComplex γ₂).1 i j‖) →
+              ‖(sl2GaussianToComplex γ₁).val i j - (sl2GaussianToComplex γ₂).val i j‖) →
       ‖(∑ γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
-          apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
-          φ (sl2GaussianToComplex γ.1)) -
+          apollonianSpinMod q ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀),
+          φ (sl2GaussianToComplex γ.val)) -
         ((1 / (Fintype.card (varjuGammaBar q) : ℝ) : ℝ) : ℂ) *
           (∑ γ ∈ apollonianSpinBall R, φ (sl2GaussianToComplex γ))‖ ≤
         cMix * (1 + L) * Real.exp (Θ₀ * R)
@@ -215,8 +215,8 @@ structure KontorovichOhBisectorCounting where
           ((((apollonianSpinBall R₁).attach ×ˢ (apollonianSpinBall R₂).attach).filter
             (fun p ↦ cCurv * Real.exp (R₁ + R₂) ≤
               ((apollonianSpinToSO
-                (⟨p.1.1, ((mem_apollonianSpinBall R₁ p.1.1).mp p.1.2).2⟩ *
-                 ⟨p.2.1, ((mem_apollonianSpinBall R₂ p.2.1).mp p.2.2).2⟩) *ᵥ v₀) 0 :
+                (⟨p.1.val, ((mem_apollonianSpinBall R₁ p.1.val).mp p.1.property).2⟩ *
+                 ⟨p.2.val, ((mem_apollonianSpinBall R₂ p.2.val).mp p.2.property).2⟩) *ᵥ v₀) 0 :
                 ℝ))).card : ℝ)
 
 /-- Effective unweighted congruence-coset equidistribution (`lem:spec0`) on
@@ -225,7 +225,8 @@ theorem KontorovichOhBisectorCounting.hcoset_equidist
     (hKO : KontorovichOhBisectorCounting) (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
     (γ₀ : varjuGammaBar q) (R : ℝ) (hR : 0 ≤ R) :
     |(((apollonianSpinBall R).attach.filter (fun γ ↦
-        apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀)).card : ℝ) -
+        apollonianSpinMod q
+          ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ = γ₀)).card : ℝ) -
       (1 / (Fintype.card (varjuGammaBar q) : ℝ)) * ((apollonianSpinBall R).card : ℝ)| ≤
       hKO.cMix * Real.exp (hKO.Θ₀ * R) := by
   have h := hKO.hcoset_equidist_lipschitz q γ₀ R 0 hR le_rfl (fun _ ↦ 1)

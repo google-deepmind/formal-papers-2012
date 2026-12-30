@@ -226,7 +226,7 @@ theorem tsum_exp_neg_sq_pos_le {c : ℝ} (hc : 0 < c) :
       calc ∑' n : ℕ, Real.exp (-c * ((n + 1 : ℕ) : ℝ) ^ 2)
           ≤ ∑' n : ℕ, Real.exp (-c) * (Real.exp (-c)) ^ n := by
             refine Summable.tsum_le_tsum (fun n ↦ ?_) hshift hgeom
-            rw [← Real.exp_nat_mul, ← Real.exp_add]
+            rw [← Real.exp_natCast_mul, ← Real.exp_add]
             apply Real.exp_le_exp.mpr
             have hn : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
             have hsq : ((n + 1 : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ 2 := by nlinarith

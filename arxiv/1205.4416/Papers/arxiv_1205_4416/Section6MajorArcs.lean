@@ -144,11 +144,11 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
         ((parabolicQuad (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) x y -
           (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) 0 - n : ℤ) : ℝ)) : ℝ) : ℂ)
   let φ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ := fun M ↦
-    if h : ∃ γ₂ : apollonianSpinBall R₂, sl2GaussianToComplex γ₂.1 = M then obs h.choose else 0
-  have hφ_eq : ∀ γ₂ : apollonianSpinBall R₂, φ (sl2GaussianToComplex γ₂.1) = obs γ₂ := by
+    if h : ∃ γ₂ : apollonianSpinBall R₂, sl2GaussianToComplex γ₂.val = M then obs h.choose else 0
+  have hφ_eq : ∀ γ₂ : apollonianSpinBall R₂, φ (sl2GaussianToComplex γ₂.val) = obs γ₂ := by
     intro γ₂
-    have hex : ∃ γ₂' : apollonianSpinBall R₂, sl2GaussianToComplex γ₂'.1 =
-        sl2GaussianToComplex γ₂.1 := ⟨γ₂, rfl⟩
+    have hex : ∃ γ₂' : apollonianSpinBall R₂, sl2GaussianToComplex γ₂'.val =
+        sl2GaussianToComplex γ₂.val := ⟨γ₂, rfl⟩
     dsimp only [φ]
     simp only [hex, ↓reduceDIte]
     congr 1
@@ -167,7 +167,7 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
       ‖φ (sl2GaussianToComplex γ₂) - φ (sl2GaussianToComplex γ₂')‖ ≤
         L_xy * Real.exp (-R₂ / 2) *
           ∑ a : Fin 2, ∑ b : Fin 2,
-            ‖(sl2GaussianToComplex γ₂).1 a b - (sl2GaussianToComplex γ₂').1 a b‖ := by
+            ‖(sl2GaussianToComplex γ₂).val a b - (sl2GaussianToComplex γ₂').val a b‖ := by
     intro γ₂ hγ₂ γ₂' hγ₂'
     rw [hφ_eq ⟨γ₂, hγ₂⟩, hφ_eq ⟨γ₂', hγ₂'⟩]
     dsimp only [obs]
@@ -179,7 +179,7 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
     set h₁ := hatFuncFT (K₀ / N * ((parabolicQuad v₁ x y - v₁ 0 - n : ℤ) : ℝ))
     set h₂ := hatFuncFT (K₀ / N * ((parabolicQuad v₂ x y - v₂ 0 - n : ℤ) : ℝ))
     set Δ := ∑ a : Fin 2, ∑ b : Fin 2,
-      ‖(sl2GaussianToComplex γ₂).1 a b - (sl2GaussianToComplex γ₂').1 a b‖
+      ‖(sl2GaussianToComplex γ₂).val a b - (sl2GaussianToComplex γ₂').val a b‖
     have hΔ_nn : 0 ≤ Δ := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
     have hD : ∀ k : Fin 4, |(v₁ k : ℝ) - (v₂ k : ℝ)| ≤
         C_v * Real.exp R₁ * Real.exp (R₂ / 2) * Δ := fun k ↦
@@ -256,7 +256,7 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
                 Real.exp (-R₂ / 2) * Δ := by dsimp only [L_xy]; ring
           linarith
   -- Partition `γ₂ ∈ (apollonianSpinBall R₂).attach` by `apollonianSpinMod (4 * q) γ₂ = γ₀`
-  let g₁ : apollonianSpinGroup := ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩
+  let g₁ : apollonianSpinGroup := ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩
   let γ₁bar : varjuGammaBar (4 * q) := apollonianSpinMod (4 * q) g₁
   let cval : varjuGammaBar (4 * q) → ℂ := fun γ₀ ↦
     ramanujanSum q (parabolicQuad (apollonianSpinToSO (rep γ₀) *ᵥ v₀) x y -
@@ -265,9 +265,9 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
       ramanujanSum q (parabolicQuad (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) x y -
         (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) 0 - n) =
         cval (γ₁bar * apollonianSpinMod (4 * q)
-          ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩) := by
+          ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩) := by
     intro γ₂
-    set g₂ : apollonianSpinGroup := ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩
+    set g₂ : apollonianSpinGroup := ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩
     have hmod_eq : apollonianSpinMod (4 * q) (g₁ * g₂) =
         apollonianSpinMod (4 * q) (rep (γ₁bar * apollonianSpinMod (4 * q) g₂)) := by
       rw [hrep, map_mul]
@@ -315,13 +315,14 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
         (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) 0 - n) * obs γ₂) =
       ∑ γ₀ : varjuGammaBar (4 * q), cval (γ₁bar * γ₀) *
         ∑ γ₂ ∈ (apollonianSpinBall R₂).attach.filter (fun γ₂ ↦
-          apollonianSpinMod (4 * q) ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩ = γ₀),
-          φ (sl2GaussianToComplex γ₂.1) := by
+          apollonianSpinMod (4 * q)
+            ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩ = γ₀),
+          φ (sl2GaussianToComplex γ₂.val) := by
     have h1 := Finset.sum_fiberwise_of_maps_to
       (s := (apollonianSpinBall R₂).attach)
       (t := (Finset.univ : Finset (varjuGammaBar (4 * q))))
       (g := fun γ₂ : apollonianSpinBall R₂ ↦
-        apollonianSpinMod (4 * q) ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩)
+        apollonianSpinMod (4 * q) ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩)
       (f := fun γ₂ : apollonianSpinBall R₂ ↦
         ramanujanSum q (parabolicQuad (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) x y -
           (spinProdMat R₁ R₂ (γ₁, γ₂) *ᵥ v₀) 0 - n) * obs γ₂)
@@ -334,7 +335,7 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
   have hsum_obs : ∑ γ₂ ∈ (apollonianSpinBall R₂).attach, obs γ₂ =
       ∑ γ ∈ apollonianSpinBall R₂, φ (sl2GaussianToComplex γ) := by
     have h1 : ∑ γ₂ ∈ (apollonianSpinBall R₂).attach, obs γ₂ =
-        ∑ γ₂ ∈ (apollonianSpinBall R₂).attach, φ (sl2GaussianToComplex γ₂.1) :=
+        ∑ γ₂ ∈ (apollonianSpinBall R₂).attach, φ (sl2GaussianToComplex γ₂.val) :=
       Finset.sum_congr rfl fun γ₂ _ ↦ (hφ_eq γ₂).symm
     rw [h1, Finset.sum_attach (apollonianSpinBall R₂) (fun γ ↦ φ (sl2GaussianToComplex γ))]
   have hshift : ∑ γ₀ : varjuGammaBar (4 * q), cval γ₀ =
@@ -343,15 +344,17 @@ theorem section6_per_xy_equidist (hKO : KontorovichOhBisectorCounting)
   rw [hpart, hsum_obs, hshift]
   have hdiff : (∑ γ₀ : varjuGammaBar (4 * q), cval (γ₁bar * γ₀) *
         ∑ γ₂ ∈ (apollonianSpinBall R₂).attach.filter (fun γ₂ ↦
-          apollonianSpinMod (4 * q) ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩ = γ₀),
-          φ (sl2GaussianToComplex γ₂.1)) -
+          apollonianSpinMod (4 * q)
+            ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩ = γ₀),
+          φ (sl2GaussianToComplex γ₂.val)) -
       (((1 / (Fintype.card (varjuGammaBar (4 * q)) : ℝ) : ℝ) : ℂ) *
         ∑ γ₀ : varjuGammaBar (4 * q), cval (γ₁bar * γ₀)) *
       (∑ γ ∈ apollonianSpinBall R₂, φ (sl2GaussianToComplex γ)) =
       ∑ γ₀ : varjuGammaBar (4 * q), cval (γ₁bar * γ₀) *
         ((∑ γ₂ ∈ (apollonianSpinBall R₂).attach.filter (fun γ₂ ↦
-            apollonianSpinMod (4 * q) ⟨γ₂.1, ((mem_apollonianSpinBall R₂ γ₂.1).mp γ₂.2).2⟩ = γ₀),
-            φ (sl2GaussianToComplex γ₂.1)) -
+            apollonianSpinMod (4 * q)
+              ⟨γ₂.val, ((mem_apollonianSpinBall R₂ γ₂.val).mp γ₂.property).2⟩ = γ₀),
+            φ (sl2GaussianToComplex γ₂.val)) -
           ((1 / (Fintype.card (varjuGammaBar (4 * q)) : ℝ) : ℝ) : ℂ) *
             (∑ γ ∈ apollonianSpinBall R₂, φ (sl2GaussianToComplex γ))) := by
     set S := ∑ γ ∈ apollonianSpinBall R₂, φ (sl2GaussianToComplex γ)
@@ -909,7 +912,7 @@ theorem section6_majorArc_cop_approx (hKO : KontorovichOhBisectorCounting)
               have : Finite (varjuGammaBar (4 * q)) :=
                 Finite.of_injective
                   (fun g : varjuGammaBar (4 * q) ↦
-                    fun i : Fin 2 ↦ fun j : Fin 2 ↦ ((g.1.1 i j).re, (g.1.1 i j).im))
+                    fun i : Fin 2 ↦ fun j : Fin 2 ↦ ((g.val.val i j).re, (g.val.val i j).im))
                   (fun g₁ g₂ h ↦ by
                     apply Subtype.ext; apply Subtype.ext; apply Matrix.ext; intro i j
                     have hij := congr_fun (congr_fun h i) j

@@ -50,12 +50,13 @@ open Complex Finset Matrix Real
 /-- Entrywise bound on `apollonianSpinToSO γ` for `γ ∈ apollonianSpinBall R`. -/
 theorem apollonianSpinToSO_ball_entry_abs_le {R : ℝ} (γ : {x // x ∈ apollonianSpinBall R})
     (i j : Fin 4) :
-    |((apollonianSpinToSO ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ i j : ℤ) : ℝ)| ≤
+    |((apollonianSpinToSO
+        ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩ i j : ℤ) : ℝ)| ≤
       4096 * Real.exp R := by
-  let g : apollonianSpinGroup := ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩
+  let g : apollonianSpinGroup := ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩
   have hent := apollonianSpinToSO_entry_abs_le g i j
-  have hnorm : sl2NormSq (sl2GaussianToComplex g.1) ≤ 2 * Real.exp R :=
-    sl2NormSq_le_of_h3Dist_basepoint_le _ ((mem_apollonianSpinBall R γ.1).mp γ.2).1
+  have hnorm : sl2NormSq (sl2GaussianToComplex g.val) ≤ 2 * Real.exp R :=
+    sl2NormSq_le_of_h3Dist_basepoint_le _ ((mem_apollonianSpinBall R γ.val).mp γ.property).1
   nlinarith
 
 /-- Curvature bound on `spinProdEnsemble R₁ R₂`:
@@ -65,22 +66,22 @@ theorem spinProdMat_curv_le (v₀ : Fin 4 → ℤ) (R₁ R₂ : ℝ)
     |(((spinProdMat R₁ R₂ p *ᵥ v₀) i : ℤ) : ℝ)| ≤
       (8192 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * Real.exp (R₁ + R₂) := by
   have hcurv := apollonianSpinToSO_curv_abs_le v₀ (spinProdElem R₁ R₂ p) i
-  have h1 : sl2NormSq (sl2GaussianToComplex p.1.1) ≤ 2 * Real.exp R₁ :=
-    sl2NormSq_le_of_h3Dist_basepoint_le _ ((mem_apollonianSpinBall R₁ p.1.1).mp p.1.2).1
-  have h2 : sl2NormSq (sl2GaussianToComplex p.2.1) ≤ 2 * Real.exp R₂ :=
-    sl2NormSq_le_of_h3Dist_basepoint_le _ ((mem_apollonianSpinBall R₂ p.2.1).mp p.2.2).1
-  have hmul : sl2NormSq (sl2GaussianToComplex (spinProdElem R₁ R₂ p).1) ≤
+  have h1 : sl2NormSq (sl2GaussianToComplex p.1.val) ≤ 2 * Real.exp R₁ :=
+    sl2NormSq_le_of_h3Dist_basepoint_le _ ((mem_apollonianSpinBall R₁ p.1.val).mp p.1.property).1
+  have h2 : sl2NormSq (sl2GaussianToComplex p.2.val) ≤ 2 * Real.exp R₂ :=
+    sl2NormSq_le_of_h3Dist_basepoint_le _ ((mem_apollonianSpinBall R₂ p.2.val).mp p.2.property).1
+  have hmul : sl2NormSq (sl2GaussianToComplex (spinProdElem R₁ R₂ p).val) ≤
       4 * Real.exp (R₁ + R₂) := by
-    have hmap : sl2GaussianToComplex (spinProdElem R₁ R₂ p).1 =
-        sl2GaussianToComplex p.1.1 * sl2GaussianToComplex p.2.1 := by
+    have hmap : sl2GaussianToComplex (spinProdElem R₁ R₂ p).val =
+        sl2GaussianToComplex p.1.val * sl2GaussianToComplex p.2.val := by
       dsimp only [spinProdElem]
-      exact map_mul sl2GaussianToComplex p.1.1 p.2.1
+      exact map_mul sl2GaussianToComplex p.1.val p.2.val
     rw [hmap, Real.exp_add]
-    have hnn2 : 0 ≤ sl2NormSq (sl2GaussianToComplex p.2.1) := by
+    have hnn2 : 0 ≤ sl2NormSq (sl2GaussianToComplex p.2.val) := by
       unfold sl2NormSq
       refine add_nonneg (add_nonneg (add_nonneg ?_ ?_) ?_) ?_ <;> exact Complex.normSq_nonneg _
-    calc sl2NormSq (sl2GaussianToComplex p.1.1 * sl2GaussianToComplex p.2.1)
-        ≤ sl2NormSq (sl2GaussianToComplex p.1.1) * sl2NormSq (sl2GaussianToComplex p.2.1) :=
+    calc sl2NormSq (sl2GaussianToComplex p.1.val * sl2GaussianToComplex p.2.val)
+        ≤ sl2NormSq (sl2GaussianToComplex p.1.val) * sl2NormSq (sl2GaussianToComplex p.2.val) :=
           sl2NormSq_mul_le _ _
       _ ≤ (2 * Real.exp R₁) * (2 * Real.exp R₂) :=
           mul_le_mul h1 h2 hnn2 (by positivity)
@@ -88,7 +89,7 @@ theorem spinProdMat_curv_le (v₀ : Fin 4 → ℤ) (R₁ R₂ : ℝ)
   have hsum_nn : 0 ≤ ∑ j : Fin 4, |(v₀ j : ℝ)| := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
   calc |(((spinProdMat R₁ R₂ p *ᵥ v₀) i : ℤ) : ℝ)|
       ≤ (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) *
-          sl2NormSq (sl2GaussianToComplex (spinProdElem R₁ R₂ p).1) := hcurv
+          sl2NormSq (sl2GaussianToComplex (spinProdElem R₁ R₂ p).val) := hcurv
     _ ≤ (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * (4 * Real.exp (R₁ + R₂)) :=
         mul_le_mul_of_nonneg_left hmul (by positivity)
     _ = (8192 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * Real.exp (R₁ + R₂) := by ring
@@ -244,7 +245,7 @@ private lemma card_zmod_quad_eq_zero_le {p : ℕ} [hp : Fact p.Prime] (A B C : Z
       Finset.one_lt_card.mp (lt_trans (by norm_num : 1 < 2) h3)
     have hsub12 : (((Finset.univ : Finset (ZMod p)).filter
         (fun x ↦ A * x ^ 2 + B * x + C = 0)).erase x₁).erase x₂ |>.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hcard := Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hne12.symm, hx₂⟩)
       rw [hemp, Finset.card_empty, Finset.card_erase_of_mem hx₁] at hcard
@@ -368,9 +369,9 @@ private lemma card_sl2ZiMod_ge {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤ p)
     rw [← hcardS]
     let emb : {t // t ∈ unitsZ ×ˢ ((Finset.univ : Finset (ZiMod p)) ×ˢ
         (Finset.univ : Finset (ZiMod p)))} → SpecialLinearGroup (Fin 2) (ZiMod p) :=
-      fun t ↦ ⟨mkSL t.1, hdet t.1 t.2⟩
+      fun t ↦ ⟨mkSL t.val, hdet t.val t.property⟩
     have hemb_inj : Function.Injective emb := fun a b hab ↦
-      Subtype.ext (hinj a.2 b.2 (congrArg Subtype.val hab))
+      Subtype.ext (hinj a.property b.property (congrArg Subtype.val hab))
     exact (Finset.card_image_of_injective S hemb_inj).symm ▸ Finset.card_le_univ _
   have hzi_card : (Finset.univ : Finset (ZiMod p)).card = p ^ 2 := by
     have heq : Fintype.card (ZiMod p) = p ^ 2 := by
@@ -403,14 +404,14 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
     [Fintype (SpecialLinearGroup (Fin 2) (ZiMod p))]
     (u w : Fin 4 → ZMod p) (hu : u ≠ 0) (hw : w ≠ 0) (z : ZMod p) :
     (((Finset.univ : Finset (SpecialLinearGroup (Fin 2) (ZiMod p))).filter
-        (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.1 i j * w j = z)).card : ℝ) ≤
+        (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.val i j * w j = z)).card : ℝ) ≤
       (6 / (p : ℝ)) * (Fintype.card (SpecialLinearGroup (Fin 2) (ZiMod p)) : ℝ) := by
   have hp2 : (2 : ZMod p) ≠ 0 := two_ne_zero_zmod (by omega)
   have hp_pos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp.out.pos
   -- Step 1: Without loss of generality, w 3 ≠ 0 ∨ w 1 ≠ 0 ∨ w 2 ≠ 0 (else right-multiply by S)
   suffices hmain : ∀ w' : Fin 4 → ZMod p, (w' 3 ≠ 0 ∨ w' 1 ≠ 0 ∨ w' 2 ≠ 0) →
       (((Finset.univ : Finset (SpecialLinearGroup (Fin 2) (ZiMod p))).filter
-          (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.1 i j * w' j = z)).card :
+          (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.val i j * w' j = z)).card :
           ℝ) ≤
         (6 / (p : ℝ)) * (Fintype.card (SpecialLinearGroup (Fin 2) (ZiMod p)) : ℝ) by
     by_cases hw' : w 3 ≠ 0 ∨ w 1 ≠ 0 ∨ w 2 ≠ 0
@@ -420,21 +421,22 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
         intro h0; apply hw; ext k; fin_cases k <;> simp [h0, hw'.1, hw'.2.1, hw'.2.2]
       let S : SpecialLinearGroup (Fin 2) (ZiMod p) :=
         ⟨!![0, -1; 1, 0], by simp [Matrix.det_fin_two_of]⟩
-      let w' : Fin 4 → ZMod p := spinIota0Mod p S.1 *ᵥ w
+      let w' : Fin 4 → ZMod p := spinIota0Mod p S.val *ᵥ w
       have hw'3 : w' 3 ≠ 0 := by
         have h3 : w' 3 = -w 0 := by
           simp [w', S, spinIota0Mod, dotProduct, Fin.sum_univ_four,
             hw'.1, hw'.2.1, hw'.2.2]
         rw [h3]; exact neg_ne_zero.mpr hw0
       have hcard_eq : ((Finset.univ : Finset (SpecialLinearGroup (Fin 2) (ZiMod p))).filter
-            (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.1 i j * w j = z)).card =
+            (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.val i j * w j = z)).card =
           ((Finset.univ : Finset (SpecialLinearGroup (Fin 2) (ZiMod p))).filter
-            (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.1 i j * w' j = z)).card := by
+            (fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4,
+              u i * spinIota0Mod p h.val i j * w' j = z)).card := by
         refine Finset.card_bij (fun h _ ↦ h * S⁻¹) ?_ ?_ ?_
         · intro h hh
           refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
           have heq := (Finset.mem_filter.mp hh).2
-          have hmul : spinIota0Mod p (h * S⁻¹).1 *ᵥ w' = spinIota0Mod p h.1 *ᵥ w := by
+          have hmul : spinIota0Mod p (h * S⁻¹).val *ᵥ w' = spinIota0Mod p h.val *ᵥ w := by
             dsimp only [w']
             rw [Matrix.mulVec_mulVec, ← spinIota0Mod_mul, ← Matrix.SpecialLinearGroup.coe_mul,
               inv_mul_cancel_right]
@@ -449,7 +451,7 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
         · intro h hh
           refine ⟨h * S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, mul_inv_cancel_right h S⟩
           have heq := (Finset.mem_filter.mp hh).2
-          have hmul : spinIota0Mod p (h * S).1 *ᵥ w = spinIota0Mod p h.1 *ᵥ w' := by
+          have hmul : spinIota0Mod p (h * S).val *ᵥ w = spinIota0Mod p h.val *ᵥ w' := by
             dsimp only [w']
             rw [Matrix.mulVec_mulVec, ← spinIota0Mod_mul, ← Matrix.SpecialLinearGroup.coe_mul]
           have hrew : ∀ M : Matrix (Fin 4) (Fin 4) (ZMod p), ∀ v : Fin 4 → ZMod p,
@@ -466,9 +468,9 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
   let U : ZMod p × ZMod p → SpecialLinearGroup (Fin 2) (ZiMod p) := fun t ↦
     ⟨!![1, ⟨t.1, t.2⟩; 0, 1], by simp [Matrix.det_fin_two_of]⟩
   let P : SpecialLinearGroup (Fin 2) (ZiMod p) → Prop :=
-    fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.1 i j * w' j = z
+    fun h ↦ ∑ i : Fin 4, ∑ j : Fin 4, u i * spinIota0Mod p h.val i j * w' j = z
   let bad : SpecialLinearGroup (Fin 2) (ZiMod p) → Prop :=
-    fun h ↦ ∑ i : Fin 4, u i * spinIota0Mod p h.1 i 0 = 0
+    fun h ↦ ∑ i : Fin 4, u i * spinIota0Mod p h.val i 0 = 0
   -- Double count: p^2 * #{h : P h} = ∑ h, #{t : P (h * U t)}
   have hdouble : p ^ 2 *
       ((Finset.univ : Finset (SpecialLinearGroup (Fin 2) (ZiMod p))).filter P).card =
@@ -499,7 +501,7 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
   have hgood : ∀ h : SpecialLinearGroup (Fin 2) (ZiMod p), ¬ bad h →
       ((Finset.univ : Finset (ZMod p × ZMod p)).filter (fun t ↦ P (h * U t))).card ≤ 2 * p := by
     intro h hnbad
-    let u' : Fin 4 → ZMod p := fun k ↦ ∑ i : Fin 4, u i * spinIota0Mod p h.1 i k
+    let u' : Fin 4 → ZMod p := fun k ↦ ∑ i : Fin 4, u i * spinIota0Mod p h.val i k
     have hu'0 : u' 0 ≠ 0 := hnbad
     have hpoly : ∀ t : ZMod p × ZMod p,
         P (h * U t) ↔
@@ -509,12 +511,13 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
           (u' 0 * w' 0 + u' 1 * w' 1 + u' 2 * w' 2 + u' 3 * w' 3 - z) = 0 := by
       intro t
       dsimp only [P]
-      have hmul : spinIota0Mod p (h * U t).1 = spinIota0Mod p h.1 * spinIota0Mod p (U t).1 := by
+      have hmul : spinIota0Mod p (h * U t).val =
+          spinIota0Mod p h.val * spinIota0Mod p (U t).val := by
         rw [Matrix.SpecialLinearGroup.coe_mul, spinIota0Mod_mul]
       rw [hmul]
       have hsum_eq : (∑ i : Fin 4, ∑ j : Fin 4,
-            u i * (spinIota0Mod p h.1 * spinIota0Mod p (U t).1) i j * w' j) =
-          ∑ k : Fin 4, ∑ j : Fin 4, u' k * spinIota0Mod p (U t).1 k j * w' j := by
+            u i * (spinIota0Mod p h.val * spinIota0Mod p (U t).val) i j * w' j) =
+          ∑ k : Fin 4, ∑ j : Fin 4, u' k * spinIota0Mod p (U t).val k j * w' j := by
         simp_rw [Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul]
         rw [Finset.sum_comm]
         conv_lhs => arg 2; ext j; rw [Finset.sum_comm]
@@ -524,7 +527,7 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
         rw [Finset.sum_mul, Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ ↦ by ring
       rw [hsum_eq]
-      have hUt : ∑ k : Fin 4, ∑ j : Fin 4, u' k * spinIota0Mod p (U t).1 k j * w' j =
+      have hUt : ∑ k : Fin 4, ∑ j : Fin 4, u' k * spinIota0Mod p (U t).val k j * w' j =
           (-(u' 0 * w' 3)) * (t.1 ^ 2 + t.2 ^ 2) +
           (u' 0 * w' 1 - 2 * u' 1 * w' 3) * t.1 +
           (u' 0 * w' 2 - 2 * u' 2 * w' 3) * t.2 +
@@ -606,17 +609,17 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
       2 * p ^ 5 := by
     -- bad h depends only on first column (a, al, c, ga), which has ≤ p^2 completions
     let col0 : SpecialLinearGroup (Fin 2) (ZiMod p) → (ZMod p × ZMod p) × (ZMod p × ZMod p) :=
-      fun h ↦ (((h.1 0 0).re, (h.1 0 0).im), ((h.1 1 0).re, (h.1 1 0).im))
+      fun h ↦ (((h.val 0 0).re, (h.val 0 0).im), ((h.val 1 0).re, (h.val 1 0).im))
     let Qcol : (ZMod p × ZMod p) × (ZMod p × ZMod p) → Prop := fun v ↦
       u 0 * (v.1.1 ^ 2 + v.1.2 ^ 2) + 2 * u 1 * (v.1.1 * v.2.1 + v.1.2 * v.2.2) +
       2 * u 2 * (v.2.1 * v.1.2 - v.1.1 * v.2.2) - u 3 * (v.2.1 ^ 2 + v.2.2 ^ 2) = 0
     have hbad_eq : ∀ h : SpecialLinearGroup (Fin 2) (ZiMod p), bad h ↔ Qcol (col0 h) := by
       intro h; dsimp only [bad, Qcol, col0, spinIota0Mod]
       simp only [Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-      change u 0 * ((h.1 0 0).re * (h.1 0 0).re + (h.1 0 0).im * (h.1 0 0).im) +
-          u 1 * (2 * ((h.1 0 0).re * (h.1 1 0).re + (h.1 0 0).im * (h.1 1 0).im)) +
-          u 2 * (2 * ((h.1 1 0).re * (h.1 0 0).im - (h.1 0 0).re * (h.1 1 0).im)) +
-          u 3 * -((h.1 1 0).re * (h.1 1 0).re + (h.1 1 0).im * (h.1 1 0).im) = 0 ↔ _
+      change u 0 * ((h.val 0 0).re * (h.val 0 0).re + (h.val 0 0).im * (h.val 0 0).im) +
+          u 1 * (2 * ((h.val 0 0).re * (h.val 1 0).re + (h.val 0 0).im * (h.val 1 0).im)) +
+          u 2 * (2 * ((h.val 1 0).re * (h.val 0 0).im - (h.val 0 0).re * (h.val 1 0).im)) +
+          u 3 * -((h.val 1 0).re * (h.val 1 0).re + (h.val 1 0).im * (h.val 1 0).im) = 0 ↔ _
       constructor <;> intro h0 <;> linear_combination h0
     -- Each fiber of col0 has size ≤ p^2 (two elements with same col0 differ by right-mult by U t)
     have hfiber_le : ∀ v : (ZMod p × ZMod p) × (ZMod p × ZMod p),
@@ -633,12 +636,12 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
           intro h hh
           have hv : col0 h = col0 h₀ := (Finset.mem_filter.mp hh).2.trans hv₀.symm
           let k := h₀⁻¹ * h
-          have hk00 : k.1 0 0 = 1 := by
-            have hcol0 : h.1 0 0 = h₀.1 0 0 := by
+          have hk00 : k.val 0 0 = 1 := by
+            have hcol0 : h.val 0 0 = h₀.val 0 0 := by
               ext
               · exact congrArg (fun x ↦ x.1.1) hv
               · exact congrArg (fun x ↦ x.1.2) hv
-            have hcol1 : h.1 1 0 = h₀.1 1 0 := by
+            have hcol1 : h.val 1 0 = h₀.val 1 0 := by
               ext
               · exact congrArg (fun x ↦ x.2.1) hv
               · exact congrArg (fun x ↦ x.2.2) hv
@@ -647,12 +650,12 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
             simp only [k, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply,
               Fin.sum_univ_two] at hinv0 ⊢
             rw [hcol0, hcol1]; exact hinv0
-          have hk10 : k.1 1 0 = 0 := by
-            have hcol0 : h.1 0 0 = h₀.1 0 0 := by
+          have hk10 : k.val 1 0 = 0 := by
+            have hcol0 : h.val 0 0 = h₀.val 0 0 := by
               ext
               · exact congrArg (fun x ↦ x.1.1) hv
               · exact congrArg (fun x ↦ x.1.2) hv
-            have hcol1 : h.1 1 0 = h₀.1 1 0 := by
+            have hcol1 : h.val 1 0 = h₀.val 1 0 := by
               ext
               · exact congrArg (fun x ↦ x.2.1) hv
               · exact congrArg (fun x ↦ x.2.2) hv
@@ -661,13 +664,13 @@ theorem card_sl2ZiMod_spinIota0_eq_le {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤
             simp only [k, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply,
               Fin.sum_univ_two] at hinv0 ⊢
             rw [hcol0, hcol1]; exact hinv0
-          have hk11 : k.1 1 1 = 1 := by
-            have hdetk := k.2
+          have hk11 : k.val 1 1 = 1 := by
+            have hdetk := k.property
             rw [Matrix.det_fin_two, hk00, hk10] at hdetk
             simpa using hdetk
           rw [Finset.mem_image]
-          refine ⟨((k.1 0 1).re, (k.1 0 1).im), Finset.mem_univ _, ?_⟩
-          have hkU : U ((k.1 0 1).re, (k.1 0 1).im) = k := by
+          refine ⟨((k.val 0 1).re, (k.val 0 1).im), Finset.mem_univ _, ?_⟩
+          have hkU : U ((k.val 0 1).re, (k.val 0 1).im) = k := by
             apply Subtype.ext; apply Matrix.ext; intro i j
             fin_cases i <;> fin_cases j <;> apply ZiMod.ext <;> simp [U, hk00, hk10, hk11]
           rw [hkU]; simp [k]

@@ -254,18 +254,18 @@ theorem bisector_h3BallCard_bounds
 /-- Möbius action of $g \in \mathrm{SL}_2(\mathbb{C})$ on $\xi \in \mathbb{C}$
 (away from the pole $c \xi + d = 0$). -/
 @[expose] noncomputable def mobiusAct (g : SpecialLinearGroup (Fin 2) ℂ) (ξ : ℂ) : ℂ :=
-  (g.1 0 0 * ξ + g.1 0 1) / (g.1 1 0 * ξ + g.1 1 1)
+  (g.val 0 0 * ξ + g.val 0 1) / (g.val 1 0 * ξ + g.val 1 1)
 
 /-- **$\mathrm{SL}_2(\mathbb{C})$-equivariance of the upper half-space Poisson kernel**:
 $P(g \cdot p, g \cdot \xi) = |c \xi + d|^2 P(p, \xi)$ whenever $c \xi + d \ne 0$. -/
 theorem h3PoissonKernel_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) {ξ : ℂ}
-    (hξ : g.1 1 0 * ξ + g.1 1 1 ≠ 0) :
+    (hξ : g.val 1 0 * ξ + g.val 1 1 ≠ 0) :
     h3PoissonKernel (h3Act g p) (mobiusAct g ξ) =
-      Complex.normSq (g.1 1 0 * ξ + g.1 1 1) * h3PoissonKernel p ξ := by
-  let a := g.1 0 0
-  let b := g.1 0 1
-  let c := g.1 1 0
-  let d := g.1 1 1
+      Complex.normSq (g.val 1 0 * ξ + g.val 1 1) * h3PoissonKernel p ξ := by
+  let a := g.val 0 0
+  let b := g.val 0 1
+  let c := g.val 1 0
+  let d := g.val 1 1
   have hdet : a * d - b * c = 1 := by
     have h := g.prop
     rw [Matrix.det_fin_two] at h
@@ -299,7 +299,7 @@ theorem h3PoissonKernel_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point)
           (starRingEnd ℂ (c * p.z + d) * (p.z - ξ) +
             starRingEnd ℂ c * (p.r : ℂ) ^ 2) * (a * d - b * c) := by ring
       rw [h1, hdet, mul_one]
-    rw [mul_comm _ (g.1 0 0 * ξ + g.1 0 1)]
+    rw [mul_comm _ (g.val 0 0 * ξ + g.val 0 1)]
     exact halg
   have hnorm_id :
       Complex.normSq w + p.r ^ 2 * Complex.normSq (c * ξ + d) =
@@ -344,11 +344,11 @@ theorem h3PoissonKernel_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point)
 $\beta_{g \cdot \xi}(g \cdot p_1, g \cdot p_2) = \beta_\xi(p_1, p_2)$ whenever
 $c \xi + d \ne 0$. -/
 theorem h3Busemann_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p₁ p₂ : H3Point) {ξ : ℂ}
-    (hξ : g.1 1 0 * ξ + g.1 1 1 ≠ 0) :
+    (hξ : g.val 1 0 * ξ + g.val 1 1 ≠ 0) :
     h3Busemann (mobiusAct g ξ) (h3Act g p₁) (h3Act g p₂) = h3Busemann ξ p₁ p₂ := by
   unfold h3Busemann
   rw [h3PoissonKernel_h3Act g p₁ hξ, h3PoissonKernel_h3Act g p₂ hξ]
-  have hcs : Complex.normSq (g.1 1 0 * ξ + g.1 1 1) ≠ 0 :=
+  have hcs : Complex.normSq (g.val 1 0 * ξ + g.val 1 1) ≠ 0 :=
     (Complex.normSq_pos.mpr hξ).ne'
   rw [mul_div_mul_left _ _ hcs]
 
@@ -542,7 +542,7 @@ private lemma geom_sum_exp_neg_le {α : ℝ} (hα : 0 < α) (K : ℕ) :
   have hpow : ∑ k ∈ Finset.range K, Real.exp (-α * (k : ℝ)) =
       ∑ k ∈ Finset.range K, (Real.exp (-α)) ^ k := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   rw [hpow, geom_sum_eq hne]
   have hnum : Real.exp (-α) ^ K - 1 ≤ 0 := by
@@ -1282,7 +1282,7 @@ theorem pattersonMeasure_annulus_le
           mul_le_mul_of_nonneg_right hcard_le (Real.exp_pos _).le
       _ = C_up * Real.exp δ * Real.exp (-(s - δ) * R) * (Real.exp (-(s - δ))) ^ k := by
           have hk1 : (R + ((k + 1 : ℕ) : ℝ)) = R + (k : ℝ) + 1 := by push_cast; ring
-          rw [hk1, ← Real.exp_nat_mul]
+          rw [hk1, ← Real.exp_natCast_mul]
           have hmul : C_up * Real.exp (δ * (R + (k : ℝ) + 1)) * Real.exp (-s * (R + (k : ℝ))) =
               C_up * (Real.exp (δ * (R + (k : ℝ) + 1)) * Real.exp (-s * (R + (k : ℝ)))) := by
             ring

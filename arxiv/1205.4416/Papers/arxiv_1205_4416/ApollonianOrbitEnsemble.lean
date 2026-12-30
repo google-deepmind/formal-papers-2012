@@ -49,14 +49,14 @@ the image of `apollonianSpinBall R` under `apollonianSpinToSO`. -/
 @[expose] noncomputable def apollonianOrbitFinset (R : ℝ) : Finset (Matrix (Fin 4) (Fin 4) ℤ) :=
   open scoped Classical in
   (apollonianSpinBall R).attach.image fun γ ↦
-    apollonianSpinToSO ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩
+    apollonianSpinToSO ⟨γ.val, ((mem_apollonianSpinBall R γ.val).mp γ.property).2⟩
 
 /-- Every matrix in `apollonianOrbitFinset R` is `apollonianSpinToSO γ` for some
 `γ ∈ apollonianSpinBall R`. -/
 lemma mem_apollonianOrbitFinset {R : ℝ} {g : Matrix (Fin 4) (Fin 4) ℤ}
     (hg : g ∈ apollonianOrbitFinset R) :
     ∃ γ : apollonianSpinGroup,
-      h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint ≤ R ∧
+      h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint ≤ R ∧
       apollonianSpinToSO γ = g := by
   classical
   dsimp only [apollonianOrbitFinset] at hg
@@ -107,11 +107,11 @@ theorem apollonianOrbitFinset_curv_abs_le (v₀ : Fin 4 → ℤ) {R : ℝ}
     |((g *ᵥ v₀) i : ℝ)| ≤ (4096 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * Real.exp R := by
   obtain ⟨γ, hdist, rfl⟩ := mem_apollonianOrbitFinset hg
   have hcurv := apollonianSpinToSO_curv_abs_le v₀ γ i
-  have hnorm : sl2NormSq (sl2GaussianToComplex γ.1) ≤ 2 * Real.exp R :=
-    sl2NormSq_le_of_h3Dist_basepoint_le (sl2GaussianToComplex γ.1) hdist
+  have hnorm : sl2NormSq (sl2GaussianToComplex γ.val) ≤ 2 * Real.exp R :=
+    sl2NormSq_le_of_h3Dist_basepoint_le (sl2GaussianToComplex γ.val) hdist
   have hsum_nn : 0 ≤ ∑ j : Fin 4, |(v₀ j : ℝ)| := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
   calc |((apollonianSpinToSO γ *ᵥ v₀) i : ℝ)|
-      ≤ (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * sl2NormSq (sl2GaussianToComplex γ.1) := hcurv
+      ≤ (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * sl2NormSq (sl2GaussianToComplex γ.val) := hcurv
     _ ≤ (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * (2 * Real.exp R) :=
         mul_le_mul_of_nonneg_left hnorm (by positivity)
     _ = (4096 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * Real.exp R := by ring
@@ -145,15 +145,15 @@ theorem apollonianOrbitFinset_entry_abs_le (R : ℝ)
     (g i j).natAbs ≤ Nat.ceil (4096 * Real.exp R) := by
   obtain ⟨γ, hdist, rfl⟩ := mem_apollonianOrbitFinset hg
   have hent := apollonianSpinToSO_entry_abs_le γ i j
-  have hnorm : sl2NormSq (sl2GaussianToComplex γ.1) ≤ 2 * Real.exp R :=
-    sl2NormSq_le_of_h3Dist_basepoint_le (sl2GaussianToComplex γ.1) hdist
+  have hnorm : sl2NormSq (sl2GaussianToComplex γ.val) ≤ 2 * Real.exp R :=
+    sl2NormSq_le_of_h3Dist_basepoint_le (sl2GaussianToComplex γ.val) hdist
   have hleR : (((apollonianSpinToSO γ i j).natAbs : ℕ) : ℝ) ≤ 4096 * Real.exp R := by
     have habs : (((apollonianSpinToSO γ i j).natAbs : ℕ) : ℝ) =
         |(apollonianSpinToSO γ i j : ℝ)| := by
       rw [← Int.cast_natCast, Int.natCast_natAbs, Int.cast_abs]
     rw [habs]
     calc |(apollonianSpinToSO γ i j : ℝ)|
-        ≤ 2048 * sl2NormSq (sl2GaussianToComplex γ.1) := hent
+        ≤ 2048 * sl2NormSq (sl2GaussianToComplex γ.val) := hent
       _ ≤ 2048 * (2 * Real.exp R) := by linarith
       _ = 4096 * Real.exp R := by ring
   exact_mod_cast hleR.trans (Nat.le_ceil _)

@@ -988,11 +988,11 @@ theorem section8_case3_q_sum_le {d Q₀ X_nat H a a' : ℕ}
     dsimp only [C16]; linarith
   have hF_nn : ∀ t, 0 ≤ F t := fun _ ↦ by dsimp only [F]; positivity
   let emb : {q // q ∈ Finset.Ico Q₀ X_nat} → ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ :=
-    fun q ↦ q_split q.1 q.2
+    fun q ↦ q_split q.val q.property
   have hemb_inj : Function.Injective emb := by
     intro q₁ q₂ heq
-    have h1 := (hsplit_props q₁.1 q₁.2).2.1
-    have h2 := (hsplit_props q₂.1 q₂.2).2.1
+    have h1 := (hsplit_props q₁.val q₁.property).2.1
+    have h2 := (hsplit_props q₂.val q₂.property).2.1
     exact Subtype.ext (by rw [h1, h2]; exact congrArg (fun t ↦
       t.1 * t.2.1 * t.2.2.1 * t.2.2.2.1 * t.2.2.2.2.1 * t.2.2.2.2.2.1 *
         t.2.2.2.2.2.2.1 * t.2.2.2.2.2.2.2) heq)
@@ -1073,12 +1073,12 @@ theorem section8_case3_q_sum_le {d Q₀ X_nat H a a' : ℕ}
   calc ∑ q ∈ Finset.Ico Q₀ X_nat, _
       = ∑ q ∈ (Finset.Ico Q₀ X_nat).attach, _ := (Finset.sum_attach _ _).symm
     _ ≤ ∑ q ∈ (Finset.Ico Q₀ X_nat).attach, F (emb q) :=
-        Finset.sum_le_sum fun q _ ↦ (hsplit_props q.1 q.2).2.2
+        Finset.sum_le_sum fun q _ ↦ (hsplit_props q.val q.property).2.2
     _ = ∑ t ∈ (Finset.Ico Q₀ X_nat).attach.image emb, F t :=
         (Finset.sum_image fun a _ b _ h ↦ hemb_inj h).symm
     _ ≤ ∑ t ∈ cod, F t :=
         Finset.sum_le_sum_of_subset_of_nonneg
-          (Finset.image_subset_iff.mpr fun q _ ↦ (hsplit_props q.1 q.2).1)
+          (Finset.image_subset_iff.mpr fun q _ ↦ (hsplit_props q.val q.property).1)
           (fun t _ _ ↦ hF_nn t)
     _ ≤ _ := hsum_cod
 

@@ -79,11 +79,11 @@ $\mathrm{SL}_2(\mathbb{Z}[i]/(2^m))$ for $m \le n$. -/
 
 @[simp] private lemma sl2ZiProj_val {m n : ℕ} (h : m ≤ n)
     (g : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ n))) :
-    (sl2ZiProj h g).1 = g.1.map (ziCastPow h) := rfl
+    (sl2ZiProj h g).val = g.val.map (ziCastPow h) := rfl
 
 lemma sl2_ext {q : ℕ} {A B : SpecialLinearGroup (Fin 2) (ZiMod q)}
-    (h00 : A.1 0 0 = B.1 0 0) (h01 : A.1 0 1 = B.1 0 1)
-    (h10 : A.1 1 0 = B.1 1 0) (h11 : A.1 1 1 = B.1 1 1) : A = B := by
+    (h00 : A.val 0 0 = B.val 0 0) (h01 : A.val 0 1 = B.val 0 1)
+    (h10 : A.val 1 0 = B.val 1 0) (h11 : A.val 1 1 = B.val 1 1) : A = B := by
   ext r c
   · fin_cases r <;> fin_cases c <;> simp_all
   · fin_cases r <;> fin_cases c <;> simp_all
@@ -98,7 +98,7 @@ private lemma sl2ZiProj_comp {k m n : ℕ} (hkm : k ≤ m) (hmn : m ≤ n)
     rw [← RingHom.comp_apply, ZMod.castHom_comp]
 
 lemma varjuG3_coe (q : ℕ) :
-    (varjuG3 q).1 = !![(⟨1, 2⟩ : ZiMod q), ⟨4, 0⟩; ⟨1, 0⟩, ⟨1, -2⟩] := by
+    (varjuG3 q).val = !![(⟨1, 2⟩ : ZiMod q), ⟨4, 0⟩; ⟨1, 0⟩, ⟨1, -2⟩] := by
   ext r c
   · fin_cases r <;> fin_cases c <;>
       simp [varjuG3, ZiMod.I, show (2 : ZiMod q).im = 0 from rfl,
@@ -158,32 +158,32 @@ private lemma lift_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
         sl2ZiProj (Nat.le_add_right m 1) h' = h := by
   have : NeZero (2 ^ m) := ⟨by positivity⟩
   have : NeZero (2 ^ (m + 1)) := ⟨by positivity⟩
-  let a00 : ℤ := (h.1 0 0).re.val
-  let a01 : ℤ := (h.1 0 1).re.val
-  let a10 : ℤ := (h.1 1 0).re.val
-  let a11 : ℤ := (h.1 1 1).re.val
+  let a00 : ℤ := (h.val 0 0).re.val
+  let a01 : ℤ := (h.val 0 1).re.val
+  let a10 : ℤ := (h.val 1 0).re.val
+  let a11 : ℤ := (h.val 1 1).re.val
   have ha00_mod16 : (a00 : ZMod (2 ^ 4)) = 1 := by
     have h00 := congr_arg
-      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.1 0 0).re) h16
+      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.val 0 0).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h00
     simpa [ZMod.castHom_apply, a00] using h00
   have ha01_mod16 : (a01 : ZMod (2 ^ 4)) = 0 := by
     have h01 := congr_arg
-      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.1 0 1).re) h16
+      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.val 0 1).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h01
     simpa [ZMod.castHom_apply, a01] using h01
   have ha10_mod16 : (a10 : ZMod (2 ^ 4)) = 0 := by
     have h10 := congr_arg
-      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.1 1 0).re) h16
+      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.val 1 0).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h10
     simpa [ZMod.castHom_apply, a10] using h10
   have ha11_mod16 : (a11 : ZMod (2 ^ 4)) = 1 := by
     have h11 := congr_arg
-      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.1 1 1).re) h16
+      (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.val 1 1).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h11
     simpa [ZMod.castHom_apply, a11] using h11
   have hdet_mod : ((a00 * a11 - a01 * a10 : ℤ) : ZMod (2 ^ m)) = 1 := by
-    have hd := congr_arg ZiMod.re h.2
+    have hd := congr_arg ZiMod.re h.property
     simp only [Matrix.det_fin_two, ZiMod.sub_re, ZiMod.mul_re, ZiMod.one_re] at hd
     rw [hg.1, hg.2.1, hg.2.2.1, hg.2.2.2] at hd
     simpa [a00, a01, a10, a11] using hd
@@ -267,7 +267,7 @@ private lemma lift_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
     · ext
       · rw [hg.1]
         change ZMod.castHom (pow_dvd_pow 2 (Nat.le_add_right m 1)) (ZMod (2 ^ m))
-          (b00 : ZMod (2 ^ (m + 1))) = (h.1 0 0).re
+          (b00 : ZMod (2 ^ (m + 1))) = (h.val 0 0).re
         have h2m_modm : ((2 ^ m : ℤ) : ZMod (2 ^ m)) = 0 := by
           rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
           exact dvd_refl _
@@ -278,19 +278,19 @@ private lemma lift_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
     · ext
       · rw [hg.2.1]
         change ZMod.castHom (pow_dvd_pow 2 (Nat.le_add_right m 1)) (ZMod (2 ^ m))
-          (a01 : ZMod (2 ^ (m + 1))) = (h.1 0 1).re
+          (a01 : ZMod (2 ^ (m + 1))) = (h.val 0 1).re
         rw [map_intCast]; simp [a01]
       · rw [hg.2.1]; exact map_zero _
     · ext
       · rw [hg.2.2.1]
         change ZMod.castHom (pow_dvd_pow 2 (Nat.le_add_right m 1)) (ZMod (2 ^ m))
-          (a10 : ZMod (2 ^ (m + 1))) = (h.1 1 0).re
+          (a10 : ZMod (2 ^ (m + 1))) = (h.val 1 0).re
         rw [map_intCast]; simp [a10]
       · rw [hg.2.2.1]; exact map_zero _
     · ext
       · rw [hg.2.2.2]
         change ZMod.castHom (pow_dvd_pow 2 (Nat.le_add_right m 1)) (ZMod (2 ^ m))
-          (a11 : ZMod (2 ^ (m + 1))) = (h.1 1 1).re
+          (a11 : ZMod (2 ^ (m + 1))) = (h.val 1 1).re
         rw [map_intCast]; simp [a11]
       · rw [hg.2.2.2]; exact map_zero _
 
@@ -300,9 +300,9 @@ private lemma add_scaled_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
     (X : Matrix (Fin 2) (Fin 2) ℤ) (htr : X 0 0 + X 1 1 = 0) :
     let s : ZiMod (2 ^ (m + 1)) := ((2 ^ (m - 3) : ℕ) : ZiMod (2 ^ (m + 1)))
     let M : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ (m + 1))) :=
-      h.1 + s • X.map Int.cast
+      h.val + s • X.map Int.cast
     ∃ h' : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ (m + 1))),
-      h'.1 = M ∧ isGamma1 h' ∧ sl2ZiProj (by omega : 4 ≤ m + 1) h' = 1 := by
+      h'.val = M ∧ isGamma1 h' ∧ sl2ZiProj (by omega : 4 ≤ m + 1) h' = 1 := by
   intro s M
   have h2m1 : ((2 ^ (m + 1) : ℕ) : ZiMod (2 ^ (m + 1))) = 0 := by
     ext
@@ -333,40 +333,40 @@ private lemma add_scaled_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
         rw [hpow, Nat.cast_mul]
       _ = 0 := by rw [h2m1, zero_mul]
   have hentry16 : ∀ (r c : Fin 2) (tgt : ZMod (2 ^ 4)),
-      ZMod.castHom (pow_dvd_pow 2 (by omega : 4 ≤ m + 1)) (ZMod (2 ^ 4)) (h.1 r c).re = tgt →
-      ∃ k : ℤ, (h.1 r c).re = (tgt.val : ZMod (2 ^ (m + 1))) + 16 * (k : ZMod (2 ^ (m + 1))) := by
+      ZMod.castHom (pow_dvd_pow 2 (by omega : 4 ≤ m + 1)) (ZMod (2 ^ 4)) (h.val r c).re = tgt →
+      ∃ k : ℤ, (h.val r c).re = (tgt.val : ZMod (2 ^ (m + 1))) + 16 * (k : ZMod (2 ^ (m + 1))) := by
     intro r c tgt htgt
     have hsub : ZMod.castHom (pow_dvd_pow 2 (by omega : 4 ≤ m + 1)) (ZMod (2 ^ 4))
-        ((h.1 r c).re - (tgt.val : ZMod (2 ^ (m + 1)))) = 0 := by
+        ((h.val r c).re - (tgt.val : ZMod (2 ^ (m + 1)))) = 0 := by
       rw [map_sub, htgt, map_natCast, ZMod.natCast_zmod_val, sub_self]
-    have hval : (((h.1 r c).re - (tgt.val : ZMod (2 ^ (m + 1)))).val : ZMod (2 ^ 4)) = 0 := by
+    have hval : (((h.val r c).re - (tgt.val : ZMod (2 ^ (m + 1)))).val : ZMod (2 ^ 4)) = 0 := by
       simpa [ZMod.castHom_apply, ZMod.cast_natCast] using hsub
     rw [ZMod.natCast_eq_zero_iff] at hval
     rcases hval with ⟨k, hk⟩
     refine ⟨k, ?_⟩
-    have hcast : (((h.1 r c).re - (tgt.val : ZMod (2 ^ (m + 1)))).val : ZMod (2 ^ (m + 1))) =
-        (h.1 r c).re - (tgt.val : ZMod (2 ^ (m + 1))) := ZMod.natCast_zmod_val _
+    have hcast : (((h.val r c).re - (tgt.val : ZMod (2 ^ (m + 1)))).val : ZMod (2 ^ (m + 1))) =
+        (h.val r c).re - (tgt.val : ZMod (2 ^ (m + 1))) := ZMod.natCast_zmod_val _
     rw [hk] at hcast
     push_cast at hcast ⊢
     linear_combination -hcast
   have h00_16 : ZMod.castHom (pow_dvd_pow 2 (by omega : 4 ≤ m + 1)) (ZMod (2 ^ 4))
-      (h.1 0 0).re = 1 := by
-    have h00 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.1 0 0).re) h16
+      (h.val 0 0).re = 1 := by
+    have h00 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.val 0 0).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h00
     simpa using h00
   have h01_16 : ZMod.castHom (pow_dvd_pow 2 (by omega : 4 ≤ m + 1)) (ZMod (2 ^ 4))
-      (h.1 0 1).re = 0 := by
-    have h01 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.1 0 1).re) h16
+      (h.val 0 1).re = 0 := by
+    have h01 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.val 0 1).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h01
     simpa using h01
   have h10_16 : ZMod.castHom (pow_dvd_pow 2 (by omega : 4 ≤ m + 1)) (ZMod (2 ^ 4))
-      (h.1 1 0).re = 0 := by
-    have h10 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.1 1 0).re) h16
+      (h.val 1 0).re = 0 := by
+    have h10 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.val 1 0).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h10
     simpa using h10
   have h11_16 : ZMod.castHom (pow_dvd_pow 2 (by omega : 4 ≤ m + 1)) (ZMod (2 ^ 4))
-      (h.1 1 1).re = 1 := by
-    have h11 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.1 1 1).re) h16
+      (h.val 1 1).re = 1 := by
+    have h11 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (A.val 1 1).re) h16
     rw [sl2ZiProj_val, Matrix.map_apply, ziCastPow_re] at h11
     simpa using h11
   rcases hentry16 0 0 1 h00_16 with ⟨k00, hk00⟩
@@ -381,17 +381,17 @@ private lemma add_scaled_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
     simp
   have h16re : (16 : ZiMod (2 ^ (m + 1))).re = 16 := rfl
   have h16im : (16 : ZiMod (2 ^ (m + 1))).im = 0 := rfl
-  have h00z : h.1 0 0 = 1 + 16 * (k00 : ZiMod (2 ^ (m + 1))) := by
+  have h00z : h.val 0 0 = 1 + 16 * (k00 : ZiMod (2 ^ (m + 1))) := by
     rw [hg.1, hk00, hval1]; ext <;> simp [h16re, h16im]
-  have h01z : h.1 0 1 = 16 * (k01 : ZiMod (2 ^ (m + 1))) := by
+  have h01z : h.val 0 1 = 16 * (k01 : ZiMod (2 ^ (m + 1))) := by
     rw [hg.2.1, hk01, hval0]; ext <;> simp [h16re, h16im]
-  have h10z : h.1 1 0 = 16 * (k10 : ZiMod (2 ^ (m + 1))) := by
+  have h10z : h.val 1 0 = 16 * (k10 : ZiMod (2 ^ (m + 1))) := by
     rw [hg.2.2.1, hk10, hval0]; ext <;> simp [h16re, h16im]
-  have h11z : h.1 1 1 = 1 + 16 * (k11 : ZiMod (2 ^ (m + 1))) := by
+  have h11z : h.val 1 1 = 1 + 16 * (k11 : ZiMod (2 ^ (m + 1))) := by
     rw [hg.2.2.2, hk11, hval1]; ext <;> simp [h16re, h16im]
   have hM_det : M.det = 1 := by
-    have hdet1 : h.1 0 0 * h.1 1 1 - h.1 0 1 * h.1 1 0 = 1 := by
-      have hd := h.2
+    have hdet1 : h.val 0 0 * h.val 1 1 - h.val 0 1 * h.val 1 0 = 1 := by
+      have hd := h.property
       rw [Matrix.det_fin_two] at hd
       exact hd
     have htr_z : ((X 0 0 : ℤ) : ZiMod (2 ^ (m + 1))) + (X 1 1 : ZiMod (2 ^ (m + 1))) = 0 := by
@@ -399,12 +399,12 @@ private lemma add_scaled_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
     simp only [M, Matrix.det_fin_two, Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply,
       smul_eq_mul]
     calc
-      (h.1 0 0 + s * (X 0 0 : ZiMod (2 ^ (m + 1)))) *
-          (h.1 1 1 + s * (X 1 1 : ZiMod (2 ^ (m + 1)))) -
-          (h.1 0 1 + s * (X 0 1 : ZiMod (2 ^ (m + 1)))) *
-          (h.1 1 0 + s * (X 1 0 : ZiMod (2 ^ (m + 1))))
-        = (h.1 0 0 * h.1 1 1 - h.1 0 1 * h.1 1 0) +
-            s * (h.1 0 0 * X 1 1 + h.1 1 1 * X 0 0 - h.1 0 1 * X 1 0 - h.1 1 0 * X 0 1) +
+      (h.val 0 0 + s * (X 0 0 : ZiMod (2 ^ (m + 1)))) *
+          (h.val 1 1 + s * (X 1 1 : ZiMod (2 ^ (m + 1)))) -
+          (h.val 0 1 + s * (X 0 1 : ZiMod (2 ^ (m + 1)))) *
+          (h.val 1 0 + s * (X 1 0 : ZiMod (2 ^ (m + 1))))
+        = (h.val 0 0 * h.val 1 1 - h.val 0 1 * h.val 1 0) +
+            s * (h.val 0 0 * X 1 1 + h.val 1 1 * X 0 0 - h.val 0 1 * X 1 0 - h.val 1 0 * X 0 1) +
             (s * s) * (X 0 0 * X 1 1 - X 0 1 * X 1 0) := by ring
       _ = 1 + s * ((1 + 16 * (k00 : ZiMod (2 ^ (m + 1)))) * X 1 1 +
             (1 + 16 * (k11 : ZiMod (2 ^ (m + 1)))) * X 0 0 -
@@ -417,7 +417,7 @@ private lemma add_scaled_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
   let h' : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ (m + 1))) := ⟨M, hM_det⟩
   have hm_im : ∀ r c : Fin 2, (M r c).im = 0 := by
     intro r c
-    have hre : (h.1 r c).im = 0 := by
+    have hre : (h.val r c).im = 0 := by
       match r, c with
       | 0, 0 => rw [hg.1]; rfl
       | 0, 1 => rw [hg.2.1]; rfl
@@ -505,27 +505,27 @@ lemma mat_expand_three {R : Type*} [CommRing R]
 private lemma sl2_congr16_decomp {m : ℕ} (hm : 4 ≤ m)
     (h : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ m))) (h16 : sl2ZiProj hm h = 1) :
     ∃ R : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m)),
-      h.1 = 1 + (16 : ZiMod (2 ^ m)) • R := by
+      h.val = 1 + (16 : ZiMod (2 ^ m)) • R := by
   have hdvd : ∀ r c : Fin 2, ∃ x : ZiMod (2 ^ m),
-      h.1 r c - (1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c = 16 * x := by
+      h.val r c - (1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c = 16 * x := by
     intro r c
-    have hproj : ziCastPow hm (h.1 r c) =
+    have hproj : ziCastPow hm (h.val r c) =
         ziCastPow hm ((1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c) := by
-      have h0 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ A.1 r c) h16
+      have h0 := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ A.val r c) h16
       rw [sl2ZiProj_val, Matrix.map_apply] at h0
-      have h1 : (1 : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4))).1 r c =
+      have h1 : (1 : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4))).val r c =
           ziCastPow hm ((1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c) := by
         rw [← (sl2ZiProj hm).map_one, sl2ZiProj_val, Matrix.map_apply]; rfl
       rw [← h1]
       exact h0
     have hre0 : ZMod.castHom (pow_dvd_pow 2 hm) (ZMod (2 ^ 4))
-        (h.1 r c - (1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c).re = 0 := by
+        (h.val r c - (1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c).re = 0 := by
       rw [ZiMod.sub_re, map_sub]
       have hr := congr_arg ZiMod.re hproj
       rw [ziCastPow_re, ziCastPow_re] at hr
       rw [hr, sub_self]
     have him0 : ZMod.castHom (pow_dvd_pow 2 hm) (ZMod (2 ^ 4))
-        (h.1 r c - (1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c).im = 0 := by
+        (h.val r c - (1 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ m))) r c).im = 0 := by
       have hi := congr_arg ZiMod.im hproj
       rw [ziCastPow_im, ziCastPow_im] at hi
       rw [ZiMod.sub_im, map_sub, hi, sub_self]
@@ -597,19 +597,19 @@ theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
       simp only [p, γ, map_mul, map_zpow, sl2ZiProj_varjuG3, h₁_16, h₂_16, h₃_16]
       group
     have hg_proj_diff : ∀ r c : Fin 2, ∃ dr di : ℤ,
-        (g.1 r c - p.1 r c).re = (2 ^ m : ℕ) * (dr : ZMod (2 ^ (m + 1))) ∧
-        (g.1 r c - p.1 r c).im = (2 ^ m : ℕ) * (di : ZMod (2 ^ (m + 1))) := by
+        (g.val r c - p.val r c).re = (2 ^ m : ℕ) * (dr : ZMod (2 ^ (m + 1))) ∧
+        (g.val r c - p.val r c).im = (2 ^ m : ℕ) * (di : ZMod (2 ^ (m + 1))) := by
       intro r c
       have hgp : sl2ZiProj (Nat.le_add_right m 1) g = sl2ZiProj (Nat.le_add_right m 1) p :=
         hp_proj.symm
-      have hrc := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ m)) ↦ A.1 r c) hgp
+      have hrc := congr_arg (fun A : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ m)) ↦ A.val r c) hgp
       rw [sl2ZiProj_val, sl2ZiProj_val, Matrix.map_apply, Matrix.map_apply] at hrc
       have hre0 : ZMod.castHom (pow_dvd_pow 2 (Nat.le_add_right m 1)) (ZMod (2 ^ m))
-          (g.1 r c - p.1 r c).re = 0 := by
+          (g.val r c - p.val r c).re = 0 := by
         rw [ZiMod.sub_re, map_sub]
         exact sub_eq_zero.mpr (congr_arg ZiMod.re hrc)
       have him0 : ZMod.castHom (pow_dvd_pow 2 (Nat.le_add_right m 1)) (ZMod (2 ^ m))
-          (g.1 r c - p.1 r c).im = 0 := by
+          (g.val r c - p.val r c).im = 0 := by
         rw [ZiMod.sub_im, map_sub]
         exact sub_eq_zero.mpr (congr_arg ZiMod.im hrc)
       rw [zmod_castHom_pow_succ_eq_zero_iff] at hre0 him0
@@ -640,7 +640,7 @@ theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
         _ = 0 := by rw [h2m1, zero_mul]
     let D : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ (m + 1))) :=
       Matrix.of fun r c ↦ ⟨(dre r c : ZMod (2 ^ (m + 1))), (dim r c : ZMod (2 ^ (m + 1)))⟩
-    have hg_eq_pD : g.1 = p.1 + s2m • D := by
+    have hg_eq_pD : g.val = p.val + s2m • D := by
       ext r c
       · simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, s2m,
           ZiMod.add_re, ZiMod.mul_re, ZiMod.natCast_re, ZiMod.natCast_im, zero_mul, sub_zero, D]
@@ -651,24 +651,24 @@ theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
         rw [← (hdiff r c).2]
         simp
     rcases sl2_congr16_decomp (by omega : 4 ≤ m + 1) p hp_16 with ⟨Rp, hp_16_eq⟩
-    have hp00 : p.1 0 0 = 1 + 16 * Rp 0 0 := by
+    have hp00 : p.val 0 0 = 1 + 16 * Rp 0 0 := by
       have := congr_fun (congr_fun hp_16_eq 0) 0; simpa using this
-    have hp01 : p.1 0 1 = 16 * Rp 0 1 := by
+    have hp01 : p.val 0 1 = 16 * Rp 0 1 := by
       have := congr_fun (congr_fun hp_16_eq 0) 1; simpa using this
-    have hp10 : p.1 1 0 = 16 * Rp 1 0 := by
+    have hp10 : p.val 1 0 = 16 * Rp 1 0 := by
       have := congr_fun (congr_fun hp_16_eq 1) 0; simpa using this
-    have hp11 : p.1 1 1 = 1 + 16 * Rp 1 1 := by
+    have hp11 : p.val 1 1 = 1 + 16 * Rp 1 1 := by
       have := congr_fun (congr_fun hp_16_eq 1) 1; simpa using this
     have htr_D : s2m * (D 0 0 + D 1 1) = 0 := by
-      have hgdet : g.1.det = 1 := g.2
-      have hpdet : p.1.det = 1 := p.2
+      have hgdet : g.val.det = 1 := g.property
+      have hpdet : p.val.det = 1 := p.property
       rw [hg_eq_pD] at hgdet
       simp only [Matrix.det_fin_two, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at hgdet
       simp only [Matrix.det_fin_two] at hpdet
-      have hcalc : (p.1 0 0 + s2m * D 0 0) * (p.1 1 1 + s2m * D 1 1) -
-          (p.1 0 1 + s2m * D 0 1) * (p.1 1 0 + s2m * D 1 0) =
-          (p.1 0 0 * p.1 1 1 - p.1 0 1 * p.1 1 0) +
-          s2m * (p.1 0 0 * D 1 1 + p.1 1 1 * D 0 0 - p.1 0 1 * D 1 0 - p.1 1 0 * D 0 1) +
+      have hcalc : (p.val 0 0 + s2m * D 0 0) * (p.val 1 1 + s2m * D 1 1) -
+          (p.val 0 1 + s2m * D 0 1) * (p.val 1 0 + s2m * D 1 0) =
+          (p.val 0 0 * p.val 1 1 - p.val 0 1 * p.val 1 0) +
+          s2m * (p.val 0 0 * D 1 1 + p.val 1 1 * D 0 0 - p.val 0 1 * D 1 0 - p.val 1 0 * D 0 1) +
           (s2m * s2m) * (D 0 0 * D 1 1 - D 0 1 * D 1 0) := by ring
       rw [hcalc, hpdet, hs2m_sq, zero_mul, add_zero, hp00, hp01, hp10, hp11] at hgdet
       have hlin : 1 + s2m * ((1 + 16 * Rp 0 0) * D 1 1 + (1 + 16 * Rp 1 1) * D 0 0 -
@@ -735,26 +735,26 @@ theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
         _ = (((2 ^ (m + 1) : ℕ) : ZiMod (2 ^ (m + 1)))) *
             (((2 ^ (m - 7) : ℕ) : ZiMod (2 ^ (m + 1)))) := by rw [hpow, Nat.cast_mul]
         _ = 0 := by rw [h2m1, zero_mul]
-    let g3 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ (m + 1))) := γ.1
-    let g3inv : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ (m + 1))) := (γ⁻¹).1
-    have hABC : g3 * g3 * (γ ^ (-2 : ℤ)).1 = 1 := by
+    let g3 : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ (m + 1))) := γ.val
+    let g3inv : Matrix (Fin 2) (Fin 2) (ZiMod (2 ^ (m + 1))) := (γ⁻¹).val
+    have hABC : g3 * g3 * (γ ^ (-2 : ℤ)).val = 1 := by
       have hpow : γ * γ * γ ^ (-2 : ℤ) = 1 := by group
       simpa [g3] using congr_arg Subtype.val hpow
-    have hBC : g3 * (γ ^ (-2 : ℤ)).1 = g3inv := by
+    have hBC : g3 * (γ ^ (-2 : ℤ)).val = g3inv := by
       have hpow : γ * γ ^ (-2 : ℤ) = γ⁻¹ := by group
       simpa [g3, g3inv] using congr_arg Subtype.val hpow
-    have hC : (γ ^ (-2 : ℤ)).1 = g3inv * g3inv := by
+    have hC : (γ ^ (-2 : ℤ)).val = g3inv * g3inv := by
       have hpow : γ ^ (-2 : ℤ) = γ⁻¹ * γ⁻¹ := by group
       simpa [g3inv] using congr_arg Subtype.val hpow
     have h_exp := mat_expand_three (16 : ZiMod (2 ^ (m + 1))) s h16s hss
-      h₁.1 h₂.1 h₃.1 R1 R2 R3 g3 g3 (γ ^ (-2 : ℤ)).1
+      h₁.val h₂.val h₃.val R1 R2 R3 g3 g3 (γ ^ (-2 : ℤ)).val
       (X1.map Int.cast) (X2.map Int.cast) (X3.map Int.cast)
       hR1 hR2 hR3 hABC
     have hg3_val : g3 = !![1 + 2 * ZiMod.I (2 ^ (m + 1)), 4; 1, 1 - 2 * ZiMod.I (2 ^ (m + 1))] :=
       rfl
     have hg3inv_val : g3inv =
         !![1 - 2 * ZiMod.I (2 ^ (m + 1)), -4; -1, 1 + 2 * ZiMod.I (2 ^ (m + 1))] := by
-      have hinv : γ.1 * (γ⁻¹).1 = 1 :=
+      have hinv : γ.val * (γ⁻¹).val = 1 :=
         congr_arg Subtype.val (mul_inv_cancel γ)
       have hmulL : !![1 - 2 * ZiMod.I (2 ^ (m + 1)), -4; -1,
           1 + 2 * ZiMod.I (2 ^ (m + 1))] * g3 = 1 := by
@@ -787,7 +787,7 @@ theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
         _ = (!![1 - 2 * ZiMod.I (2 ^ (m + 1)), -4; -1,
             1 + 2 * ZiMod.I (2 ^ (m + 1))] * g3) * g3inv := by rw [hmulL]
         _ = !![1 - 2 * ZiMod.I (2 ^ (m + 1)), -4; -1,
-            1 + 2 * ZiMod.I (2 ^ (m + 1))] * (γ.1 * (γ⁻¹).1) := by
+            1 + 2 * ZiMod.I (2 ^ (m + 1))] * (γ.val * (γ⁻¹).val) := by
               rw [Matrix.mul_assoc]
         _ = !![1 - 2 * ZiMod.I (2 ^ (m + 1)), -4; -1,
             1 + 2 * ZiMod.I (2 ^ (m + 1))] := by rw [hinv, Matrix.mul_one]
@@ -817,8 +817,8 @@ theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
           _ = 0 := by rw [hpow, h2m1]
       calc s2m * (2 * z) = (2 * s2m) * z := by ring
         _ = 0 := by rw [h2, zero_mul]
-    have h_conj : s • (X1.map Int.cast + g3 * X2.map Int.cast * (g3 * (γ ^ (-2 : ℤ)).1) +
-        g3 * g3 * X3.map Int.cast * (γ ^ (-2 : ℤ)).1) = s2m • D := by
+    have h_conj : s • (X1.map Int.cast + g3 * X2.map Int.cast * (g3 * (γ ^ (-2 : ℤ)).val) +
+        g3 * g3 * X3.map Int.cast * (γ ^ (-2 : ℤ)).val) = s2m • D := by
       rw [hBC, hC]
       have hs42 : s * 4 * 2 = s2m := by rw [mul_assoc]; norm_num; exact hs8
       have hs24 : s * 2 * 4 = s2m := by rw [mul_assoc]; norm_num; exact hs8
@@ -1006,11 +1006,11 @@ theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
       · simpa [M1, M2, M3, M4, M5, M6, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul] using hE10
       · simpa [M1, M2, M3, M4, M5, M6, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul] using hE11
     refine (Subtype.ext ?_).symm
-    calc (h₁' * γ * h₂' * γ * h₃' * γ ^ (-2 : ℤ)).1
-      _ = h₁'.1 * g3 * h₂'.1 * g3 * h₃'.1 * (γ ^ (-2 : ℤ)).1 := by rfl
-      _ = p.1 + s2m • D := by
+    calc (h₁' * γ * h₂' * γ * h₃' * γ ^ (-2 : ℤ)).val
+      _ = h₁'.val * g3 * h₂'.val * g3 * h₃'.val * (γ ^ (-2 : ℤ)).val := by rfl
+      _ = p.val + s2m • D := by
           rw [hh₁'_coe, hh₂'_coe, hh₃'_coe, h_exp, h_conj]; rfl
-      _ = g.1 := hg_eq_pD.symm
+      _ = g.val := hg_eq_pD.symm
 
 /-- **Appendix A, Lemma A.4 ($p = 2$, congruence kernel)**: for every $m \ge 8$, any element
 $g \in \mathrm{SL}_2(\mathbb{Z}[i]/(2^m))$ in the principal congruence kernel

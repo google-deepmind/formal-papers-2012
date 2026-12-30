@@ -54,20 +54,20 @@ open Complex Filter Topology Matrix
 /-- The infinite Poincaré series of `apollonianSpinGroup` at exponent `s`:
 $$P(s) = \sum_{\gamma \in \Gamma} e^{-s \, d_{\mathbb{H}^3}(\gamma \cdot j, j)}.$$ -/
 @[expose] noncomputable def apollonianPoincareSeries (s : ℝ) : ℝ :=
-  ∑' γ : apollonianSpinGroup, pattersonWeight s (sl2GaussianToComplex γ.1)
+  ∑' γ : apollonianSpinGroup, pattersonWeight s (sl2GaussianToComplex γ.val)
 
 private lemma sl2GaussianToComplex_val_injective :
-    Function.Injective (fun γ : apollonianSpinGroup ↦ sl2GaussianToComplex γ.1) := by
+    Function.Injective (fun γ : apollonianSpinGroup ↦ sl2GaussianToComplex γ.val) := by
   intro γ₁ γ₂ h
   apply Subtype.ext
   apply SpecialLinearGroup.ext
   intro i j
-  have hij : (sl2GaussianToComplex γ₁.1).1 i j = (sl2GaussianToComplex γ₂.1).1 i j :=
+  have hij : (sl2GaussianToComplex γ₁.val).val i j = (sl2GaussianToComplex γ₂.val).val i j :=
     congr_fun (congr_fun (congr_arg Subtype.val h) i) j
-  have hre : ((γ₁.1.1 i j).re : ℝ) = ((γ₂.1.1 i j).re : ℝ) := by
+  have hre : ((γ₁.val.val i j).re : ℝ) = ((γ₂.val.val i j).re : ℝ) := by
     have := congr_arg Complex.re hij
     simpa [sl2GaussianToComplex, gaussianToComplex] using this
-  have him : ((γ₁.1.1 i j).im : ℝ) = ((γ₂.1.1 i j).im : ℝ) := by
+  have him : ((γ₁.val.val i j).im : ℝ) = ((γ₂.val.val i j).im : ℝ) := by
     have := congr_arg Complex.im hij
     simpa [sl2GaussianToComplex, gaussianToComplex] using this
   exact Zsqrtd.ext (Int.cast_injective hre) (Int.cast_injective him)
@@ -75,7 +75,7 @@ private lemma sl2GaussianToComplex_val_injective :
 /-- For every `s > apollonianCriticalExponent`, the infinite Poincaré series of
 `apollonianSpinGroup` is summable. -/
 theorem apollonianPoincareSeries_summable {s : ℝ} (hs : apollonianCriticalExponent < s) :
-    Summable (fun γ : apollonianSpinGroup ↦ pattersonWeight s (sl2GaussianToComplex γ.1)) := by
+    Summable (fun γ : apollonianSpinGroup ↦ pattersonWeight s (sl2GaussianToComplex γ.val)) := by
   obtain ⟨C, hC⟩ := apollonianPoincareBounded_of_gt hs
   have hC_nn : 0 ≤ C :=
     (poincarePartial_nonneg ((apollonianSpinBall 0).image sl2GaussianToComplex) s).trans
@@ -84,25 +84,25 @@ theorem apollonianPoincareSeries_summable {s : ℝ} (hs : apollonianCriticalExpo
   classical
   by_cases hne : F.Nonempty
   · let R : ℝ := F.sup' hne
-      (fun γ ↦ h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint)
+      (fun γ ↦ h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint)
     have hR_nn : 0 ≤ R := by
       obtain ⟨γ₀, hγ₀⟩ := hne
       exact (h3Dist_nonneg _ _).trans (Finset.le_sup'
         (fun γ : apollonianSpinGroup ↦
-          h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint) hγ₀)
-    have hsub : F.image (fun γ ↦ sl2GaussianToComplex γ.1) ⊆
+          h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint) hγ₀)
+    have hsub : F.image (fun γ ↦ sl2GaussianToComplex γ.val) ⊆
         (apollonianSpinBall R).image sl2GaussianToComplex := by
       intro g hg
       obtain ⟨γ, hγF, rfl⟩ := Finset.mem_image.mp hg
-      refine Finset.mem_image.mpr ⟨γ.1, ?_, rfl⟩
+      refine Finset.mem_image.mpr ⟨γ.val, ?_, rfl⟩
       rw [mem_apollonianSpinBall]
       refine ⟨Finset.le_sup' (fun γ : apollonianSpinGroup ↦
-        h3Dist (h3Act (sl2GaussianToComplex γ.1) h3Basepoint) h3Basepoint) hγF, γ.2⟩
-    have hsum_img : ∑ γ ∈ F, pattersonWeight s (sl2GaussianToComplex γ.1) =
-        ∑ g ∈ F.image (fun γ ↦ sl2GaussianToComplex γ.1), pattersonWeight s g :=
+        h3Dist (h3Act (sl2GaussianToComplex γ.val) h3Basepoint) h3Basepoint) hγF, γ.property⟩
+    have hsum_img : ∑ γ ∈ F, pattersonWeight s (sl2GaussianToComplex γ.val) =
+        ∑ g ∈ F.image (fun γ ↦ sl2GaussianToComplex γ.val), pattersonWeight s g :=
       (Finset.sum_image fun a _ b _ hab ↦ sl2GaussianToComplex_val_injective hab).symm
     rw [hsum_img]
-    calc ∑ g ∈ F.image (fun γ ↦ sl2GaussianToComplex γ.1), pattersonWeight s g
+    calc ∑ g ∈ F.image (fun γ ↦ sl2GaussianToComplex γ.val), pattersonWeight s g
         ≤ ∑ g ∈ (apollonianSpinBall R).image sl2GaussianToComplex, pattersonWeight s g :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ (Real.exp_pos _).le
       _ = poincarePartial ((apollonianSpinBall R).image sl2GaussianToComplex) s := rfl
@@ -116,7 +116,7 @@ theorem one_le_apollonianPoincareSeries {s : ℝ} (hs : apollonianCriticalExpone
     1 ≤ apollonianPoincareSeries s := by
   have hsum := apollonianPoincareSeries_summable hs
   have h1 := hsum.le_tsum (1 : apollonianSpinGroup) (fun γ _ ↦ (Real.exp_pos _).le)
-  have h1_val : pattersonWeight s (sl2GaussianToComplex (1 : apollonianSpinGroup).1) = 1 := by
+  have h1_val : pattersonWeight s (sl2GaussianToComplex (1 : apollonianSpinGroup).val) = 1 := by
     simp [pattersonWeight, h3Act_one, h3Dist_self]
   rw [h1_val] at h1
   exact h1
@@ -130,13 +130,13 @@ theorem apollonianPoincareSeries_pos {s : ℝ} (hs : apollonianCriticalExponent 
 /-- Boundary projection $\gamma \mapsto \gamma \cdot 0 = b / d \in \mathrm{OnePoint}\ \mathbb{C}$
 (sending matrices with $d = 0$ to $\infty = \mathrm{OnePoint.infty}$). -/
 @[expose] noncomputable def h3OrbitBoundary (g : SpecialLinearGroup (Fin 2) ℂ) : OnePoint ℂ :=
-  if g.1 1 1 = 0 then OnePoint.infty else ((g.1 0 1 / g.1 1 1 : ℂ) : OnePoint ℂ)
+  if g.val 1 1 = 0 then OnePoint.infty else ((g.val 0 1 / g.val 1 1 : ℂ) : OnePoint ℂ)
 
 private lemma psWeighted_summable {s : ℝ} (hs : apollonianCriticalExponent < s)
     (f : C(OnePoint ℂ, ℝ)) :
     Summable (fun γ : apollonianSpinGroup ↦
-      pattersonWeight s (sl2GaussianToComplex γ.1) *
-        f (h3OrbitBoundary (sl2GaussianToComplex γ.1))) := by
+      pattersonWeight s (sl2GaussianToComplex γ.val) *
+        f (h3OrbitBoundary (sl2GaussianToComplex γ.val))) := by
   have hbase := (apollonianPoincareSeries_summable hs).mul_right ‖f‖
   refine Summable.of_norm_bounded hbase fun γ ↦ ?_
   rw [Real.norm_eq_abs, abs_mul]
@@ -153,19 +153,19 @@ $$\mu_s(f) = \frac{1}{P(s)} \sum_{\gamma \in \Gamma}
   LinearMap.mkContinuous
     { toFun := fun f ↦
         (∑' γ : apollonianSpinGroup,
-          pattersonWeight s (sl2GaussianToComplex γ.1) *
-            f (h3OrbitBoundary (sl2GaussianToComplex γ.1))) /
+          pattersonWeight s (sl2GaussianToComplex γ.val) *
+            f (h3OrbitBoundary (sl2GaussianToComplex γ.val))) /
         apollonianPoincareSeries s
       map_add' := fun f g ↦ by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         rw [(psWeighted_summable hs f).tsum_add (psWeighted_summable hs g), add_div]
       map_smul' := fun c f ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply]
         have hrew : (fun γ : apollonianSpinGroup ↦
-            pattersonWeight s (sl2GaussianToComplex γ.1) *
-              (c * f (h3OrbitBoundary (sl2GaussianToComplex γ.1)))) =
-            fun γ ↦ c * (pattersonWeight s (sl2GaussianToComplex γ.1) *
-              f (h3OrbitBoundary (sl2GaussianToComplex γ.1))) := by
+            pattersonWeight s (sl2GaussianToComplex γ.val) *
+              (c * f (h3OrbitBoundary (sl2GaussianToComplex γ.val)))) =
+            fun γ ↦ c * (pattersonWeight s (sl2GaussianToComplex γ.val) *
+              f (h3OrbitBoundary (sl2GaussianToComplex γ.val))) := by
           ext γ; ring
         rw [hrew, tsum_mul_left, mul_div_assoc] }
     1
@@ -176,19 +176,19 @@ $$\mu_s(f) = \frac{1}{P(s)} \sum_{\gamma \in \Gamma}
       have hsum_f := psWeighted_summable hs f
       have hsum_bd := (apollonianPoincareSeries_summable hs).mul_right ‖f‖
       have hle : ‖∑' γ : apollonianSpinGroup,
-            pattersonWeight s (sl2GaussianToComplex γ.1) *
-              f (h3OrbitBoundary (sl2GaussianToComplex γ.1))‖ ≤
+            pattersonWeight s (sl2GaussianToComplex γ.val) *
+              f (h3OrbitBoundary (sl2GaussianToComplex γ.val))‖ ≤
           ∑' γ : apollonianSpinGroup,
-            pattersonWeight s (sl2GaussianToComplex γ.1) * ‖f‖ := by
+            pattersonWeight s (sl2GaussianToComplex γ.val) * ‖f‖ := by
         calc ‖∑' γ : apollonianSpinGroup,
-                pattersonWeight s (sl2GaussianToComplex γ.1) *
-                  f (h3OrbitBoundary (sl2GaussianToComplex γ.1))‖
+                pattersonWeight s (sl2GaussianToComplex γ.val) *
+                  f (h3OrbitBoundary (sl2GaussianToComplex γ.val))‖
             ≤ ∑' γ : apollonianSpinGroup,
-                ‖pattersonWeight s (sl2GaussianToComplex γ.1) *
-                  f (h3OrbitBoundary (sl2GaussianToComplex γ.1))‖ :=
+                ‖pattersonWeight s (sl2GaussianToComplex γ.val) *
+                  f (h3OrbitBoundary (sl2GaussianToComplex γ.val))‖ :=
               norm_tsum_le_tsum_norm hsum_f.norm
           _ ≤ ∑' γ : apollonianSpinGroup,
-                pattersonWeight s (sl2GaussianToComplex γ.1) * ‖f‖ :=
+                pattersonWeight s (sl2GaussianToComplex γ.val) * ‖f‖ :=
               hsum_f.norm.tsum_le_tsum (fun γ ↦ by
                 rw [Real.norm_eq_abs, abs_mul]
                 dsimp only [pattersonWeight]
@@ -208,7 +208,7 @@ theorem apollonianPSFunctional_nonneg {s : ℝ} (hs : apollonianCriticalExponent
 theorem apollonianPSFunctional_one {s : ℝ} (hs : apollonianCriticalExponent < s) :
     apollonianPSFunctional hs 1 = 1 := by
   dsimp only [apollonianPSFunctional, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
-  simp only [ContinuousMap.one_apply, mul_one]
+  simp only [one_apply, mul_one]
   exact div_self (apollonianPoincareSeries_pos hs).ne'
 
 theorem apollonianPSFunctional_norm_le_one {s : ℝ} (hs : apollonianCriticalExponent < s) :
@@ -246,7 +246,7 @@ theorem exists_pattersonSullivan_limit :
   refine ⟨μ, ?_, ?_, ?_⟩
   · intro f hf
     have heval : Continuous (fun φ : WeakDual ℝ C(OnePoint ℂ, ℝ) ↦ φ f) :=
-      WeakDual.eval_continuous f
+      WeakDual.continuous_eval continuous_id f
     have hcl : MapClusterPt (μ f) atTop (fun n ↦ seq n f) :=
       hclust.map heval.continuousAt tendsto_map
     have hclosed : IsClosed (Set.Ici (0 : ℝ)) := isClosed_Ici
@@ -256,7 +256,7 @@ theorem exists_pattersonSullivan_limit :
           (lt_add_of_pos_right apollonianCriticalExponent
             (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1))) f hf)
   · have heval : Continuous (fun φ : WeakDual ℝ C(OnePoint ℂ, ℝ) ↦ φ 1) :=
-      WeakDual.eval_continuous 1
+      WeakDual.continuous_eval continuous_id 1
     have hcl : MapClusterPt (μ 1) atTop (fun n ↦ seq n 1) :=
       hclust.map heval.continuousAt tendsto_map
     have hclosed : IsClosed ({(1 : ℝ)} : Set ℝ) := isClosed_singleton
@@ -267,7 +267,7 @@ theorem exists_pattersonSullivan_limit :
             (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)))))
   · intro f
     have heval : Continuous (fun φ : WeakDual ℝ C(OnePoint ℂ, ℝ) ↦ |φ f|) :=
-      (WeakDual.eval_continuous f).abs
+      (WeakDual.continuous_eval continuous_id f).abs
     have hcl : MapClusterPt |μ f| atTop (fun n ↦ |seq n f|) :=
       hclust.map heval.continuousAt tendsto_map
     have hclosed : IsClosed (Set.Iic ‖f‖) := isClosed_Iic
@@ -432,7 +432,7 @@ theorem pattersonEigenfunction_pos (μ : WeakDual ℝ C(OnePoint ℂ, ℝ))
   have hdiff_nn : ∀ x : OnePoint ℂ,
       0 ≤ (h3NormPoissonSphereRpow p s - m • (1 : C(OnePoint ℂ, ℝ))) x :=
     fun x ↦ by
-      simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
+      simp only [sub_apply, smul_apply, one_apply,
         smul_eq_mul, mul_one, sub_nonneg]
       exact hx₀ (Set.mem_univ x)
   have hμ_ge := hnn _ hdiff_nn

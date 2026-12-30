@@ -186,12 +186,12 @@ theorem sum_apollonianLocalDensityFull_pow_two_eq_count (K : ℕ)
     rw [apollonianLocalDensityFull0_eq v₀ i n h2a_ne]
     have hdvd : 4 * 2 ^ a ∣ 4 * 2 ^ K := mul_dvd_mul_left 4 (pow_dvd_pow 2 haK)
     let φ : varjuGammaBar (4 * 2 ^ K) →* varjuGammaBar (4 * 2 ^ a) :=
-      { toFun := fun g ↦ ⟨sl2ZiReduce hdvd g.1, sl2ZiReduce_mem_varjuGammaBar hdvd g.2⟩
+      { toFun := fun g ↦ ⟨sl2ZiReduce hdvd g.val, sl2ZiReduce_mem_varjuGammaBar hdvd g.property⟩
         map_one' := Subtype.ext (map_one (sl2ZiReduce hdvd))
-        map_mul' := fun x y ↦ Subtype.ext (map_mul (sl2ZiReduce hdvd) x.1 y.1) }
+        map_mul' := fun x y ↦ Subtype.ext (map_mul (sl2ZiReduce hdvd) x.val y.val) }
     have hsurj : Function.Surjective φ := by
       intro y
-      obtain ⟨x, hx_mem, hx_eq⟩ := exists_lift_varjuGammaBar hdvd y.2
+      obtain ⟨x, hx_mem, hx_eq⟩ := exists_lift_varjuGammaBar hdvd y.property
       exact ⟨⟨x, hx_mem⟩, Subtype.ext hx_eq⟩
     dsimp only [apollonianLocalDensityFull, localModularDensity]
     rw [Finset.card_univ, ← avg_comp_surjective_hom φ hsurj
@@ -204,9 +204,9 @@ theorem sum_apollonianLocalDensityFull_pow_two_eq_count (K : ℕ)
       (apollonianSpinMod_surjective (4 * 2 ^ K) g).choose_spec
     have hred : apollonianSpinMod (4 * 2 ^ a) lift = φ g := by
       apply Subtype.ext
-      change sl2GaussianMod (4 * 2 ^ a) lift.1 = sl2ZiReduce hdvd g.1
+      change sl2GaussianMod (4 * 2 ^ a) lift.val = sl2ZiReduce hdvd g.val
       rw [← congr_arg Subtype.val hlift]
-      exact (sl2GaussianMod_reduce_full hdvd lift.1).symm
+      exact (sl2GaussianMod_reduce_full hdvd lift.val).symm
     have hc := apollonianSpinToSO_curv_modEq_phaseFull v₀ i (2 ^ a) lift
     rw [hred] at hc
     exact hc.symm.sub_right n
@@ -271,7 +271,7 @@ theorem sum_apollonianLocalDensityFull_pow_two_ge
   have hcard_le : Fintype.card (varjuGammaBar (4 * 2 ^ 11)) ≤ (4 * 2 ^ 11) ^ 8 := by
     let emb : varjuGammaBar (4 * 2 ^ 11) →
         (Fin 2 → Fin 2 → ZMod (4 * 2 ^ 11) × ZMod (4 * 2 ^ 11)) :=
-      fun g r c ↦ ((g.1.1 r c).re, (g.1.1 r c).im)
+      fun g r c ↦ ((g.val.val r c).re, (g.val.val r c).im)
     have hemb : Function.Injective emb := by
       intro g₁ g₂ h
       apply Subtype.ext; apply Matrix.SpecialLinearGroup.ext; intro r c
@@ -430,7 +430,7 @@ theorem apollonian_singularSeries_full_decomp {Q₀ : ℕ}
       have : (q' + 1) * 2 ^ a = 2 ^ a * q' + 2 ^ a := by ring
       omega
     have hfac : (2 ^ a * q').factorization 2 = a := by
-      rw [Nat.factorization_mul (by positivity) (by omega), Finsupp.add_apply,
+      rw [Nat.factorization_mul (by positivity) (by omega), add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same]
       have h0 : q'.factorization 2 = 0 := by
         apply Nat.factorization_eq_zero_of_not_dvd

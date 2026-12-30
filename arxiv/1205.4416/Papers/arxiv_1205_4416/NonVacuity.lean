@@ -895,8 +895,8 @@ example : |h3Busemann 0 h3Basepoint h3Basepoint| ≤ h3Dist h3Basepoint h3Basepo
   abs_h3Busemann_le_h3Dist 0 h3Basepoint h3Basepoint
 
 example : h3PoissonKernel (h3Act 1 h3Basepoint) (mobiusAct 1 0) =
-    Complex.normSq ((1 : Matrix.SpecialLinearGroup (Fin 2) ℂ).1 1 0 * 0 +
-      (1 : Matrix.SpecialLinearGroup (Fin 2) ℂ).1 1 1) * h3PoissonKernel h3Basepoint 0 :=
+    Complex.normSq ((1 : Matrix.SpecialLinearGroup (Fin 2) ℂ).val 1 0 * 0 +
+      (1 : Matrix.SpecialLinearGroup (Fin 2) ℂ).val 1 1) * h3PoissonKernel h3Basepoint 0 :=
   h3PoissonKernel_h3Act 1 h3Basepoint (by simp)
 
 example : h3Busemann (mobiusAct 1 0) (h3Act 1 h3Basepoint) (h3Act 1 h3Basepoint) =

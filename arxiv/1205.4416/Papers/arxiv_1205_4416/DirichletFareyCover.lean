@@ -51,7 +51,7 @@ theorem dirichlet_approx_unit {M : ℕ} (hM : 1 ≤ M) (θ : ℝ) :
   have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM
   -- Map k ∈ Fin (M + 1) to bucket ⌊M * fract(k * θ)⌋ ∈ Fin M
   let bucket : Fin (M + 1) → Fin M := fun k ↦
-    let x := Int.fract ((k.1 : ℝ) * θ)
+    let x := Int.fract ((k.val : ℝ) * θ)
     have hx0 : 0 ≤ x := Int.fract_nonneg _
     have hx1 : x < 1 := Int.fract_lt_one _
     have hMx0 : 0 ≤ (M : ℝ) * x := mul_nonneg hM_pos.le hx0
@@ -60,14 +60,14 @@ theorem dirichlet_approx_unit {M : ℕ} (hM : 1 ≤ M) (θ : ℝ) :
   have hcard : Fintype.card (Fin M) < Fintype.card (Fin (M + 1)) := by simp
   obtain ⟨k₁, k₂, hne, hbeq⟩ := Fintype.exists_ne_map_eq_of_card_lt bucket hcard
   -- Order k₁, k₂ as a < b
-  have hab_cases : k₁.1 < k₂.1 ∨ k₂.1 < k₁.1 := Nat.lt_or_gt.mp (Fin.val_ne_of_ne hne)
+  have hab_cases : k₁.val < k₂.val ∨ k₂.val < k₁.val := Nat.lt_or_gt.mp (Fin.val_ne_of_ne hne)
   obtain ⟨a, b, hab_lt, hba_le, haeq⟩ :
       ∃ a b : ℕ, a < b ∧ b ≤ M ∧
         Nat.floor ((M : ℝ) * Int.fract ((a : ℝ) * θ)) =
           Nat.floor ((M : ℝ) * Int.fract ((b : ℝ) * θ)) := by
     rcases hab_cases with hlt | hlt
-    · exact ⟨k₁.1, k₂.1, hlt, Nat.lt_succ_iff.mp k₂.2, congr_arg Fin.val hbeq⟩
-    · exact ⟨k₂.1, k₁.1, hlt, Nat.lt_succ_iff.mp k₁.2, (congr_arg Fin.val hbeq).symm⟩
+    · exact ⟨k₁.val, k₂.val, hlt, Nat.lt_succ_iff.mp k₂.isLt, congr_arg Fin.val hbeq⟩
+    · exact ⟨k₂.val, k₁.val, hlt, Nat.lt_succ_iff.mp k₁.isLt, (congr_arg Fin.val hbeq).symm⟩
   -- Both M * fract(a*θ) and M * fract(b*θ) lie in [j, j + 1), so |fract(b*θ) - fract(a*θ)| < 1/M
   let j : ℕ := Nat.floor ((M : ℝ) * Int.fract ((a : ℝ) * θ))
   have ha_lo : (j : ℝ) ≤ (M : ℝ) * Int.fract ((a : ℝ) * θ) :=

@@ -165,7 +165,7 @@ theorem varjuGammaBar_curv_cong_density_le {v₀ : Fin 4 → ℤ} (hdesc : desca
       set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (q : ℂ))
       have hpow : ∀ a : ℕ,
           Complex.exp (2 * Real.pi * Complex.I * ((a : ℤ) * m : ℂ) / (q : ℂ)) = ζ ^ a := fun a ↦ by
-        dsimp only [ζ]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+        dsimp only [ζ]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
       simp_rw [hpow]
       split_ifs with hdvd
       · obtain ⟨k, rfl⟩ := hdvd
@@ -191,7 +191,7 @@ theorem varjuGammaBar_curv_cong_density_le {v₀ : Fin 4 → ℤ} (hdesc : desca
           exact hdvd ⟨k, hmZ⟩
         rw [geom_sum_eq hζ_ne]
         have hζq : ζ ^ q = 1 := by
-          dsimp only [ζ]; rw [← Complex.exp_nat_mul]
+          dsimp only [ζ]; rw [← Complex.exp_natCast_mul]
           have hqne : (q : ℂ) ≠ 0 := by exact_mod_cast (show q ≠ 0 by omega)
           have harg : (q : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (q : ℂ)) =
               (m : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [hqne]
@@ -281,12 +281,12 @@ theorem varjuGammaBar_curv_cong_density_le {v₀ : Fin 4 → ℤ} (hdesc : desca
     -- Push forward along the surjective homomorphism varjuGammaBar (4 * q) →* varjuGammaBar (4 * d)
     have h4dvd : 4 * d ∣ 4 * q := mul_dvd_mul_left 4 hd_dvd
     let φ : varjuGammaBar (4 * q) →* varjuGammaBar (4 * d) :=
-      { toFun := fun g ↦ ⟨sl2ZiReduce h4dvd g.1, sl2ZiReduce_mem_varjuGammaBar h4dvd g.2⟩
+      { toFun := fun g ↦ ⟨sl2ZiReduce h4dvd g.val, sl2ZiReduce_mem_varjuGammaBar h4dvd g.property⟩
         map_one' := Subtype.ext (map_one _)
         map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _) }
     have hsurj : Function.Surjective φ := by
       intro h
-      obtain ⟨g, hg, hred⟩ := exists_lift_varjuGammaBar h4dvd h.2
+      obtain ⟨g, hg, hred⟩ := exists_lift_varjuGammaBar h4dvd h.property
       exact ⟨⟨g, hg⟩, Subtype.ext hred⟩
     have hphase_eq : ∀ g : varjuGammaBar (4 * q),
         ramanujanSum d (apollonianSpinPhaseFull v₀ 0 q g - r) =
@@ -303,8 +303,8 @@ theorem varjuGammaBar_curv_cong_density_le {v₀ : Fin 4 → ℤ} (hdesc : desca
         apollonianSpinToSO_curv_modEq_phaseFull v₀ 0 d lift_g
       have hφ_eq : apollonianSpinMod (4 * d) lift_g = φ g := by
         apply Subtype.ext
-        change sl2GaussianMod (4 * d) lift_g.1 = sl2ZiReduce h4dvd g.1
-        have h1 : g.1 = sl2GaussianMod (4 * q) lift_g.1 := (congrArg Subtype.val hlift_g).symm
+        change sl2GaussianMod (4 * d) lift_g.val = sl2ZiReduce h4dvd g.val
+        have h1 : g.val = sl2GaussianMod (4 * q) lift_g.val := (congrArg Subtype.val hlift_g).symm
         rw [h1]
         ext i j <;> simp [sl2GaussianMod, sl2ZiReduce, ziModReduce, gaussianToZiMod,
           ZMod.cast_intCast h4dvd]
@@ -471,7 +471,7 @@ theorem varjuGammaBar_curv_cong_density_le {v₀ : Fin 4 → ℤ} (hdesc : desca
         set b := d.factorization 3
         have hb_eq : b = d_odd.factorization 3 := by
           dsimp only [b]
-          rw [hd_eq, Nat.factorization_mul (by positivity) (by omega), Finsupp.add_apply]
+          rw [hd_eq, Nat.factorization_mul (by positivity) (by omega), add_apply]
           have h23 : (2 ^ a).factorization 3 = 0 :=
             Nat.factorization_eq_zero_of_not_dvd fun h ↦ by
               have := (by decide : Nat.Prime 3).dvd_of_dvd_pow h; omega

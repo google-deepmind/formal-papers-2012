@@ -500,13 +500,13 @@ private lemma h3Pow_laplacian_eq (x y t s : ℝ) (ht : 0 < t) :
   cases p with
   | infty =>
     simp only [h3PowDx2, h3PowDy2, h3PowDt2, h3PowDt1, h3AuxV, h3AuxW, h3AuxQ,
-      ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.smul_apply,
+      add_apply, mul_apply, smul_apply,
       ContinuousMap.const_apply, ContinuousMap.coe_mk, smul_eq_mul, mul_zero, add_zero]
     field_simp [ht_ne]
     ring
   | coe ξ =>
     simp only [h3PowDx2, h3PowDy2, h3PowDt2, h3PowDt1, h3AuxV, h3AuxW, h3AuxQ,
-      ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.smul_apply,
+      add_apply, mul_apply, smul_apply,
       ContinuousMap.const_apply, ContinuousMap.coe_mk, smul_eq_mul]
     have hD_ne : h3Den x y t ξ ≠ 0 := (h3Den_pos ht ξ).ne'
     have hpyth : ((x - ξ.re) / h3Den x y t ξ) ^ 2 + ((y - ξ.im) / h3Den x y t ξ) ^ 2 +
@@ -609,18 +609,18 @@ private lemma h3Pow_x_hasDerivAt (x y t s : ℝ) (ht : 0 < t) (p : OnePoint ℂ)
     · simp_rw [hP_eq]
       simpa [h3PowDx1, h3AuxV, hP_eq, mul_assoc] using hU_deriv
     · have h1 := (hV_deriv.mul hU_deriv).const_mul (-2 * s)
-      simp_rw [h3PowDx1, ContinuousMap.smul_apply, ContinuousMap.mul_apply, smul_eq_mul,
+      simp_rw [h3PowDx1, smul_apply, mul_apply, smul_eq_mul,
         h3AuxV, ContinuousMap.coe_mk, hP_eq]
       convert h1 using 1
-      simp only [h3PowDx2, ContinuousMap.mul_apply, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, smul_eq_mul, h3AuxQ, h3AuxV, ContinuousMap.coe_mk, hP_eq]
+      simp only [h3PowDx2, mul_apply, add_apply,
+        smul_apply, smul_eq_mul, h3AuxQ, h3AuxV, ContinuousMap.coe_mk, hP_eq]
       ring
     · have hV2_deriv := hV_deriv.mul hV_deriv
       have hcoef_deriv := (hQ_deriv.const_mul (-2 * s)).add
         (hV2_deriv.const_mul (4 * s * (s + 1)))
       have h2 := hcoef_deriv.mul hU_deriv
-      simp_rw [h3PowDx2, ContinuousMap.mul_apply, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, smul_eq_mul, h3AuxQ, h3AuxV, ContinuousMap.coe_mk, hP_eq]
+      simp_rw [h3PowDx2, mul_apply, add_apply,
+        smul_apply, smul_eq_mul, h3AuxQ, h3AuxV, ContinuousMap.coe_mk, hP_eq]
       convert h2 using 1
       dsimp only [Pi.add_apply, Pi.mul_apply]
       ring
@@ -703,18 +703,18 @@ private lemma h3Pow_y_hasDerivAt (x y t s : ℝ) (ht : 0 < t) (p : OnePoint ℂ)
     · simp_rw [hP_eq]
       simpa [h3PowDy1, h3AuxW, hP_eq, mul_assoc] using hU_deriv
     · have h1 := (hW_deriv.mul hU_deriv).const_mul (-2 * s)
-      simp_rw [h3PowDy1, ContinuousMap.smul_apply, ContinuousMap.mul_apply, smul_eq_mul,
+      simp_rw [h3PowDy1, smul_apply, mul_apply, smul_eq_mul,
         h3AuxW, ContinuousMap.coe_mk, hP_eq]
       convert h1 using 1
-      simp only [h3PowDy2, ContinuousMap.mul_apply, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, smul_eq_mul, h3AuxQ, h3AuxW, ContinuousMap.coe_mk, hP_eq]
+      simp only [h3PowDy2, mul_apply, add_apply,
+        smul_apply, smul_eq_mul, h3AuxQ, h3AuxW, ContinuousMap.coe_mk, hP_eq]
       ring
     · have hW2_deriv := hW_deriv.mul hW_deriv
       have hcoef_deriv := (hQ_deriv.const_mul (-2 * s)).add
         (hW2_deriv.const_mul (4 * s * (s + 1)))
       have h2 := hcoef_deriv.mul hU_deriv
-      simp_rw [h3PowDy2, ContinuousMap.mul_apply, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, smul_eq_mul, h3AuxQ, h3AuxW, ContinuousMap.coe_mk, hP_eq]
+      simp_rw [h3PowDy2, mul_apply, add_apply,
+        smul_apply, smul_eq_mul, h3AuxQ, h3AuxW, ContinuousMap.coe_mk, hP_eq]
       convert h2 using 1
       dsimp only [Pi.add_apply, Pi.mul_apply]
       ring
@@ -765,8 +765,8 @@ private lemma h3Pow_t_hasDerivAt (x y t s : ℝ) (ht : 0 < t) (p : OnePoint ℂ)
     · rw [hev1.hasDerivAt_iff]
       have h1 := ((hinv_d.const_mul s).mul hpow_d)
       convert h1 using 1
-      simp only [h3PowDt2, h3AuxQ, ContinuousMap.mul_apply, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, ContinuousMap.const_apply, ContinuousMap.coe_mk, smul_eq_mul,
+      simp only [h3PowDt2, h3AuxQ, mul_apply, add_apply,
+        smul_apply, ContinuousMap.const_apply, ContinuousMap.coe_mk, smul_eq_mul,
         mul_zero, add_zero, h3NormPoissonSphereRpow, h3NormPoissonSphere]
       ring
     · rw [hev2.hasDerivAt_iff]
@@ -872,8 +872,8 @@ private lemma h3Pow_t_hasDerivAt (x y t s : ℝ) (ht : 0 < t) (p : OnePoint ℂ)
         ring
       have h1 := hcoef1_d.mul hU_deriv
       convert h1 using 1
-      simp only [h3PowDt2, h3AuxQ, ContinuousMap.mul_apply, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, ContinuousMap.const_apply, ContinuousMap.coe_mk, smul_eq_mul,
+      simp only [h3PowDt2, h3AuxQ, mul_apply, add_apply,
+        smul_apply, ContinuousMap.const_apply, ContinuousMap.coe_mk, smul_eq_mul,
         hP_eq t ht]
       field_simp [ht_ne]
       ring
@@ -978,7 +978,7 @@ theorem h3Laplacian_pattersonEigenfunction (μ : WeakDual ℝ C(OnePoint ℂ, �
     obtain ⟨hV, _, hQ, hU⟩ := hB w y₀ t₀ hw_box (by simpa [hδ_eq] using hδ)
       (by simpa [hδ_eq] using hδ) ht₀ q
     dsimp only [h3PowDx2, M_x2]
-    simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+    simp only [mul_apply, add_apply, smul_apply,
       smul_eq_mul]
     rw [abs_mul]
     have hcoef : |-2 * s * h3AuxQ w y₀ t₀ ht₀ q +
@@ -1062,7 +1062,7 @@ theorem h3Laplacian_pattersonEigenfunction (μ : WeakDual ℝ C(OnePoint ℂ, �
     obtain ⟨_, hW, hQ, hU⟩ := hB x₀ w t₀ (by simpa [hδ_eq] using hδ) hw_box
       (by simpa [hδ_eq] using hδ) ht₀ q
     dsimp only [h3PowDy2, M_x2]
-    simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+    simp only [mul_apply, add_apply, smul_apply,
       smul_eq_mul]
     rw [abs_mul]
     have hcoef : |-2 * s * h3AuxQ x₀ w t₀ ht₀ q +
@@ -1178,8 +1178,8 @@ theorem h3Laplacian_pattersonEigenfunction (μ : WeakDual ℝ C(OnePoint ℂ, �
           rw [inv_eq_one_div, div_le_div_iff₀ hw_pos ht₀]; linarith
         obtain ⟨_, _, hQ, hU⟩ := hB x₀ y₀ w (by simpa [hδ_eq] using hδ)
           (by simpa [hδ_eq] using hδ) hw_box hw_pos q
-        simp only [hw_pos, ↓reduceDIte, h3PowDt2, ContinuousMap.mul_apply, ContinuousMap.add_apply,
-          ContinuousMap.smul_apply, ContinuousMap.const_apply, smul_eq_mul]
+        simp only [hw_pos, ↓reduceDIte, h3PowDt2, mul_apply, add_apply,
+          smul_apply, ContinuousMap.const_apply, smul_eq_mul]
         rw [abs_mul]
         have hcoef : |s * (s - 1) * w⁻¹ ^ 2 + -2 * s * (2 * s + 1) * h3AuxQ x₀ y₀ w hw_pos q +
             4 * s * (s + 1) * w ^ 2 * (h3AuxQ x₀ y₀ w hw_pos q * h3AuxQ x₀ y₀ w hw_pos q)| ≤

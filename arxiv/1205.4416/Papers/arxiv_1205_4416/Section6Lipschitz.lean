@@ -73,13 +73,13 @@ private lemma gaussInt_sub_im_abs_le_norm (z₁ z₂ : GaussianInt) :
   exact Complex.abs_im_le_norm _
 
 private lemma norm_entry_le_sqrt_sl2NormSq (g : Matrix.SpecialLinearGroup (Fin 2) ℂ)
-    (a b : Fin 2) : ‖g.1 a b‖ ≤ Real.sqrt (sl2NormSq g) := by
+    (a b : Fin 2) : ‖g.val a b‖ ≤ Real.sqrt (sl2NormSq g) := by
   rw [← Real.sqrt_sq (norm_nonneg _), ← Complex.normSq_eq_norm_sq]
   apply Real.sqrt_le_sqrt
   dsimp only [sl2NormSq]
   fin_cases a <;> fin_cases b <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
-    linarith [Complex.normSq_nonneg (g.1 0 0), Complex.normSq_nonneg (g.1 0 1),
-      Complex.normSq_nonneg (g.1 1 0), Complex.normSq_nonneg (g.1 1 1)]
+    linarith [Complex.normSq_nonneg (g.val 0 0), Complex.normSq_nonneg (g.val 0 1),
+      Complex.normSq_nonneg (g.val 1 0), Complex.normSq_nonneg (g.val 1 1)]
 
 private lemma sl2_conj_entry_norm_le (g : Matrix (Fin 2) (Fin 2) GaussianInt) {M : ℝ}
     (hM : ∀ a b : Fin 2, ‖gaussianToComplex (g a b)‖ ≤ M) (a b : Fin 2) :
@@ -306,7 +306,7 @@ theorem apollonianSpinToSO_entry_lipschitz {R : ℝ}
       (apollonianSpinToSO ⟨γ₂, ((mem_apollonianSpinBall R γ₂).mp hγ₂).2⟩ i j : ℝ))| ≤
       768 * Real.exp (R / 2) *
         ∑ a : Fin 2, ∑ b : Fin 2,
-          ‖(sl2GaussianToComplex γ₁).1 a b - (sl2GaussianToComplex γ₂).1 a b‖ := by
+          ‖(sl2GaussianToComplex γ₁).val a b - (sl2GaussianToComplex γ₂).val a b‖ := by
   set g₁ : apollonianSpinGroup := ⟨γ₁, ((mem_apollonianSpinBall R γ₁).mp hγ₁).2⟩
   set g₂ : apollonianSpinGroup := ⟨γ₂, ((mem_apollonianSpinBall R γ₂).mp hγ₂).2⟩
   have hB₁ : sl2NormSq (sl2GaussianToComplex γ₁) ≤ 2 * Real.exp R :=
@@ -315,49 +315,51 @@ theorem apollonianSpinToSO_entry_lipschitz {R : ℝ}
     sl2NormSq_le_of_h3Dist_basepoint_le _ ((mem_apollonianSpinBall R γ₂).mp hγ₂).1
   have hsqrt : Real.sqrt (2 * Real.exp R) ≤ 2 * Real.exp (R / 2) := by
     rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2),
-      show Real.exp R = (Real.exp (R / 2)) ^ 2 by rw [← Real.exp_nat_mul]; congr 1; ring,
+      show Real.exp R = (Real.exp (R / 2)) ^ 2 by rw [← Real.exp_natCast_mul]; congr 1; ring,
       Real.sqrt_sq (Real.exp_pos _).le]
     have h2 : Real.sqrt 2 ≤ 2 := by
       rw [Real.sqrt_le_left (by norm_num)]; norm_num
     nlinarith [Real.exp_pos (R / 2)]
-  have hM₁ : ∀ a b : Fin 2, ‖gaussianToComplex (γ₁.1 a b)‖ ≤ 2 * Real.exp (R / 2) := fun a b ↦ by
-    have h1 : ‖(sl2GaussianToComplex γ₁).1 a b‖ ≤ Real.sqrt (sl2NormSq (sl2GaussianToComplex γ₁)) :=
+  have hM₁ : ∀ a b : Fin 2, ‖gaussianToComplex (γ₁.val a b)‖ ≤ 2 * Real.exp (R / 2) := fun a b ↦ by
+    have h1 : ‖(sl2GaussianToComplex γ₁).val a b‖ ≤
+        Real.sqrt (sl2NormSq (sl2GaussianToComplex γ₁)) :=
       norm_entry_le_sqrt_sl2NormSq _ a b
     have h2 : Real.sqrt (sl2NormSq (sl2GaussianToComplex γ₁)) ≤ Real.sqrt (2 * Real.exp R) :=
       Real.sqrt_le_sqrt hB₁
     simpa [sl2GaussianToComplex] using h1.trans (h2.trans hsqrt)
-  have hM₂ : ∀ a b : Fin 2, ‖gaussianToComplex (γ₂.1 a b)‖ ≤ 2 * Real.exp (R / 2) := fun a b ↦ by
-    have h1 : ‖(sl2GaussianToComplex γ₂).1 a b‖ ≤ Real.sqrt (sl2NormSq (sl2GaussianToComplex γ₂)) :=
+  have hM₂ : ∀ a b : Fin 2, ‖gaussianToComplex (γ₂.val a b)‖ ≤ 2 * Real.exp (R / 2) := fun a b ↦ by
+    have h1 : ‖(sl2GaussianToComplex γ₂).val a b‖ ≤
+        Real.sqrt (sl2NormSq (sl2GaussianToComplex γ₂)) :=
       norm_entry_le_sqrt_sl2NormSq _ a b
     have h2 : Real.sqrt (sl2NormSq (sl2GaussianToComplex γ₂)) ≤ Real.sqrt (2 * Real.exp R) :=
       Real.sqrt_le_sqrt hB₂
     simpa [sl2GaussianToComplex] using h1.trans (h2.trans hsqrt)
   set Δ : ℝ := ∑ a : Fin 2, ∑ b : Fin 2,
-    ‖(sl2GaussianToComplex γ₁).1 a b - (sl2GaussianToComplex γ₂).1 a b‖
-  have hΔ_eq : ∀ a b, ‖gaussianToComplex ((varjuConjU * γ₁.1 * varjuConjUInv) a b) -
-      gaussianToComplex ((varjuConjU * γ₂.1 * varjuConjUInv) a b)‖ ≤ Δ := fun a b ↦ by
-    simpa [Δ, sl2GaussianToComplex] using sl2_conj_entry_diff_le γ₁.1 γ₂.1 a b
+    ‖(sl2GaussianToComplex γ₁).val a b - (sl2GaussianToComplex γ₂).val a b‖
+  have hΔ_eq : ∀ a b, ‖gaussianToComplex ((varjuConjU * γ₁.val * varjuConjUInv) a b) -
+      gaussianToComplex ((varjuConjU * γ₂.val * varjuConjUInv) a b)‖ ≤ Δ := fun a b ↦ by
+    simpa [Δ, sl2GaussianToComplex] using sl2_conj_entry_diff_le γ₁.val γ₂.val a b
   have hiota : ∀ k l : Fin 4,
-      |((spinIota0Int (varjuConjU * γ₁.1 * varjuConjUInv) k l : ℝ) -
-        (spinIota0Int (varjuConjU * γ₂.1 * varjuConjUInv) k l : ℝ))| ≤
+      |((spinIota0Int (varjuConjU * γ₁.val * varjuConjUInv) k l : ℝ) -
+        (spinIota0Int (varjuConjU * γ₂.val * varjuConjUInv) k l : ℝ))| ≤
         64 * Real.exp (R / 2) * Δ := fun k l ↦ by
-    have h := spinIota0Int_entry_diff_le (varjuConjU * γ₁.1 * varjuConjUInv)
-      (varjuConjU * γ₂.1 * varjuConjUInv)
-      (sl2_conj_entry_norm_le γ₁.1 hM₁)
-      (sl2_conj_entry_norm_le γ₂.1 hM₂)
+    have h := spinIota0Int_entry_diff_le (varjuConjU * γ₁.val * varjuConjUInv)
+      (varjuConjU * γ₂.val * varjuConjUInv)
+      (sl2_conj_entry_norm_le γ₁.val hM₁)
+      (sl2_conj_entry_norm_le γ₂.val hM₂)
       hΔ_eq k l
     linarith
-  have h4₁ : (4 : ℝ) * (apollonianSpinToSO g₁ i j : ℝ) = (spinIota4Int γ₁.1 i j : ℝ) := by
+  have h4₁ : (4 : ℝ) * (apollonianSpinToSO g₁ i j : ℝ) = (spinIota4Int γ₁.val i j : ℝ) := by
     have := congr_fun (congr_fun (four_smul_apollonianSpinToSO g₁) i) j
     exact_mod_cast this
-  have h4₂ : (4 : ℝ) * (apollonianSpinToSO g₂ i j : ℝ) = (spinIota4Int γ₂.1 i j : ℝ) := by
+  have h4₂ : (4 : ℝ) * (apollonianSpinToSO g₂ i j : ℝ) = (spinIota4Int γ₂.val i j : ℝ) := by
     have := congr_fun (congr_fun (four_smul_apollonianSpinToSO g₂) i) j
     exact_mod_cast this
-  have hdiff4 : |((spinIota4Int γ₁.1 i j : ℝ) - (spinIota4Int γ₂.1 i j : ℝ))| ≤
+  have hdiff4 : |((spinIota4Int γ₁.val i j : ℝ) - (spinIota4Int γ₂.val i j : ℝ))| ≤
       3072 * Real.exp (R / 2) * Δ := by
-    set A₁ := spinIota0Int (varjuConjU * γ₁.1 * varjuConjUInv)
-    set A₂ := spinIota0Int (varjuConjU * γ₂.1 * varjuConjUInv)
-    have hdecomp : (spinIota4Int γ₁.1 i j : ℝ) - (spinIota4Int γ₂.1 i j : ℝ) =
+    set A₁ := spinIota0Int (varjuConjU * γ₁.val * varjuConjUInv)
+    set A₂ := spinIota0Int (varjuConjU * γ₂.val * varjuConjUInv)
+    have hdecomp : (spinIota4Int γ₁.val i j : ℝ) - (spinIota4Int γ₂.val i j : ℝ) =
         ∑ k : Fin 4, ∑ l : Fin 4,
           (spinConjJ i k : ℝ) * ((A₁ k l : ℝ) - (A₂ k l : ℝ)) * (spinConjJInv4 l j : ℝ) := by
       simp only [spinIota4Int, A₁, A₂, Matrix.mul_apply, Int.cast_sum, Int.cast_mul,
@@ -395,7 +397,7 @@ theorem apollonianSpinToSO_entry_lipschitz {R : ℝ}
           exact mul_le_mul (mul_le_mul_of_nonneg_left h3 (by positivity)) h4 h2 (by positivity)
       _ = 3072 * Real.exp (R / 2) * Δ := by ring
   have h4eq : |((apollonianSpinToSO g₁ i j : ℝ) - (apollonianSpinToSO g₂ i j : ℝ))| =
-      |((spinIota4Int γ₁.1 i j : ℝ) - (spinIota4Int γ₂.1 i j : ℝ))| / 4 := by
+      |((spinIota4Int γ₁.val i j : ℝ) - (spinIota4Int γ₂.val i j : ℝ))| / 4 := by
     rw [← h4₁, ← h4₂, show (4 : ℝ) * (apollonianSpinToSO g₁ i j : ℝ) -
       4 * (apollonianSpinToSO g₂ i j : ℝ) =
       4 * ((apollonianSpinToSO g₁ i j : ℝ) - (apollonianSpinToSO g₂ i j : ℝ)) by ring,
@@ -415,8 +417,8 @@ theorem spinProdMat_curv_lipschitz (v₀ : Fin 4 → ℤ) {R₁ R₂ : ℝ}
       ((spinProdMat R₁ R₂ (γ₁, ⟨γ₂', hγ₂'⟩) *ᵥ v₀) k : ℝ)| ≤
       (12582912 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * Real.exp R₁ * Real.exp (R₂ / 2) *
         ∑ a : Fin 2, ∑ b : Fin 2,
-          ‖(sl2GaussianToComplex γ₂).1 a b - (sl2GaussianToComplex γ₂').1 a b‖ := by
-  set M₁ := apollonianSpinToSO ⟨γ₁.1, ((mem_apollonianSpinBall R₁ γ₁.1).mp γ₁.2).2⟩
+          ‖(sl2GaussianToComplex γ₂).val a b - (sl2GaussianToComplex γ₂').val a b‖ := by
+  set M₁ := apollonianSpinToSO ⟨γ₁.val, ((mem_apollonianSpinBall R₁ γ₁.val).mp γ₁.property).2⟩
   set M₂ := apollonianSpinToSO ⟨γ₂, ((mem_apollonianSpinBall R₂ γ₂).mp hγ₂).2⟩
   set M₂' := apollonianSpinToSO ⟨γ₂', ((mem_apollonianSpinBall R₂ γ₂').mp hγ₂').2⟩
   have hM₁_mem : M₁ ∈ apollonianOrbitFinset R₁ := by
@@ -432,7 +434,7 @@ theorem spinProdMat_curv_lipschitz (v₀ : Fin 4 → ℤ) {R₁ R₂ : ℝ}
     rw [hmv, hsum_e, mul_one] at h1
     exact h1
   set Δ : ℝ := ∑ a : Fin 2, ∑ b : Fin 2,
-    ‖(sl2GaussianToComplex γ₂).1 a b - (sl2GaussianToComplex γ₂').1 a b‖
+    ‖(sl2GaussianToComplex γ₂).val a b - (sl2GaussianToComplex γ₂').val a b‖
   have hΔ_nn : 0 ≤ Δ := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hprod₁ : spinProdMat R₁ R₂ (γ₁, ⟨γ₂, hγ₂⟩) = M₁ * M₂ := by
     simp only [spinProdMat, spinProdElem, M₁, M₂, apollonianSpinToSO_mul]
@@ -511,7 +513,7 @@ theorem majorArcTerm_fareySpike_single_exp (k n : ℤ) (Q₀ : ℕ) (N K₀ : �
 theorem varjuGammaBar_card_le (m : ℕ) [NeZero m] [Fintype (varjuGammaBar m)] :
     (Fintype.card (varjuGammaBar m) : ℝ) ≤ (m : ℝ) ^ 8 := by
   have hinj : Function.Injective (fun g : varjuGammaBar m ↦
-      fun i : Fin 2 ↦ fun j : Fin 2 ↦ ((g.1.1 i j).re, (g.1.1 i j).im)) := by
+      fun i : Fin 2 ↦ fun j : Fin 2 ↦ ((g.val.val i j).re, (g.val.val i j).im)) := by
     intro g₁ g₂ h
     apply Subtype.ext; apply Subtype.ext; apply Matrix.ext; intro i j
     have hij := congr_fun (congr_fun h i) j

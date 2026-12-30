@@ -579,8 +579,8 @@ theorem spinProdMat_fiber_card_le {v₀ : Fin 4 → ℤ} (hdesc : descartesForm 
   set S := (spinProdEnsemble R₁ R₂).filter (fun p' ↦ spinProdMat R₁ R₂ p' *ᵥ v₀ = v')
   let toG : ({x // x ∈ apollonianSpinBall R₁} × {x // x ∈ apollonianSpinBall R₂}) →
       apollonianSpinGroup := fun p' ↦
-    ⟨p'.1.1, ((mem_apollonianSpinBall R₁ p'.1.1).mp p'.1.2).2⟩ *
-    ⟨p'.2.1, ((mem_apollonianSpinBall R₂ p'.2.1).mp p'.2.2).2⟩
+    ⟨p'.1.val, ((mem_apollonianSpinBall R₁ p'.1.val).mp p'.1.property).2⟩ *
+    ⟨p'.2.val, ((mem_apollonianSpinBall R₂ p'.2.val).mp p'.2.property).2⟩
   let φ : ({x // x ∈ apollonianSpinBall R₁} × {x // x ∈ apollonianSpinBall R₂}) →
       {x // x ∈ apollonianSpinBall R₁} × Bool :=
     fun p' ↦ (p'.1, decide (toG p' = g₁))
@@ -600,17 +600,17 @@ theorem spinProdMat_fiber_card_le {v₀ : Fin 4 → ℤ} (hdesc : descartesForm 
         have : toG p₁ = g₁ := of_decide_eq_true hbeq
         rw [this, h2']
       · rw [h1', h2']
-    have h1g : (⟨p₁.1.1, ((mem_apollonianSpinBall R₁ p₁.1.1).mp p₁.1.2).2⟩ :
+    have h1g : (⟨p₁.1.val, ((mem_apollonianSpinBall R₁ p₁.1.val).mp p₁.1.property).2⟩ :
         apollonianSpinGroup) =
-        ⟨p₂.1.1, ((mem_apollonianSpinBall R₁ p₂.1.1).mp p₂.1.2).2⟩ :=
-      Subtype.ext (congr_arg (fun x : {x // x ∈ apollonianSpinBall R₁} ↦ x.1) h1eq)
-    have h2g : (⟨p₁.2.1, ((mem_apollonianSpinBall R₂ p₁.2.1).mp p₁.2.2).2⟩ :
+        ⟨p₂.1.val, ((mem_apollonianSpinBall R₁ p₂.1.val).mp p₂.1.property).2⟩ :=
+      Subtype.ext (congr_arg (fun x : {x // x ∈ apollonianSpinBall R₁} ↦ x.val) h1eq)
+    have h2g : (⟨p₁.2.val, ((mem_apollonianSpinBall R₂ p₁.2.val).mp p₁.2.property).2⟩ :
         apollonianSpinGroup) =
-        ⟨p₂.2.1, ((mem_apollonianSpinBall R₂ p₂.2.1).mp p₂.2.2).2⟩ := by
+        ⟨p₂.2.val, ((mem_apollonianSpinBall R₂ p₂.2.val).mp p₂.2.property).2⟩ := by
       dsimp only [toG] at hprod_eq
       rw [h1g] at hprod_eq
       exact mul_left_cancel hprod_eq
-    have h2val : p₁.2.1 = p₂.2.1 := congr_arg (fun x : apollonianSpinGroup ↦ x.1) h2g
+    have h2val : p₁.2.val = p₂.2.val := congr_arg (fun x : apollonianSpinGroup ↦ x.val) h2g
     exact Prod.ext h1eq (Subtype.ext h2val)
   calc S.card = (S.image φ).card := (Finset.card_image_of_injOn hinj).symm
     _ ≤ ((apollonianSpinBall R₁).attach ×ˢ (Finset.univ : Finset Bool)).card :=

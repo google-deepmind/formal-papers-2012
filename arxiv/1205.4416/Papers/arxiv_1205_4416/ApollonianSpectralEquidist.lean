@@ -56,7 +56,7 @@ theorem apollonianSpinToSO_curv_modEq_phase (v₀ : Fin 4 → ℤ) (i : Fin 4) (
   let g₀ := (apollonianSpinMod_surjective q (apollonianSpinMod q g)).choose
   have hg₀ : apollonianSpinMod q g₀ = apollonianSpinMod q g :=
     (apollonianSpinMod_surjective q (apollonianSpinMod q g)).choose_spec
-  have hmod : sl2GaussianMod q g.1 = sl2GaussianMod q g₀.1 :=
+  have hmod : sl2GaussianMod q g.val = sl2GaussianMod q g₀.val :=
     (congr_arg Subtype.val hg₀).symm
   exact apollonianSpinToSO_curv_modEq q hq_odd v₀ g g₀ hmod i
 
@@ -176,29 +176,29 @@ theorem one_not_mem_varjuCayleySet_of_odd (q : ℕ) (hq_odd : Odd q) (hq3 : 3 �
   intro hmem
   simp only [varjuCayleySet, Finset.mem_insert, Finset.mem_singleton] at hmem
   rcases hmem with h | h | h | h | h | h
-  · have h01 : ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 0 1).re = ((varjuG1 q).1 0 1).re :=
-      congr_arg (fun x : varjuGammaBar q ↦ (x.1.1 0 1).re) h
+  · have h01 : ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 0 1).re = ((varjuG1 q).val 0 1).re :=
+      congr_arg (fun x : varjuGammaBar q ↦ (x.val.val 0 1).re) h
     exact hne4 (by simpa [varjuG1, hre4] using h01.symm)
-  · have h10 : ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re = ((varjuG2 q).1 1 0).re :=
-      congr_arg (fun x : varjuGammaBar q ↦ (x.1.1 1 0).re) h
+  · have h10 : ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re = ((varjuG2 q).val 1 0).re :=
+      congr_arg (fun x : varjuGammaBar q ↦ (x.val.val 1 0).re) h
     exact hne1 (by simpa [varjuG2] using h10.symm)
-  · have h10 : ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re = ((varjuG3 q).1 1 0).re :=
-      congr_arg (fun x : varjuGammaBar q ↦ (x.1.1 1 0).re) h
+  · have h10 : ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re = ((varjuG3 q).val 1 0).re :=
+      congr_arg (fun x : varjuGammaBar q ↦ (x.val.val 1 0).re) h
     exact hne1 (by simpa [varjuG3] using h10.symm)
   · have hinv : varjuG1Bar q = 1 := by
       have := congr_arg Inv.inv h; simpa using this.symm
-    have h01 : ((varjuG1 q).1 0 1).re = ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 0 1).re :=
-      congr_arg (fun x : varjuGammaBar q ↦ (x.1.1 0 1).re) hinv
+    have h01 : ((varjuG1 q).val 0 1).re = ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 0 1).re :=
+      congr_arg (fun x : varjuGammaBar q ↦ (x.val.val 0 1).re) hinv
     exact hne4 (by simpa [varjuG1, hre4] using h01)
   · have hinv : varjuG2Bar q = 1 := by
       have := congr_arg Inv.inv h; simpa using this.symm
-    have h10 : ((varjuG2 q).1 1 0).re = ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re :=
-      congr_arg (fun x : varjuGammaBar q ↦ (x.1.1 1 0).re) hinv
+    have h10 : ((varjuG2 q).val 1 0).re = ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re :=
+      congr_arg (fun x : varjuGammaBar q ↦ (x.val.val 1 0).re) hinv
     exact hne1 (by simpa [varjuG2] using h10)
   · have hinv : varjuG3Bar q = 1 := by
       have := congr_arg Inv.inv h; simpa using this.symm
-    have h10 : ((varjuG3 q).1 1 0).re = ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re :=
-      congr_arg (fun x : varjuGammaBar q ↦ (x.1.1 1 0).re) hinv
+    have h10 : ((varjuG3 q).val 1 0).re = ((1 : Matrix (Fin 2) (Fin 2) (ZiMod q)) 1 0).re :=
+      congr_arg (fun x : varjuGammaBar q ↦ (x.val.val 1 0).re) hinv
     exact hne1 (by simpa [varjuG3] using h10)
 
 /-- **Uniform Odd-Modulus $L^2$ Contraction for `insert 1 (varjuCayleySet q)`**:
@@ -259,7 +259,7 @@ theorem varjuCayleySet_insert_one_l2_gap_odd (q : ℕ) [NeZero q] (hq_odd : Odd 
     let K : ℕ := 72 + 768 ^ 8
     have hgen : ∀ x : varjuGammaBar q, inVarjuGamma12Prod q K x := fun x ↦
       inVarjuAk_to_inVarjuGamma12Prod_of_odd hq_odd K x
-        (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) x.1 x.prop)
+        (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) x.val x.prop)
     have hsg := th_sg_l2_gap q K (by omega) hgen c₁ c₂ hc₁ hc₂ hgap₁ hgap₂ φ hφ0
     have hsg' : c_gap * ∑ g : varjuGammaBar q, φ g ^ 2 ≤
         ∑ g : varjuGammaBar q, φ g ^ 2 -

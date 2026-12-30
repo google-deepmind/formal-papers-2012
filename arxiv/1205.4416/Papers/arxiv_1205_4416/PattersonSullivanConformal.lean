@@ -52,9 +52,9 @@ $\partial \mathbb{H}^3 = \mathrm{OnePoint}\ \mathbb{C}$. -/
 @[expose] noncomputable def mobiusSphereAct (g : SpecialLinearGroup (Fin 2) ℂ) :
     OnePoint ℂ → OnePoint ℂ
   | OnePoint.infty =>
-      if g.1 1 0 = 0 then OnePoint.infty else OnePoint.some (g.1 0 0 / g.1 1 0)
+      if g.val 1 0 = 0 then OnePoint.infty else OnePoint.some (g.val 0 0 / g.val 1 0)
   | OnePoint.some ξ =>
-      if g.1 1 0 * ξ + g.1 1 1 = 0 then OnePoint.infty
+      if g.val 1 0 * ξ + g.val 1 1 = 0 then OnePoint.infty
       else OnePoint.some (mobiusAct g ξ)
 
 theorem mobiusSphereAct_one (x : OnePoint ℂ) : mobiusSphereAct 1 x = x := by
@@ -63,40 +63,42 @@ theorem mobiusSphereAct_one (x : OnePoint ℂ) : mobiusSphereAct 1 x = x := by
   | coe ξ => simp [mobiusSphereAct, mobiusAct]
 
 private lemma sl2_det_eq (g : SpecialLinearGroup (Fin 2) ℂ) :
-    g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+    g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
   have h := g.prop
   rw [Matrix.det_fin_two] at h
   exact h
 
 private lemma sl2_entry_not_both_zero_col0 (g : SpecialLinearGroup (Fin 2) ℂ)
-    (hc : g.1 1 0 = 0) : g.1 0 0 ≠ 0 ∧ g.1 1 1 ≠ 0 := by
+    (hc : g.val 1 0 = 0) : g.val 0 0 ≠ 0 ∧ g.val 1 1 ≠ 0 := by
   have hdet := sl2_det_eq g
   rw [hc, mul_zero, sub_zero] at hdet
   exact ⟨left_ne_zero_of_mul_eq_one hdet, right_ne_zero_of_mul_eq_one hdet⟩
 
 private lemma sl2_num_ne_zero_of_denom_eq_zero (g : SpecialLinearGroup (Fin 2) ℂ)
-    {ξ : ℂ} (hden : g.1 1 0 * ξ + g.1 1 1 = 0) :
-    g.1 0 0 * ξ + g.1 0 1 ≠ 0 := by
+    {ξ : ℂ} (hden : g.val 1 0 * ξ + g.val 1 1 = 0) :
+    g.val 0 0 * ξ + g.val 0 1 ≠ 0 := by
   intro hnum
   have hdet := sl2_det_eq g
-  have h1 : g.1 1 0 * (g.1 0 0 * ξ + g.1 0 1) - g.1 0 0 * (g.1 1 0 * ξ + g.1 1 1) = 0 := by
+  have h1 : g.val 1 0 * (g.val 0 0 * ξ + g.val 0 1) -
+      g.val 0 0 * (g.val 1 0 * ξ + g.val 1 1) = 0 := by
     rw [hnum, hden]; ring
-  have h2 : g.1 1 0 * (g.1 0 0 * ξ + g.1 0 1) - g.1 0 0 * (g.1 1 0 * ξ + g.1 1 1) = -1 := by
+  have h2 : g.val 1 0 * (g.val 0 0 * ξ + g.val 0 1) -
+      g.val 0 0 * (g.val 1 0 * ξ + g.val 1 1) = -1 := by
     linear_combination -hdet
   have : (-1 : ℂ) = 0 := by rw [← h2, h1]
   norm_num at this
 
 theorem mobiusSphereAct_mul (g₁ g₂ : SpecialLinearGroup (Fin 2) ℂ) (x : OnePoint ℂ) :
     mobiusSphereAct (g₁ * g₂) x = mobiusSphereAct g₁ (mobiusSphereAct g₂ x) := by
-  set a₁ := g₁.1 0 0; set b₁ := g₁.1 0 1; set c₁ := g₁.1 1 0; set d₁ := g₁.1 1 1
-  set a₂ := g₂.1 0 0; set b₂ := g₂.1 0 1; set c₂ := g₂.1 1 0; set d₂ := g₂.1 1 1
-  have h00 : (g₁ * g₂).1 0 0 = a₁ * a₂ + b₁ * c₂ := by
+  set a₁ := g₁.val 0 0; set b₁ := g₁.val 0 1; set c₁ := g₁.val 1 0; set d₁ := g₁.val 1 1
+  set a₂ := g₂.val 0 0; set b₂ := g₂.val 0 1; set c₂ := g₂.val 1 0; set d₂ := g₂.val 1 1
+  have h00 : (g₁ * g₂).val 0 0 = a₁ * a₂ + b₁ * c₂ := by
     simp [Matrix.mul_apply, Fin.sum_univ_two, a₁, b₁, a₂, c₂]
-  have h01 : (g₁ * g₂).1 0 1 = a₁ * b₂ + b₁ * d₂ := by
+  have h01 : (g₁ * g₂).val 0 1 = a₁ * b₂ + b₁ * d₂ := by
     simp [Matrix.mul_apply, Fin.sum_univ_two, a₁, b₁, b₂, d₂]
-  have h10 : (g₁ * g₂).1 1 0 = c₁ * a₂ + d₁ * c₂ := by
+  have h10 : (g₁ * g₂).val 1 0 = c₁ * a₂ + d₁ * c₂ := by
     simp [Matrix.mul_apply, Fin.sum_univ_two, c₁, d₁, a₂, c₂]
-  have h11 : (g₁ * g₂).1 1 1 = c₁ * b₂ + d₁ * d₂ := by
+  have h11 : (g₁ * g₂).val 1 1 = c₁ * b₂ + d₁ * d₂ := by
     simp [Matrix.mul_apply, Fin.sum_univ_two, c₁, d₁, b₂, d₂]
   cases x with
   | infty =>
@@ -106,41 +108,41 @@ theorem mobiusSphereAct_mul (g₁ g₂ : SpecialLinearGroup (Fin 2) ℂ) (x : On
     · obtain ⟨ha₂, _⟩ := sl2_entry_not_both_zero_col0 g₂ hc₂
       simp only [a₁, b₁, c₁, d₁, a₂, c₂] at hc₂ ha₂ ⊢
       simp only [hc₂, ↓reduceIte, mul_zero, add_zero]
-      by_cases hc₁ : g₁.1 1 0 = 0
+      by_cases hc₁ : g₁.val 1 0 = 0
       · simp [hc₁]
-      · have hca : g₁.1 1 0 * g₂.1 0 0 ≠ 0 := mul_ne_zero hc₁ ha₂
+      · have hca : g₁.val 1 0 * g₂.val 0 0 ≠ 0 := mul_ne_zero hc₁ ha₂
         simp only [hca, hc₁, ↓reduceIte]
         congr 1
         field_simp [ha₂, hc₁]
     · simp only [a₁, b₁, c₁, d₁, a₂, c₂] at hc₂ ⊢
       simp only [hc₂, ↓reduceIte]
-      have hden_eq : g₁.1 1 0 * (g₂.1 0 0 / g₂.1 1 0) + g₁.1 1 1 =
-          (g₁.1 1 0 * g₂.1 0 0 + g₁.1 1 1 * g₂.1 1 0) / g₂.1 1 0 := by
+      have hden_eq : g₁.val 1 0 * (g₂.val 0 0 / g₂.val 1 0) + g₁.val 1 1 =
+          (g₁.val 1 0 * g₂.val 0 0 + g₁.val 1 1 * g₂.val 1 0) / g₂.val 1 0 := by
         field_simp [hc₂]
-      by_cases h10_0 : g₁.1 1 0 * g₂.1 0 0 + g₁.1 1 1 * g₂.1 1 0 = 0
-      · have hd0 : g₁.1 1 0 * (g₂.1 0 0 / g₂.1 1 0) + g₁.1 1 1 = 0 := by
+      by_cases h10_0 : g₁.val 1 0 * g₂.val 0 0 + g₁.val 1 1 * g₂.val 1 0 = 0
+      · have hd0 : g₁.val 1 0 * (g₂.val 0 0 / g₂.val 1 0) + g₁.val 1 1 = 0 := by
           rw [hden_eq, h10_0, zero_div]
         simp only [h10_0, hd0, ↓reduceIte]
-      · have hd_ne : g₁.1 1 0 * (g₂.1 0 0 / g₂.1 1 0) + g₁.1 1 1 ≠ 0 := by
+      · have hd_ne : g₁.val 1 0 * (g₂.val 0 0 / g₂.val 1 0) + g₁.val 1 1 ≠ 0 := by
           rw [hden_eq]; exact div_ne_zero h10_0 hc₂
         simp only [h10_0, hd_ne, ↓reduceIte, mobiusAct]
         congr 1
         field_simp [hc₂, h10_0]
   | coe ξ =>
     dsimp only [mobiusSphereAct]
-    have hnum_mul : (g₁ * g₂).1 0 0 * ξ + (g₁ * g₂).1 0 1 =
+    have hnum_mul : (g₁ * g₂).val 0 0 * ξ + (g₁ * g₂).val 0 1 =
         a₁ * (a₂ * ξ + b₂) + b₁ * (c₂ * ξ + d₂) := by rw [h00, h01]; ring
-    have hden_mul : (g₁ * g₂).1 1 0 * ξ + (g₁ * g₂).1 1 1 =
+    have hden_mul : (g₁ * g₂).val 1 0 * ξ + (g₁ * g₂).val 1 1 =
         c₁ * (a₂ * ξ + b₂) + d₁ * (c₂ * ξ + d₂) := by rw [h10, h11]; ring
-    by_cases hd₂ : g₂.1 1 0 * ξ + g₂.1 1 1 = 0
-    · have hnum₂ : g₂.1 0 0 * ξ + g₂.1 0 1 ≠ 0 := sl2_num_ne_zero_of_denom_eq_zero g₂ hd₂
+    by_cases hd₂ : g₂.val 1 0 * ξ + g₂.val 1 1 = 0
+    · have hnum₂ : g₂.val 0 0 * ξ + g₂.val 0 1 ≠ 0 := sl2_num_ne_zero_of_denom_eq_zero g₂ hd₂
       simp only [hd₂, ↓reduceIte]
       rw [hden_mul]
       simp only [a₁, b₁, c₁, d₁, a₂, b₂, c₂, d₂] at hnum_mul hden_mul ⊢
       rw [hd₂, mul_zero, add_zero]
-      by_cases hc₁ : g₁.1 1 0 = 0
+      by_cases hc₁ : g₁.val 1 0 = 0
       · simp only [hc₁, zero_mul, ↓reduceIte]
-      · have hca : g₁.1 1 0 * (g₂.1 0 0 * ξ + g₂.1 0 1) ≠ 0 := mul_ne_zero hc₁ hnum₂
+      · have hca : g₁.val 1 0 * (g₂.val 0 0 * ξ + g₂.val 0 1) ≠ 0 := mul_ne_zero hc₁ hnum₂
         simp only [hca, hc₁, ↓reduceIte, mobiusAct]
         congr 1
         rw [hnum_mul, hden_mul, hd₂, mul_zero, add_zero, mul_zero, add_zero]
@@ -148,31 +150,36 @@ theorem mobiusSphereAct_mul (g₁ g₂ : SpecialLinearGroup (Fin 2) ℂ) (x : On
     · simp only [hd₂, ↓reduceIte]
       rw [hden_mul]
       simp only [a₁, b₁, c₁, d₁, a₂, b₂, c₂, d₂] at hnum_mul hden_mul ⊢
-      have hden_eq : g₁.1 1 0 * mobiusAct g₂ ξ + g₁.1 1 1 =
-          (g₁.1 1 0 * (g₂.1 0 0 * ξ + g₂.1 0 1) + g₁.1 1 1 * (g₂.1 1 0 * ξ + g₂.1 1 1)) /
-            (g₂.1 1 0 * ξ + g₂.1 1 1) := by
+      have hden_eq : g₁.val 1 0 * mobiusAct g₂ ξ + g₁.val 1 1 =
+          (g₁.val 1 0 * (g₂.val 0 0 * ξ + g₂.val 0 1) +
+            g₁.val 1 1 * (g₂.val 1 0 * ξ + g₂.val 1 1)) /
+            (g₂.val 1 0 * ξ + g₂.val 1 1) := by
         dsimp only [mobiusAct]
         rw [eq_div_iff hd₂, add_mul, mul_div_assoc', div_mul_cancel₀ _ hd₂]
-      by_cases h10_0 : g₁.1 1 0 * (g₂.1 0 0 * ξ + g₂.1 0 1) +
-          g₁.1 1 1 * (g₂.1 1 0 * ξ + g₂.1 1 1) = 0
-      · have hd1 : g₁.1 1 0 * mobiusAct g₂ ξ + g₁.1 1 1 = 0 := by rw [hden_eq, h10_0, zero_div]
+      by_cases h10_0 : g₁.val 1 0 * (g₂.val 0 0 * ξ + g₂.val 0 1) +
+          g₁.val 1 1 * (g₂.val 1 0 * ξ + g₂.val 1 1) = 0
+      · have hd1 : g₁.val 1 0 * mobiusAct g₂ ξ + g₁.val 1 1 = 0 := by rw [hden_eq, h10_0, zero_div]
         simp only [h10_0, hd1, ↓reduceIte]
-      · have hd1 : g₁.1 1 0 * mobiusAct g₂ ξ + g₁.1 1 1 ≠ 0 := by
+      · have hd1 : g₁.val 1 0 * mobiusAct g₂ ξ + g₁.val 1 1 ≠ 0 := by
           rw [hden_eq]; exact div_ne_zero h10_0 hd₂
         simp only [h10_0, ↓reduceIte]
         rw [ite_eq_right_of_eq_false _ _ (eq_false hd1)]
         congr 1
         dsimp only [mobiusAct]
         rw [hnum_mul, hden_mul]
-        have hnum_eq : g₁.1 0 0 * ((g₂.1 0 0 * ξ + g₂.1 0 1) / (g₂.1 1 0 * ξ + g₂.1 1 1)) +
-              g₁.1 0 1 =
-            (g₁.1 0 0 * (g₂.1 0 0 * ξ + g₂.1 0 1) + g₁.1 0 1 * (g₂.1 1 0 * ξ + g₂.1 1 1)) /
-              (g₂.1 1 0 * ξ + g₂.1 1 1) := by
+        have hnum_eq :
+            g₁.val 0 0 * ((g₂.val 0 0 * ξ + g₂.val 0 1) / (g₂.val 1 0 * ξ + g₂.val 1 1)) +
+              g₁.val 0 1 =
+            (g₁.val 0 0 * (g₂.val 0 0 * ξ + g₂.val 0 1) +
+              g₁.val 0 1 * (g₂.val 1 0 * ξ + g₂.val 1 1)) /
+              (g₂.val 1 0 * ξ + g₂.val 1 1) := by
           rw [eq_div_iff hd₂, add_mul, mul_div_assoc', div_mul_cancel₀ _ hd₂]
-        rw [hnum_eq, show g₁.1 1 0 * ((g₂.1 0 0 * ξ + g₂.1 0 1) / (g₂.1 1 0 * ξ + g₂.1 1 1)) +
-              g₁.1 1 1 =
-            (g₁.1 1 0 * (g₂.1 0 0 * ξ + g₂.1 0 1) + g₁.1 1 1 * (g₂.1 1 0 * ξ + g₂.1 1 1)) /
-              (g₂.1 1 0 * ξ + g₂.1 1 1) from hden_eq,
+        rw [hnum_eq, show
+            g₁.val 1 0 * ((g₂.val 0 0 * ξ + g₂.val 0 1) / (g₂.val 1 0 * ξ + g₂.val 1 1)) +
+              g₁.val 1 1 =
+            (g₁.val 1 0 * (g₂.val 0 0 * ξ + g₂.val 0 1) +
+              g₁.val 1 1 * (g₂.val 1 0 * ξ + g₂.val 1 1)) /
+              (g₂.val 1 0 * ξ + g₂.val 1 1) from hden_eq,
           div_div_div_cancel_right₀ hd₂]
 
 theorem mobiusSphereAct_inv_left (g : SpecialLinearGroup (Fin 2) ℂ) (x : OnePoint ℂ) :
@@ -186,7 +193,7 @@ theorem mobiusSphereAct_inv_right (g : SpecialLinearGroup (Fin 2) ℂ) (x : OneP
 /-- Continuity of the Möbius action `mobiusSphereAct g : OnePoint ℂ → OnePoint ℂ`. -/
 theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
     Continuous (mobiusSphereAct g) := by
-  set a := g.1 0 0; set b := g.1 0 1; set c := g.1 1 0; set d := g.1 1 1
+  set a := g.val 0 0; set b := g.val 0 1; set c := g.val 1 0; set d := g.val 1 1
   have hmem_infty : ∀ s : Set (OnePoint ℂ), s ∈ 𝓝 (OnePoint.infty : OnePoint ℂ) →
       OnePoint.infty ∈ s ∧ ∃ K : Set ℂ, IsCompact K ∧
         ∀ ξ : ℂ, ξ ∉ K → OnePoint.some ξ ∈ s := by
@@ -206,7 +213,7 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
     by_cases hc : c = 0
     · obtain ⟨ha, hd⟩ := sl2_entry_not_both_zero_col0 g hc
       have hval : mobiusSphereAct g OnePoint.infty = OnePoint.infty := by
-        simp [mobiusSphereAct, show g.1 1 0 = 0 from hc]
+        simp [mobiusSphereAct, show g.val 1 0 = 0 from hc]
       rw [hval]
       intro s hs
       obtain ⟨_, K, hK_comp, hK_sub⟩ := hmem_infty s hs
@@ -219,7 +226,7 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
         simpa [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right] using hξ
       have hden : c * ξ + d ≠ 0 := by simpa [hc] using hd
       have hact : mobiusSphereAct g (OnePoint.some ξ) = OnePoint.some (mobiusAct g ξ) := by
-        simp [mobiusSphereAct, show g.1 1 0 * ξ + g.1 1 1 ≠ 0 from hden]
+        simp [mobiusSphereAct, show g.val 1 0 * ξ + g.val 1 1 ≠ 0 from hden]
       change mobiusSphereAct g (OnePoint.some ξ) ∈ s
       rw [hact]
       apply hK_sub
@@ -246,7 +253,7 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
         rw [hnorm, lt_div_iff₀ hd_pos]; exact hgt
       linarith
     · have hval : mobiusSphereAct g OnePoint.infty = OnePoint.some (a / c) := by
-        simp [mobiusSphereAct, show g.1 1 0 ≠ 0 from hc, a, c]
+        simp [mobiusSphereAct, show g.val 1 0 ≠ 0 from hc, a, c]
       rw [hval]
       have htend : Tendsto (fun ξ : ℂ ↦ mobiusAct g ξ) (cocompact ℂ) (𝓝 (a / c)) := by
         have hinv : Tendsto (fun ξ : ℂ ↦ ξ⁻¹) (cocompact ℂ) (𝓝 0) := by
@@ -290,7 +297,7 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
           (cocompact ℂ) (𝓝 (OnePoint.some (a / c))) := by
         refine ((OnePoint.continuous_coe.continuousAt.tendsto).comp htend).congr' ?_
         filter_upwards [hpole] with ξ hξ
-        simp [mobiusSphereAct, show g.1 1 0 * ξ + g.1 1 1 ≠ 0 from hξ]
+        simp [mobiusSphereAct, show g.val 1 0 * ξ + g.val 1 1 ≠ 0 from hξ]
       intro s hs
       have hmem := Filter.mem_cocompact.mp (htend_op hs)
       rcases hmem with ⟨K, hK_comp, hK_sub⟩
@@ -300,7 +307,7 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
     by_cases hden : c * ξ + d = 0
     · have hnum : a * ξ + b ≠ 0 := sl2_num_ne_zero_of_denom_eq_zero g hden
       have hval : mobiusSphereAct g (OnePoint.some ξ) = OnePoint.infty := by
-        simp [mobiusSphereAct, show g.1 1 0 * ξ + g.1 1 1 = 0 from hden]
+        simp [mobiusSphereAct, show g.val 1 0 * ξ + g.val 1 1 = 0 from hden]
       change Tendsto (fun w : ℂ ↦ mobiusSphereAct g (OnePoint.some w)) (𝓝 ξ)
         (𝓝 (mobiusSphereAct g (OnePoint.some ξ)))
       rw [hval, Filter.tendsto_def]
@@ -321,10 +328,10 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
         exact hden_cont.eventually (Iio_mem_nhds (by dsimp only; rw [h0]; exact hpos))
       filter_upwards [hnum_ev, hden_ev] with w hwn hwd
       by_cases hwd0 : c * w + d = 0
-      · simp only [Set.mem_preimage, mobiusSphereAct, show g.1 1 0 * w + g.1 1 1 = 0 from hwd0,
+      · simp only [Set.mem_preimage, mobiusSphereAct, show g.val 1 0 * w + g.val 1 1 = 0 from hwd0,
           ↓reduceIte]
         exact hinf
-      · simp only [Set.mem_preimage, mobiusSphereAct, show g.1 1 0 * w + g.1 1 1 ≠ 0 from hwd0,
+      · simp only [Set.mem_preimage, mobiusSphereAct, show g.val 1 0 * w + g.val 1 1 ≠ 0 from hwd0,
           ↓reduceIte]
         apply hK_sub
         intro hmem
@@ -342,7 +349,7 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
         have : R ≤ |R| := le_abs_self R
         linarith
     · have hval : mobiusSphereAct g (OnePoint.some ξ) = OnePoint.some (mobiusAct g ξ) := by
-        simp [mobiusSphereAct, show g.1 1 0 * ξ + g.1 1 1 ≠ 0 from hden]
+        simp [mobiusSphereAct, show g.val 1 0 * ξ + g.val 1 1 ≠ 0 from hden]
       have hopen : ∀ᶠ w in 𝓝 ξ, c * w + d ≠ 0 :=
         (((continuous_const.mul continuous_id).add
           continuous_const).continuousAt).eventually_ne hden
@@ -353,7 +360,7 @@ theorem mobiusSphereAct_continuous (g : SpecialLinearGroup (Fin 2) ℂ) :
           (𝓝 (OnePoint.some (mobiusAct g ξ))) := by
         refine ((OnePoint.continuous_coe.continuousAt.tendsto).comp hcont_mob.tendsto).congr' ?_
         filter_upwards [hopen] with w hw
-        simp [mobiusSphereAct, show g.1 1 0 * w + g.1 1 1 ≠ 0 from hw]
+        simp [mobiusSphereAct, show g.val 1 0 * w + g.val 1 1 ≠ 0 from hw]
       change Tendsto (fun w : ℂ ↦ mobiusSphereAct g (OnePoint.some w)) (𝓝 ξ)
         (𝓝 (mobiusSphereAct g (OnePoint.some ξ)))
       rw [hval]
@@ -383,7 +390,7 @@ theorem h3NormPoissonSphere_cocycle (g : SpecialLinearGroup (Fin 2) ℂ)
     (h3NormPoissonSphere p).continuous.div (h3NormPoissonSphere (h3Act g⁻¹ h3Basepoint)).continuous
       fun y ↦ (h3NormPoissonSphere_pos _ y).ne'
   -- Equality holds on the dense set of finite non-pole points `OnePoint.some ξ`
-  let U : Set (OnePoint ℂ) := {y | ∃ ξ : ℂ, y = OnePoint.some ξ ∧ g.1 1 0 * ξ + g.1 1 1 ≠ 0}
+  let U : Set (OnePoint ℂ) := {y | ∃ ξ : ℂ, y = OnePoint.some ξ ∧ g.val 1 0 * ξ + g.val 1 1 ≠ 0}
   have hU_eq : Set.EqOn lhs rhs U := by
     rintro _ ⟨ξ, rfl, hξ⟩
     have hact : mobiusSphereAct g (OnePoint.some ξ) = OnePoint.some (mobiusAct g ξ) := by
@@ -397,7 +404,7 @@ theorem h3NormPoissonSphere_cocycle (g : SpecialLinearGroup (Fin 2) ℂ)
     have hpj := h3PoissonKernel_h3Act g (h3Act g⁻¹ h3Basepoint) hξ
     rw [← h3Act_mul, mul_inv_cancel, h3Act_one] at hpj
     rw [hp1, hpj]
-    have hns_pos : 0 < Complex.normSq (g.1 1 0 * ξ + g.1 1 1) :=
+    have hns_pos : 0 < Complex.normSq (g.val 1 0 * ξ + g.val 1 1) :=
       Complex.normSq_pos.mpr hξ
     have hpj_pos : 0 < h3PoissonKernel h3Basepoint ξ := h3PoissonKernel_pos _ _
     have hginv_pos : 0 < h3PoissonKernel (h3Act g⁻¹ h3Basepoint) ξ := h3PoissonKernel_pos _ _
@@ -410,12 +417,12 @@ theorem h3NormPoissonSphere_cocycle (g : SpecialLinearGroup (Fin 2) ℂ)
     -- First show every `OnePoint.some ξ` is in `closure U`
     have hfin_cl : ∀ ξ : ℂ, OnePoint.some ξ ∈ closure U := by
       intro ξ
-      by_cases hξ : g.1 1 0 * ξ + g.1 1 1 ≠ 0
+      by_cases hξ : g.val 1 0 * ξ + g.val 1 1 ≠ 0
       · exact subset_closure ⟨ξ, rfl, hξ⟩
       · push Not at hξ
-        have hc_ne : g.1 1 0 ≠ 0 := by
+        have hc_ne : g.val 1 0 ≠ 0 := by
           intro hc0
-          have hd0 : g.1 1 1 = 0 := by simpa [hc0] using hξ
+          have hd0 : g.val 1 1 = 0 := by simpa [hc0] using hξ
           exact (sl2_entry_not_both_zero_col0 g hc0).2 hd0
         -- Sequence ξ + 1/(n+1) → ξ avoids the unique pole
         have htend : Tendsto (fun n : ℕ ↦ OnePoint.some (ξ + ((1 / ((n : ℝ) + 1) : ℝ) : ℂ)))
@@ -427,8 +434,8 @@ theorem h3NormPoissonSphere_cocycle (g : SpecialLinearGroup (Fin 2) ℂ)
           simpa using tendsto_const_nhds.add h0
         refine mem_closure_of_tendsto htend (Eventually.of_forall fun n ↦ ?_)
         refine ⟨ξ + ((1 / ((n : ℝ) + 1) : ℝ) : ℂ), rfl, ?_⟩
-        have hstep : g.1 1 0 * (ξ + ((1 / ((n : ℝ) + 1) : ℝ) : ℂ)) + g.1 1 1 =
-            g.1 1 0 * ((1 / ((n : ℝ) + 1) : ℝ) : ℂ) := by
+        have hstep : g.val 1 0 * (ξ + ((1 / ((n : ℝ) + 1) : ℝ) : ℂ)) + g.val 1 1 =
+            g.val 1 0 * ((1 / ((n : ℝ) + 1) : ℝ) : ℂ) := by
           linear_combination hξ
         rw [hstep]
         refine mul_ne_zero hc_ne ?_
@@ -450,7 +457,7 @@ theorem h3NormPoissonSphereRpow_cocycle (g : SpecialLinearGroup (Fin 2) ℂ)
       (h3NormPoissonSphereRpow (h3Act g p) s).comp (mobiusSphereMap g) =
       h3NormPoissonSphereRpow p s := by
   ext x
-  simp only [ContinuousMap.mul_apply, ContinuousMap.comp_apply, h3NormPoissonSphereRpow,
+  simp only [mul_apply, ContinuousMap.comp_apply, h3NormPoissonSphereRpow,
     mobiusSphereMap, ContinuousMap.coe_mk]
   rw [h3NormPoissonSphere_cocycle g p x,
     Real.div_rpow (h3NormPoissonSphere_pos p x).le (h3NormPoissonSphere_pos _ x).le]

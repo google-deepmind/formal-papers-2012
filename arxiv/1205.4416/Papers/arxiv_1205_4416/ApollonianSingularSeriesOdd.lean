@@ -113,15 +113,15 @@ lemma exists_lift_varjuGammaBar {d q : ℕ} (hd : d ∣ q)
 lemma sl2ZiCRTEquiv_symm_mem_varjuGammaBar {q₁ q₂ : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q₂)
     (hodd1 : Odd q₁) (hcop : Nat.Coprime q₁ q₂) (hcop2 : Nat.Coprime q₂ 6)
     (p : varjuGammaBar q₁ × varjuGammaBar q₂) :
-    (sl2ZiCRTEquiv hcop).symm (p.1.1, p.2.1) ∈ varjuGammaBar (q₁ * q₂) := by
+    (sl2ZiCRTEquiv hcop).symm (p.1.val, p.2.val) ∈ varjuGammaBar (q₁ * q₂) := by
   have hodd2 : Odd q₂ := Nat.coprime_two_right.mp (hcop2.coprime_dvd_right (by norm_num))
   have hodd12 : Odd (q₁ * q₂) := hodd1.mul hodd2
   have h12_pos : 1 ≤ q₁ * q₂ := Nat.mul_pos hq₁ hq₂
   have : NeZero (q₁ * q₂) := ⟨by omega⟩
-  let g := (sl2ZiCRTEquiv hcop).symm (p.1.1, p.2.1)
-  obtain ⟨h₁, hh₁_mem, hh₁_red⟩ := exists_lift_varjuGammaBar (dvd_mul_right q₁ q₂) p.1.2
-  have hg_red1 : sl2ZiReduce (dvd_mul_right q₁ q₂) g = p.1.1 :=
-    congr_arg Prod.fst ((sl2ZiCRTEquiv hcop).right_inv (p.1.1, p.2.1))
+  let g := (sl2ZiCRTEquiv hcop).symm (p.1.val, p.2.val)
+  obtain ⟨h₁, hh₁_mem, hh₁_red⟩ := exists_lift_varjuGammaBar (dvd_mul_right q₁ q₂) p.1.property
+  have hg_red1 : sl2ZiReduce (dvd_mul_right q₁ q₂) g = p.1.val :=
+    congr_arg Prod.fst ((sl2ZiCRTEquiv hcop).right_inv (p.1.val, p.2.val))
   have hker1 : sl2ZiReduce (dvd_mul_right q₁ q₂) (g * h₁⁻¹) = 1 := by
     rw [map_mul, map_inv, hg_red1, hh₁_red, mul_inv_cancel]
   have hcop2_768 : Nat.Coprime q₂ (2 ^ 8 * 3) := by
@@ -148,18 +148,18 @@ for any coprime odd `q₁, q₂ ≥ 1` with `Nat.Coprime q₂ 6`,
     (hodd1 : Odd q₁) (hcop : Nat.Coprime q₁ q₂) (hcop2 : Nat.Coprime q₂ 6) :
     varjuGammaBar (q₁ * q₂) ≃ varjuGammaBar q₁ × varjuGammaBar q₂ where
   toFun g :=
-    (⟨(sl2ZiCRTEquiv hcop g.1).1,
-        sl2ZiReduce_mem_varjuGammaBar (dvd_mul_right q₁ q₂) g.2⟩,
-      ⟨(sl2ZiCRTEquiv hcop g.1).2,
-        sl2ZiReduce_mem_varjuGammaBar (dvd_mul_left q₂ q₁) g.2⟩)
+    (⟨(sl2ZiCRTEquiv hcop g.val).1,
+        sl2ZiReduce_mem_varjuGammaBar (dvd_mul_right q₁ q₂) g.property⟩,
+      ⟨(sl2ZiCRTEquiv hcop g.val).2,
+        sl2ZiReduce_mem_varjuGammaBar (dvd_mul_left q₂ q₁) g.property⟩)
   invFun p :=
-    ⟨(sl2ZiCRTEquiv hcop).symm (p.1.1, p.2.1),
+    ⟨(sl2ZiCRTEquiv hcop).symm (p.1.val, p.2.val),
       sl2ZiCRTEquiv_symm_mem_varjuGammaBar hq₁ hq₂ hodd1 hcop hcop2 p⟩
-  left_inv g := Subtype.ext ((sl2ZiCRTEquiv hcop).left_inv g.1)
+  left_inv g := Subtype.ext ((sl2ZiCRTEquiv hcop).left_inv g.val)
   right_inv p := by
     apply Prod.ext
-    · exact Subtype.ext (congr_arg Prod.fst ((sl2ZiCRTEquiv hcop).right_inv (p.1.1, p.2.1)))
-    · exact Subtype.ext (congr_arg Prod.snd ((sl2ZiCRTEquiv hcop).right_inv (p.1.1, p.2.1)))
+    · exact Subtype.ext (congr_arg Prod.fst ((sl2ZiCRTEquiv hcop).right_inv (p.1.val, p.2.val)))
+    · exact Subtype.ext (congr_arg Prod.snd ((sl2ZiCRTEquiv hcop).right_inv (p.1.val, p.2.val)))
 
 /-! ### 2. Odd CRT Multiplicativity & Non-Squarefree Vanishing -/
 
@@ -169,9 +169,9 @@ private lemma sl2ZiReduce_sl2GaussianMod_odd {d q : ℕ} (hd : d ∣ q)
   apply SpecialLinearGroup.ext
   intro r c
   ext
-  · change ZMod.castHom hd (ZMod d) ((g.1 r c).re : ZMod q) = ((g.1 r c).re : ZMod d)
+  · change ZMod.castHom hd (ZMod d) ((g.val r c).re : ZMod q) = ((g.val r c).re : ZMod d)
     simp
-  · change ZMod.castHom hd (ZMod d) ((g.1 r c).im : ZMod q) = ((g.1 r c).im : ZMod d)
+  · change ZMod.castHom hd (ZMod d) ((g.val r c).im : ZMod q) = ((g.val r c).im : ZMod d)
     simp
 
 /-- **CRT Multiplicativity of `apollonianLocalDensity` on Odd Moduli**:
@@ -223,9 +223,9 @@ theorem apollonianLocalDensity_mul_odd (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : �
         (apollonianSpinMod_surjective (q₁ * q₂) g).choose_spec
       have hred1 : apollonianSpinMod q₁ gLift = (e g).1 := by
         apply Subtype.ext
-        change sl2GaussianMod q₁ gLift.1 = sl2ZiReduce (dvd_mul_right q₁ q₂) g.1
+        change sl2GaussianMod q₁ gLift.val = sl2ZiReduce (dvd_mul_right q₁ q₂) g.val
         rw [← hgLift]
-        exact (sl2ZiReduce_sl2GaussianMod_odd (dvd_mul_right q₁ q₂) gLift.1).symm
+        exact (sl2ZiReduce_sl2GaussianMod_odd (dvd_mul_right q₁ q₂) gLift.val).symm
       have hcong := apollonianSpinToSO_curv_modEq_phase v₀ i q₁ hodd1 gLift
       rw [hred1] at hcong
       exact hcong.sub_right n)
@@ -235,9 +235,9 @@ theorem apollonianLocalDensity_mul_odd (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : �
         (apollonianSpinMod_surjective (q₁ * q₂) g).choose_spec
       have hred2 : apollonianSpinMod q₂ gLift = (e g).2 := by
         apply Subtype.ext
-        change sl2GaussianMod q₂ gLift.1 = sl2ZiReduce (dvd_mul_left q₂ q₁) g.1
+        change sl2GaussianMod q₂ gLift.val = sl2ZiReduce (dvd_mul_left q₂ q₁) g.val
         rw [← hgLift]
-        exact (sl2ZiReduce_sl2GaussianMod_odd (dvd_mul_left q₂ q₁) gLift.1).symm
+        exact (sl2ZiReduce_sl2GaussianMod_odd (dvd_mul_left q₂ q₁) gLift.val).symm
       have hcong := apollonianSpinToSO_curv_modEq_phase v₀ i q₂ hodd2 gLift
       rw [hred2] at hcong
       exact hcong.sub_right n)
@@ -374,7 +374,7 @@ private lemma one_add_ramanujanSum_prime {p : ℕ} (hp : Nat.Prime p) (x : ℤ) 
       Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * x : ℤ) : ℝ) / (p : ℝ)) = ζ ^ r := by
     intro r _
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   rw [Finset.sum_congr rfl hpow]
   by_cases hdvd : (p : ℤ) ∣ x
@@ -409,7 +409,7 @@ private lemma one_add_ramanujanSum_prime {p : ℕ} (hp : Nat.Prime p) (x : ℤ) 
       exact hdvd ⟨k, Int.cast_injective (α := ℂ) hxC⟩
     have hζp : ζ ^ p = 1 := by
       dsimp only [ζ]
-      rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
+      rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
       refine ⟨x, ?_⟩
       have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
       push_cast; field_simp [hpC]
@@ -1040,7 +1040,7 @@ theorem apollonian_singularSeries_odd_lower (ε : ℝ) (hε : 0 < ε) :
     have h1f3_ge : c3 ≤ 1 + f3.re := by
       have hcard_le : Fintype.card (varjuGammaBar 3) ≤ B3 := by
         let emb : varjuGammaBar 3 → (Fin 2 → Fin 2 → ZMod 3 × ZMod 3) :=
-          fun g r c ↦ ((g.1.1 r c).re, (g.1.1 r c).im)
+          fun g r c ↦ ((g.val.val r c).re, (g.val.val r c).im)
         have hemb : Function.Injective emb := by
           intro g₁ g₂ h
           apply Subtype.ext; apply SpecialLinearGroup.ext; intro r c

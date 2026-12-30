@@ -230,8 +230,8 @@ theorem poisson_cexp_quadratic {b : ℂ} (hb : b.re < 0) (c d : ℂ) :
     exact (summable_exp_neg_sq hc_pos).mul_left C₀
   have hP := Real.tsum_eq_tsum_fourier_of_rpow_decay_of_summable hf_cont
     (b := 2) (by norm_num) hf_decay hFf_summable 0
-  have hf0 : ∀ n : ℤ, fourier n (0 : UnitAddCircle) = 1 := fun n ↦ by
-    rw [← QuotientAddGroup.mk_zero, fourier_coe_apply]; simp
+  have hf0 : ∀ n : ℤ, AddCircle.fourier n (0 : UnitAddCircle) = 1 := fun n ↦ by
+    rw [← QuotientAddGroup.mk_zero, AddCircle.fourier_coe_apply]; simp
   simp only [zero_add, QuotientAddGroup.mk_zero, hf0, mul_one] at hP
   simpa only [f, hFf_eq, Complex.ofReal_intCast] using hP
 
@@ -254,7 +254,7 @@ private lemma tsum_int_split_mod {q₀ : ℕ} (hq₀ : 1 ≤ q₀) {g : ℤ → 
     ∑' u : ℤ, g u = ∑ k ∈ Finset.range q₀, ∑' s : ℤ, g ((q₀ : ℤ) * s + (k : ℤ)) := by
   have hq0_pos : (0 : ℤ) < (q₀ : ℤ) := by exact_mod_cast hq₀
   let e : (Fin q₀ × ℤ) ≃ ℤ :=
-    { toFun := fun p ↦ (q₀ : ℤ) * p.2 + (p.1.1 : ℤ)
+    { toFun := fun p ↦ (q₀ : ℤ) * p.2 + (p.1.val : ℤ)
       invFun := fun u ↦ (⟨(u % (q₀ : ℤ)).toNat, by
         have hnn : 0 ≤ u % (q₀ : ℤ) := Int.emod_nonneg u hq0_pos.ne'
         have hlt : u % (q₀ : ℤ) < (q₀ : ℤ) := Int.emod_lt_of_pos u hq0_pos

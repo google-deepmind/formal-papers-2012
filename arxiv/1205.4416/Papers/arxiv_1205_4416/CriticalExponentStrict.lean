@@ -70,20 +70,22 @@ private lemma gamma2ToSpin_mem_fuchsianSpinGroup {g : Matrix.SpecialLinearGroup 
         rcases ihx with ⟨⟨bx, hbx⟩, ⟨cx, hcx⟩⟩
         rcases ihy with ⟨⟨by', hby⟩, ⟨cy, hcy⟩⟩
         constructor
-        · refine ⟨x.1 0 0 * by' + bx * y.1 1 1, ?_⟩
-          change (x.1 * y.1) 0 1 = _; simp only [Matrix.mul_apply, Fin.sum_univ_two, hbx, hby]; ring
-        · refine ⟨cx * y.1 0 0 + x.1 1 1 * cy, ?_⟩
-          change (x.1 * y.1) 1 0 = _; simp only [Matrix.mul_apply, Fin.sum_univ_two, hcx, hcy]; ring
+        · refine ⟨x.val 0 0 * by' + bx * y.val 1 1, ?_⟩
+          change (x.val * y.val) 0 1 = _
+          simp only [Matrix.mul_apply, Fin.sum_univ_two, hbx, hby]; ring
+        · refine ⟨cx * y.val 0 0 + x.val 1 1 * cy, ?_⟩
+          change (x.val * y.val) 1 0 = _
+          simp only [Matrix.mul_apply, Fin.sum_univ_two, hcx, hcy]; ring
       | inv x _ ihx =>
-        have hinv : (x⁻¹).1 = !![x.1 1 1, -x.1 0 1; -x.1 1 0, x.1 0 0] := by
-          have hmul : x * ⟨!![x.1 1 1, -x.1 0 1; -x.1 1 0, x.1 0 0], by
-              have h := x.2; rw [Matrix.det_fin_two] at h ⊢
+        have hinv : (x⁻¹).val = !![x.val 1 1, -x.val 0 1; -x.val 1 0, x.val 0 0] := by
+          have hmul : x * ⟨!![x.val 1 1, -x.val 0 1; -x.val 1 0, x.val 0 0], by
+              have h := x.property; rw [Matrix.det_fin_two] at h ⊢
               simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
                 Matrix.cons_val', Matrix.cons_val_fin_one]
               linarith⟩ = 1 := by
             apply Subtype.ext; apply Matrix.ext; intro i j
-            have h := x.2; rw [Matrix.det_fin_two] at h
-            change (x.1 * !![x.1 1 1, -x.1 0 1; -x.1 1 0, x.1 0 0]) i j =
+            have h := x.property; rw [Matrix.det_fin_two] at h
+            change (x.val * !![x.val 1 1, -x.val 0 1; -x.val 1 0, x.val 0 0]) i j =
               (1 : Matrix (Fin 2) (Fin 2) ℤ) i j
             fin_cases i <;> fin_cases j <;>
               simp [Matrix.mul_apply, Fin.sum_univ_two] <;> linarith
@@ -103,20 +105,22 @@ private lemma gamma2ToSpin_mem_fuchsianSpinGroup {g : Matrix.SpecialLinearGroup 
       rcases ihz with ⟨⟨bz, hbz⟩, ⟨cz, hcz⟩⟩
       rcases ihw with ⟨⟨bw, hbw⟩, ⟨cw, hcw⟩⟩
       constructor
-      · refine ⟨z.1 0 0 * bw + bz * w.1 1 1, ?_⟩
-        change (z.1 * w.1) 0 1 = _; simp only [Matrix.mul_apply, Fin.sum_univ_two, hbz, hbw]; ring
-      · refine ⟨cz * w.1 0 0 + z.1 1 1 * cw, ?_⟩
-        change (z.1 * w.1) 1 0 = _; simp only [Matrix.mul_apply, Fin.sum_univ_two, hcz, hcw]; ring
+      · refine ⟨z.val 0 0 * bw + bz * w.val 1 1, ?_⟩
+        change (z.val * w.val) 0 1 = _
+        simp only [Matrix.mul_apply, Fin.sum_univ_two, hbz, hbw]; ring
+      · refine ⟨cz * w.val 0 0 + z.val 1 1 * cw, ?_⟩
+        change (z.val * w.val) 1 0 = _
+        simp only [Matrix.mul_apply, Fin.sum_univ_two, hcz, hcw]; ring
     | inv z _ ihz =>
-      have hinv : (z⁻¹).1 = !![z.1 1 1, -z.1 0 1; -z.1 1 0, z.1 0 0] := by
-        have hmul : z * ⟨!![z.1 1 1, -z.1 0 1; -z.1 1 0, z.1 0 0], by
-            have h := z.2; rw [Matrix.det_fin_two] at h ⊢
+      have hinv : (z⁻¹).val = !![z.val 1 1, -z.val 0 1; -z.val 1 0, z.val 0 0] := by
+        have hmul : z * ⟨!![z.val 1 1, -z.val 0 1; -z.val 1 0, z.val 0 0], by
+            have h := z.property; rw [Matrix.det_fin_two] at h ⊢
             simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
               Matrix.cons_val', Matrix.cons_val_fin_one]
             linarith⟩ = 1 := by
           apply Subtype.ext; apply Matrix.ext; intro i j
-          have h := z.2; rw [Matrix.det_fin_two] at h
-          change (z.1 * !![z.1 1 1, -z.1 0 1; -z.1 1 0, z.1 0 0]) i j =
+          have h := z.property; rw [Matrix.det_fin_two] at h
+          change (z.val * !![z.val 1 1, -z.val 0 1; -z.val 1 0, z.val 0 0]) i j =
             (1 : Matrix (Fin 2) (Fin 2) ℤ) i j
           fin_cases i <;> fin_cases j <;>
             simp [Matrix.mul_apply, Fin.sum_univ_two] <;> linarith
@@ -149,25 +153,26 @@ private lemma gamma2ToSpin_mem_fuchsianSpinGroup {g : Matrix.SpecialLinearGroup 
         gamma2ToSpin x (his hx) * gamma2ToSpin y (his hy) := by
       rcases (his hx).2 with ⟨cx, hcx⟩
       rcases (his hy).2 with ⟨cy, hcy⟩
-      have hcx_div : x.1 1 0 / 2 = cx := by rw [hcx, Int.mul_ediv_cancel_left _ (by norm_num)]
-      have hcy_div : y.1 1 0 / 2 = cy := by rw [hcy, Int.mul_ediv_cancel_left _ (by norm_num)]
-      have hxy_c : (x * y).1 1 0 / 2 = cx * y.1 0 0 + x.1 1 1 * cy := by
-        have h1 : (x * y).1 1 0 = 2 * (cx * y.1 0 0 + x.1 1 1 * cy) := by
-          change (x.1 * y.1) 1 0 = _
+      have hcx_div : x.val 1 0 / 2 = cx := by rw [hcx, Int.mul_ediv_cancel_left _ (by norm_num)]
+      have hcy_div : y.val 1 0 / 2 = cy := by rw [hcy, Int.mul_ediv_cancel_left _ (by norm_num)]
+      have hxy_c : (x * y).val 1 0 / 2 = cx * y.val 0 0 + x.val 1 1 * cy := by
+        have h1 : (x * y).val 1 0 = 2 * (cx * y.val 0 0 + x.val 1 1 * cy) := by
+          change (x.val * y.val) 1 0 = _
           simp only [Matrix.mul_apply, Fin.sum_univ_two, hcx, hcy]; ring
         rw [h1, Int.mul_ediv_cancel_left _ (by norm_num)]
       apply Subtype.ext; apply Matrix.ext; intro i j
-      change (gamma2ToSpin (x * y) _).1 i j = ((gamma2ToSpin x _).1 * (gamma2ToSpin y _).1) i j
+      change (gamma2ToSpin (x * y) _).val i j =
+        ((gamma2ToSpin x _).val * (gamma2ToSpin y _).val) i j
       fin_cases i <;> fin_cases j <;>
         simp only [gamma2ToSpin, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one,
           hcx_div, hcy_div, hxy_c, Fin.zero_eta, Fin.mk_one]
-      · change ((x.1 * y.1) 0 0 : GaussianInt) = _
+      · change ((x.val * y.val) 0 0 : GaussianInt) = _
         simp only [Matrix.mul_apply, Fin.sum_univ_two, hcy]; push_cast; ring
-      · change ((2 * (x.1 * y.1) 0 1 : ℤ) : GaussianInt) = _
+      · change ((2 * (x.val * y.val) 0 1 : ℤ) : GaussianInt) = _
         simp only [Matrix.mul_apply, Fin.sum_univ_two]; push_cast; ring
       · push_cast; ring
-      · change ((x.1 * y.1) 1 1 : GaussianInt) = _
+      · change ((x.val * y.val) 1 1 : GaussianInt) = _
         simp only [Matrix.mul_apply, Fin.sum_univ_two, hcx]; push_cast; ring
     rw [hmul]; exact fuchsianSpinGroup.mul_mem ihx ihy
   | inv x hx ihx =>
@@ -179,27 +184,27 @@ private lemma gamma2ToSpin_mem_fuchsianSpinGroup {g : Matrix.SpecialLinearGroup 
           gamma2ToSpin (x * x⁻¹) (his (sanovGroup.mul_mem hx (sanovGroup.inv_mem hx))) := by
         rcases (his hx).2 with ⟨cx, hcx⟩
         rcases (his (sanovGroup.inv_mem hx)).2 with ⟨cy, hcy⟩
-        have hcx_div : x.1 1 0 / 2 = cx := by rw [hcx, Int.mul_ediv_cancel_left _ (by norm_num)]
-        have hcy_div : (x⁻¹).1 1 0 / 2 = cy := by
+        have hcx_div : x.val 1 0 / 2 = cx := by rw [hcx, Int.mul_ediv_cancel_left _ (by norm_num)]
+        have hcy_div : (x⁻¹).val 1 0 / 2 = cy := by
           rw [hcy, Int.mul_ediv_cancel_left _ (by norm_num)]
-        have hxy_c : (x * x⁻¹).1 1 0 / 2 = cx * (x⁻¹).1 0 0 + x.1 1 1 * cy := by
-          have h2 : (x * x⁻¹).1 1 0 = 2 * (cx * (x⁻¹).1 0 0 + x.1 1 1 * cy) := by
-            change (x.1 * (x⁻¹).1) 1 0 = _
+        have hxy_c : (x * x⁻¹).val 1 0 / 2 = cx * (x⁻¹).val 0 0 + x.val 1 1 * cy := by
+          have h2 : (x * x⁻¹).val 1 0 = 2 * (cx * (x⁻¹).val 0 0 + x.val 1 1 * cy) := by
+            change (x.val * (x⁻¹).val) 1 0 = _
             simp only [Matrix.mul_apply, Fin.sum_univ_two, hcx, hcy]; ring
           rw [h2, Int.mul_ediv_cancel_left _ (by norm_num)]
         apply Subtype.ext; apply Matrix.ext; intro i j
-        change ((gamma2ToSpin x _).1 * (gamma2ToSpin x⁻¹ _).1) i j =
-          (gamma2ToSpin (x * x⁻¹) _).1 i j
+        change ((gamma2ToSpin x _).val * (gamma2ToSpin x⁻¹ _).val) i j =
+          (gamma2ToSpin (x * x⁻¹) _).val i j
         fin_cases i <;> fin_cases j <;>
           simp only [gamma2ToSpin, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one,
             hcx_div, hcy_div, hxy_c, Fin.zero_eta, Fin.mk_one]
-        · change _ = ((x.1 * (x⁻¹).1) 0 0 : GaussianInt)
+        · change _ = ((x.val * (x⁻¹).val) 0 0 : GaussianInt)
           simp only [Matrix.mul_apply, Fin.sum_univ_two, hcy]; push_cast; ring
-        · change _ = ((2 * (x.1 * (x⁻¹).1) 0 1 : ℤ) : GaussianInt)
+        · change _ = ((2 * (x.val * (x⁻¹).val) 0 1 : ℤ) : GaussianInt)
           simp only [Matrix.mul_apply, Fin.sum_univ_two]; push_cast; ring
         · push_cast; ring
-        · change _ = ((x.1 * (x⁻¹).1) 1 1 : GaussianInt)
+        · change _ = ((x.val * (x⁻¹).val) 1 1 : GaussianInt)
           simp only [Matrix.mul_apply, Fin.sum_univ_two, hcx]; push_cast; ring
       rw [h1]
       have hxx : x * x⁻¹ = 1 := mul_inv_cancel x
@@ -239,7 +244,7 @@ theorem fuchsianSpinBallNonId_card_ge_exp (R : ℝ) (hR : Real.log 340 ≤ R) :
     (fun p ↦ Nat.Coprime (2 * p.1) (2 * p.2 + 1))
   have hlift : ∀ p ∈ good,
       ∃ h ∈ fuchsianSpinBallNonId R,
-        ((h.1 1 0).re).natAbs = p.1 ∧ ((h.1 1 1).re).natAbs = 2 * p.2 + 1 := by
+        ((h.val 1 0).re).natAbs = p.1 ∧ ((h.val 1 1).re).natAbs = 2 * p.2 + 1 := by
     intro p hp
     simp only [good, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.mem_range] at hp
     obtain ⟨⟨⟨hp1_1, hp1_K⟩, hp2_K⟩, hcop⟩ := hp
@@ -268,8 +273,8 @@ theorem fuchsianSpinBallNonId_card_ge_exp (R : ℝ) (hR : Real.log 340 ≤ R) :
       rw [abs_le]; have h1 : b₁ * c = a₁ * d - 1 := by linarith
       constructor <;> nlinarith
     have hex_g : ∃ g : Matrix.SpecialLinearGroup (Fin 2) ℤ,
-        IsGamma2 g ∧ g.1 1 0 = 2 * (p.1 : ℤ) ∧ g.1 1 1 = 2 * (p.2 : ℤ) + 1 ∧
-        |g.1 0 0| ≤ 4 * (p.1 : ℤ) ∧ |g.1 0 1| ≤ 4 * (p.2 : ℤ) + 2 := by
+        IsGamma2 g ∧ g.val 1 0 = 2 * (p.1 : ℤ) ∧ g.val 1 1 = 2 * (p.2 : ℤ) + 1 ∧
+        |g.val 0 0| ≤ 4 * (p.1 : ℤ) ∧ |g.val 0 1| ≤ 4 * (p.2 : ℤ) + 2 := by
       by_cases hb_even : (2 : ℤ) ∣ b₁
       · refine ⟨⟨!![a₁, b₁; c, d], by
             simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
@@ -298,53 +303,54 @@ theorem fuchsianSpinBallNonId_card_ge_exp (R : ℝ) (hR : Real.log 340 ≤ R) :
       dsimp only [g₀]; split_ifs
       · exact hg2
       · rcases hg2 with ⟨⟨b', hb'⟩, ⟨c', hc'⟩⟩
-        exact ⟨⟨-b', by change -(g.1 0 1) = _; rw [hb']; ring⟩,
-          ⟨-c', by change -(g.1 1 0) = _; rw [hc']; ring⟩⟩
+        exact ⟨⟨-b', by change -(g.val 0 1) = _; rw [hb']; ring⟩,
+          ⟨-c', by change -(g.val 1 0) = _; rw [hc']; ring⟩⟩
     let h := gamma2ToSpin g₀ hg₀_g2
     have hh_fuchs : h ∈ fuchsianSpinGroup := gamma2ToSpin_mem_fuchsianSpinGroup hg₀_mem
     have hh_spin : h ∈ apollonianSpinGroup := fuchsianSpinGroup_le_apollonianSpinGroup hh_fuchs
-    have hc_abs : ((h.1 1 0).re).natAbs = p.1 := by
-      change (g₀.1 1 0 / 2).natAbs = p.1
+    have hc_abs : ((h.val 1 0).re).natAbs = p.1 := by
+      change (g₀.val 1 0 / 2).natAbs = p.1
       dsimp only [g₀]; split_ifs
       · rw [hgc, Int.mul_ediv_cancel_left _ (by norm_num)]; simp
-      · change (-(g.1 1 0) / 2).natAbs = p.1; rw [hgc]; omega
+      · change (-(g.val 1 0) / 2).natAbs = p.1; rw [hgc]; omega
     have hh_ne1 : h ≠ 1 := by
       intro heq
-      have h10 : ((h.1 1 0).re).natAbs = 0 := by rw [heq]; rfl
+      have h10 : ((h.val 1 0).re).natAbs = 0 := by rw [heq]; rfl
       omega
     have hnorm_le : sl2NormSq (sl2GaussianToComplex h) ≤ 85 * (K : ℝ) ^ 2 := by
       rw [sl2NormSq_sl2GaussianToComplex]
-      have hg₀_abs : |g₀.1 0 0| = |g.1 0 0| ∧ |g₀.1 0 1| = |g.1 0 1| ∧
-          |g₀.1 1 0| = |g.1 1 0| ∧ |g₀.1 1 1| = |g.1 1 1| := by
+      have hg₀_abs : |g₀.val 0 0| = |g.val 0 0| ∧ |g₀.val 0 1| = |g.val 0 1| ∧
+          |g₀.val 1 0| = |g.val 1 0| ∧ |g₀.val 1 1| = |g.val 1 1| := by
         dsimp only [g₀]; split_ifs <;> simp
-      have ha_sq : ((h.1 0 0).re : ℝ) ^ 2 ≤ 16 * (K : ℝ) ^ 2 := by
-        have h1 : |((h.1 0 0).re : ℝ)| ≤ 4 * (K : ℝ) := by
-          have : (h.1 0 0).re = g₀.1 0 0 := rfl; rw [this]
-          have h2 : |g₀.1 0 0| ≤ 4 * (K : ℤ) := by rw [hg₀_abs.1]; omega
+      have ha_sq : ((h.val 0 0).re : ℝ) ^ 2 ≤ 16 * (K : ℝ) ^ 2 := by
+        have h1 : |((h.val 0 0).re : ℝ)| ≤ 4 * (K : ℝ) := by
+          have : (h.val 0 0).re = g₀.val 0 0 := rfl; rw [this]
+          have h2 : |g₀.val 0 0| ≤ 4 * (K : ℤ) := by rw [hg₀_abs.1]; omega
           exact_mod_cast h2
-        nlinarith [sq_abs ((h.1 0 0).re : ℝ), abs_nonneg ((h.1 0 0).re : ℝ)]
-      have hb_sq : ((h.1 0 1).re : ℝ) ^ 2 ≤ 64 * (K : ℝ) ^ 2 := by
-        have h1 : |((h.1 0 1).re : ℝ)| ≤ 8 * (K : ℝ) := by
-          have : (h.1 0 1).re = 2 * g₀.1 0 1 := rfl; rw [this]
-          have h2 : |2 * g₀.1 0 1| ≤ 8 * (K : ℤ) := by
+        nlinarith [sq_abs ((h.val 0 0).re : ℝ), abs_nonneg ((h.val 0 0).re : ℝ)]
+      have hb_sq : ((h.val 0 1).re : ℝ) ^ 2 ≤ 64 * (K : ℝ) ^ 2 := by
+        have h1 : |((h.val 0 1).re : ℝ)| ≤ 8 * (K : ℝ) := by
+          have : (h.val 0 1).re = 2 * g₀.val 0 1 := rfl; rw [this]
+          have h2 : |2 * g₀.val 0 1| ≤ 8 * (K : ℤ) := by
             rw [abs_mul, abs_of_pos (by norm_num : (0 : ℤ) < 2), hg₀_abs.2.1]; omega
           exact_mod_cast h2
-        nlinarith [sq_abs ((h.1 0 1).re : ℝ), abs_nonneg ((h.1 0 1).re : ℝ)]
-      have hc_sq : ((h.1 1 0).re : ℝ) ^ 2 ≤ (K : ℝ) ^ 2 := by
-        have h1 : |((h.1 1 0).re : ℝ)| ≤ (K : ℝ) := by
-          have h2 : |(h.1 1 0).re| ≤ (K : ℤ) := by
-            have : |(h.1 1 0).re| = (((h.1 1 0).re).natAbs : ℤ) := (Int.natCast_natAbs _).symm
+        nlinarith [sq_abs ((h.val 0 1).re : ℝ), abs_nonneg ((h.val 0 1).re : ℝ)]
+      have hc_sq : ((h.val 1 0).re : ℝ) ^ 2 ≤ (K : ℝ) ^ 2 := by
+        have h1 : |((h.val 1 0).re : ℝ)| ≤ (K : ℝ) := by
+          have h2 : |(h.val 1 0).re| ≤ (K : ℤ) := by
+            have : |(h.val 1 0).re| = (((h.val 1 0).re).natAbs : ℤ) := (Int.natCast_natAbs _).symm
             rw [this, hc_abs]; exact_mod_cast hp1_K
           exact_mod_cast h2
-        nlinarith [sq_abs ((h.1 1 0).re : ℝ), abs_nonneg ((h.1 1 0).re : ℝ)]
-      have hd_sq : ((h.1 1 1).re : ℝ) ^ 2 ≤ 4 * (K : ℝ) ^ 2 := by
-        have h1 : |((h.1 1 1).re : ℝ)| ≤ 2 * (K : ℝ) := by
-          have : (h.1 1 1).re = g₀.1 1 1 := rfl; rw [this]
-          have h2 : |g₀.1 1 1| ≤ 2 * (K : ℤ) := by
+        nlinarith [sq_abs ((h.val 1 0).re : ℝ), abs_nonneg ((h.val 1 0).re : ℝ)]
+      have hd_sq : ((h.val 1 1).re : ℝ) ^ 2 ≤ 4 * (K : ℝ) ^ 2 := by
+        have h1 : |((h.val 1 1).re : ℝ)| ≤ 2 * (K : ℝ) := by
+          have : (h.val 1 1).re = g₀.val 1 1 := rfl; rw [this]
+          have h2 : |g₀.val 1 1| ≤ 2 * (K : ℤ) := by
             rw [hg₀_abs.2.2.2, hgd, abs_of_nonneg (by omega)]; omega
           exact_mod_cast h2
-        nlinarith [sq_abs ((h.1 1 1).re : ℝ), abs_nonneg ((h.1 1 1).re : ℝ)]
-      have him : (h.1 0 0).im = 0 ∧ (h.1 0 1).im = 0 ∧ (h.1 1 0).im = 0 ∧ (h.1 1 1).im = 0 :=
+        nlinarith [sq_abs ((h.val 1 1).re : ℝ), abs_nonneg ((h.val 1 1).re : ℝ)]
+      have him : (h.val 0 0).im = 0 ∧ (h.val 0 1).im = 0 ∧
+          (h.val 1 0).im = 0 ∧ (h.val 1 1).im = 0 :=
         ⟨rfl, rfl, rfl, rfl⟩
       rw [him.1, him.2.1, him.2.2.1, him.2.2.2]
       simp only [Int.cast_zero, zero_pow (by norm_num : 2 ≠ 0), add_zero]
@@ -355,10 +361,10 @@ theorem fuchsianSpinBallNonId_card_ge_exp (R : ℝ) (hR : Real.log 340 ≤ R) :
     refine ⟨h, ?_, hc_abs, ?_⟩
     · simp only [fuchsianSpinBallNonId, Finset.mem_filter, mem_apollonianSpinBall]
       exact ⟨⟨hdist_le, hh_spin⟩, hh_fuchs, hh_ne1⟩
-    · change (g₀.1 1 1).natAbs = 2 * p.2 + 1
+    · change (g₀.val 1 1).natAbs = 2 * p.2 + 1
       dsimp only [g₀]; split_ifs
       · rw [hgd]; omega
-      · change (-(g.1 1 1)).natAbs = 2 * p.2 + 1; rw [hgd]; omega
+      · change (-(g.val 1 1)).natAbs = 2 * p.2 + 1; rw [hgd]; omega
   let f : ℕ × ℕ → Matrix.SpecialLinearGroup (Fin 2) GaussianInt := fun p ↦
     if hp : p ∈ good then (hlift p hp).choose else 1
   have hf_inj : Set.InjOn f (good : Set (ℕ × ℕ)) := by
@@ -476,7 +482,7 @@ theorem fuchsianSpin_poincare_unbounded_at_one (M : ℝ) :
 private lemma exists_fuchsian_free3_word {g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt}
     (hg : g ∈ fuchsianSpinGroup) :
     ∃ w : List Free3Letter, IsReducedFree3 w ∧ (∀ x ∈ w, x.1 ≠ 2) ∧
-      (evalFree3Word w).1 = g := by
+      (evalFree3Word w).val = g := by
   have hcons : ∀ (x : Free3Letter) (w : List Free3Letter), IsReducedFree3 w →
       x.1 ≠ 2 → (∀ y ∈ w, y.1 ≠ 2) →
       ∃ w' : List Free3Letter, IsReducedFree3 w' ∧ (∀ y ∈ w', y.1 ≠ 2) ∧
@@ -544,12 +550,12 @@ private lemma exists_fuchsian_free3_word {g : Matrix.SpecialLinearGroup (Fin 2) 
     obtain ⟨wy, hwy, hwy2, heqy⟩ := ihy
     obtain ⟨w', hw', hw'2, heq'⟩ := hmul wx wy hwx hwy hwx2 hwy2
     refine ⟨w', hw', hw'2, ?_⟩
-    rw [heq']; change (evalFree3Word wx).1 * (evalFree3Word wy).1 = _; rw [heqx, heqy]
+    rw [heq']; change (evalFree3Word wx).val * (evalFree3Word wy).val = _; rw [heqx, heqy]
   | inv x _ ihx =>
     obtain ⟨wx, hwx, hwx2, heqx⟩ := ihx
     obtain ⟨w', hw', hw'2, heq'⟩ := hinv_word wx hwx hwx2
     refine ⟨w', hw', hw'2, ?_⟩
-    rw [heq']; change ((evalFree3Word wx).1)⁻¹ = _; rw [heqx]
+    rw [heq']; change ((evalFree3Word wx).val)⁻¹ = _; rw [heqx]
 
 private lemma concat_blocks_reduced_and_inj :
     ∀ (m : ℕ) (ws₁ ws₂ : Fin m → List Free3Letter),
@@ -696,7 +702,7 @@ theorem one_lt_apollonianCriticalExponent : 1 < apollonianCriticalExponent := by
         dsimp only [s₀]; field_simp [hD_pos.ne']; ring
       have hhalf : Real.exp (Real.log 2 / 2) = Real.sqrt 2 := by
         have hsq : Real.exp (Real.log 2 / 2) ^ 2 = 2 := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           have h2 : (2 : ℕ) * (Real.log 2 / 2) = Real.log 2 := by push_cast; ring
           rw [h2, Real.exp_log (by norm_num)]
         rw [← Real.sqrt_sq (Real.exp_pos _).le, hsq]
@@ -799,10 +805,10 @@ theorem one_lt_apollonianCriticalExponent : 1 < apollonianCriticalExponent := by
           (∀ r, f r ∈ A) →
           ∃ ws : Fin m → List Free3Letter,
             (∀ r, IsReducedFree3 (ws r) ∧ ws r ≠ [] ∧ ∀ x ∈ ws r, x.1 ≠ 2) ∧
-            (∀ r, (evalFree3Word (ws r)).1 = f r) := by
+            (∀ r, (evalFree3Word (ws r)).val = f r) := by
         intro f hfA
         have hex : ∀ r : Fin m, ∃ w : List Free3Letter,
-            IsReducedFree3 w ∧ w ≠ [] ∧ (∀ x ∈ w, x.1 ≠ 2) ∧ (evalFree3Word w).1 = f r := by
+            IsReducedFree3 w ∧ w ≠ [] ∧ (∀ x ∈ w, x.1 ≠ 2) ∧ (evalFree3Word w).val = f r := by
           intro r
           have hfr := hfA r
           simp only [A, fuchsianSpinBallNonId, Finset.mem_filter] at hfr
@@ -815,12 +821,12 @@ theorem one_lt_apollonianCriticalExponent : 1 < apollonianCriticalExponent := by
       obtain ⟨ws₁, hws₁, heval₁⟩ := hword f₁ hf₁A
       obtain ⟨ws₂, hws₂, heval₂⟩ := hword f₂ hf₂A
       have hflat_eval : ∀ (f : Fin m → Matrix.SpecialLinearGroup (Fin 2) GaussianInt)
-          (ws : Fin m → List Free3Letter), (∀ r, (evalFree3Word (ws r)).1 = f r) →
-          (evalFree3Word ((List.finRange m).flatMap (fun r ↦ ws r ++ [(2, true)]))).1 =
+          (ws : Fin m → List Free3Letter), (∀ r, (evalFree3Word (ws r)).val = f r) →
+          (evalFree3Word ((List.finRange m).flatMap (fun r ↦ ws r ++ [(2, true)]))).val =
             prodMap f := by
         intro f ws hwe
         have hlist : ∀ l : List (Fin m),
-            (evalFree3Word (l.flatMap (fun r ↦ ws r ++ [(2, true)]))).1 =
+            (evalFree3Word (l.flatMap (fun r ↦ ws r ++ [(2, true)]))).val =
               (l.map (fun r ↦ f r * apollonianSpinGen3)).prod := by
           intro l
           induction l with
@@ -828,8 +834,8 @@ theorem one_lt_apollonianCriticalExponent : 1 < apollonianCriticalExponent := by
           | cons r t iht =>
             simp only [List.flatMap_cons, List.map_cons, List.prod_cons, evalFree3Word,
               List.map_append, List.prod_append]
-            change ((evalFree3Word (ws r)).1 * (evalFree3Letter (2, true)).1) *
-              (evalFree3Word (t.flatMap (fun r ↦ ws r ++ [(2, true)]))).1 = _
+            change ((evalFree3Word (ws r)).val * (evalFree3Letter (2, true)).val) *
+              (evalFree3Word (t.flatMap (fun r ↦ ws r ++ [(2, true)]))).val = _
             rw [hwe r, iht]
             rfl
         exact hlist (List.finRange m)

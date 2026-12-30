@@ -102,7 +102,7 @@ theorem norm_sum_Icc_cexp_le (L : ℕ) {α : ℝ} (hsin : Real.sin (Real.pi * α
     · intro k hk
       have h1 := Finset.mem_Icc.mp hk
       dsimp only [z]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
       congr 1
       have htoNat : (((k + (L : ℤ)).toNat : ℕ) : ℂ) = (k : ℂ) + (L : ℂ) := by
         have : ((k + (L : ℤ)).toNat : ℤ) = k + (L : ℤ) := Int.toNat_of_nonneg (by omega)

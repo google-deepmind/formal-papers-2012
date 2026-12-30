@@ -119,7 +119,7 @@ for coprime `q₁, q₂`. -/
   toFun g := (sl2ZiReduce (dvd_mul_right q₁ q₂) g, sl2ZiReduce (dvd_mul_left q₂ q₁) g)
   invFun p :=
     let M : Matrix (Fin 2) (Fin 2) (ZiMod (q₁ * q₂)) :=
-      Matrix.of fun i j ↦ (ziModCRTEquiv hcop).symm (p.1.1 i j, p.2.1 i j)
+      Matrix.of fun i j ↦ (ziModCRTEquiv hcop).symm (p.1.val i j, p.2.val i j)
     ⟨M, by
       apply (ziModCRTEquiv hcop).injective
       rw [map_one]
@@ -129,26 +129,26 @@ for coprime `q₁, q₂`. -/
         simp only [Matrix.det_fin_two, map_sub, map_mul]
         rfl
       rw [hdet]
-      have h1 : M.map (ziModReduce (dvd_mul_right q₁ q₂)) = p.1.1 := by
+      have h1 : M.map (ziModReduce (dvd_mul_right q₁ q₂)) = p.1.val := by
         apply Matrix.ext; intro i j
-        exact congr_arg Prod.fst ((ziModCRTEquiv hcop).apply_symm_apply (p.1.1 i j, p.2.1 i j))
-      have h2 : M.map (ziModReduce (dvd_mul_left q₂ q₁)) = p.2.1 := by
+        exact congr_arg Prod.fst ((ziModCRTEquiv hcop).apply_symm_apply (p.1.val i j, p.2.val i j))
+      have h2 : M.map (ziModReduce (dvd_mul_left q₂ q₁)) = p.2.val := by
         apply Matrix.ext; intro i j
-        exact congr_arg Prod.snd ((ziModCRTEquiv hcop).apply_symm_apply (p.1.1 i j, p.2.1 i j))
-      rw [h1, h2, p.1.2, p.2.2]
+        exact congr_arg Prod.snd ((ziModCRTEquiv hcop).apply_symm_apply (p.1.val i j, p.2.val i j))
+      rw [h1, h2, p.1.property, p.2.property]
       rfl⟩
   left_inv g := by
     apply SpecialLinearGroup.ext
     intro i j
-    exact (ziModCRTEquiv hcop).left_inv (g.1 i j)
+    exact (ziModCRTEquiv hcop).left_inv (g.val i j)
   right_inv p := by
     apply Prod.ext
     · apply SpecialLinearGroup.ext
       intro i j
-      exact congr_arg Prod.fst ((ziModCRTEquiv hcop).apply_symm_apply (p.1.1 i j, p.2.1 i j))
+      exact congr_arg Prod.fst ((ziModCRTEquiv hcop).apply_symm_apply (p.1.val i j, p.2.val i j))
     · apply SpecialLinearGroup.ext
       intro i j
-      exact congr_arg Prod.snd ((ziModCRTEquiv hcop).apply_symm_apply (p.1.1 i j, p.2.1 i j))
+      exact congr_arg Prod.snd ((ziModCRTEquiv hcop).apply_symm_apply (p.1.val i j, p.2.val i j))
 
 /-- CRT equivalence `varjuGammaBar (q₁ * q₂) ≃ varjuGammaBar q₁ × varjuGammaBar q₂`
 for coprime `q₁, q₂ ≥ 1` coprime to 6. -/
@@ -156,19 +156,19 @@ for coprime `q₁, q₂ ≥ 1` coprime to 6. -/
     (hcop : Nat.Coprime q₁ q₂) (hcop1 : Nat.Coprime q₁ 6) (hcop2 : Nat.Coprime q₂ 6) :
     varjuGammaBar (q₁ * q₂) ≃ varjuGammaBar q₁ × varjuGammaBar q₂ where
   toFun g :=
-    (⟨(sl2ZiCRTEquiv hcop g.1).1,
+    (⟨(sl2ZiCRTEquiv hcop g.val).1,
         (varjuGammaBar_eq_top_of_coprime_six hq₁ hcop1).symm ▸ Subgroup.mem_top _⟩,
-      ⟨(sl2ZiCRTEquiv hcop g.1).2,
+      ⟨(sl2ZiCRTEquiv hcop g.val).2,
         (varjuGammaBar_eq_top_of_coprime_six hq₂ hcop2).symm ▸ Subgroup.mem_top _⟩)
   invFun p :=
-    ⟨(sl2ZiCRTEquiv hcop).symm (p.1.1, p.2.1),
+    ⟨(sl2ZiCRTEquiv hcop).symm (p.1.val, p.2.val),
       (varjuGammaBar_eq_top_of_coprime_six (Nat.mul_pos hq₁ hq₂)
         (hcop1.mul_left hcop2)).symm ▸ Subgroup.mem_top _⟩
-  left_inv g := Subtype.ext ((sl2ZiCRTEquiv hcop).left_inv g.1)
+  left_inv g := Subtype.ext ((sl2ZiCRTEquiv hcop).left_inv g.val)
   right_inv p := by
     apply Prod.ext
-    · exact Subtype.ext (congr_arg Prod.fst ((sl2ZiCRTEquiv hcop).right_inv (p.1.1, p.2.1)))
-    · exact Subtype.ext (congr_arg Prod.snd ((sl2ZiCRTEquiv hcop).right_inv (p.1.1, p.2.1)))
+    · exact Subtype.ext (congr_arg Prod.fst ((sl2ZiCRTEquiv hcop).right_inv (p.1.val, p.2.val)))
+    · exact Subtype.ext (congr_arg Prod.snd ((sl2ZiCRTEquiv hcop).right_inv (p.1.val, p.2.val)))
 
 /-! ### 2. Multiplicativity of `apollonianLocalDensity` on Moduli Coprime to 6 -/
 
@@ -178,9 +178,9 @@ private lemma sl2ZiReduce_sl2GaussianMod {d q : ℕ} (hd : d ∣ q)
   apply SpecialLinearGroup.ext
   intro i j
   ext
-  · change ZMod.castHom hd (ZMod d) ((g.1 i j).re : ZMod q) = ((g.1 i j).re : ZMod d)
+  · change ZMod.castHom hd (ZMod d) ((g.val i j).re : ZMod q) = ((g.val i j).re : ZMod d)
     simp
-  · change ZMod.castHom hd (ZMod d) ((g.1 i j).im : ZMod q) = ((g.1 i j).im : ZMod d)
+  · change ZMod.castHom hd (ZMod d) ((g.val i j).im : ZMod q) = ((g.val i j).im : ZMod d)
     simp
 
 /-- `apollonianLocalDensity` at modulus `q = 1` equals `1`. -/
@@ -248,9 +248,9 @@ theorem apollonianLocalDensity_mul_coprime_six (v₀ : Fin 4 → ℤ) (i : Fin 4
         (apollonianSpinMod_surjective (q₁ * q₂) g).choose_spec
       have hred1 : apollonianSpinMod q₁ gLift = (e g).1 := by
         apply Subtype.ext
-        change sl2GaussianMod q₁ gLift.1 = sl2ZiReduce (dvd_mul_right q₁ q₂) g.1
+        change sl2GaussianMod q₁ gLift.val = sl2ZiReduce (dvd_mul_right q₁ q₂) g.val
         rw [← hgLift]
-        exact (sl2ZiReduce_sl2GaussianMod (dvd_mul_right q₁ q₂) gLift.1).symm
+        exact (sl2ZiReduce_sl2GaussianMod (dvd_mul_right q₁ q₂) gLift.val).symm
       have hcong := apollonianSpinToSO_curv_modEq_phase v₀ i q₁ hodd1 gLift
       rw [hred1] at hcong
       exact hcong.sub_right n)
@@ -260,9 +260,9 @@ theorem apollonianLocalDensity_mul_coprime_six (v₀ : Fin 4 → ℤ) (i : Fin 4
         (apollonianSpinMod_surjective (q₁ * q₂) g).choose_spec
       have hred2 : apollonianSpinMod q₂ gLift = (e g).2 := by
         apply Subtype.ext
-        change sl2GaussianMod q₂ gLift.1 = sl2ZiReduce (dvd_mul_left q₂ q₁) g.1
+        change sl2GaussianMod q₂ gLift.val = sl2ZiReduce (dvd_mul_left q₂ q₁) g.val
         rw [← hgLift]
-        exact (sl2ZiReduce_sl2GaussianMod (dvd_mul_left q₂ q₁) gLift.1).symm
+        exact (sl2ZiReduce_sl2GaussianMod (dvd_mul_left q₂ q₁) gLift.val).symm
       have hcong := apollonianSpinToSO_curv_modEq_phase v₀ i q₂ hodd2 gLift
       rw [hred2] at hcong
       exact hcong.sub_right n)

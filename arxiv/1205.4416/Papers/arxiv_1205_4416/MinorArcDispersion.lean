@@ -600,7 +600,7 @@ private lemma geomSum_addCharMod {q : ℕ} (hq : 1 ≤ q) (d : ℤ) :
   have hterm : ∀ n : ℕ, addCharMod q ((n : ℤ) * d) = ζ ^ n := by
     intro n
     unfold ζ addCharMod
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -641,7 +641,7 @@ private lemma geomSum_addCharMod {q : ℕ} (hq : 1 ≤ q) (d : ℤ) :
     rw [geom_sum_eq hζ_ne]
     have hζq : ζ ^ q = 1 := by
       unfold ζ addCharMod
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       trans Complex.exp ((d : ℂ) * (2 * Real.pi * Complex.I))
       · congr 1; field_simp [hqC]

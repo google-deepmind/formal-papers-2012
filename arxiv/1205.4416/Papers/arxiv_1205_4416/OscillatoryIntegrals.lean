@@ -942,7 +942,7 @@ theorem linear_expSum_Ico_bound {a b : ℤ} (hab : a ≤ b) {θ : ℝ}
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hpow : z ^ k = Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * ((k : ℕ) : ℂ)) := by
       dsimp only [z]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1; ring
     rw [hpow, ← Complex.exp_add]
     congr 1

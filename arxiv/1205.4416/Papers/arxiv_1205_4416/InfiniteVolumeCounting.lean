@@ -124,7 +124,7 @@ private lemma exists_std_basis_extension (B : Finset (Fin 5 → ℚ))
       intro c hc
       have hsplit : ∑ x : B', c x • (x : Fin 5 → ℚ) =
           c ⟨Pi.single j 1, Finset.mem_insert_self _ _⟩ • Pi.single j 1 +
-            ∑ x : B, c ⟨x.1, Finset.mem_insert_of_mem x.2⟩ • (x : Fin 5 → ℚ) := by
+            ∑ x : B, c ⟨x.val, Finset.mem_insert_of_mem x.property⟩ • (x : Fin 5 → ℚ) := by
         let g : (Fin 5 → ℚ) → (Fin 5 → ℚ) := fun x ↦
           if h : x ∈ B' then c ⟨x, h⟩ • x else 0
         have hL : (∑ x : B', c x • (x : Fin 5 → ℚ)) = ∑ x ∈ B', g x := by
@@ -133,15 +133,15 @@ private lemma exists_std_basis_extension (B : Finset (Fin 5 → ℚ))
           dsimp only [g]
           split_ifs with hmem
           · rfl
-          · exact False.elim (hmem x.2)
-        have hR : (∑ x : B, c ⟨x.1, Finset.mem_insert_of_mem x.2⟩ • (x : Fin 5 → ℚ)) =
+          · exact False.elim (hmem x.property)
+        have hR : (∑ x : B, c ⟨x.val, Finset.mem_insert_of_mem x.property⟩ • (x : Fin 5 → ℚ)) =
             ∑ x ∈ B, g x := by
           rw [← Finset.sum_coe_sort B g]
           refine Finset.sum_congr rfl fun x _ ↦ ?_
           dsimp only [g]
           split_ifs with hmem
           · rfl
-          · exact False.elim (hmem (Finset.mem_insert_of_mem x.2))
+          · exact False.elim (hmem (Finset.mem_insert_of_mem x.property))
         rw [hL, hR]
         change ∑ x ∈ insert (Pi.single j 1) B, g x = _
         rw [Finset.sum_insert hjB]
@@ -154,10 +154,10 @@ private lemma exists_std_basis_extension (B : Finset (Fin 5 → ℚ))
         by_contra hne
         apply hj
         have heq : Pi.single j (1 : ℚ) =
-            ∑ x : B, (-(c ⟨x.1, Finset.mem_insert_of_mem x.2⟩) /
+            ∑ x : B, (-(c ⟨x.val, Finset.mem_insert_of_mem x.property⟩) /
               c ⟨Pi.single j 1, Finset.mem_insert_self _ _⟩) • (x : Fin 5 → ℚ) := by
           have h1 : c ⟨Pi.single j 1, Finset.mem_insert_self _ _⟩ • Pi.single j (1 : ℚ) =
-              - ∑ x : B, c ⟨x.1, Finset.mem_insert_of_mem x.2⟩ • (x : Fin 5 → ℚ) :=
+              - ∑ x : B, c ⟨x.val, Finset.mem_insert_of_mem x.property⟩ • (x : Fin 5 → ℚ) :=
             eq_neg_of_add_eq_zero_left hc
           calc Pi.single j (1 : ℚ)
               = (c ⟨Pi.single j 1, Finset.mem_insert_self _ _⟩)⁻¹ •
@@ -168,15 +168,15 @@ private lemma exists_std_basis_extension (B : Finset (Fin 5 → ℚ))
                 refine Finset.sum_congr rfl fun x _ ↦ ?_
                 rw [smul_smul, ← neg_smul]; congr 1; ring
         rw [heq]
-        exact Submodule.sum_smul_mem _ _ (fun x _ ↦ Submodule.subset_span x.2)
+        exact Submodule.sum_smul_mem _ _ (fun x _ ↦ Submodule.subset_span x.property)
       rw [hc0, zero_smul, zero_add] at hc
       have hcB := Fintype.linearIndependent_iff.mp hB
-        (fun x : B ↦ c ⟨x.1, Finset.mem_insert_of_mem x.2⟩) hc
+        (fun x : B ↦ c ⟨x.val, Finset.mem_insert_of_mem x.property⟩) hc
       intro x
-      rcases Finset.mem_insert.mp x.2 with hx | hx
+      rcases Finset.mem_insert.mp x.property with hx | hx
       · have : x = ⟨Pi.single j 1, Finset.mem_insert_self _ _⟩ := Subtype.ext hx
         rw [this, hc0]
-      · exact hcB ⟨x.1, hx⟩
+      · exact hcB ⟨x.val, hx⟩
     have hcard' : B'.card = B.card + 1 := Finset.card_insert_of_notMem hjB
     rcases ih B' (by omega) (by omega) hB' with ⟨K, hsub, hK5, hmem, hKli⟩
     refine ⟨K, (Finset.subset_insert _ _).trans hsub, hK5, fun k hk ↦ ?_, hKli⟩
@@ -214,7 +214,7 @@ theorem claim_wStar (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (
       refine ⟨hs_fin.toFinset, ?_, ?_, ?_⟩
       · simpa using hs_sub
       · exact hs_li.comp
-          (fun x : hs_fin.toFinset ↦ (⟨x.1, hs_fin.mem_toFinset.mp x.2⟩ : s))
+          (fun x : hs_fin.toFinset ↦ (⟨x.val, hs_fin.mem_toFinset.mp x.property⟩ : s))
           (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : s → Fin 5 → ℚ) h))
       · simpa [W, hs_span] using he5
     rcases hW_basis with ⟨B, hB_sub, hB_li, he5_B⟩
@@ -226,7 +226,7 @@ theorem claim_wStar (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (
         row5 (Classical.choose (hB_sub h))
       else
         let hStd : ∃ i : Fin 5, (equivK j : Fin 5 → ℚ) = Pi.single i 1 :=
-          (hK_mem _ (equivK j).2).resolve_left h
+          (hK_mem _ (equivK j).property).resolve_left h
         Pi.single (Classical.choose hStd) (1 : ℤ)
     let M : Matrix (Fin 5) (Fin 5) ℤ := Matrix.of (fun i j ↦ colZ j i)
     have hMQ_col : ∀ j : Fin 5, (fun i ↦ (M i j : ℚ)) = (equivK j : Fin 5 → ℚ) := by
@@ -235,7 +235,7 @@ theorem claim_wStar (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (
       split_ifs with h
       · exact (Classical.choose_spec (hB_sub h)).2
       · have hStd : ∃ i : Fin 5, (equivK j : Fin 5 → ℚ) = Pi.single i 1 :=
-          (hK_mem _ (equivK j).2).resolve_left h
+          (hK_mem _ (equivK j).property).resolve_left h
         have hspec := Classical.choose_spec hStd
         ext i
         conv_rhs => rw [hspec]
@@ -271,7 +271,7 @@ theorem claim_wStar (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (
         · exact hbound γ hγ 3
         · simpa [row5] using hT₁
         · exact hbound γ hγ 0
-      · by_cases hi : i = Classical.choose ((hK_mem _ (equivK j).2).resolve_left h) <;>
+      · by_cases hi : i = Classical.choose ((hK_mem _ (equivK j).property).resolve_left h) <;>
           simp [hi, hT₁]
     have hM_row3 : ∀ j : Fin 5, (M 3 j).natAbs ≤ 1 := by
       intro j
@@ -279,7 +279,7 @@ theorem claim_wStar (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (
       split_ifs with h
       · simp [row5]
       · by_cases hi : (3 : Fin 5) =
-            Classical.choose ((hK_mem _ (equivK j).2).resolve_left h) <;>
+            Classical.choose ((hK_mem _ (equivK j).property).resolve_left h) <;>
           simp [hi]
     have hM_det_le : M.det.natAbs ≤ 120 * T₁ ^ 4 :=
       det_bound_row3_unit M T₁ hM_bound hM_row3
@@ -310,7 +310,7 @@ theorem claim_wStar (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (
             refine Finset.sum_congr rfl fun b _ ↦ ?_
             split_ifs with hb
             · rw [mul_comm]; rfl
-            · exact False.elim (hb b.2)
+            · exact False.elim (hb b.property)
           · intro x _ hxB
             by_cases hx : x ∈ B
             · exact False.elim (hxB hx)

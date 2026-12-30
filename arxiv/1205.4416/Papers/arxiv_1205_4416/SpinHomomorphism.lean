@@ -134,22 +134,22 @@ theorem spinIota4Int_mul (g₁ g₂ : Matrix (Fin 2) (Fin 2) GaussianInt) :
         simp [Matrix.mul_assoc]
 
 theorem spinIota4Int_gen1 :
-    spinIota4Int apollonianSpinGen1.1 = (4 : ℤ) • (S1 * S2) := by decide
+    spinIota4Int apollonianSpinGen1.val = (4 : ℤ) • (S1 * S2) := by decide
 
 theorem spinIota4Int_gen2 :
-    spinIota4Int apollonianSpinGen2.1 = (4 : ℤ) • (S1 * S3) := by decide
+    spinIota4Int apollonianSpinGen2.val = (4 : ℤ) • (S1 * S3) := by decide
 
 theorem spinIota4Int_gen3 :
-    spinIota4Int apollonianSpinGen3.1 = (4 : ℤ) • (S1 * S4) := by decide
+    spinIota4Int apollonianSpinGen3.val = (4 : ℤ) • (S1 * S4) := by decide
 
 theorem spinIota4Int_gen1_inv :
-    spinIota4Int (apollonianSpinGen1⁻¹).1 = (4 : ℤ) • (S2 * S1) := by decide
+    spinIota4Int (apollonianSpinGen1⁻¹).val = (4 : ℤ) • (S2 * S1) := by decide
 
 theorem spinIota4Int_gen2_inv :
-    spinIota4Int (apollonianSpinGen2⁻¹).1 = (4 : ℤ) • (S3 * S1) := by decide
+    spinIota4Int (apollonianSpinGen2⁻¹).val = (4 : ℤ) • (S3 * S1) := by decide
 
 theorem spinIota4Int_gen3_inv :
-    spinIota4Int (apollonianSpinGen3⁻¹).1 = (4 : ℤ) • (S4 * S1) := by decide
+    spinIota4Int (apollonianSpinGen3⁻¹).val = (4 : ℤ) • (S4 * S1) := by decide
 
 private lemma S1_mul_S3_mem_apollonianSO : S1 * S3 ∈ apollonianSOMonoid := by
   have h12 : S1 * S2 ∈ apollonianSOMonoid := Submonoid.subset_closure (by simp)
@@ -214,7 +214,7 @@ private lemma apollonianSOMonoid_inv_exists {M : Matrix (Fin 4) (Fin 4) ℤ}
 
 private lemma spinIota4Int_exists_apollonianSO
     {g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt} (hg : g ∈ apollonianSpinGroup) :
-    ∃ M ∈ apollonianSOMonoid, spinIota4Int g.1 = (4 : ℤ) • M := by
+    ∃ M ∈ apollonianSOMonoid, spinIota4Int g.val = (4 : ℤ) • M := by
   induction hg using Subgroup.closure_induction with
   | mem x hx =>
     rcases hx with rfl | rfl | rfl
@@ -227,14 +227,14 @@ private lemma spinIota4Int_exists_apollonianSO
     obtain ⟨Mx, hMx, h4x⟩ := ihx
     obtain ⟨My, hMy, h4y⟩ := ihy
     refine ⟨Mx * My, apollonianSOMonoid.mul_mem hMx hMy, ?_⟩
-    have hmul := spinIota4Int_mul x.1 y.1
+    have hmul := spinIota4Int_mul x.val y.val
     rw [h4x, h4y] at hmul
     ext i j
     have hij := congr_fun (congr_fun hmul i) j
     simp only [Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul] at hij ⊢
-    have h4 : (4 : ℤ) * spinIota4Int (x.1 * y.1) i j =
+    have h4 : (4 : ℤ) * spinIota4Int (x.val * y.val) i j =
         (4 : ℤ) * ((4 : ℤ) * ∑ k : Fin 4, Mx i k * My k j) := by
-      calc (4 : ℤ) * spinIota4Int (x.1 * y.1) i j
+      calc (4 : ℤ) * spinIota4Int (x.val * y.val) i j
           = ∑ k : Fin 4, 4 * Mx i k * (4 * My k j) := hij
         _ = (4 : ℤ) * ((4 : ℤ) * ∑ k : Fin 4, Mx i k * My k j) := by
             rw [Finset.mul_sum, Finset.mul_sum]
@@ -244,24 +244,24 @@ private lemma spinIota4Int_exists_apollonianSO
     obtain ⟨Mx, hMx, h4x⟩ := ihx
     obtain ⟨Mx', hMx', hxx', hx'x⟩ := apollonianSOMonoid_inv_exists hMx
     refine ⟨Mx', hMx', ?_⟩
-    have hmul := spinIota4Int_mul x.1 (x⁻¹).1
-    have hxx1 : x.1 * (x⁻¹).1 = (1 : Matrix (Fin 2) (Fin 2) GaussianInt) := by
-      change (x * x⁻¹).1 = 1
+    have hmul := spinIota4Int_mul x.val (x⁻¹).val
+    have hxx1 : x.val * (x⁻¹).val = (1 : Matrix (Fin 2) (Fin 2) GaussianInt) := by
+      change (x * x⁻¹).val = 1
       rw [mul_inv_cancel]
       rfl
     rw [hxx1, spinIota4Int_one, h4x] at hmul
     have hmul_left : ((4 : ℤ) • Mx') * ((4 : ℤ) • ((4 : ℤ) • (1 : Matrix (Fin 4) (Fin 4) ℤ))) =
-        ((4 : ℤ) • Mx') * (((4 : ℤ) • Mx) * spinIota4Int (x⁻¹).1) :=
+        ((4 : ℤ) • Mx') * (((4 : ℤ) • Mx) * spinIota4Int (x⁻¹).val) :=
       congr_arg (fun A ↦ ((4 : ℤ) • Mx') * A) hmul
-    have hsimp : ((4 : ℤ) • Mx') * (((4 : ℤ) • Mx) * spinIota4Int (x⁻¹).1) =
-        (16 : ℤ) • spinIota4Int (x⁻¹).1 := by
-      calc ((4 : ℤ) • Mx') * (((4 : ℤ) • Mx) * spinIota4Int (x⁻¹).1)
-          = (((4 : ℤ) • Mx') * ((4 : ℤ) • Mx)) * spinIota4Int (x⁻¹).1 := by
+    have hsimp : ((4 : ℤ) • Mx') * (((4 : ℤ) • Mx) * spinIota4Int (x⁻¹).val) =
+        (16 : ℤ) • spinIota4Int (x⁻¹).val := by
+      calc ((4 : ℤ) • Mx') * (((4 : ℤ) • Mx) * spinIota4Int (x⁻¹).val)
+          = (((4 : ℤ) • Mx') * ((4 : ℤ) • Mx)) * spinIota4Int (x⁻¹).val := by
             rw [Matrix.mul_assoc]
-        _ = (16 : ℤ) • ((Mx' * Mx) * spinIota4Int (x⁻¹).1) := by
+        _ = (16 : ℤ) • ((Mx' * Mx) * spinIota4Int (x⁻¹).val) := by
             simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
             norm_num
-        _ = (16 : ℤ) • spinIota4Int (x⁻¹).1 := by rw [hx'x, Matrix.one_mul]
+        _ = (16 : ℤ) • spinIota4Int (x⁻¹).val := by rw [hx'x, Matrix.one_mul]
     rw [hsimp] at hmul_left
     have hlhs : ((4 : ℤ) • Mx') * ((4 : ℤ) • ((4 : ℤ) • (1 : Matrix (Fin 4) (Fin 4) ℤ))) =
         (64 : ℤ) • Mx' := by
@@ -276,19 +276,19 @@ private lemma spinIota4Int_exists_apollonianSO
 /-- **Explicit Integer Spin Homomorphism** from Varjú's Kleinian group `apollonianSpinGroup`
 to `Matrix (Fin 4) (Fin 4) ℤ`, landing in `apollonianSOMonoid ≤ SO_F(ℤ)`. -/
 @[expose] def apollonianSpinToSO (g : apollonianSpinGroup) : Matrix (Fin 4) (Fin 4) ℤ :=
-  fun i j ↦ spinIota4Int g.1.1 i j / 4
+  fun i j ↦ spinIota4Int g.val.val i j / 4
 
 theorem four_smul_apollonianSpinToSO (g : apollonianSpinGroup) :
-    (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.1.1 := by
-  obtain ⟨M, _, hM⟩ := spinIota4Int_exists_apollonianSO g.2
+    (4 : ℤ) • apollonianSpinToSO g = spinIota4Int g.val.val := by
+  obtain ⟨M, _, hM⟩ := spinIota4Int_exists_apollonianSO g.property
   ext i j
   simp only [Matrix.smul_apply, apollonianSpinToSO, smul_eq_mul]
-  have hij : spinIota4Int g.1.1 i j = 4 * M i j := congr_fun (congr_fun hM i) j
+  have hij : spinIota4Int g.val.val i j = 4 * M i j := congr_fun (congr_fun hM i) j
   rw [hij, Int.mul_ediv_cancel_left _ (by norm_num)]
 
 theorem apollonianSpinToSO_mem_apollonianSOMonoid (g : apollonianSpinGroup) :
     apollonianSpinToSO g ∈ apollonianSOMonoid := by
-  obtain ⟨M, hM, h4M⟩ := spinIota4Int_exists_apollonianSO g.2
+  obtain ⟨M, hM, h4M⟩ := spinIota4Int_exists_apollonianSO g.property
   have heq : apollonianSpinToSO g = M := by
     ext i j
     have h1 := congr_fun (congr_fun (four_smul_apollonianSpinToSO g) i) j
@@ -311,9 +311,9 @@ theorem apollonianSpinToSO_one : apollonianSpinToSO 1 = 1 := by
 
 theorem apollonianSpinToSO_mul (g₁ g₂ : apollonianSpinGroup) :
     apollonianSpinToSO (g₁ * g₂) = apollonianSpinToSO g₁ * apollonianSpinToSO g₂ := by
-  have hmul := spinIota4Int_mul g₁.1.1 g₂.1.1
+  have hmul := spinIota4Int_mul g₁.val.val g₂.val.val
   rw [← four_smul_apollonianSpinToSO g₁, ← four_smul_apollonianSpinToSO g₂] at hmul
-  have h12 : spinIota4Int (g₁.1.1 * g₂.1.1) = (4 : ℤ) • apollonianSpinToSO (g₁ * g₂) :=
+  have h12 : spinIota4Int (g₁.val.val * g₂.val.val) = (4 : ℤ) • apollonianSpinToSO (g₁ * g₂) :=
     (four_smul_apollonianSpinToSO (g₁ * g₂)).symm
   rw [h12] at hmul
   ext i j
@@ -413,16 +413,16 @@ theorem apollonianSpinToSO_curv_mem (v₀ : Fin 4 → ℤ) (g : apollonianSpinGr
   ⟨apollonianSpinToSO g, apollonianSpinToSO_mem_apollonianMonoid g, i, rfl⟩
 
 /-- **Congruence Factorization for Odd Moduli**: for every odd modulus `q` and any
-`g₁, g₂ ∈ apollonianSpinGroup` with `sl2GaussianMod q g₁.1 = sl2GaussianMod q g₂.1`,
+`g₁, g₂ ∈ apollonianSpinGroup` with `sl2GaussianMod q g₁.val = sl2GaussianMod q g₂.val`,
 their spin images in `SO_F(ℤ)` are entrywise congruent modulo `q`. -/
 theorem apollonianSpinToSO_modEq_of_sl2GaussianMod_eq (q : ℕ) (hq_odd : Odd q)
     (g₁ g₂ : apollonianSpinGroup)
-    (hmod : sl2GaussianMod q g₁.1 = sl2GaussianMod q g₂.1) (i j : Fin 4) :
+    (hmod : sl2GaussianMod q g₁.val = sl2GaussianMod q g₂.val) (i j : Fin 4) :
     apollonianSpinToSO g₁ i j ≡ apollonianSpinToSO g₂ i j [ZMOD q] := by
   let φ := gaussianToZiMod q
-  let u₁ := varjuConjU * g₁.1.1 * varjuConjUInv
-  let u₂ := varjuConjU * g₂.1.1 * varjuConjUInv
-  have hg_map : g₁.1.1.map φ = g₂.1.1.map φ := congr_arg Subtype.val hmod
+  let u₁ := varjuConjU * g₁.val.val * varjuConjUInv
+  let u₂ := varjuConjU * g₂.val.val * varjuConjUInv
+  have hg_map : g₁.val.val.map φ = g₂.val.val.map φ := congr_arg Subtype.val hmod
   have hu_map : u₁.map φ = u₂.map φ := by
     dsimp only [u₁, u₂]
     rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_mul, Matrix.map_mul, hg_map]
@@ -440,7 +440,7 @@ theorem apollonianSpinToSO_modEq_of_sl2GaussianMod_eq (q : ℕ) (hq_odd : Odd q)
         Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
       push_cast <;>
       simp only [hu_re, hu_im]
-  have h4mod : spinIota4Int g₁.1.1 i j ≡ spinIota4Int g₂.1.1 i j [ZMOD q] := by
+  have h4mod : spinIota4Int g₁.val.val i j ≡ spinIota4Int g₂.val.val i j [ZMOD q] := by
     rw [← ZMod.intCast_eq_intCast_iff]
     simp only [spinIota4Int, Matrix.mul_apply, Int.cast_sum, Int.cast_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -448,9 +448,9 @@ theorem apollonianSpinToSO_modEq_of_sl2GaussianMod_eq (q : ℕ) (hq_odd : Odd q)
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     congr 1
     exact h0mod l k
-  have h4eq1 : 4 * apollonianSpinToSO g₁ i j = spinIota4Int g₁.1.1 i j :=
+  have h4eq1 : 4 * apollonianSpinToSO g₁ i j = spinIota4Int g₁.val.val i j :=
     congr_fun (congr_fun (four_smul_apollonianSpinToSO g₁) i) j
-  have h4eq2 : 4 * apollonianSpinToSO g₂ i j = spinIota4Int g₂.1.1 i j :=
+  have h4eq2 : 4 * apollonianSpinToSO g₂ i j = spinIota4Int g₂.val.val i j :=
     congr_fun (congr_fun (four_smul_apollonianSpinToSO g₂) i) j
   rw [← h4eq1, ← h4eq2] at h4mod
   have hcop : IsCoprime (q : ℤ) (4 : ℤ) := by
@@ -468,7 +468,7 @@ theorem apollonianSpinToSO_modEq_of_sl2GaussianMod_eq (q : ℕ) (hq_odd : Odd q)
 `(apollonianSpinToSO g₁ *ᵥ v₀) i ≡ (apollonianSpinToSO g₂ *ᵥ v₀) i [ZMOD q]`. -/
 theorem apollonianSpinToSO_curv_modEq (q : ℕ) (hq_odd : Odd q) (v₀ : Fin 4 → ℤ)
     (g₁ g₂ : apollonianSpinGroup)
-    (hmod : sl2GaussianMod q g₁.1 = sl2GaussianMod q g₂.1) (i : Fin 4) :
+    (hmod : sl2GaussianMod q g₁.val = sl2GaussianMod q g₂.val) (i : Fin 4) :
     (apollonianSpinToSO g₁ *ᵥ v₀) i ≡ (apollonianSpinToSO g₂ *ᵥ v₀) i [ZMOD q] := by
   simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
   refine ((((apollonianSpinToSO_modEq_of_sl2GaussianMod_eq q hq_odd g₁ g₂ hmod i 0).mul_right _).add
@@ -556,45 +556,46 @@ private lemma spinIota0Int_entry_abs_le (u : Matrix (Fin 2) (Fin 2) GaussianInt)
     nlinarith [hnn x0, hnn x1, hnn x2, hnn x3, hnn x4, hnn x5]
 
 /-- **Entrywise Archimedean Bound**: every entry of `apollonianSpinToSO g` is bounded in absolute
-value by `2048 * sl2NormSq (sl2GaussianToComplex g.1)`. -/
+value by `2048 * sl2NormSq (sl2GaussianToComplex g.val)`. -/
 theorem apollonianSpinToSO_entry_abs_le (g : apollonianSpinGroup) (i j : Fin 4) :
-    |(apollonianSpinToSO g i j : ℝ)| ≤ 2048 * sl2NormSq (sl2GaussianToComplex g.1) := by
-  have hnorm := sl2NormSq_sl2GaussianToComplex g.1
-  set a0 : ℝ := ((g.1.1 0 0).re : ℝ)
-  set a1 : ℝ := ((g.1.1 0 0).im : ℝ)
-  set b0 : ℝ := ((g.1.1 0 1).re : ℝ)
-  set b1 : ℝ := ((g.1.1 0 1).im : ℝ)
-  set c0 : ℝ := ((g.1.1 1 0).re : ℝ)
-  set c1 : ℝ := ((g.1.1 1 0).im : ℝ)
-  set d0 : ℝ := ((g.1.1 1 1).re : ℝ)
-  set d1 : ℝ := ((g.1.1 1 1).im : ℝ)
+    |(apollonianSpinToSO g i j : ℝ)| ≤ 2048 * sl2NormSq (sl2GaussianToComplex g.val) := by
+  have hnorm := sl2NormSq_sl2GaussianToComplex g.val
+  set a0 : ℝ := ((g.val.val 0 0).re : ℝ)
+  set a1 : ℝ := ((g.val.val 0 0).im : ℝ)
+  set b0 : ℝ := ((g.val.val 0 1).re : ℝ)
+  set b1 : ℝ := ((g.val.val 0 1).im : ℝ)
+  set c0 : ℝ := ((g.val.val 1 0).re : ℝ)
+  set c1 : ℝ := ((g.val.val 1 0).im : ℝ)
+  set d0 : ℝ := ((g.val.val 1 1).re : ℝ)
+  set d1 : ℝ := ((g.val.val 1 1).im : ℝ)
   set S : ℝ := a0 ^ 2 + a1 ^ 2 + b0 ^ 2 + b1 ^ 2 + c0 ^ 2 + c1 ^ 2 + d0 ^ 2 + d1 ^ 2
-  have hS_eq : sl2NormSq (sl2GaussianToComplex g.1) = S := hnorm
+  have hS_eq : sl2NormSq (sl2GaussianToComplex g.val) = S := hnorm
   rw [hS_eq]
-  have h4eq : (4 : ℝ) * (apollonianSpinToSO g i j : ℝ) = (spinIota4Int g.1.1 i j : ℝ) := by
+  have h4eq : (4 : ℝ) * (apollonianSpinToSO g i j : ℝ) = (spinIota4Int g.val.val i j : ℝ) := by
     exact_mod_cast congr_fun (congr_fun (four_smul_apollonianSpinToSO g) i) j
-  let u := varjuConjU * g.1.1 * varjuConjUInv
+  let u := varjuConjU * g.val.val * varjuConjUInv
   have hu_norm :
       ((u 0 0).re : ℝ) ^ 2 + ((u 0 0).im : ℝ) ^ 2 +
       ((u 0 1).re : ℝ) ^ 2 + ((u 0 1).im : ℝ) ^ 2 +
       ((u 1 0).re : ℝ) ^ 2 + ((u 1 0).im : ℝ) ^ 2 +
       ((u 1 1).re : ℝ) ^ 2 + ((u 1 1).im : ℝ) ^ 2 ≤ 16 * S := by
-    have hu00 : u 0 0 = g.1.1 0 0 + g.1.1 1 0 := by
+    have hu00 : u 0 0 = g.val.val 0 0 + g.val.val 1 0 := by
       simp only [u, Matrix.mul_apply, Fin.sum_univ_two, varjuConjU, varjuConjUInv,
         Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val',
         Matrix.cons_val_fin_one]
       ring
-    have hu01 : u 0 1 = (g.1.1 0 0 + g.1.1 1 0) * ⟨0, -1⟩ + (g.1.1 0 1 + g.1.1 1 1) * ⟨0, 1⟩ := by
+    have hu01 : u 0 1 = (g.val.val 0 0 + g.val.val 1 0) * ⟨0, -1⟩ +
+        (g.val.val 0 1 + g.val.val 1 1) * ⟨0, 1⟩ := by
       simp only [u, Matrix.mul_apply, Fin.sum_univ_two, varjuConjU, varjuConjUInv,
         Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val',
         Matrix.cons_val_fin_one]
       ring
-    have hu10 : u 1 0 = ⟨0, -1⟩ * g.1.1 1 0 := by
+    have hu10 : u 1 0 = ⟨0, -1⟩ * g.val.val 1 0 := by
       simp only [u, Matrix.mul_apply, Fin.sum_univ_two, varjuConjU, varjuConjUInv,
         Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val',
         Matrix.cons_val_fin_one]
       ring
-    have hu11 : u 1 1 = ⟨0, -1⟩ * g.1.1 1 0 * ⟨0, -1⟩ + ⟨0, -1⟩ * g.1.1 1 1 * ⟨0, 1⟩ := by
+    have hu11 : u 1 1 = ⟨0, -1⟩ * g.val.val 1 0 * ⟨0, -1⟩ + ⟨0, -1⟩ * g.val.val 1 1 * ⟨0, 1⟩ := by
       simp only [u, Matrix.mul_apply, Fin.sum_univ_two, varjuConjU, varjuConjUInv,
         Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val',
         Matrix.cons_val_fin_one]
@@ -644,8 +645,8 @@ theorem apollonianSpinToSO_entry_abs_le (g : apollonianSpinGroup) (i j : Fin 4) 
     fin_cases r <;> fin_cases c <;>
       simp [spinConjJInv4, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.cons_val_three] <;> norm_num
-  have h4abs : |(spinIota4Int g.1.1 i j : ℝ)| ≤ 8192 * S := by
-    have hexpand : (spinIota4Int g.1.1 i j : ℝ) =
+  have h4abs : |(spinIota4Int g.val.val i j : ℝ)| ≤ 8192 * S := by
+    have hexpand : (spinIota4Int g.val.val i j : ℝ) =
         ∑ k : Fin 4, ∑ l : Fin 4,
           (spinConjJ i l : ℝ) * (spinIota0Int u l k : ℝ) * (spinConjJInv4 k j : ℝ) := by
       simp only [spinIota4Int, u, Matrix.mul_apply, Int.cast_sum, Int.cast_mul, Finset.sum_mul]
@@ -684,7 +685,7 @@ theorem apollonianSpinToSO_entry_abs_le (g : apollonianSpinGroup) (i j : Fin 4) 
 `|((apollonianSpinToSO g *ᵥ v₀) i : ℝ)| ≤ 2048 * (∑ j, |(v₀ j : ℝ)|) * sl2NormSq g`. -/
 theorem apollonianSpinToSO_curv_abs_le (v₀ : Fin 4 → ℤ) (g : apollonianSpinGroup) (i : Fin 4) :
     |((apollonianSpinToSO g *ᵥ v₀) i : ℝ)| ≤
-      (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * sl2NormSq (sl2GaussianToComplex g.1) := by
+      (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * sl2NormSq (sl2GaussianToComplex g.val) := by
   have hmul : ((apollonianSpinToSO g *ᵥ v₀) i : ℝ) =
       ∑ j : Fin 4, (apollonianSpinToSO g i j : ℝ) * (v₀ j : ℝ) := by
     simp [Matrix.mulVec, dotProduct]
@@ -694,10 +695,10 @@ theorem apollonianSpinToSO_curv_abs_le (v₀ : Fin 4 → ℤ) (g : apollonianSpi
         Finset.abs_sum_le_sum_abs _ _
     _ = ∑ j : Fin 4, |(apollonianSpinToSO g i j : ℝ)| * |(v₀ j : ℝ)| := by
         refine Finset.sum_congr rfl fun j _ ↦ abs_mul _ _
-    _ ≤ ∑ j : Fin 4, (2048 * sl2NormSq (sl2GaussianToComplex g.1)) * |(v₀ j : ℝ)| :=
+    _ ≤ ∑ j : Fin 4, (2048 * sl2NormSq (sl2GaussianToComplex g.val)) * |(v₀ j : ℝ)| :=
         Finset.sum_le_sum fun j _ ↦
           mul_le_mul_of_nonneg_right (apollonianSpinToSO_entry_abs_le g i j) (abs_nonneg _)
-    _ = (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * sl2NormSq (sl2GaussianToComplex g.1) := by
+    _ = (2048 * ∑ j : Fin 4, |(v₀ j : ℝ)|) * sl2NormSq (sl2GaussianToComplex g.val) := by
         rw [← Finset.mul_sum]
         ring
 

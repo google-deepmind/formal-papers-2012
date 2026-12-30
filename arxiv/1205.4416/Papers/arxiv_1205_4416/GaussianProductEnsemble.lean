@@ -53,8 +53,8 @@ indexing pairs `(γ₁, γ₂)` in the two-scale Bourgain–Kontorovich ensemble
 @[expose] def spinProdElem (R₁ R₂ : ℝ)
     (p : {x // x ∈ apollonianSpinBall R₁} × {x // x ∈ apollonianSpinBall R₂}) :
     apollonianSpinGroup :=
-  ⟨p.1.1, ((mem_apollonianSpinBall R₁ p.1.1).mp p.1.2).2⟩ *
-    ⟨p.2.1, ((mem_apollonianSpinBall R₂ p.2.1).mp p.2.2).2⟩
+  ⟨p.1.val, ((mem_apollonianSpinBall R₁ p.1.val).mp p.1.property).2⟩ *
+    ⟨p.2.val, ((mem_apollonianSpinBall R₂ p.2.val).mp p.2.property).2⟩
 
 /-- `SO_F(ℤ)` matrix `apollonianSpinToSO (γ₁ * γ₂)` for `p ∈ spinProdEnsemble R₁ R₂`. -/
 @[expose] def spinProdMat (R₁ R₂ : ℝ)

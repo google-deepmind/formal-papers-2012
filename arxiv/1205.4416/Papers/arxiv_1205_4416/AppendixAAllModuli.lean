@@ -93,10 +93,10 @@ private lemma ziMod_four_eq (q : ℕ) : (4 : ZiMod q) = ZiMod.ofZMod 4 := by
   ext <;> simp [ZiMod.ofZMod]
 
 private lemma varjuG1_zpow (q : ℕ) (k : ℤ) :
-    ((varjuG1 q) ^ k).1 = !![1, ZiMod.ofZMod (4 * (k : ZMod q)); 0, 1] := by
+    ((varjuG1 q) ^ k).val = !![1, ZiMod.ofZMod (4 * (k : ZMod q)); 0, 1] := by
   have h4re : (4 : ZiMod q).re = 4 := congr_arg ZiMod.re (ziMod_four_eq q)
   have h4im : (4 : ZiMod q).im = 0 := congr_arg ZiMod.im (ziMod_four_eq q)
-  have hpow : ∀ n : ℕ, ((varjuG1 q) ^ n).1 = !![1, ZiMod.ofZMod (4 * (n : ZMod q)); 0, 1] := by
+  have hpow : ∀ n : ℕ, ((varjuG1 q) ^ n).val = !![1, ZiMod.ofZMod (4 * (n : ZMod q)); 0, 1] := by
     intro n
     induction n with
     | zero =>
@@ -108,7 +108,7 @@ private lemma varjuG1_zpow (q : ℕ) (k : ℤ) :
           simp [varjuG1, Matrix.mul_apply, Fin.sum_univ_two, ZiMod.ofZMod, h4re]; ring
       · fin_cases r <;> fin_cases c <;>
           simp [varjuG1, Matrix.mul_apply, Fin.sum_univ_two, ZiMod.ofZMod, h4im]
-  have hinv : ((varjuG1 q)⁻¹).1 = !![1, ZiMod.ofZMod (-4 : ZMod q); 0, 1] := by
+  have hinv : ((varjuG1 q)⁻¹).val = !![1, ZiMod.ofZMod (-4 : ZMod q); 0, 1] := by
     let g1inv : SpecialLinearGroup (Fin 2) (ZiMod q) :=
       ⟨!![1, ZiMod.ofZMod (-4 : ZMod q); 0, 1], by simp [Matrix.det_fin_two]⟩
     have hmul : g1inv * varjuG1 q = 1 := by
@@ -125,7 +125,7 @@ private lemma varjuG1_zpow (q : ℕ) (k : ℤ) :
     simpa using hpow n
   | negSucc n =>
     rw [zpow_negSucc, ← inv_pow]
-    have hinv_pow : ∀ m : ℕ, (((varjuG1 q)⁻¹) ^ m).1 =
+    have hinv_pow : ∀ m : ℕ, (((varjuG1 q)⁻¹) ^ m).val =
         !![1, ZiMod.ofZMod (-(4 * (m : ZMod q))); 0, 1] := by
       intro m
       induction m with
@@ -144,8 +144,8 @@ private lemma varjuG1_zpow (q : ℕ) (k : ℤ) :
     · fin_cases r <;> fin_cases c <;> simp [ZiMod.ofZMod]
 
 private lemma varjuG2_zpow (q : ℕ) (k : ℤ) :
-    ((varjuG2 q) ^ k).1 = !![1, 0; ZiMod.ofZMod (k : ZMod q), 1] := by
-  have hpow : ∀ n : ℕ, ((varjuG2 q) ^ n).1 = !![1, 0; ZiMod.ofZMod (n : ZMod q), 1] := by
+    ((varjuG2 q) ^ k).val = !![1, 0; ZiMod.ofZMod (k : ZMod q), 1] := by
+  have hpow : ∀ n : ℕ, ((varjuG2 q) ^ n).val = !![1, 0; ZiMod.ofZMod (n : ZMod q), 1] := by
     intro n
     induction n with
     | zero =>
@@ -157,7 +157,7 @@ private lemma varjuG2_zpow (q : ℕ) (k : ℤ) :
           simp [varjuG2, Matrix.mul_apply, Fin.sum_univ_two, ZiMod.ofZMod]
       · fin_cases r <;> fin_cases c <;>
           simp [varjuG2, Matrix.mul_apply, Fin.sum_univ_two, ZiMod.ofZMod]
-  have hinv : ((varjuG2 q)⁻¹).1 = !![1, 0; ZiMod.ofZMod (-1 : ZMod q), 1] := by
+  have hinv : ((varjuG2 q)⁻¹).val = !![1, 0; ZiMod.ofZMod (-1 : ZMod q), 1] := by
     let g2inv : SpecialLinearGroup (Fin 2) (ZiMod q) :=
       ⟨!![1, 0; ZiMod.ofZMod (-1 : ZMod q), 1], by simp [Matrix.det_fin_two]⟩
     have hmul : g2inv * varjuG2 q = 1 := by
@@ -174,7 +174,7 @@ private lemma varjuG2_zpow (q : ℕ) (k : ℤ) :
     simpa using hpow n
   | negSucc n =>
     rw [zpow_negSucc, ← inv_pow]
-    have hinv_pow : ∀ m : ℕ, (((varjuG2 q)⁻¹) ^ m).1 =
+    have hinv_pow : ∀ m : ℕ, (((varjuG2 q)⁻¹) ^ m).val =
         !![1, 0; ZiMod.ofZMod (-(m : ZMod q)), 1] := by
       intro m
       induction m with
@@ -231,22 +231,22 @@ private lemma isGamma1_mem_varjuGamma1_of_pow_two_mod16 {m : ℕ} (hm : 4 ≤ m)
     (hg : isGamma1 h) (h16 : sl2ZiProj hm h = 1) :
     h ∈ varjuGamma1Mat (2 ^ m) := by
   have : NeZero (2 ^ m) := ⟨by positivity⟩
-  set a : ZMod (2 ^ m) := (h.1 0 0).re
-  set b : ZMod (2 ^ m) := (h.1 0 1).re
-  set c : ZMod (2 ^ m) := (h.1 1 0).re
-  set d : ZMod (2 ^ m) := (h.1 1 1).re
+  set a : ZMod (2 ^ m) := (h.val 0 0).re
+  set b : ZMod (2 ^ m) := (h.val 0 1).re
+  set c : ZMod (2 ^ m) := (h.val 1 0).re
+  set d : ZMod (2 ^ m) := (h.val 1 1).re
   have hdet : a * d - b * c = 1 := by
     have hd := congr_arg ZiMod.re h.prop
     rw [Matrix.det_fin_two] at hd
     rw [hg.1, hg.2.1, hg.2.2.1, hg.2.2.2] at hd
     simpa [a, b, c, d, ZiMod.sub_re, ZiMod.mul_re] using hd
   have ha16 : ZMod.castHom (Nat.pow_dvd_pow 2 hm) (ZMod (2 ^ 4)) (a - 1) = 0 := by
-    have h00 := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.1 0 0).re) h16
+    have h00 := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.val 0 0).re) h16
     have h00' : ZMod.castHom (Nat.pow_dvd_pow 2 hm) (ZMod (2 ^ 4)) a = 1 := by
       simpa [sl2ZiProj, ziCastPow, a] using h00
     rw [map_sub, map_one, h00', sub_self]
   have hb16 : ZMod.castHom (Nat.pow_dvd_pow 2 hm) (ZMod (2 ^ 4)) b = 0 := by
-    have h01 := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.1 0 1).re) h16
+    have h01 := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 4)) ↦ (M.val 0 1).re) h16
     simpa [sl2ZiProj, ziCastPow, b] using h01
   obtain ⟨t, ht⟩ := exists_four_mul_of_castHom_eq_zero hm (a - 1) ha16
   obtain ⟨s, hs⟩ := exists_four_mul_of_castHom_eq_zero hm b hb16
@@ -271,9 +271,9 @@ private lemma isGamma1_mem_varjuGamma1_of_pow_two_mod16 {m : ℕ} (hm : 4 ≤ m)
   have heq : h = g2 ^ k_left * (g1 ^ k_t * g2 ^ (1 : ℤ) * g1 ^ k_t2 * g2 ^ k_a) *
       g1 ^ k_right := by
     refine Subtype.ext (Matrix.ext fun r c' ↦ ?_)
-    have hdiag : (g1 ^ k_t * g2 ^ (1 : ℤ) * g1 ^ k_t2 * g2 ^ k_a).1 =
+    have hdiag : (g1 ^ k_t * g2 ^ (1 : ℤ) * g1 ^ k_t2 * g2 ^ k_a).val =
         !![ZiMod.ofZMod a, 0; 0, ZiMod.ofZMod ainv] := by
-      have h12 : (g1 ^ k_t * g2 ^ (1 : ℤ)).1 =
+      have h12 : (g1 ^ k_t * g2 ^ (1 : ℤ)).val =
           !![ZiMod.ofZMod a, ZiMod.ofZMod (4 * t); 1, 1] := by
         simp only [g1, g2, k_t, SpecialLinearGroup.coe_mul, varjuG1_zpow, varjuG2_zpow, hcast]
         ext i j
@@ -281,7 +281,7 @@ private lemma isGamma1_mem_varjuGamma1_of_pow_two_mod16 {m : ℕ} (hm : 4 ≤ m)
             simp [Matrix.mul_apply, Fin.sum_univ_two, ZiMod.ofZMod, ha_eq]
         · fin_cases i <;> fin_cases j <;>
             simp [Matrix.mul_apply, Fin.sum_univ_two, ZiMod.ofZMod]
-      have h34 : (g1 ^ k_t2 * g2 ^ k_a).1 =
+      have h34 : (g1 ^ k_t2 * g2 ^ k_a).val =
           !![ZiMod.ofZMod a, ZiMod.ofZMod (-4 * t * ainv); ZiMod.ofZMod (-a), 1] := by
         simp only [g1, g2, k_t2, k_a, SpecialLinearGroup.coe_mul, varjuG1_zpow, varjuG2_zpow, hcast]
         ext i j
@@ -308,7 +308,7 @@ private lemma isGamma1_mem_varjuGamma1_of_pow_two_mod16 {m : ℕ} (hm : 4 ≤ m)
         _ = ainv * (a * d) := by rw [mul_assoc]
         _ = ainv * (1 + b * c) := by rw [this]
     have hprod : (g2 ^ k_left * (g1 ^ k_t * g2 ^ (1 : ℤ) * g1 ^ k_t2 * g2 ^ k_a) *
-        g1 ^ k_right).1 =
+        g1 ^ k_right).val =
         !![ZiMod.ofZMod a, ZiMod.ofZMod b; ZiMod.ofZMod c, ZiMod.ofZMod d] := by
       rw [SpecialLinearGroup.coe_mul, SpecialLinearGroup.coe_mul, hdiag]
       simp only [g1, g2, k_left, k_right, varjuG2_zpow, varjuG1_zpow, hcast]
@@ -486,15 +486,15 @@ private lemma sl2ZiReduce_crt_inj_pub {q₁ q₂ : ℕ} (hcop : Nat.Coprime q₁
   ext r c
   · apply cr.injective
     refine Prod.ext ?_ ?_
-    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₁) ↦ (M.1 r c).re) h1
+    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₁) ↦ (M.val r c).re) h1
       simpa [cr, ZMod.chineseRemainder, sl2ZiReduce, ziModReduce] using this
-    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₂) ↦ (M.1 r c).re) h2
+    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₂) ↦ (M.val r c).re) h2
       simpa [cr, ZMod.chineseRemainder, sl2ZiReduce, ziModReduce] using this
   · apply cr.injective
     refine Prod.ext ?_ ?_
-    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₁) ↦ (M.1 r c).im) h1
+    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₁) ↦ (M.val r c).im) h1
       simpa [cr, ZMod.chineseRemainder, sl2ZiReduce, ziModReduce] using this
-    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₂) ↦ (M.1 r c).im) h2
+    · have := congr_arg (fun M : SpecialLinearGroup (Fin 2) (ZiMod q₂) ↦ (M.val r c).im) h2
       simpa [cr, ZMod.chineseRemainder, sl2ZiReduce, ziModReduce] using this
 
 private lemma inVarjuG12Ak_crt {q₁ q₂ k : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q₂)
@@ -658,7 +658,7 @@ private lemma lemma_A_4_full_ker_g12 (q : ℕ) (hq : 1 ≤ q)
   exact inVarjuG12Ak_eq_of_mul hq₁_pos hq₂_pos hq_eq hcop h1 h2
 
 private lemma inVarjuG12Ak_to_inVarjuGamma12Prod {q : ℕ} :
-    ∀ (K : ℕ) (g : varjuGammaBar q), inVarjuG12Ak q K g.1 → inVarjuGamma12Prod q K g := by
+    ∀ (K : ℕ) (g : varjuGammaBar q), inVarjuG12Ak q K g.val → inVarjuGamma12Prod q K g := by
   intro K
   induction K with
   | zero =>
@@ -692,7 +692,7 @@ private lemma inVarjuG12Ak_to_inVarjuGamma12Prod {q : ℕ} :
     have hb₀_sub2 : b₀Bar ∈ varjuGamma2Sub q :=
       (varjuGamma2Sub q).zpow_mem (Subgroup.subset_closure (Or.inr rfl)) m
     have hrest_mem : rest ∈ varjuGammaBar q := by
-      have h1 : rest = (g₀ * (varjuG3 q) ^ m)⁻¹ * g.1 := by rw [hg_eq]; group
+      have h1 : rest = (g₀ * (varjuG3 q) ^ m)⁻¹ * g.val := by rw [hg_eq]; group
       rw [h1]
       exact (varjuGammaBar q).mul_mem
         ((varjuGammaBar q).inv_mem ((varjuGammaBar q).mul_mem hg₀_bar_mem
@@ -819,7 +819,7 @@ theorem inVarjuGamma12Prod_all (q : ℕ) [NeZero q] (g : varjuGammaBar q) :
   have : NeZero d := ⟨by omega⟩
   have hd_le : d ≤ 768 := Nat.le_of_dvd (by decide) (Nat.gcd_dvd_right q (2 ^ 8 * 3))
   have hg_word : ∃ L : ℕ, ∃ w : Fin L → Fin 6,
-      (List.ofFn (fun i ↦ gen d (w i))).prod = sl2ZiReduce hd_dvd g.1 := by
+      (List.ofFn (fun i ↦ gen d (w i))).prod = sl2ZiReduce hd_dvd g.val := by
     have hgen_word : ∀ x : SpecialLinearGroup (Fin 2) (ZiMod q), x ∈ varjuGammaBar q →
         ∃ L : ℕ, ∃ w : Fin L → Fin 6,
           (List.ofFn (fun i ↦ gen d (w i))).prod = sl2ZiReduce hd_dvd x := by
@@ -880,7 +880,7 @@ theorem inVarjuGamma12Prod_all (q : ℕ) [NeZero q] (g : varjuGammaBar q) :
           · intro n hn1 hn2
             simp [List.getElem_reverse]
         rw [h1, h2, ← hrev]
-    exact hgen_word g.1 g.prop
+    exact hgen_word g.val g.prop
   have hziEquiv : ZiMod d ≃ ZMod d × ZMod d :=
     { toFun := fun z ↦ (z.re, z.im)
       invFun := fun p ↦ ⟨p.1, p.2⟩
@@ -888,7 +888,7 @@ theorem inVarjuGamma12Prod_all (q : ℕ) [NeZero q] (g : varjuGammaBar q) :
       right_inv := fun _ ↦ rfl }
   let _instZi : Fintype (ZiMod d) := Fintype.ofEquiv (ZMod d × ZMod d) hziEquiv.symm
   have hinj : Function.Injective (fun M : SpecialLinearGroup (Fin 2) (ZiMod d) ↦
-      (M.1 0 0, M.1 0 1, M.1 1 0, M.1 1 1)) := by
+      (M.val 0 0, M.val 0 1, M.val 1 0, M.val 1 1)) := by
     intro M₁ M₂ h
     refine Subtype.ext (Matrix.ext fun r c ↦ ?_)
     fin_cases r <;> fin_cases c
@@ -909,7 +909,7 @@ theorem inVarjuGamma12Prod_all (q : ℕ) [NeZero q] (g : varjuGammaBar q) :
       _ ≤ 768 ^ 8 := Nat.pow_le_pow_left hd_le 8
   have hL_le : L ≤ 768 ^ 8 := hL_card.trans hcard_d
   let liftW : SpecialLinearGroup (Fin 2) (ZiMod q) := (List.ofFn (fun i ↦ gen q (w i))).prod
-  have hliftW_red : sl2ZiReduce hd_dvd liftW = sl2ZiReduce hd_dvd g.1 := by
+  have hliftW_red : sl2ZiReduce hd_dvd liftW = sl2ZiReduce hd_dvd g.val := by
     rw [← hw]
     have hmap : ∀ l : List (Fin 6),
         sl2ZiReduce hd_dvd (l.map (gen q)).prod = (l.map (gen d)).prod := by
@@ -954,12 +954,12 @@ theorem inVarjuGamma12Prod_all (q : ℕ) [NeZero q] (g : varjuGammaBar q) :
       have := hlist (List.ofFn w)
       simpa [liftW, hq_eq] using this
     exact inVarjuG12Ak_mono hL_le hL_ak
-  let h := liftW⁻¹ * g.1
+  let h := liftW⁻¹ * g.val
   have hh_ker : sl2ZiReduce hd_dvd h = 1 := by
     simp only [h, map_mul, map_inv, hliftW_red, inv_mul_cancel]
   have hh_ak : inVarjuG12Ak q 72 h := lemma_A_4_full_ker_g12 q hq h hh_ker
-  have hg_ak : inVarjuG12Ak q (72 + 768 ^ 8) g.1 := by
-    have hmul : liftW * h = g.1 := by simp [h]
+  have hg_ak : inVarjuG12Ak q (72 + 768 ^ 8) g.val := by
+    have hmul : liftW * h = g.val := by simp [h]
     rw [← hmul, Nat.add_comm]
     exact inVarjuG12Ak_mul hliftW_ak hh_ak
   exact inVarjuG12Ak_to_inVarjuGamma12Prod (72 + 768 ^ 8) g hg_ak

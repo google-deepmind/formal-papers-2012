@@ -921,7 +921,7 @@ private lemma section6_mobius_diff_xy_bound (hKO : KontorovichOhBisectorCounting
           have : Finite (varjuGammaBar (4 * q)) :=
             Finite.of_injective
               (fun g : varjuGammaBar (4 * q) ↦
-                fun i : Fin 2 ↦ fun j : Fin 2 ↦ ((g.1.1 i j).re, (g.1.1 i j).im))
+                fun i : Fin 2 ↦ fun j : Fin 2 ↦ ((g.val.val i j).re, (g.val.val i j).im))
               (fun g₁ g₂ h ↦ by
                 apply Subtype.ext; apply Subtype.ext; apply Matrix.ext; intro i j
                 have hij := congr_fun (congr_fun h i) j
